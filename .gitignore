@@ -6,3 +6,6 @@
 /build/
 *.exe
 *.pck
+
+# Python
+__pycache__/

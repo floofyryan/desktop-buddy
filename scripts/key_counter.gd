@@ -5,6 +5,9 @@ extends Node
 ## helper process listens system-wide and reports how many keys were pressed
 ## (never which ones) over a localhost TCP connection. We start the helper
 ## ourselves unless one is already running and connects on its own.
+##
+## On Windows the helper also hides the buddy's window from the taskbar and
+## Alt-Tab, which Godot can't do by itself.
 
 signal keys_typed(count: int)
 signal connection_changed(connected: bool)
@@ -91,6 +94,15 @@ func _launch_helper_if_needed() -> void:
 
 
 func _set_connected(value: bool) -> void:
-	if connected != value:
-		connected = value
-		connection_changed.emit(value)
+	if connected == value:
+		return
+	connected = value
+	connection_changed.emit(value)
+	if value and OS.get_name() == "Windows":
+		var hwnd := DisplayServer.window_get_native_handle(DisplayServer.WINDOW_HANDLE)
+		send_command("hide_from_taskbar %d" % hwnd)
+
+
+func send_command(command: String) -> void:
+	if _peer:
+		_peer.put_data((command + "\n").to_utf8_buffer())

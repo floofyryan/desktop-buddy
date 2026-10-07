@@ -1,61 +1,105 @@
 # Desktop Buddy
 
-A little pixel-art pilot built with [Godot 4](https://godotengine.org) (4.4+) that lives on top of your other windows and drives around your taskbar. **Typing earns coins**: every key you press anywhere on your computer is worth 1 coin. Spend coins in the Garage on vehicles, outfits, paint jobs and upgrades.
+A little pixel-art pilot built with [Godot 4](https://godotengine.org) (4.4+) that lives on top of your other windows. **Typing earns coins**: every key you press anywhere on your computer is worth 1 coin, more during a typing combo. Spend coins in the Garage on vehicles, outfits, paint jobs and upgrades.
 
-## Setup
+## Setup (Windows)
 
-1. Install Godot 4.4 or newer (the standard build; you don't need the .NET build).
-2. Install Python 3 and the keyboard library the key counter uses:
-   ```bash
-   pip install -r tools/requirements.txt
+1. Install **Godot 4.4 or newer** (the standard build; you don't need the .NET build).
+2. Install **Python 3** from python.org and tick **"Add python.exe to PATH"** in the installer.
+3. In this folder, open PowerShell and install the keyboard library:
+   ```powershell
+   python -m pip install -r tools\requirements.txt
    ```
-3. Open Godot, click **Import**, select this folder's `project.godot`, and press **F5** (Run Project).
+4. Open Godot, click **Import**, select `project.godot`, and press **F5**.
 
-The game starts the key counter automatically. The Garage window shows whether it's connected.
+The game starts the key counter automatically. The Garage shows whether it's connected.
+
+## Controls
 
 | Input | Action |
 | --- | --- |
-| Type anywhere | Earn coins (the buddy gets excited and speeds up) |
+| Type anywhere | Earn coins; the buddy gets excited and speeds up |
 | Left-drag | Pick up and throw |
-| Double-click | Jump |
-| Right-click | Menu: Garage, Quit |
+| Double-click | Vehicle trick: jump, honk, take off or loop, warp, breathe fire |
+| Right-click (or the tray icon) | Menu: Garage, Pause typing coins, Mute sounds, Start with Windows, Quit |
+| Left-click the tray icon | Open the Garage |
+
+## What you can unlock
+
+**Vehicles:** each one moves differently.
+
+| Vehicle | Price | How it moves |
+| --- | --- | --- |
+| On Foot | free | Walks along the taskbar |
+| Little Car | 3,000 | Drives along the taskbar |
+| Sailboat | 8,000 | Sails along the bottom on its own little sea |
+| Prop Plane | 20,000 | Takes off, flies laps of the screen, does loops, lands |
+| Flying Saucer | 50,000 | Hovers anywhere, comes to visit your mouse cursor |
+| Dragon | 100,000 | Flaps around on a wavy path, breathes fire on combos |
+
+**Outfits:** 8 hats, 6 suits and 4 extras (sunglasses, scarf, goggles, cape).
+**Paint:** 9 colours that apply to every vehicle, including Gold and an animated Rainbow.
+**Car decals:** a racing stripe, a lucky number 7, and flames.
+**Engine:** 3 upgrades that speed up every vehicle, up to x2.5.
+
+Some items can't be bought: they're **achievement rewards** (Golden Helmet, Cape, Royal Robe, Solid Gold and Rainbow paint, Hot Flames decal).
+
+## Ways to earn
+
+- **Typing:** 1 coin per key. Holding a key down counts once.
+- **Combos:** keep typing at 3+ keys/second for a few seconds for **x1.5** coins, or 6+ keys/second for **x2**. Vehicles shoot boost flames while a combo is going.
+- **Daily bonus:** +500 coins after your first 1,000 keys each day.
+- **Achievements:** 12 of them, for total keys, your best day, day streaks (500+ keys a day), combos, throwing your buddy around, and collecting. See the Garage's **Achievements** tab.
+
+The **Stats** tab shows keys today, best day, streak and a 14-day chart.
+
+## Little touches
+
+- The buddy **falls asleep** after 5 minutes without typing or clicks (flying vehicles land first) and drops to 10 FPS to save CPU. Typing or clicking wakes it up.
+- It says hello, chats now and then, and cheers when you unlock something.
+- Retro sound effects are generated in code (no audio files). Mute them from the menu.
+- On Windows it hides from the **taskbar and Alt-Tab** and has a **tray icon** instead.
 
 ## How typing is counted
 
-Godot only sees keys typed while its own window is focused, so `tools/key_counter.py` listens system-wide with [pynput](https://pypi.org/project/pynput/) and sends the game **only the number** of key presses, over a localhost-only connection. Which keys you pressed is never recorded. Holding a key down counts once.
+Godot only sees keys typed while its own window is focused, so `tools/key_counter.py` listens system-wide with [pynput](https://pypi.org/project/pynput/) and sends the game **only the number** of key presses, over a localhost-only connection. Which keys you pressed is never recorded.
 
-You can also run `python3 tools/key_counter.py` yourself, e.g. at login. It keeps counting while the game is closed and hands the total over the next time the game starts.
+You can also run the counter yourself (`python tools\key_counter.py`). It keeps counting while the game is closed and hands the total over the next time the game starts.
 
-**Per-OS notes:**
-- **Windows:** works out of the box. The game launches it with `pythonw`, so no console window appears.
-- **macOS:** the first time, allow the app running Python (Terminal or Godot) under *System Settings → Privacy & Security → Input Monitoring* (and *Accessibility* if asked).
-- **Linux:** works on X11. On Wayland, apps can't see global key presses, so log in to an X11 session to earn coins from typing.
+**Windows notes:**
+- Keys typed into windows running as administrator (Task Manager, an admin terminal) aren't counted. Windows doesn't let normal apps see them.
+- The key counter is also what hides the buddy from the taskbar, so if it isn't running, the buddy shows in the taskbar.
+- **Start with Windows** adds a `DesktopBuddy` entry under *HKCU\…\CurrentVersion\Run*. If you move the game, toggle it off and on again so the entry points to the new location.
+
+**Other OSes:** on macOS, allow the app running Python under *System Settings → Privacy & Security → Input Monitoring*. On Linux, it works on X11 but not Wayland. The tray icon is Windows and macOS only.
 
 ## Project layout
 
 | Path | What it is |
 | --- | --- |
-| `scripts/buddy.gd` | The buddy: movement, states, drawing, typing reactions |
-| `scripts/catalog.gd` | **All unlockables and prices.** Add new items here |
-| `scripts/game_state.gd` | Coins, owned items, loadout, save/load (autoload) |
-| `scripts/key_counter.gd` | Receives keystroke counts from the helper (autoload) |
-| `scripts/garage.gd` | The Garage shop window |
-| `tools/key_counter.py` | System-wide keystroke counter |
-| `tools/make_sprites.py` | Generates the placeholder pixel art in `art/` |
-| `art/` | Sprites: pilot 16×22, hats/suits drawn over the pilot, car 32×20 |
+| `scripts/buddy.gd` | The buddy window: dragging, sleep, speech bubbles, particles, menu, tray |
+| `scripts/vehicles/` | One script per vehicle. `vehicle.gd` is the base class with ground movement |
+| `scripts/catalog.gd` | **All unlockables, prices and achievements.** Add new items here |
+| `scripts/game_state.gd` | Coins, stats, combos, achievements, save/load (autoload) |
+| `scripts/garage.gd` | The Garage window |
+| `scripts/sfx.gd` | Synthesized sound effects (autoload) |
+| `scripts/key_counter.gd` | Talks to the keystroke counter (autoload) |
+| `scripts/autostart.gd` | "Start with Windows" |
+| `tools/key_counter.py` | System-wide keystroke counter; also hides the window from the taskbar on Windows |
+| `tools/make_sprites.py` | Generates all the placeholder pixel art in `art/` |
 
-Progress is saved to Godot's per-user data folder as `save.json`. In the editor: **Project → Open User Data Folder**.
-
-When run from the editor, the Garage has a **+1000 coins (debug)** button for testing.
+Progress is saved to Godot's user data folder as `save.json` (on Windows: `%APPDATA%\Godot\app_userdata\Desktop Buddy`). When run from the editor, the Garage has a **+1000 coins (debug)** button.
 
 ## Adding content
 
-- **New hat or suit:** draw a 16×22 PNG lined up with `art/pilot_idle.png` (only the hat or clothes pixels), save it in `art/`, and add an entry to `HATS` or `SUITS` in `scripts/catalog.gd`.
-- **New paint:** add a colour to `PAINTS`. The car's paint layer (`art/car_paint.png`) is white or grey and gets tinted by that colour.
-- **Real art:** draw over the PNGs in `art/` (e.g. in Aseprite), keeping the canvas sizes. `tools/make_sprites.py` only generates the placeholders.
+- **Hat, suit or extra:** draw a 16×22 PNG lined up with `art/pilot_idle.png` (only the new pixels), save it in `art/`, and add an entry to `HATS`, `SUITS` or `EXTRAS` in `scripts/catalog.gd`.
+- **Paint:** add a colour to `PAINTS`.
+- **Vehicle:** add art as `art/vehicles/<id>_front0_paint.png` / `_lines.png` (more frames: `front1`, ...; a `back` layer is drawn behind the pilot). Write `scripts/vehicles/<id>.gd` extending `Vehicle` (copy `car.gd` for something that drives, or `dragon.gd` for something that flies), and add it to `VEHICLES`. Vehicles are laid out on a 48×48 grid.
+- **Achievement:** add an entry to `ACHIEVEMENTS` with a stat, a goal and a reward.
+- **Real art:** draw over the PNGs in `art/` (e.g. in Aseprite), keeping the canvas sizes. `tools/make_sprites.py` only generates the placeholders; re-running it overwrites them.
 
-## Platform notes
+## Running without the editor
 
-- Transparency and click-through work on Windows, macOS and Linux X11.
-- On Linux Wayland, Godot uses X11 by default (through XWayland), so the window works. Don't turn on Godot's native Wayland driver: the buddy couldn't move its window.
-- Exported builds: put `tools/key_counter.py` next to the exported executable.
+1. **Project → Export → Add… → Windows Desktop** (Godot offers to download the export templates).
+2. Copy `tools\key_counter.py` next to the exported `.exe`.
+3. Run the `.exe` and switch on **Start with Windows** from the right-click menu.

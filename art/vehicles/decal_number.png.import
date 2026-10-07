@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dq8002bq25uw1"
-path="res://.godot/imported/car_details_1.png-5bbd7aa62c33db2f0d9813d31bca39aa.ctex"
+uid="uid://c6eofqgqyxohf"
+path="res://.godot/imported/decal_number.png-10239c09d1cdb93d62c84660986a7c3c.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/car_details_1.png"
-dest_files=["res://.godot/imported/car_details_1.png-5bbd7aa62c33db2f0d9813d31bca39aa.ctex"]
+source_file="res://art/vehicles/decal_number.png"
+dest_files=["res://.godot/imported/decal_number.png-10239c09d1cdb93d62c84660986a7c3c.ctex"]
 
 [params]
 

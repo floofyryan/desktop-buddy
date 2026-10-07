@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b5crul23w1qur"
-path="res://.godot/imported/car_details_0.png-ed67f351947e402738947ce77343ac01.ctex"
+uid="uid://p5y30rv7tj3e"
+path="res://.godot/imported/car_front1_paint.png-cb452677f42bbb5f0f1120f43b413f63.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/car_details_0.png"
-dest_files=["res://.godot/imported/car_details_0.png-ed67f351947e402738947ce77343ac01.ctex"]
+source_file="res://art/vehicles/car_front1_paint.png"
+dest_files=["res://.godot/imported/car_front1_paint.png-cb452677f42bbb5f0f1120f43b413f63.ctex"]
 
 [params]
 

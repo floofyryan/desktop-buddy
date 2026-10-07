@@ -1,22 +1,28 @@
 extends Window
-## The shop/wardrobe: spend coins on vehicles, outfits, paint and upgrades.
-## Built in code so the whole UI lives in one readable file.
+## The shop/wardrobe: spend coins on vehicles, outfits, paint and upgrades,
+## and check achievements and typing stats. Built in code so the whole UI
+## lives in one readable file.
 
 const PILOT_IDLE := preload("res://art/pilot_idle.png")
-const CAR_PAINT := preload("res://art/car_paint.png")
-const CAR_DETAILS := preload("res://art/car_details_0.png")
-const PREVIEW_SIZE := Vector2(96, 66)  # 3x the 32x20 car and 16x22 pilot
+const PREVIEW_SIZE := Vector2(96, 66)
+const DONE_COLOR := Color("7ddc7a")
 
 var _coins_label: Label
+var _summary_label: Label
 var _status_label: Label
-## Every buy/equip button with what it's for, so we can refresh them in place.
-var _rows: Array = []  # {button: Button, slot: String, id: String} or {button, engine_level: int}
+var _stats_labels := {}
+var _chart: DayChart
+## Every row that needs refreshing when coins or the loadout change.
+var _item_rows: Array = []  # {button, slot, id}
+var _engine_rows: Array = []  # {button, level}
+var _achievement_rows: Array = []  # {achievement, status, progress}
+var _paint_previews: Array[TextureRect] = []  # tinted with the equipped paint
 
 
 func _init() -> void:
 	title = "Garage"
-	size = Vector2i(440, 560)
-	min_size = Vector2i(360, 400)
+	size = Vector2i(560, 640)
+	min_size = Vector2i(420, 420)
 	visible = false
 	close_requested.connect(hide)
 
@@ -25,15 +31,25 @@ func _ready() -> void:
 	_build_ui()
 	GameState.coins_changed.connect(_refresh)
 	GameState.loadout_changed.connect(_refresh)
+	GameState.achievement_unlocked.connect(func(_a): _refresh())
+	GameState.settings_changed.connect(_refresh)
 	KeyCounter.connection_changed.connect(func(_c): _refresh())
 	_refresh()
 
 
+func _process(_delta: float) -> void:
+	if visible and GameState.equipped("paint").color == "rainbow":
+		_update_paint_previews()
+
+
 func open() -> void:
+	_refresh()
 	show()
 	move_to_center()
 	grab_focus()
 
+
+# --- Layout -------------------------------------------------------------------
 
 func _build_ui() -> void:
 	var background := Panel.new()
@@ -47,52 +63,26 @@ func _build_ui() -> void:
 	add_child(margin)
 
 	var layout := VBoxContainer.new()
-	layout.add_theme_constant_override("separation", 8)
+	layout.add_theme_constant_override("separation", 6)
 	margin.add_child(layout)
 
 	_coins_label = Label.new()
-	_coins_label.add_theme_font_size_override("font_size", 22)
+	_coins_label.add_theme_font_size_override("font_size", 24)
+	_coins_label.add_theme_color_override("font_color", Color(1.0, 0.85, 0.3))
 	layout.add_child(_coins_label)
-	_status_label = Label.new()
+	_summary_label = Label.new()
+	layout.add_child(_summary_label)
+	_status_label = _dim_label("")
 	_status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_status_label.modulate = Color(1, 1, 1, 0.7)
 	layout.add_child(_status_label)
 
 	var tabs := TabContainer.new()
 	tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	layout.add_child(tabs)
-
-	var vehicles := _add_tab(tabs, "Vehicles")
-	for item in Catalog.VEHICLES:
-		var preview := [[PILOT_IDLE, Color.WHITE]] if item.id == "feet" \
-				else [[CAR_PAINT, Color(Catalog.PAINTS[0].color)], [CAR_DETAILS, Color.WHITE]]
-		_add_item_row(vehicles, "vehicle", item, preview)
-
-	var hats := _add_tab(tabs, "Hats")
-	for item in Catalog.HATS:
-		var layers := [[PILOT_IDLE, Color.WHITE]]
-		if item.texture:
-			layers.append([load(item.texture), Color.WHITE])
-		_add_item_row(hats, "hat", item, layers)
-
-	var suits := _add_tab(tabs, "Suits")
-	for item in Catalog.SUITS:
-		var layers := [[PILOT_IDLE, Color.WHITE]]
-		if item.texture:
-			layers.append([load(item.texture), Color.WHITE])
-		_add_item_row(suits, "suit", item, layers)
-
-	var paints := _add_tab(tabs, "Paint")
-	for item in Catalog.PAINTS:
-		_add_item_row(paints, "paint", item, [[CAR_PAINT, Color(item.color)], [CAR_DETAILS, Color.WHITE]])
-
-	var upgrades := _add_tab(tabs, "Upgrades")
-	for level in range(1, Catalog.ENGINE_LEVELS.size()):
-		var info: Dictionary = Catalog.ENGINE_LEVELS[level]
-		var button := _add_row(upgrades, info.name, "Car top speed %d → %d" % [
-				Catalog.ENGINE_LEVELS[level - 1].speed, info.speed], [])
-		button.pressed.connect(GameState.buy_engine_upgrade)
-		_rows.append({button = button, engine_level = level})
+	_build_outfit_tab(_add_tab(tabs, "Outfit"))
+	_build_vehicle_tab(_add_tab(tabs, "Vehicles"))
+	_build_achievements_tab(_add_tab(tabs, "Achievements"))
+	_build_stats_tab(_add_tab(tabs, "Stats"))
 
 	var footer := HBoxContainer.new()
 	layout.add_child(footer)
@@ -112,6 +102,90 @@ func _build_ui() -> void:
 	footer.add_child(quit)
 
 
+func _build_outfit_tab(list: VBoxContainer) -> void:
+	_add_heading(list, "Hats")
+	for item in Catalog.HATS:
+		_add_item_row(list, "hat", item, _pilot_layers(item.texture, false))
+	_add_heading(list, "Suits")
+	for item in Catalog.SUITS:
+		_add_item_row(list, "suit", item, _pilot_layers(item.texture, false))
+	_add_heading(list, "Extras")
+	for item in Catalog.EXTRAS:
+		_add_item_row(list, "extra", item, _pilot_layers(item.texture, item.get("behind", false)))
+
+
+func _build_vehicle_tab(list: VBoxContainer) -> void:
+	_add_heading(list, "Vehicles")
+	for item in Catalog.VEHICLES:
+		var layers := [[PILOT_IDLE, Color.WHITE, false]]
+		if item.id != "feet":
+			layers = _vehicle_layers(item.id, null)
+		_add_item_row(list, "vehicle", item, layers, item.desc)
+
+	_add_heading(list, "Paint (all vehicles)")
+	for item in Catalog.PAINTS:
+		var color := Color.WHITE if item.color == "rainbow" else Color(item.color)
+		_add_item_row(list, "paint", item, _vehicle_layers("car", color))
+
+	_add_heading(list, "Car decals")
+	var car: Dictionary = Vehicle.load_frames("car", "front")[0]
+	for item in Catalog.DECALS:
+		var layers := [[car.paint, null, true], [car.lines, Color.WHITE, false]]
+		if item.texture:
+			layers.append([load(item.texture), Color.WHITE, false])
+		_add_item_row(list, "decal", item, layers)
+
+	_add_heading(list, "Engine (speeds up every vehicle)")
+	for level in range(1, Catalog.ENGINE_LEVELS.size()):
+		var info: Dictionary = Catalog.ENGINE_LEVELS[level]
+		var row := _add_row(list, info.name, "%d coins · %s speed" % [info.price,
+				("x%.1f" % info.multiplier).trim_suffix(".0")], [])
+		row.button.pressed.connect(GameState.buy_engine_upgrade)
+		_engine_rows.append({button = row.button, level = level})
+
+
+func _build_achievements_tab(list: VBoxContainer) -> void:
+	for ach in Catalog.ACHIEVEMENTS:
+		var reward: String = "%s coins" % with_commas(ach.coins) if ach.has("coins") else Catalog.find_any(ach.item).name
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 12)
+		list.add_child(row)
+		var text := VBoxContainer.new()
+		text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(text)
+		var name_label := Label.new()
+		name_label.text = ach.name
+		text.add_child(name_label)
+		text.add_child(_dim_label("%s · Reward: %s" % [ach.desc, reward]))
+		var progress := _dim_label("")
+		text.add_child(progress)
+		var status := Label.new()
+		status.custom_minimum_size = Vector2(70, 0)
+		status.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		status.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		row.add_child(status)
+		list.add_child(HSeparator.new())
+		_achievement_rows.append({achievement = ach, status = status, progress = progress})
+
+
+func _build_stats_tab(list: VBoxContainer) -> void:
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 24)
+	list.add_child(grid)
+	for key in ["Keys today", "Best day", "Streak", "All-time keys", "Best combo", "Throws", "Items unlocked", "Achievements"]:
+		grid.add_child(_dim_label(key))
+		var value := Label.new()
+		grid.add_child(value)
+		_stats_labels[key] = value
+
+	_add_heading(list, "Last 14 days")
+	_chart = DayChart.new()
+	_chart.custom_minimum_size = Vector2(0, 200)
+	list.add_child(_chart)
+	list.add_child(_dim_label("Days with %d+ keys keep your streak going." % GameState.STREAK_MIN_KEYS))
+
+
 func _add_tab(tabs: TabContainer, tab_name: String) -> VBoxContainer:
 	var scroll := ScrollContainer.new()
 	scroll.name = tab_name
@@ -123,24 +197,37 @@ func _add_tab(tabs: TabContainer, tab_name: String) -> VBoxContainer:
 	return list
 
 
-func _add_item_row(list: VBoxContainer, slot: String, item: Dictionary, preview_layers: Array) -> void:
-	var price_text := "Free" if item.price == 0 else "%d coins" % item.price
-	var button := _add_row(list, item.name, price_text, preview_layers)
-	button.pressed.connect(func():
+func _add_heading(list: VBoxContainer, text: String) -> void:
+	var label := Label.new()
+	label.text = text
+	label.add_theme_font_size_override("font_size", 18)
+	label.add_theme_color_override("font_color", Color(1.0, 0.85, 0.3))
+	list.add_child(label)
+
+
+func _add_item_row(list: VBoxContainer, slot: String, item: Dictionary, layers: Array, desc := "") -> void:
+	var price_text := "Free"
+	if item.price > 0:
+		price_text = "%s coins" % with_commas(item.price)
+	elif item.price < 0:
+		price_text = "Reward: %s" % Catalog.achievement_for(item.id).get("name", "?")
+	if desc:
+		price_text += " · " + desc
+	var row := _add_row(list, item.name, price_text, layers)
+	row.button.pressed.connect(func():
 		if GameState.owns(item.id):
 			GameState.equip(slot, item.id)
 		else:
 			GameState.buy(slot, item.id))
-	_rows.append({button = button, slot = slot, id = item.id})
+	_item_rows.append({button = row.button, slot = slot, id = item.id})
 
 
-func _add_row(list: VBoxContainer, title_text: String, subtitle: String, preview_layers: Array) -> Button:
+func _add_row(list: VBoxContainer, title_text: String, subtitle: String, layers: Array) -> Dictionary:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 12)
 	list.add_child(row)
-
-	if not preview_layers.is_empty():
-		row.add_child(_make_preview(preview_layers))
+	if not layers.is_empty():
+		row.add_child(_make_preview(layers))
 
 	var text := VBoxContainer.new()
 	text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -149,18 +236,51 @@ func _add_row(list: VBoxContainer, title_text: String, subtitle: String, preview
 	var name_label := Label.new()
 	name_label.text = title_text
 	text.add_child(name_label)
-	var sub_label := Label.new()
-	sub_label.text = subtitle
-	sub_label.modulate = Color(1, 1, 1, 0.6)
+	var sub_label := _dim_label(subtitle)
+	sub_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	text.add_child(sub_label)
 
 	var button := Button.new()
-	button.custom_minimum_size = Vector2(110, 0)
+	button.custom_minimum_size = Vector2(100, 0)
 	button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(button)
-
 	list.add_child(HSeparator.new())
-	return button
+	return {button = button}
+
+
+func _dim_label(text: String) -> Label:
+	var label := Label.new()
+	label.text = text
+	label.modulate = Color(1, 1, 1, 0.6)
+	return label
+
+
+# --- Previews -----------------------------------------------------------------
+
+## Layers are [texture, colour, behind] for the pilot...
+func _pilot_layers(overlay_path: String, behind: bool) -> Array:
+	var layers := [[PILOT_IDLE, Color.WHITE, false]]
+	if overlay_path:
+		var overlay := [load(overlay_path), Color.WHITE, false]
+		if behind:
+			layers.push_front(overlay)
+		else:
+			layers.append(overlay)
+	return layers
+
+
+## ...and [texture, colour or null for "equipped paint", is_paint] for vehicles.
+func _vehicle_layers(vehicle_id: String, color) -> Array:
+	var layers := []
+	for layer in ["back", "front"]:
+		var frames := Vehicle.load_frames(vehicle_id, layer)
+		if frames.is_empty():
+			continue
+		if frames[0].paint:
+			layers.append([frames[0].paint, color, color == null])
+		if frames[0].lines:
+			layers.append([frames[0].lines, Color.WHITE, false])
+	return layers
 
 
 ## Stacks sprite layers on top of each other, scaled up with crisp pixels.
@@ -170,30 +290,54 @@ func _make_preview(layers: Array) -> Control:
 	for layer in layers:
 		var rect := TextureRect.new()
 		rect.texture = layer[0]
-		rect.modulate = layer[1]
 		rect.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		if layer.size() > 2 and layer[2] and layer[1] == null:
+			_paint_previews.append(rect)
+		else:
+			rect.modulate = layer[1] if layer[1] != null else Color.WHITE
 		stack.add_child(rect)
 	return stack
 
 
-func _refresh() -> void:
-	_coins_label.text = "%s coins" % _with_commas(GameState.coins)
-	var status := "Keys typed all time: %s.  " % _with_commas(GameState.total_keys)
-	if KeyCounter.connected:
-		status += "Key counter is running."
-	else:
-		status += "Key counter isn't connected, so typing won't earn coins. See README.md."
-	_status_label.text = status
+func _update_paint_previews() -> void:
+	var color := GameState.paint_color(Time.get_ticks_msec() / 1000.0)
+	for rect in _paint_previews:
+		rect.modulate = color
 
-	for row in _rows:
-		var button: Button = row.button
-		if row.has("engine_level"):
-			_refresh_engine_button(button, row.engine_level)
-		else:
-			_refresh_item_button(button, row.slot, row.id)
+
+# --- Refresh ------------------------------------------------------------------
+
+func _refresh() -> void:
+	if _coins_label == null:
+		return
+	_coins_label.text = "%s coins" % with_commas(GameState.coins)
+	var summary := "Today: %s keys · Streak: %s" % [with_commas(GameState.keys_today()), _days(GameState.streak())]
+	if GameState.combo_tier > 0:
+		summary += " · Combo x%s!" % str(GameState.COMBO_MULTIPLIERS[GameState.combo_tier]).trim_suffix(".0")
+	_summary_label.text = summary
+	if GameState.settings.paused:
+		_status_label.text = "Typing coins are paused (right-click the buddy to resume)."
+	elif KeyCounter.connected:
+		_status_label.text = "Key counter is running. Type anything, anywhere, to earn coins."
+	else:
+		_status_label.text = "Key counter isn't connected, so typing won't earn coins. See README.md."
+
+	for row in _item_rows:
+		_refresh_item_button(row.button, row.slot, row.id)
+	for row in _engine_rows:
+		_refresh_engine_button(row.button, row.level)
+	for row in _achievement_rows:
+		var ach: Dictionary = row.achievement
+		var value := mini(GameState.stat_value(ach.stat), ach.goal)
+		var done := GameState.achievements.has(ach.id)
+		row.progress.text = "%s / %s" % [with_commas(value), with_commas(ach.goal)]
+		row.status.text = "Done!" if done else "%d%%" % int(100.0 * value / ach.goal)
+		row.status.add_theme_color_override("font_color", DONE_COLOR if done else Color(1, 1, 1, 0.6))
+	_update_paint_previews()
+	_refresh_stats()
 
 
 func _refresh_item_button(button: Button, slot: String, id: String) -> void:
@@ -204,30 +348,86 @@ func _refresh_item_button(button: Button, slot: String, id: String) -> void:
 	elif GameState.owns(id):
 		button.text = "Equip"
 		button.disabled = false
+	elif item.price < 0:
+		button.text = "Locked"
+		button.disabled = true
 	else:
 		button.text = "Buy"
 		button.disabled = not GameState.can_afford(item.price)
 
 
 func _refresh_engine_button(button: Button, level: int) -> void:
-	if not GameState.owns("car"):
-		button.text = "Needs car"
+	if not GameState.has_vehicle():
+		button.text = "Need a vehicle"
 		button.disabled = true
 	elif level <= GameState.engine_level:
 		button.text = "Installed"
 		button.disabled = true
 	elif level == GameState.engine_level + 1:
-		button.text = "Buy (%d)" % Catalog.ENGINE_LEVELS[level].price
+		button.text = "Buy"
 		button.disabled = not GameState.can_afford(Catalog.ENGINE_LEVELS[level].price)
 	else:
 		button.text = "Locked"
 		button.disabled = true
 
 
-static func _with_commas(n: int) -> String:
-	var s := str(n)
+func _refresh_stats() -> void:
+	var combo := str(GameState.COMBO_MULTIPLIERS[GameState.stats.max_combo]).trim_suffix(".0")
+	var values := {
+		"Keys today": with_commas(GameState.keys_today()),
+		"Best day": with_commas(GameState.best_day()),
+		"Streak": _days(GameState.streak()),
+		"All-time keys": with_commas(GameState.total_keys),
+		"Best combo": "x" + combo,
+		"Throws": with_commas(GameState.stats.throws),
+		"Items unlocked": str(GameState.owned.size()),
+		"Achievements": "%d / %d" % [GameState.achievements.size(), Catalog.ACHIEVEMENTS.size()],
+	}
+	for key in values:
+		_stats_labels[key].text = values[key]
+	_chart.queue_redraw()
+
+
+static func _days(n: int) -> String:
+	return "1 day" if n == 1 else "%d days" % n
+
+
+static func with_commas(n: int) -> String:
+	var s := str(absi(n))
 	var out := ""
 	while s.length() > 3:
 		out = "," + s.right(3) + out
 		s = s.left(s.length() - 3)
-	return s + out
+	return ("-" if n < 0 else "") + s + out
+
+
+## Bar chart of keys typed per day.
+class DayChart extends Control:
+	const DAYS := 14
+	const BAR_COLOR := Color("3b6fd8")
+	const TODAY_COLOR := Color("f5c542")
+
+	func _draw() -> void:
+		var font := get_theme_default_font()
+		var today := GameState.today()
+		var days := []
+		var most := 1
+		for i in DAYS:
+			var day := GameState.shift_day(today, i - DAYS + 1)
+			days.append(day)
+			most = maxi(most, GameState.history.get(day, 0))
+
+		var label_height := 18.0
+		var slot := size.x / DAYS
+		var chart_height := size.y - label_height * 2.0
+		for i in DAYS:
+			var keys: int = GameState.history.get(days[i], 0)
+			var h := chart_height * keys / most
+			var x := i * slot + slot * 0.15
+			var bar := Rect2(x, label_height + chart_height - h, slot * 0.7, h)
+			draw_rect(bar, TODAY_COLOR if i == DAYS - 1 else BAR_COLOR)
+			if keys > 0:
+				var text := str(keys) if keys < 1000 else "%dk" % (keys / 1000)
+				draw_string(font, Vector2(i * slot, bar.position.y - 4), text, HORIZONTAL_ALIGNMENT_CENTER, slot, 11)
+			draw_string(font, Vector2(i * slot, size.y - 4), days[i].right(2), HORIZONTAL_ALIGNMENT_CENTER, slot, 11,
+					Color(1, 1, 1, 0.6))

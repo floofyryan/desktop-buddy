@@ -1,0 +1,216 @@
+class_name Vehicle
+extends RefCounted
+## Base class for everything the pilot can ride, including going on foot.
+##
+## A vehicle decides how the buddy moves (by changing `buddy.pos`, the OS
+## window's position) and how it's drawn. Drawing happens in "art pixels":
+## the window is a 48x48 grid of them, always drawn facing right; the buddy
+## mirrors it when facing left and rotates it around `pivot`.
+##
+## This base class implements ground movement (idle, drive, fall, bounce),
+## which the on-foot, car and boat vehicles use as is.
+
+enum Motion { IDLE, MOVE, FALL }
+
+const GRAVITY := 2000.0
+const BOUNCE := 0.35
+const MIN_BOUNCE_SPEED := 600.0
+const JUMP_VELOCITY := Vector2(200.0, -900.0)
+const SMOKE := Color(0.85, 0.85, 0.9, 0.8)
+
+var buddy: Buddy
+var info: Dictionary
+
+# Layout in art pixels, facing right. Set these in setup().
+var origin := Vector2.ZERO  ## top-left of the vehicle sprites
+var pilot_at := Vector2.ZERO  ## top-left of the 16x22 pilot canvas
+var body := Rect2()  ## visible area: keeps it on screen and is the clickable area
+var pivot := Vector2(24, 24)  ## rotation centre
+var exhaust := Vector2.ZERO  ## where smoke and boost flames come out
+var speed := 60.0  ## base speed in screen pixels per second
+
+var motion := Motion.FALL
+var motion_time := 0.0
+var motion_duration := 0.0
+var rotation := 0.0  ## radians; negative tips the nose up
+var offset := Vector2.ZERO  ## visual-only offset such as bobbing, art px
+var frame := 0
+
+var back: Array = []  ## frames drawn behind the pilot: [{paint, lines}]
+var front: Array = []  ## frames drawn in front of the pilot
+
+
+## Set up layout and load art.
+func setup() -> void:
+	pass
+
+
+## Called when the loadout changes but the vehicle stays the same (e.g. a new decal).
+func refresh() -> void:
+	pass
+
+
+## Called once the vehicle is placed on screen.
+func start() -> void:
+	set_motion(Motion.IDLE if buddy.on_floor() else Motion.FALL)
+
+
+## Called every frame while awake and not being dragged.
+func process(delta: float) -> void:
+	motion_time += delta
+	match motion:
+		Motion.IDLE:
+			if not buddy.on_floor():
+				set_motion(Motion.FALL)
+			elif motion_time > motion_duration or buddy.heat > 0.4:
+				set_motion(Motion.MOVE)
+		Motion.MOVE:
+			drive(delta)
+		Motion.FALL:
+			fall(delta)
+
+
+## Called every frame, even while dragged or asleep. For animation only.
+func animate(_delta: float) -> void:
+	pass
+
+
+func on_release(velocity: Vector2) -> void:
+	buddy.velocity = velocity
+	set_motion(Motion.FALL)
+
+
+func on_double_click() -> void:
+	jump()
+
+
+## Asked to settle down so the buddy can sleep. Flying vehicles should land.
+func rest() -> void:
+	if motion == Motion.MOVE:
+		set_motion(Motion.IDLE)
+
+
+func is_resting() -> bool:
+	return motion == Motion.IDLE and buddy.on_floor()
+
+
+func is_moving() -> bool:
+	return motion == Motion.MOVE
+
+
+## Things the buddy might say while using this vehicle.
+func chatter() -> Array:
+	return []
+
+
+func current_speed() -> float:
+	return speed * GameState.speed_multiplier() * (1.0 + buddy.heat * 0.6)
+
+
+func draw() -> void:
+	draw_layer(back)
+	buddy.draw_pilot(pilot_at)
+	draw_layer(front)
+
+
+func draw_layer(frames: Array, at := origin) -> void:
+	if frames.is_empty():
+		return
+	var f: Dictionary = frames[frame % frames.size()]
+	if f.paint:
+		buddy.draw_texture(f.paint, at, buddy.paint)
+	if f.lines:
+		buddy.draw_texture(f.lines, at)
+
+
+# --- Ground movement --------------------------------------------------------
+
+func set_motion(new_motion: Motion) -> void:
+	motion = new_motion
+	motion_time = 0.0
+	match new_motion:
+		Motion.IDLE:
+			buddy.velocity = Vector2.ZERO
+			motion_duration = randf_range(1.5, 4.0)
+		Motion.MOVE:
+			motion_duration = randf_range(3.0, 8.0)
+			buddy.facing = [-1.0, 1.0].pick_random()
+
+
+func drive(delta: float) -> void:
+	if not buddy.on_floor():
+		set_motion(Motion.FALL)
+		return
+	var bounds := buddy.bounds()
+	buddy.pos.x += buddy.facing * current_speed() * delta
+	if buddy.pos.x <= bounds.position.x or buddy.pos.x >= bounds.end.x:
+		buddy.pos.x = clampf(buddy.pos.x, bounds.position.x, bounds.end.x)
+		buddy.facing = -buddy.facing
+	buddy.apply_position()
+	# Keep going while being typed at.
+	if motion_time > motion_duration and buddy.heat < 0.2:
+		set_motion(Motion.IDLE)
+
+
+func fall(delta: float) -> void:
+	buddy.velocity.y += GRAVITY * delta
+	buddy.pos += buddy.velocity * delta
+	if keep_on_screen():
+		landed(buddy.velocity.y)
+		if buddy.velocity.y > MIN_BOUNCE_SPEED:
+			buddy.velocity.y = -buddy.velocity.y * BOUNCE
+			buddy.velocity.x *= 0.7
+		else:
+			set_motion(Motion.IDLE)
+	if absf(buddy.velocity.x) > 1.0:
+		buddy.facing = signf(buddy.velocity.x)
+	buddy.apply_position()
+
+
+## Bounces off the screen edges and ceiling. Returns true if it hit the floor.
+func keep_on_screen() -> bool:
+	var bounds := buddy.bounds()
+	if buddy.pos.x < bounds.position.x:
+		buddy.pos.x = bounds.position.x
+		buddy.velocity.x = absf(buddy.velocity.x) * BOUNCE
+	elif buddy.pos.x > bounds.end.x:
+		buddy.pos.x = bounds.end.x
+		buddy.velocity.x = -absf(buddy.velocity.x) * BOUNCE
+	if buddy.pos.y < bounds.position.y:
+		buddy.pos.y = bounds.position.y
+		buddy.velocity.y = absf(buddy.velocity.y) * BOUNCE
+	if buddy.pos.y >= bounds.end.y:
+		buddy.pos.y = bounds.end.y
+		return true
+	return false
+
+
+func jump(sound := "jump") -> void:
+	buddy.velocity = Vector2(JUMP_VELOCITY.x * buddy.facing, JUMP_VELOCITY.y)
+	set_motion(Motion.FALL)
+	Sfx.play(sound)
+
+
+## Hit the ground at `impact` px/s.
+func landed(impact: float) -> void:
+	if impact < 150.0:
+		return
+	Sfx.play("land")
+	var feet := Vector2(body.get_center().x, body.end.y - 1)
+	for dir in [-1.0, 1.0]:
+		buddy.spawn(feet + Vector2(dir * 4, 0), Vector2(dir * 14, -3), SMOKE, 0.6, 1.0, 2.0)
+
+
+# --- Art --------------------------------------------------------------------
+
+## Loads art/vehicles/<name>_<layer><n>_{paint,lines}.png for n = 0, 1, ...
+static func load_frames(vehicle_name: String, layer: String) -> Array:
+	var frames := []
+	while true:
+		var base := "res://art/vehicles/%s_%s%d" % [vehicle_name, layer, frames.size()]
+		var paint: Texture2D = load(base + "_paint.png") if ResourceLoader.exists(base + "_paint.png") else null
+		var lines: Texture2D = load(base + "_lines.png") if ResourceLoader.exists(base + "_lines.png") else null
+		if paint == null and lines == null:
+			break
+		frames.append({paint = paint, lines = lines})
+	return frames

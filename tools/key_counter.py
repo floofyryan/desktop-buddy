@@ -5,6 +5,9 @@ Only the *number* of key presses is sent to the game (over a localhost TCP
 connection); which keys were pressed is never recorded or sent anywhere.
 Holding a key down counts once, so auto-repeat doesn't earn extra coins.
 
+On Windows it also hides the buddy's window from the taskbar and Alt-Tab
+when the game asks (Godot can't do that itself).
+
 The game starts this automatically. You can also run it yourself, e.g. at
 login, and it will keep counting while the game is closed and hand over the
 total the next time the game starts:
@@ -15,6 +18,7 @@ Requires: pip install pynput
 """
 
 import argparse
+import select
 import socket
 import sys
 import threading
@@ -58,6 +62,43 @@ def _give_back(n):
         _count += n
 
 
+def hide_from_taskbar(hwnd):
+    """Turns the window into a 'tool window', which Windows leaves out of the taskbar and Alt-Tab."""
+    if sys.platform != "win32":
+        return
+    import ctypes
+    user32 = ctypes.windll.user32
+    gwl_exstyle, ws_ex_toolwindow, ws_ex_appwindow = -20, 0x80, 0x40000
+    get_style = getattr(user32, "GetWindowLongPtrW", user32.GetWindowLongW)
+    set_style = getattr(user32, "SetWindowLongPtrW", user32.SetWindowLongW)
+    get_style.restype = set_style.restype = ctypes.c_ssize_t
+    get_style.argtypes = [ctypes.c_void_p, ctypes.c_int]
+    set_style.argtypes = [ctypes.c_void_p, ctypes.c_int, ctypes.c_ssize_t]
+    style = get_style(hwnd, gwl_exstyle)
+    set_style(hwnd, gwl_exstyle, (style | ws_ex_toolwindow) & ~ws_ex_appwindow)
+    # The taskbar only notices the change when the window is shown again.
+    user32.ShowWindow(ctypes.c_void_p(hwnd), 0)  # SW_HIDE
+    user32.ShowWindow(ctypes.c_void_p(hwnd), 4)  # SW_SHOWNOACTIVATE
+
+
+def _handle_commands(sock, pending):
+    """Reads any commands the game sent. Raises OSError if the game disconnected."""
+    while select.select([sock], [], [], 0)[0]:
+        data = sock.recv(4096)
+        if not data:
+            raise ConnectionError("game disconnected")
+        pending += data
+        *lines, pending = pending.split(b"\n")
+        for line in lines:
+            parts = line.decode("utf-8", "replace").split()
+            if len(parts) == 2 and parts[0] == "hide_from_taskbar":
+                try:
+                    hide_from_taskbar(int(parts[1]))
+                except (OSError, ValueError) as e:
+                    print("Could not hide from taskbar:", e, flush=True)
+    return pending
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--port", type=int, default=47811)
@@ -76,8 +117,10 @@ def main():
             with socket.create_connection(("127.0.0.1", args.port), timeout=5) as sock:
                 was_connected = True
                 print("Connected to Desktop Buddy.", flush=True)
+                pending = b""
                 while True:
                     time.sleep(0.25)
+                    pending = _handle_commands(sock, pending)
                     n = _take()
                     try:
                         # Send even when 0 so a closed game is noticed quickly.

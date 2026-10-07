@@ -331,10 +331,11 @@ func _refresh() -> void:
 		_refresh_engine_button(row.button, row.level)
 	for row in _achievement_rows:
 		var ach: Dictionary = row.achievement
-		var value := mini(GameState.stat_value(ach.stat), ach.goal)
+		var goal := Catalog.goal_of(ach)
+		var value := mini(GameState.stat_value(ach.stat), goal)
 		var done := GameState.achievements.has(ach.id)
-		row.progress.text = "%s / %s" % [with_commas(value), with_commas(ach.goal)]
-		row.status.text = "Done!" if done else "%d%%" % int(100.0 * value / ach.goal)
+		row.progress.text = "%s / %s" % [with_commas(value), with_commas(goal)]
+		row.status.text = "Done!" if done else "%d%%" % int(100.0 * value / goal)
 		row.status.add_theme_color_override("font_color", DONE_COLOR if done else Color(1, 1, 1, 0.6))
 	_update_paint_previews()
 	_refresh_stats()

@@ -64,6 +64,8 @@ func on_release(velocity: Vector2) -> void:
 	if buddy.on_floor():
 		_set_phase(Phase.PARKED)
 		return
+	if velocity.length() < 100.0 and phase != Phase.PARKED:
+		return  # Just a click (e.g. the first half of a double-click): carry on flying.
 	if absf(velocity.x) > 50.0:
 		buddy.facing = signf(velocity.x)
 	air_speed = clampf(absf(velocity.x), 80.0, current_speed())

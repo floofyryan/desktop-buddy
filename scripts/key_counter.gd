@@ -14,6 +14,7 @@ signal connection_changed(connected: bool)
 
 const PORT := 47811
 const HELPER_SCRIPT := "key_counter.py"
+const HELPER_EXE := "key_counter.exe"
 ## Give a manually started helper (which retries every 2 s) a chance to connect
 ## before we launch our own, so keys aren't counted twice.
 const LAUNCH_DELAY := 3.0
@@ -76,18 +77,28 @@ func helper_path() -> String:
 	return OS.get_executable_path().get_base_dir().path_join(HELPER_SCRIPT)
 
 
+## Release builds ship a standalone key_counter.exe (no Python needed).
+func helper_exe_path() -> String:
+	return OS.get_executable_path().get_base_dir().path_join(HELPER_EXE)
+
+
 func _launch_helper_if_needed() -> void:
 	if connected:
 		return
+	var helper_args := ["--port", str(PORT), "--exit-with-game"]
+	if not OS.has_feature("editor") and FileAccess.file_exists(helper_exe_path()):
+		_helper_pid = OS.create_process(helper_exe_path(), helper_args)
+		if _helper_pid > 0:
+			return
+
 	var script := helper_path()
 	if not FileAccess.file_exists(script):
 		push_warning("Key counter: helper not found at %s" % script)
 		return
-
 	# pythonw/pyw run without opening a console window on Windows.
 	var pythons := ["pythonw", "pyw", "python"] if OS.get_name() == "Windows" else ["python3", "python"]
 	for python in pythons:
-		_helper_pid = OS.create_process(python, [script, "--port", str(PORT), "--exit-with-game"])
+		_helper_pid = OS.create_process(python, [script] + helper_args)
 		if _helper_pid > 0:
 			return
 	push_warning("Key counter: could not start Python. See README.md.")

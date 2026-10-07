@@ -35,9 +35,11 @@ var loadout := Catalog.DEFAULT_LOADOUT.duplicate()
 var engine_level := 0
 var history := {}  # "YYYY-MM-DD" -> keys typed that day
 var achievements := {}  # achievement id -> true
-var stats := {throws = 0, max_combo = 0}
+var stats := {throws = 0, max_combo = 0, pets = 0}
 var settings := {muted = false, paused = false, autostart = false}
 var last_bonus_day := ""
+## Where the buddy window was, so it comes back to the same spot. null = never saved.
+var window_position = null
 var combo_tier := 0
 
 var _coin_fraction := 0.0
@@ -235,6 +237,12 @@ func _unlock(id: String) -> void:
 
 # --- Achievements -------------------------------------------------------------
 
+func record_pet() -> void:
+	stats.pets += 1
+	_dirty = true
+	_check_achievements()
+
+
 func record_throw() -> void:
 	stats.throws += 1
 	_dirty = true
@@ -253,6 +261,8 @@ func stat_value(stat: String) -> int:
 			return stats.max_combo
 		"throws":
 			return stats.throws
+		"pets":
+			return stats.pets
 		"items_owned":
 			return owned.size()
 		"vehicles_owned":
@@ -266,7 +276,7 @@ func _check_achievements() -> void:
 	while changed:
 		changed = false
 		for ach in Catalog.ACHIEVEMENTS:
-			if achievements.has(ach.id) or stat_value(ach.stat) < ach.goal:
+			if achievements.has(ach.id) or stat_value(ach.stat) < Catalog.goal_of(ach):
 				continue
 			achievements[ach.id] = true
 			_dirty = true
@@ -298,6 +308,7 @@ func save_game() -> void:
 		stats = stats,
 		settings = settings,
 		last_bonus_day = last_bonus_day,
+		window_position = [window_position.x, window_position.y] if window_position != null else null,
 	}
 	var file := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
 	if file == null:
@@ -324,6 +335,9 @@ func load_game() -> void:
 		achievements[id] = true
 	engine_level = clampi(int(data.get("engine_level", 0)), 0, Catalog.ENGINE_LEVELS.size() - 1)
 	last_bonus_day = str(data.get("last_bonus_day", ""))
+	var saved_position = data.get("window_position")
+	if saved_position is Array and saved_position.size() == 2:
+		window_position = Vector2(saved_position[0], saved_position[1])
 
 	# JSON numbers load as floats; keep only recent days.
 	var oldest := shift_day(today(), -HISTORY_DAYS)

@@ -15,6 +15,8 @@ const VEHICLES := [
 		desc = "Sails its own little sea."},
 	{id = "plane", name = "Prop Plane", price = 20000, script = "res://scripts/vehicles/plane.gd",
 		desc = "Takes off, flies laps of your screen and does loops."},
+	{id = "carpet", name = "Magic Carpet", price = 35000, script = "res://scripts/vehicles/carpet.gd",
+		desc = "Glides and swoops on a trail of sparkles."},
 	{id = "spaceship", name = "Flying Saucer", price = 50000, script = "res://scripts/vehicles/spaceship.gd",
 		desc = "Hovers anywhere and visits your mouse. Double-click to warp."},
 	{id = "dragon", name = "Dragon", price = 100000, script = "res://scripts/vehicles/dragon.gd",
@@ -31,6 +33,7 @@ const HATS := [
 	{id = "hat_wizard", name = "Wizard Hat", price = 4000, texture = "res://art/hat_wizard.png"},
 	{id = "hat_crown", name = "Crown", price = 10000, texture = "res://art/hat_crown.png"},
 	{id = "hat_gold", name = "Golden Helmet", price = -1, texture = "res://art/hat_gold.png"},
+	{id = "hat_flowers", name = "Flower Crown", price = -1, texture = "res://art/hat_flowers.png"},
 ]
 
 ## The default jumpsuit is part of the pilot sprite; the others are drawn over it.
@@ -82,7 +85,8 @@ const ENGINE_LEVELS := [
 	{name = "Rocket Engine", price = 20000, multiplier = 2.5},
 ]
 
-## stat is one of: total_keys, best_day, streak, max_combo, throws, items_owned, vehicles_owned.
+## stat is one of: total_keys, best_day, streak, max_combo, throws, pets, items_owned, vehicles_owned.
+## A goal of -1 means "all of them" (only for vehicles_owned).
 ## Rewards are either coins or an item (one of the price -1 items above).
 const ACHIEVEMENTS := [
 	{id = "keys_100", name = "Warming Up", desc = "Type 100 keys", stat = "total_keys", goal = 100, coins = 100},
@@ -94,9 +98,10 @@ const ACHIEVEMENTS := [
 	{id = "streak_3", name = "Habit", desc = "Type 500+ keys a day, 3 days in a row", stat = "streak", goal = 3, coins = 1500},
 	{id = "streak_7", name = "Dedicated", desc = "Type 500+ keys a day, 7 days in a row", stat = "streak", goal = 7, item = "paint_rainbow"},
 	{id = "combo_2", name = "On Fire", desc = "Reach a x2 typing combo", stat = "max_combo", goal = 2, item = "decal_flames"},
+	{id = "pets_50", name = "Best Friends", desc = "Pet your buddy 50 times", stat = "pets", goal = 50, item = "hat_flowers"},
 	{id = "throws_25", name = "Frequent Flyer", desc = "Throw your buddy 25 times", stat = "throws", goal = 25, coins = 500},
 	{id = "items_15", name = "Collector", desc = "Unlock 15 items", stat = "items_owned", goal = 15, coins = 5000},
-	{id = "all_vehicles", name = "Full Garage", desc = "Own every vehicle", stat = "vehicles_owned", goal = 6, item = "suit_royal"},
+	{id = "all_vehicles", name = "Full Garage", desc = "Own every vehicle", stat = "vehicles_owned", goal = -1, item = "suit_royal"},
 ]
 
 const SLOTS := {
@@ -138,6 +143,10 @@ static func slot_of(id: String) -> String:
 		if not find(slot, id).is_empty():
 			return slot
 	return ""
+
+
+static func goal_of(achievement: Dictionary) -> int:
+	return VEHICLES.size() if achievement.goal < 0 else achievement.goal
 
 
 ## The achievement that unlocks a reward-only item.

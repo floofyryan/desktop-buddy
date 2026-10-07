@@ -179,6 +179,11 @@ HATS = {
         ".kKKKKKKKKKKKKk.",
         "kkkkkkkkkkkkkkkk",
     ]),
+    "hat_flowers": (5, [
+        "....r..y..p.....",
+        "...rwrvywyvpwp..",
+        "....rvvyvvvpv...",
+    ]),
     "hat_tophat": (0, [
         "....kkkkkkkk....",
         "....kKKKKKKk....",
@@ -382,6 +387,27 @@ DRAGON_WINGS = [
 ]
 
 
+CARPET_W, CARPET_H = 36, 8
+CARPET_FRAMES = 4
+
+
+def carpet_frame(phase):
+    """A rippling carpet: flat under the pilot, waving more towards the ends."""
+    import math
+    g = blank(CARPET_W, CARPET_H)
+    for col in range(2, CARPET_W - 2):
+        amp = 1.3 * abs(col - 17) / 16.0
+        y = 2 + round(math.sin(col * 0.45 - phase) * amp)
+        middle = "r" if col % 4 == 0 else "x"
+        for dy, ch in enumerate(["k", "y", middle, "X", "k"]):
+            g[y + dy][col] = ch
+    # Tassels.
+    for col, y_col in [(0, 2), (1, 2), (CARPET_W - 2, CARPET_W - 3), (CARPET_W - 1, CARPET_W - 3)]:
+        y = next(r for r in range(CARPET_H) if g[r][y_col] == "k")
+        g[y + 1][col] = g[y + 3][col] = "y"
+    return g
+
+
 # --- Helpers -----------------------------------------------------------------
 
 def blank(w, h):
@@ -496,6 +522,10 @@ def main():
     # Dragon: wings flap behind the pilot; the body is in front.
     vehicle_layer("dragon", "back", [canvas(DRAGON_W, DRAGON_H, (w, 0, 0)) for w in DRAGON_WINGS])
     vehicle_layer("dragon", "front", [canvas(DRAGON_W, DRAGON_H, (DRAGON_BODY, 0, 0), (DRAGON_HEAD, 30, 2))])
+
+    # Magic carpet
+    import math
+    vehicle_layer("carpet", "front", [carpet_frame(i * 2 * math.pi / CARPET_FRAMES) for i in range(CARPET_FRAMES)])
 
     print("Wrote sprites to", os.path.normpath(ROOT))
 

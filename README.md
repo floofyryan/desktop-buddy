@@ -2,7 +2,15 @@
 
 A little pixel-art pilot built with [Godot 4](https://godotengine.org) (4.4+) that lives on top of your other windows. **Typing earns coins**: every key you press anywhere on your computer is worth 1 coin, more during a typing combo. Spend coins in the Garage on vehicles, outfits, paint jobs and upgrades.
 
-## Setup (Windows)
+## Quick start (Windows, no installs)
+
+Every push builds a ready-to-run zip on GitHub: open the repository's **Actions** tab, then the latest **Windows build** run, and download **DesktopBuddy-windows** under *Artifacts*. Unzip it anywhere and run `DesktopBuddy.exe`. The zip includes `key_counter.exe`, so you don't need Python.
+
+Pushing a tag such as `v1.0` also publishes the zip as a GitHub release.
+
+> Some antivirus tools are suspicious of small programs that read the keyboard. If `key_counter.exe` gets blocked, delete it and set up Python as below. The game then uses `key_counter.py` instead.
+
+## Setup from source (Windows)
 
 1. Install **Godot 4.4 or newer** (the standard build; you don't need the .NET build).
 2. Install **Python 3** from python.org and tick **"Add python.exe to PATH"** in the installer.
@@ -20,6 +28,7 @@ The game starts the key counter automatically. The Garage shows whether it's con
 | --- | --- |
 | Type anywhere | Earn coins; the buddy gets excited and speeds up |
 | Left-drag | Pick up and throw |
+| Rub the mouse over it | Pet it |
 | Double-click | Vehicle trick: jump, honk, take off or loop, warp, breathe fire |
 | Right-click (or the tray icon) | Menu: Garage, Pause typing coins, Mute sounds, Start with Windows, Quit |
 | Left-click the tray icon | Open the Garage |
@@ -34,29 +43,31 @@ The game starts the key counter automatically. The Garage shows whether it's con
 | Little Car | 3,000 | Drives along the taskbar |
 | Sailboat | 8,000 | Sails along the bottom on its own little sea |
 | Prop Plane | 20,000 | Takes off, flies laps of the screen, does loops, lands |
+| Magic Carpet | 35,000 | Glides and swoops across the screen trailing sparkles |
 | Flying Saucer | 50,000 | Hovers anywhere, comes to visit your mouse cursor |
 | Dragon | 100,000 | Flaps around on a wavy path, breathes fire on combos |
 
-**Outfits:** 8 hats, 6 suits and 4 extras (sunglasses, scarf, goggles, cape).
+**Outfits:** 9 hats, 6 suits and 4 extras (sunglasses, scarf, goggles, cape).
 **Paint:** 9 colours that apply to every vehicle, including Gold and an animated Rainbow.
 **Car decals:** a racing stripe, a lucky number 7, and flames.
 **Engine:** 3 upgrades that speed up every vehicle, up to x2.5.
 
-Some items can't be bought: they're **achievement rewards** (Golden Helmet, Cape, Royal Robe, Solid Gold and Rainbow paint, Hot Flames decal).
+Some items can't be bought: they're **achievement rewards** (Golden Helmet, Flower Crown, Cape, Royal Robe, Solid Gold and Rainbow paint, Hot Flames decal).
 
 ## Ways to earn
 
 - **Typing:** 1 coin per key. Holding a key down counts once.
 - **Combos:** keep typing at 3+ keys/second for a few seconds for **x1.5** coins, or 6+ keys/second for **x2**. Vehicles shoot boost flames while a combo is going.
 - **Daily bonus:** +500 coins after your first 1,000 keys each day.
-- **Achievements:** 12 of them, for total keys, your best day, day streaks (500+ keys a day), combos, throwing your buddy around, and collecting. See the Garage's **Achievements** tab.
+- **Achievements:** 13 of them, for total keys, your best day, day streaks (500+ keys a day), combos, petting and throwing your buddy, and collecting. See the Garage's **Achievements** tab.
 
 The **Stats** tab shows keys today, best day, streak and a 14-day chart.
 
 ## Little touches
 
 - The buddy **falls asleep** after 5 minutes without typing or clicks (flying vehicles land first) and drops to 10 FPS to save CPU. Typing or clicking wakes it up.
-- It says hello, chats now and then, and cheers when you unlock something.
+- It says hello, chats now and then, and cheers when you unlock something. Pet it and it gets hearts.
+- It remembers where it was on screen and comes back there next time.
 - Retro sound effects are generated in code (no audio files). Mute them from the menu.
 - On Windows it hides from the **taskbar and Alt-Tab** and has a **tray icon** instead.
 
@@ -98,8 +109,10 @@ Progress is saved to Godot's user data folder as `save.json` (on Windows: `%APPD
 - **Achievement:** add an entry to `ACHIEVEMENTS` with a stat, a goal and a reward.
 - **Real art:** draw over the PNGs in `art/` (e.g. in Aseprite), keeping the canvas sizes. `tools/make_sprites.py` only generates the placeholders; re-running it overwrites them.
 
-## Running without the editor
+## Building it yourself
 
-1. **Project → Export → Add… → Windows Desktop** (Godot offers to download the export templates).
-2. Copy `tools\key_counter.py` next to the exported `.exe`.
+The **Windows build** workflow (`.github/workflows/windows-build.yml`) does this automatically. To do it by hand:
+
+1. **Project → Export**, choose the included **Windows Desktop** preset, and export (Godot offers to download the export templates).
+2. Put `key_counter.exe` (built with `pyinstaller --onefile --noconsole tools/key_counter.py`) or `tools\key_counter.py` next to the exported `.exe`.
 3. Run the `.exe` and switch on **Start with Windows** from the right-click menu.

@@ -34,6 +34,12 @@ const HEAT_PER_KEY := 0.05
 const MAX_HEAT := 1.5
 const HEAT_DECAY := 0.6
 
+## Rubbing the mouse back and forth over the buddy pets it.
+const PET_DISTANCE := 500.0  # screen px of rubbing needed
+const PET_DECAY := 250.0  # px per second the rub meter drains
+const PET_COOLDOWN := 2.0
+const HEART := Color("f2557a")
+
 const POPUP_INTERVAL := 0.4
 const POPUP_LIFETIME := 1.0
 const CHATTER_INTERVAL := Vector2(240.0, 540.0)
@@ -71,6 +77,8 @@ var _chatter_timer := 0.0
 var _zzz_timer := 0.0
 var _flame_timer := 0.0
 var _tray_timer := 0.0
+var _pet_rub := 0.0
+var _pet_cooldown := 0.0
 
 var _drag_offset := Vector2.ZERO
 var _drag_history: Array = []  # [time, mouse_position] samples
@@ -96,6 +104,9 @@ var _tray: StatusIndicator
 func _ready() -> void:
 	get_viewport().transparent_bg = true
 	pos = Vector2(_window.position)
+	if GameState.window_position != null and _on_any_screen(GameState.window_position):
+		pos = GameState.window_position
+		apply_position()
 	_chatter_timer = randf_range(CHATTER_INTERVAL.x, CHATTER_INTERVAL.y)
 
 	_bubble_style.bg_color = Color.WHITE
@@ -120,6 +131,9 @@ func _ready() -> void:
 	GameState.achievement_unlocked.connect(func(ach): _celebrate("Achievement: %s!" % ach.name, "achievement"))
 	GameState.daily_bonus_awarded.connect(func(amount): _celebrate("Daily bonus +%d!" % amount, "coin"))
 	_apply_loadout()
+	var bounds := bounds()
+	pos = pos.clamp(bounds.position, bounds.end)
+	apply_position()
 	say(_greeting())
 
 
@@ -149,6 +163,10 @@ func _process(delta: float) -> void:
 				_zzz_timer = 1.2
 				spawn_text("z", _head_position() + Vector2(4, -2), Vector2(4, -6), 2.0)
 
+	_pet_rub = maxf(_pet_rub - PET_DECAY * delta, 0.0)
+	_pet_cooldown -= delta
+	GameState.window_position = pos
+
 	vehicle.animate(delta)
 	_update_effects(delta)
 	_update_passthrough()
@@ -157,6 +175,13 @@ func _process(delta: float) -> void:
 
 
 func _input(event: InputEvent) -> void:
+	var motion := event as InputEventMouseMotion
+	if motion and state != State.DRAG:
+		_pet_rub += motion.relative.length()
+		if _pet_rub > PET_DISTANCE and _pet_cooldown <= 0.0:
+			_on_petted()
+		return
+
 	var mb := event as InputEventMouseButton
 	if mb == null or not mb.pressed and mb.button_index != MOUSE_BUTTON_LEFT:
 		return
@@ -309,6 +334,31 @@ func _celebrate(text: String, sound: String) -> void:
 	for i in 30:
 		_particles.append({pos = from, vel = Vector2(randf_range(-35, 35), randf_range(-70, -25)), age = 0.0,
 				life = randf_range(1.0, 1.8), color = CONFETTI.pick_random(), size = 1.0, grow = 0.0, gravity = 70.0, front = true})
+
+
+func _on_petted() -> void:
+	_pet_rub = 0.0
+	_pet_cooldown = PET_COOLDOWN
+	_idle_time = 0.0
+	GameState.record_pet()
+	Sfx.play("giggle")
+	if state == State.ASLEEP:
+		say("*happy snore*", 2.0)
+	else:
+		say(["Hehe!", "That tickles!", "Aww, thanks!", "Best friends!", "More pets please!"].pick_random(), 2.0)
+	var from := _head_position()
+	for i in 5:
+		_particles.append({pos = from + Vector2(randf_range(-8, 8), randf_range(-2, 2)),
+				vel = Vector2(randf_range(-6, 6), randf_range(-14, -8)), age = 0.0, life = 1.4,
+				color = HEART, heart = true, front = true})
+
+
+func _on_any_screen(point: Vector2) -> bool:
+	for screen in DisplayServer.get_screen_count():
+		var rect := Rect2(DisplayServer.screen_get_position(screen), DisplayServer.screen_get_size(screen))
+		if rect.grow(64).has_point(point + ART_SIZE * SCALE / 2.0):
+			return true
+	return false
 
 
 func say(text: String, seconds := 3.5) -> void:
@@ -507,6 +557,14 @@ func _draw_particles(front: bool) -> void:
 		var t: float = p.age / p.life
 		var color: Color = p.color
 		color.a *= 1.0 - t * t
+		if p.has("heart"):
+			# A 3x3 pixel heart.
+			var at: Vector2 = p.pos.round()
+			draw_rect(Rect2(at + Vector2(-1, -1), Vector2(1, 1)), color)
+			draw_rect(Rect2(at + Vector2(1, -1), Vector2(1, 1)), color)
+			draw_rect(Rect2(at + Vector2(-1, 0), Vector2(3, 1)), color)
+			draw_rect(Rect2(at + Vector2(0, 1), Vector2(1, 1)), color)
+			continue
 		var s: float = maxf(0.5, p.size + p.grow * t)
 		draw_rect(Rect2(p.pos - Vector2(s, s) / 2.0, Vector2(s, s)), color)
 

@@ -1,6 +1,7 @@
 extends Window
-## The shop/wardrobe: spend coins on vehicles, outfits, paint and upgrades,
-## and check achievements and typing stats. Built in code so the whole UI
+## The road-trip planner and wardrobe: see the trip map and what each stop
+## unlocks, equip vehicles, outfits and paint, and check achievements and
+## typing stats. Built in code so the whole UI
 ## lives in one readable file.
 
 const PILOT_IDLE := preload("res://art/pilot_idle.png")
@@ -10,15 +11,16 @@ const PREVIEW_SIZE := Vector2(160, 88)
 const PAINT_SHADER := preload("res://scripts/paint.gdshader")
 const DONE_COLOR := UiTheme.GREEN
 
-var _coins_label: Label
+var _trip_label: Label
 var _summary_label: Label
 var _status_label: Label
 var _stats_labels := {}
 var _chart: DayChart
-## Every row that needs refreshing when coins or the loadout change.
+## Every row that needs refreshing when the trip or the loadout change.
 var _item_rows: Array = []  # {button, slot, id}
 var _engine_rows: Array = []  # {button, level}
 var _achievement_rows: Array = []  # {achievement, status, progress}
+var _stop_rows: Array = []  # {stop, status, bar}
 var _paint_previews: Array[ShaderMaterial] = []  # tinted with the equipped paint
 
 
@@ -33,7 +35,7 @@ func _init() -> void:
 
 func _ready() -> void:
 	_build_ui()
-	GameState.coins_changed.connect(_refresh)
+	GameState.steps_changed.connect(_refresh)
 	GameState.loadout_changed.connect(_refresh)
 	GameState.achievement_unlocked.connect(func(_a): _refresh())
 	GameState.settings_changed.connect(_refresh)
@@ -70,13 +72,13 @@ func _build_ui() -> void:
 	layout.add_theme_constant_override("separation", 6)
 	margin.add_child(layout)
 
-	_coins_label = Label.new()
-	_coins_label.add_theme_font_override("font", UiTheme.FONT_BOLD)
-	_coins_label.add_theme_font_size_override("font_size", 32)
-	_coins_label.add_theme_color_override("font_color", UiTheme.GOLD)
-	_coins_label.add_theme_color_override("font_outline_color", UiTheme.OUTLINE)
-	_coins_label.add_theme_constant_override("outline_size", 6)
-	layout.add_child(_coins_label)
+	_trip_label = Label.new()
+	_trip_label.add_theme_font_override("font", UiTheme.FONT_BOLD)
+	_trip_label.add_theme_font_size_override("font_size", 30)
+	_trip_label.add_theme_color_override("font_color", UiTheme.GOLD)
+	_trip_label.add_theme_color_override("font_outline_color", UiTheme.OUTLINE)
+	_trip_label.add_theme_constant_override("outline_size", 6)
+	layout.add_child(_trip_label)
 	_summary_label = Label.new()
 	layout.add_child(_summary_label)
 	_status_label = _dim_label("")
@@ -86,6 +88,7 @@ func _build_ui() -> void:
 	var tabs := TabContainer.new()
 	tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	layout.add_child(tabs)
+	_build_trip_tab(_add_tab(tabs, "Trip"))
 	_build_outfit_tab(_add_tab(tabs, "Outfit"))
 	_build_vehicle_tab(_add_tab(tabs, "Vehicles"))
 	_build_achievements_tab(_add_tab(tabs, "Achievements"))
@@ -95,8 +98,8 @@ func _build_ui() -> void:
 	layout.add_child(footer)
 	if OS.has_feature("editor"):
 		var cheat := Button.new()
-		cheat.text = "+1000 coins (debug)"
-		cheat.pressed.connect(GameState.add_coins.bind(1000))
+		cheat.text = "+10 miles (debug)"
+		cheat.pressed.connect(GameState.add_steps.bind(10 * Route.STEPS_PER_MILE))
 		footer.add_child(cheat)
 	var spacer := Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -107,6 +110,42 @@ func _build_ui() -> void:
 		GameState.save_game()
 		get_tree().quit())
 	footer.add_child(quit)
+
+
+func _build_trip_tab(list: VBoxContainer) -> void:
+	var map := TripMap.new()
+	map.custom_minimum_size = Vector2(0, 250)
+	list.add_child(map)
+	_add_heading(list, "Stops")
+	for stop in Route.STOPS:
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 12)
+		list.add_child(row)
+		var text := VBoxContainer.new()
+		text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(text)
+		var name_label := Label.new()
+		name_label.text = "%s · mile %s" % [Route.label(stop), with_commas(stop.miles)]
+		text.add_child(name_label)
+		var details: String = stop.sight
+		if not stop.rewards.is_empty():
+			details += " · Unlocks: " + ", ".join(stop.rewards.map(func(id): return Catalog.find_any(id).name))
+		var detail_label := _dim_label(details)
+		detail_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		text.add_child(detail_label)
+		var bar := ProgressBar.new()
+		bar.show_percentage = false
+		bar.custom_minimum_size = Vector2(0, 8)
+		bar.add_theme_stylebox_override("background", UiTheme._box(UiTheme.BACKGROUND, 0, 4))
+		bar.add_theme_stylebox_override("fill", UiTheme._box(UiTheme.GOLD, 0, 4))
+		text.add_child(bar)
+		var status := Label.new()
+		status.custom_minimum_size = Vector2(110, 0)
+		status.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		status.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		row.add_child(status)
+		list.add_child(HSeparator.new())
+		_stop_rows.append({stop = stop, status = status, bar = bar})
 
 
 func _build_outfit_tab(list: VBoxContainer) -> void:
@@ -145,15 +184,14 @@ func _build_vehicle_tab(list: VBoxContainer) -> void:
 	_add_heading(list, "Engine (speeds up every vehicle)")
 	for level in range(1, Catalog.ENGINE_LEVELS.size()):
 		var info: Dictionary = Catalog.ENGINE_LEVELS[level]
-		var row := _add_row(list, info.name, "%d coins · %s speed" % [info.price,
+		var row := _add_row(list, info.name, "%s · %s speed" % [GameState.unlock_hint(info.id),
 				("x%.1f" % info.multiplier).trim_suffix(".0")], [])
-		row.button.pressed.connect(GameState.buy_engine_upgrade)
 		_engine_rows.append({button = row.button, level = level})
 
 
 func _build_achievements_tab(list: VBoxContainer) -> void:
 	for ach in Catalog.ACHIEVEMENTS:
-		var reward: String = "%s coins" % with_commas(ach.coins) if ach.has("coins") else Catalog.find_any(ach.item).name
+		var reward: String = "+%s steps" % with_commas(ach.steps) if ach.has("steps") else Catalog.find_any(ach.item).name
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 12)
 		list.add_child(row)
@@ -180,7 +218,8 @@ func _build_stats_tab(list: VBoxContainer) -> void:
 	grid.columns = 2
 	grid.add_theme_constant_override("h_separation", 24)
 	list.add_child(grid)
-	for key in ["Keys today", "Best day", "Streak", "All-time keys", "Best combo", "Throws", "Items unlocked", "Achievements"]:
+	for key in ["Keys today", "Best day", "Streak", "All-time keys", "Miles driven", "Trips completed", "Top speed",
+			"Throws", "Items unlocked", "Achievements"]:
 		grid.add_child(_dim_label(key))
 		var value := Label.new()
 		grid.add_child(value)
@@ -214,19 +253,11 @@ func _add_heading(list: VBoxContainer, text: String) -> void:
 
 
 func _add_item_row(list: VBoxContainer, slot: String, item: Dictionary, layers: Array, desc := "") -> void:
-	var price_text := "Free"
-	if item.price > 0:
-		price_text = "%s coins" % with_commas(item.price)
-	elif item.price < 0:
-		price_text = "Reward: %s" % Catalog.achievement_for(item.id).get("name", "?")
+	var unlock_text := "Free" if item.get("free", false) else GameState.unlock_hint(item.id)
 	if desc:
-		price_text += " · " + desc
-	var row := _add_row(list, item.name, price_text, layers)
-	row.button.pressed.connect(func():
-		if GameState.owns(item.id):
-			GameState.equip(slot, item.id)
-		else:
-			GameState.buy(slot, item.id))
+		unlock_text += " · " + desc
+	var row := _add_row(list, item.name, unlock_text, layers)
+	row.button.pressed.connect(GameState.equip.bind(slot, item.id))
 	_item_rows.append({button = row.button, slot = slot, id = item.id})
 
 
@@ -335,19 +366,37 @@ func _update_paint_previews() -> void:
 # --- Refresh ------------------------------------------------------------------
 
 func _refresh() -> void:
-	if _coins_label == null:
+	if _trip_label == null:
 		return
-	_coins_label.text = "%s coins" % with_commas(GameState.coins)
-	var summary := "Today: %s keys · Streak: %s" % [with_commas(GameState.keys_today()), _days(GameState.streak())]
+	var steps := Route.lap_steps(GameState.steps)
+	var next := Route.next_stop(GameState.steps)
+	_trip_label.text = "Mile %s of %s" % [with_commas(steps / Route.STEPS_PER_MILE), with_commas(Route.total_miles())]
+	var steps_left: int = Route.steps_at(next) - steps
+	var summary := "Next stop: %s in %s steps · Today: %s · Streak: %s" % [Route.label(next), with_commas(steps_left),
+			with_commas(GameState.keys_today()), _days(GameState.streak())]
 	if GameState.combo_tier > 0:
-		summary += " · Combo x%s!" % str(GameState.COMBO_MULTIPLIERS[GameState.combo_tier]).trim_suffix(".0")
+		summary += " · %s!" % GameState.COMBO_NAMES[GameState.combo_tier]
 	_summary_label.text = summary
 	if GameState.settings.paused:
-		_status_label.text = "Typing coins are paused (right-click the buddy to resume)."
+		_status_label.text = "The trip is paused (right-click the buddy to set off again)."
 	elif KeyCounter.connected:
-		_status_label.text = "Key counter is running. Type anything, anywhere, to earn coins."
+		_status_label.text = "Every key you type, anywhere, is a step along Route 66. 100 steps make a mile."
 	else:
-		_status_label.text = "Key counter isn't connected, so typing won't earn coins. See README.md."
+		_status_label.text = "Key counter isn't connected, so typing won't move you along. See README.md."
+
+	for row in _stop_rows:
+		var at: int = Route.steps_at(row.stop)
+		var index := Route.STOPS.find(row.stop)
+		var from: int = Route.steps_at(Route.STOPS[maxi(index - 1, 0)])
+		var visited := at <= steps or (index == 0)
+		row.bar.visible = row.stop.id == next.id
+		row.bar.value = 100.0 * (steps - from) / maxf(1.0, at - from)
+		if visited:
+			row.status.text = "Visited" if index > 0 or GameState.steps > 0 else "Start"
+			row.status.add_theme_color_override("font_color", DONE_COLOR)
+		else:
+			row.status.text = "%s mi to go" % with_commas(ceili(float(at - steps) / Route.STEPS_PER_MILE))
+			row.status.add_theme_color_override("font_color", UiTheme.GOLD if row.stop.id == next.id else UiTheme.DIM_TEXT)
 
 	for row in _item_rows:
 		_refresh_item_button(row.button, row.slot, row.id)
@@ -366,46 +415,33 @@ func _refresh() -> void:
 
 
 func _refresh_item_button(button: Button, slot: String, id: String) -> void:
-	var item := Catalog.find(slot, id)
 	if GameState.loadout[slot] == id:
 		button.text = "Equipped"
 		button.disabled = true
 	elif GameState.owns(id):
 		button.text = "Equip"
 		button.disabled = false
-	elif item.price < 0:
+	else:
 		button.text = "Locked"
 		button.disabled = true
-	else:
-		button.text = "Buy"
-		button.disabled = not GameState.can_afford(item.price)
 
 
 func _refresh_engine_button(button: Button, level: int) -> void:
-	if not GameState.has_vehicle():
-		button.text = "Need a vehicle"
-		button.disabled = true
-	elif level <= GameState.engine_level:
-		button.text = "Installed"
-		button.disabled = true
-	elif level == GameState.engine_level + 1:
-		button.text = "Buy"
-		button.disabled = not GameState.can_afford(Catalog.ENGINE_LEVELS[level].price)
-	else:
-		button.text = "Locked"
-		button.disabled = true
+	button.text = "Installed" if level <= GameState.engine_level else "Locked"
+	button.disabled = true
 
 
 func _refresh_stats() -> void:
-	var combo := str(GameState.COMBO_MULTIPLIERS[GameState.stats.max_combo]).trim_suffix(".0")
 	var values := {
 		"Keys today": with_commas(GameState.keys_today()),
 		"Best day": with_commas(GameState.best_day()),
 		"Streak": _days(GameState.streak()),
 		"All-time keys": with_commas(GameState.total_keys),
-		"Best combo": "x" + combo,
+		"Miles driven": with_commas(GameState.steps / Route.STEPS_PER_MILE),
+		"Trips completed": str(GameState.trips_completed()),
+		"Top speed": GameState.COMBO_NAMES[GameState.stats.max_combo] if GameState.stats.max_combo > 0 else "-",
 		"Throws": with_commas(GameState.stats.throws),
-		"Items unlocked": str(GameState.owned.size()),
+		"Items unlocked": str(GameState.stat_value("items_owned")),
 		"Achievements": "%d / %d" % [GameState.achievements.size(), Catalog.ACHIEVEMENTS.size()],
 	}
 	for key in values:

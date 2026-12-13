@@ -1,6 +1,6 @@
 # Desktop Buddy
 
-A little pixel-art pilot built with [Godot 4](https://godotengine.org) (4.4+) that lives on top of your other windows. **Typing earns coins**: every key you press anywhere on your computer is worth 1 coin, more during a typing combo. Spend coins in the Garage on vehicles, outfits, paint jobs and upgrades.
+A little pixel-art pilot built with [Godot 4](https://godotengine.org) (4.4+) that lives on top of your other windows and is on a **road trip down Route 66**, from Chicago to the Santa Monica Pier. **Every key you type is one step**: press keys anywhere on your computer and you move along the road, 100 steps to the mile. Reaching a town on the way unlocks vehicles, outfits, paint jobs and engine upgrades.
 
 ## Quick start (Windows, no installs)
 
@@ -26,47 +26,65 @@ The game starts the key counter automatically. The Garage shows whether it's con
 
 | Input | Action |
 | --- | --- |
-| Type anywhere | Earn coins; the buddy gets excited and speeds up |
+| Type anywhere | Take steps along the road; the buddy gets excited and speeds up |
 | Left-drag | Pick up and throw |
 | Rub the mouse over it | Pet it |
 | Double-click | Vehicle trick: jump, honk, take off or loop, warp, breathe fire |
-| Right-click (or the tray icon) | Menu: Garage, Pause typing coins, Mute sounds, Start with Windows, Quit |
+| Right-click (or the tray icon) | Menu: Garage, Pause the trip, Mute sounds, Start with Windows, Quit |
 | Left-click the tray icon | Open the Garage |
 
-## What you can unlock
+## The road trip
 
-**Vehicles:** each one moves differently.
+The trip follows Route 66 for about 2,175 miles (217,500 keys) through 22 real towns. The Garage's **Trip** tab has a map of the route showing how far you've come, and a list of every stop with what it unlocks. On the desktop, a strip of road runs along the taskbar under the buddy, with roadside scenery for the part of the trip you're on: farms in Illinois and Missouri, prairie windmills in Oklahoma and Texas, cacti and mesas in the desert, and palm trees in California. It drifts past as you type.
 
-| Vehicle | Price | How it moves |
+| Stop | Mile | Unlocks |
 | --- | --- | --- |
-| On Foot | free | Walks along the taskbar |
-| Little Car | 3,000 | Drives along the taskbar |
-| Sailboat | 8,000 | Sails along the bottom on its own little sea |
-| Prop Plane | 20,000 | Takes off, flies laps of the screen, does loops, lands |
-| Magic Carpet | 35,000 | Glides and swoops across the screen trailing sparkles |
-| Flying Saucer | 50,000 | Hovers anywhere, comes to visit your mouse cursor |
-| Dragon | 100,000 | Flaps around on a wavy path, breathes fire on combos |
+| Joliet, IL | 45 | Little Car |
+| Pontiac, IL | 100 | Red Cap |
+| Springfield, IL | 200 | Top Hat, Ocean Blue paint |
+| St. Louis, MO | 300 | Sailboat |
+| Rolla, MO | 405 | Racing Suit |
+| Springfield, MO | 515 | Tuned Engine, Lime Green paint |
+| Joplin, MO | 585 | Beanie |
+| Tulsa, OK | 695 | Sunglasses, Racing Stripe |
+| Oklahoma City, OK | 800 | Prop Plane |
+| Amarillo, TX | 1,060 | Taxi Yellow paint, Aviator Jacket |
+| Tucumcari, NM | 1,170 | Bubblegum paint, Aviator Goggles |
+| Albuquerque, NM | 1,345 | Magic Carpet |
+| Gallup, NM | 1,485 | Pirate Hat, Turbo Engine |
+| Holbrook, AZ | 1,580 | Wizard Hat |
+| Winslow, AZ | 1,610 | Flying Saucer (Meteor Crater!) |
+| Flagstaff, AZ | 1,670 | Tuxedo, Space Suit |
+| Williams, AZ | 1,700 | Lucky Number 7, Silver paint |
+| Kingman, AZ | 1,820 | Knight Armour, Scarf |
+| Needles, CA | 1,880 | Midnight paint, Racing Helmet |
+| Barstow, CA | 2,025 | Rocket Engine |
+| San Bernardino, CA | 2,100 | Crown |
+| Santa Monica, CA | 2,175 | Dragon, and the end of the trail |
 
-**Outfits:** 9 hats, 6 suits and 4 extras (sunglasses, scarf, goggles, cape).
-**Paint:** 9 colours that apply to every vehicle, including Gold and an animated Rainbow.
-**Car decals:** a racing stripe, a lucky number 7, and flames.
-**Engine:** 3 upgrades that speed up every vehicle, up to x2.5.
+After Santa Monica you start another lap from Chicago and keep everything. Miles are approximate. To change the route, edit `scripts/route.gd`.
 
-Some items can't be bought: they're **achievement rewards** (Golden Helmet, Flower Crown, Cape, Royal Robe, Solid Gold and Rainbow paint, Hot Flames decal).
+**Vehicles:** each one moves differently. On Foot walks along the taskbar; the Little Car drives along it; the Sailboat sails its own little sea; the Prop Plane takes off, flies laps, does loops and lands; the Magic Carpet glides and swoops trailing sparkles; the Flying Saucer hovers anywhere and visits your mouse cursor; the Dragon flaps around and breathes fire.
 
-## Ways to earn
+**Outfits:** 9 hats, 6 suits and 4 extras. **Paint:** 9 colours for every vehicle. **Car decals:** 3. **Engine:** 3 upgrades that speed up every vehicle, up to x2.5.
 
-- **Typing:** 1 coin per key. Holding a key down counts once.
-- **Combos:** keep typing at 3+ keys/second for a few seconds for **x1.5** coins, or 6+ keys/second for **x2**. Vehicles shoot boost flames while a combo is going.
-- **Daily bonus:** +500 coins after your first 1,000 keys each day.
-- **Achievements:** 13 of them, for total keys, your best day, day streaks (500+ keys a day), combos, petting and throwing your buddy, and collecting. See the Garage's **Achievements** tab.
+Some items are **achievement rewards** instead (Golden Helmet, Flower Crown, Cape, Royal Robe, Solid Gold and Rainbow paint, Hot Flames decal).
 
-The **Stats** tab shows keys today, best day, streak and a 14-day chart.
+## Ways to move faster
+
+- **Typing:** 1 step per key. Holding a key down counts once.
+- **Daily bonus:** +500 steps after your first 1,000 keys each day.
+- **Achievements:** 14 of them, for total keys, your best day, day streaks (500+ keys a day), typing speed, petting and throwing your buddy, collecting and finishing the trip. Some give bonus steps. See the Garage's **Achievements** tab.
+- **Typing speed:** keep up 3+ keys a second for a few seconds to start **cruising**, or 6+ for **full throttle**. The buddy speeds up and its vehicle shoots boost flames (these don't add steps).
+
+The **Stats** tab shows keys today, best day, streak, miles driven and a 14-day chart.
+
+Saves from before the road trip start you as far along the road as you've typed in total, with everything you'd bought.
 
 ## Little touches
 
 - The buddy **falls asleep** after 5 minutes without typing or clicks (flying vehicles land first) and drops to 10 FPS to save CPU. Typing or clicking wakes it up.
-- It says hello, chats now and then, and cheers when you unlock something. Pet it and it gets hearts.
+- It says hello, chats about the road ahead, and cheers when you reach a town or unlock something. Pet it and it gets hearts.
 - It remembers where it was on screen and comes back there next time.
 - It breathes, blinks, squashes when it lands and stretches when it jumps, and casts a soft shadow on the taskbar. Fire, sparkles and lights glow.
 - Retro sound effects are generated in code (no audio files). Mute them from the menu.
@@ -91,8 +109,11 @@ You can also run the counter yourself (`python tools\key_counter.py`). It keeps 
 | --- | --- |
 | `scripts/buddy.gd` | The buddy window: dragging, sleep, speech bubbles, particles, menu, tray |
 | `scripts/vehicles/` | One script per vehicle. `vehicle.gd` is the base class with ground movement |
-| `scripts/catalog.gd` | **All unlockables, prices and achievements.** Add new items here |
-| `scripts/game_state.gd` | Coins, stats, combos, achievements, save/load (autoload) |
+| `scripts/catalog.gd` | **All unlockables and achievements.** Add new items here |
+| `scripts/route.gd` | **The road trip:** every stop, its miles, map position and rewards |
+| `scripts/scenery.gd` | The road and roadside props behind the buddy |
+| `scripts/trip_map.gd` | The route map in the Garage's Trip tab |
+| `scripts/game_state.gd` | Trip progress, stats, combos, achievements, save/load (autoload) |
 | `scripts/garage.gd` | The Garage window |
 | `scripts/ui_theme.gd` | The Garage's look: colours, buttons, tabs and font |
 | `scripts/paint.gdshader` | Recolours vehicle paint while keeping its shading |
@@ -104,7 +125,7 @@ You can also run the counter yourself (`python tools\key_counter.py`). It keeps 
 | `tools/spritekit.py` | The shape-shading toolkit `make_sprites.py` uses |
 | `fonts/` | [Pixelify Sans](https://github.com/eifetx/Pixelify-Sans), under the SIL Open Font License (`fonts/OFL.txt`) |
 
-Progress is saved to Godot's user data folder as `save.json` (on Windows: `%APPDATA%\Godot\app_userdata\Desktop Buddy`). When run from the editor, the Garage has a **+1000 coins (debug)** button.
+Progress is saved to Godot's user data folder as `save.json` (on Windows: `%APPDATA%\Godot\app_userdata\Desktop Buddy`). When run from the editor, the Garage has a **+10 miles (debug)** button.
 
 ## Art
 
@@ -123,6 +144,7 @@ Images are drawn at **2x detail**: one pixel in `art/` is 2 screen pixels, and t
 ## Adding content
 
 - **Hat, suit or extra:** add a function that draws it to `HATS`, `SUITS` or `EXTRAS` in `tools/make_sprites.py` (or draw a 32×44 PNG lined up with `art/pilot_idle.png`, with only the new pixels), and add an entry to `HATS`, `SUITS` or `EXTRAS` in `scripts/catalog.gd`.
+- **Make it unlockable:** add its id to a stop's `rewards` in `scripts/route.gd`, or make it an achievement's `item`. Items with `free = true` are owned from the start.
 - **Paint:** add a colour to `PAINTS`.
 - **Vehicle:** add art as `art/vehicles/<id>_front0_paint.png` / `_lines.png` (more frames: `front1`, ...; a `back` layer is drawn behind the pilot). Write `scripts/vehicles/<id>.gd` extending `Vehicle` (copy `car.gd` for something that drives, or `dragon.gd` for something that flies), and add it to `VEHICLES`. Vehicles are laid out on a 48×48 grid of art pixels (96×96 image pixels).
 - **Achievement:** add an entry to `ACHIEVEMENTS` with a stat, a goal and a reward.

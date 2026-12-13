@@ -1,14 +1,18 @@
 extends Node
-## Autoload: coins, unlocks, loadout, typing stats and achievements.
+## Autoload: the road trip, unlocks, loadout, typing stats and achievements.
+## Every key typed is one step along the trip (scripts/route.gd).
 ## Everything is saved to user://save.json.
 
-signal coins_changed
+signal steps_changed
 signal loadout_changed
 signal settings_changed
-## After each batch of keystrokes: how many keys, coins earned, combo multiplier used.
-signal keys_counted(keys: int, earned: int, multiplier: float)
+## After each batch of keystrokes.
+signal keys_counted(keys: int)
 signal combo_changed(tier: int)
+## An item unlocked by an achievement (trip rewards come with stop_reached).
 signal item_unlocked(item: Dictionary)
+## Arrived at a stop on the trip; `rewards` are the items it just unlocked.
+signal stop_reached(stop: Dictionary, lap: int, rewards: Array)
 signal achievement_unlocked(achievement: Dictionary)
 signal daily_bonus_awarded(amount: int)
 
@@ -17,18 +21,20 @@ const AUTOSAVE_INTERVAL := 10.0
 const HISTORY_DAYS := 60
 
 const DAILY_BONUS_KEYS := 1000
-const DAILY_BONUS_COINS := 500
+const DAILY_BONUS_STEPS := 500
 const STREAK_MIN_KEYS := 500
 
-## Typing combos: keep up COMBO_KPS keys/second for COMBO_WARMUP seconds for x1.5,
-## and COMBO_KPS_2 for x2.
+## Typing combos: keep up COMBO_KPS keys/second for COMBO_WARMUP seconds to
+## start cruising (tier 1), and COMBO_KPS_2 for full throttle (tier 2).
+## They don't add steps; they make the buddy go faster and shoot flames.
 const COMBO_WINDOW := 3.0
 const COMBO_WARMUP := 4.0
 const COMBO_KPS := 3.0
 const COMBO_KPS_2 := 6.0
-const COMBO_MULTIPLIERS := [1.0, 1.5, 2.0]
+const COMBO_NAMES := ["", "Cruising", "Full throttle"]
 
-var coins := 0
+## Steps taken on the trip: one per key typed, plus bonus steps.
+var steps := 0
 var total_keys := 0
 var owned := {}  # item id -> true (only items that aren't free)
 var loadout := Catalog.DEFAULT_LOADOUT.duplicate()
@@ -42,7 +48,6 @@ var last_bonus_day := ""
 var window_position = null
 var combo_tier := 0
 
-var _coin_fraction := 0.0
 var _combo_samples: Array = []  # [seconds, count]
 var _combo_time := 0.0
 var _dirty := false
@@ -77,21 +82,14 @@ func add_keys(count: int) -> void:
 	var day := today()
 	history[day] = history.get(day, 0) + count
 	_combo_samples.append([_now(), count])
-
-	var multiplier: float = COMBO_MULTIPLIERS[combo_tier]
-	var exact := count * multiplier + _coin_fraction
-	var earned := int(exact)
-	_coin_fraction = exact - earned
-	coins += earned
+	_dirty = true
+	keys_counted.emit(count)
+	add_steps(count)
 
 	if last_bonus_day != day and history[day] >= DAILY_BONUS_KEYS:
 		last_bonus_day = day
-		coins += DAILY_BONUS_COINS
-		daily_bonus_awarded.emit(DAILY_BONUS_COINS)
-
-	_dirty = true
-	keys_counted.emit(count, earned, multiplier)
-	coins_changed.emit()
+		daily_bonus_awarded.emit(DAILY_BONUS_STEPS)
+		add_steps(DAILY_BONUS_STEPS)
 	_check_achievements()
 
 
@@ -155,32 +153,43 @@ static func _now() -> float:
 	return Time.get_ticks_msec() / 1000.0
 
 
-# --- Shop -------------------------------------------------------------------
+# --- The trip -----------------------------------------------------------------
 
-func add_coins(amount: int) -> void:
-	coins += amount
+## Moves along the trip, stopping off at every stop passed on the way.
+func add_steps(amount: int) -> void:
+	if amount <= 0:
+		return
+	var from := steps
+	steps += amount
 	_dirty = true
-	coins_changed.emit()
+	for passed in Route.stops_between(from, steps):
+		var rewards := []
+		for id in passed.stop.rewards:
+			if not owns(id):
+				_unlock(id, false)
+				rewards.append(Catalog.find_any(id))
+		stop_reached.emit(passed.stop, passed.lap, rewards)
+	steps_changed.emit()
+	_check_achievements()
+
+
+func trips_completed() -> int:
+	return steps / Route.total_steps()
 
 
 func owns(id: String) -> bool:
-	return owned.has(id) or Catalog.find_any(id).get("price", -1) == 0
+	return owned.has(id) or Catalog.find_any(id).get("free", false)
 
 
-func can_afford(price: int) -> bool:
-	return price >= 0 and coins >= price
-
-
-func buy(slot: String, id: String) -> bool:
-	var item := Catalog.find(slot, id)
-	if item.is_empty() or owns(id) or not can_afford(item.price):
-		return false
-	coins -= item.price
-	_unlock(id)
-	coins_changed.emit()
-	equip(slot, id)
-	_check_achievements()
-	return true
+## What it takes to unlock an item, e.g. "Reach Tulsa, OK" or "Achievement: Legend".
+func unlock_hint(id: String) -> String:
+	var stop := Route.stop_for(id)
+	if not stop.is_empty():
+		return "Unlocks in %s" % Route.label(stop)
+	var ach := Catalog.achievement_for(id)
+	if not ach.is_empty():
+		return "Achievement: %s" % ach.name
+	return ""
 
 
 func equip(slot: String, id: String) -> void:
@@ -195,28 +204,6 @@ func equipped(slot: String) -> Dictionary:
 	return Catalog.find(slot, loadout[slot])
 
 
-func has_vehicle() -> bool:
-	for vehicle in Catalog.VEHICLES:
-		if vehicle.price != 0 and owns(vehicle.id):
-			return true
-	return false
-
-
-func buy_engine_upgrade() -> bool:
-	var next := engine_level + 1
-	if not has_vehicle() or next >= Catalog.ENGINE_LEVELS.size():
-		return false
-	var price: int = Catalog.ENGINE_LEVELS[next].price
-	if not can_afford(price):
-		return false
-	coins -= price
-	engine_level = next
-	_dirty = true
-	coins_changed.emit()
-	loadout_changed.emit()
-	return true
-
-
 func speed_multiplier() -> float:
 	return Catalog.ENGINE_LEVELS[engine_level].multiplier
 
@@ -229,10 +216,16 @@ func paint_color(time: float) -> Color:
 	return Color(color)
 
 
-func _unlock(id: String) -> void:
+func _unlock(id: String, announce := true) -> void:
 	owned[id] = true
 	_dirty = true
-	item_unlocked.emit(Catalog.find_any(id))
+	# Engines install themselves.
+	for level in Catalog.ENGINE_LEVELS.size():
+		if Catalog.ENGINE_LEVELS[level].id == id:
+			engine_level = maxi(engine_level, level)
+			loadout_changed.emit()
+	if announce:
+		item_unlocked.emit(Catalog.find_any(id))
 
 
 # --- Achievements -------------------------------------------------------------
@@ -264,7 +257,9 @@ func stat_value(stat: String) -> int:
 		"pets":
 			return stats.pets
 		"items_owned":
-			return owned.size()
+			return owned.keys().filter(func(id): return not id.begins_with("engine_")).size()
+		"trips":
+			return trips_completed()
 		"vehicles_owned":
 			return Catalog.VEHICLES.filter(func(v): return owns(v.id)).size()
 	return 0
@@ -281,11 +276,11 @@ func _check_achievements() -> void:
 			achievements[ach.id] = true
 			_dirty = true
 			changed = true
-			if ach.has("coins"):
-				add_coins(ach.coins)
 			if ach.has("item"):
 				_unlock(ach.item)
 			achievement_unlocked.emit(ach)
+			if ach.has("steps"):
+				add_steps(ach.steps)
 
 
 # --- Settings & saving ----------------------------------------------------------
@@ -298,7 +293,7 @@ func set_setting(key: String, value) -> void:
 
 func save_game() -> void:
 	var data := {
-		coins = coins,
+		steps = steps,
 		total_keys = total_keys,
 		owned = owned.keys(),
 		loadout = loadout,
@@ -327,10 +322,10 @@ func load_game() -> void:
 		push_error("Save file is corrupt; starting fresh.")
 		return
 
-	coins = int(data.get("coins", 0))
 	total_keys = int(data.get("total_keys", 0))
 	for id in data.get("owned", []):
 		owned[id] = true
+	steps = int(data.get("steps", 0))
 	for id in data.get("achievements", []):
 		achievements[id] = true
 	engine_level = clampi(int(data.get("engine_level", 0)), 0, Catalog.ENGINE_LEVELS.size() - 1)
@@ -359,3 +354,13 @@ func load_game() -> void:
 		var id = saved_loadout.get(slot, "")
 		if id is String and not Catalog.find(slot, id).is_empty() and owns(id):
 			loadout[slot] = id
+
+	# Saves from before the road trip had coins instead: start them off as far
+	# along the road as they've typed, with any stops passed on the way.
+	if not data.has("steps"):
+		add_steps(total_keys)
+	for level in Catalog.ENGINE_LEVELS.size():
+		if level <= engine_level:
+			owned[Catalog.ENGINE_LEVELS[level].id] = true  # bought before the road trip
+		elif owns(Catalog.ENGINE_LEVELS[level].id):
+			engine_level = level

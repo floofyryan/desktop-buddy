@@ -67,7 +67,10 @@ const TRAY_ICON := preload("res://art/tray_icon.png")
 const Garage := preload("res://scripts/garage.gd")
 const FONT := preload("res://fonts/PixelifySans-SemiBold.ttf")
 
-const CHATTER := ["Nice typing!", "Keep it up!", "What are we working on?", "*hums*", "Coins, coins, coins!", "Got any snacks?"]
+const CHATTER := ["Nice typing!", "Keep it up!", "What are we working on?", "*hums*", "Get your kicks on Route 66!",
+		"Got any snacks?", "Are we there yet?", "Road trip!"]
+## Says so once when the next stop is this close.
+const ALMOST_THERE_MILES := 5
 
 var state := State.ACTIVE
 var pos := Vector2.ZERO  ## sub-pixel window position; the real window position is integer
@@ -102,8 +105,9 @@ var _drag_history: Array = []  # [time, mouse_position] samples
 ## {pos, vel, age, life, color, size, grow, gravity, text} in window art pixels.
 var _particles: Array = []
 var _popups: Array = []  # {text, age}
-var _pending_coins := 0
-var _pending_multiplier := 1.0
+var _pending_steps := 0
+var _scenery := Scenery.new()
+var _almost_there := ""  ## the stop we've said we're almost at
 var _popup_timer := 0.0
 var _speech := ""
 var _speech_time := 0.0
@@ -153,10 +157,12 @@ func _ready() -> void:
 	GameState.loadout_changed.connect(_apply_loadout)
 	GameState.settings_changed.connect(_refresh_menu)
 	GameState.keys_counted.connect(_on_keys_counted)
+	GameState.steps_changed.connect(_on_steps_changed)
+	GameState.stop_reached.connect(_on_stop_reached)
 	GameState.combo_changed.connect(_on_combo_changed)
 	GameState.item_unlocked.connect(func(item): _celebrate("New: %s!" % item.name, "unlock"))
 	GameState.achievement_unlocked.connect(func(ach): _celebrate("Achievement: %s!" % ach.name, "achievement"))
-	GameState.daily_bonus_awarded.connect(func(amount): _celebrate("Daily bonus +%d!" % amount, "coin"))
+	GameState.daily_bonus_awarded.connect(func(amount): _celebrate("Daily bonus: +%d steps!" % amount, "coin"))
 	_apply_loadout()
 	var bounds := bounds()
 	pos = pos.clamp(bounds.position, bounds.end)
@@ -183,7 +189,7 @@ func _process(delta: float) -> void:
 			_chatter_timer -= delta
 			if _chatter_timer <= 0.0:
 				_chatter_timer = randf_range(CHATTER_INTERVAL.x, CHATTER_INTERVAL.y)
-				say((CHATTER + vehicle.chatter()).pick_random())
+				say((CHATTER + vehicle.chatter() + _trip_chatter()).pick_random())
 		State.DRAG:
 			_process_drag()
 		State.ASLEEP:
@@ -197,6 +203,7 @@ func _process(delta: float) -> void:
 	GameState.window_position = pos
 
 	vehicle.animate(delta)
+	_scenery.update(delta)
 	_update_effects(delta)
 	_update_passthrough()
 	_update_tray(delta)
@@ -341,19 +348,47 @@ func _wake_up() -> void:
 
 # --- Typing & celebrations -----------------------------------------------------
 
-func _on_keys_counted(keys: int, earned: int, multiplier: float) -> void:
+func _on_keys_counted(keys: int) -> void:
 	_idle_time = 0.0
 	if state == State.ASLEEP:
 		_wake_up()
 	heat = minf(heat + keys * HEAT_PER_KEY, MAX_HEAT)
-	_pending_coins += earned
-	_pending_multiplier = multiplier
+	_pending_steps += keys
+	_scenery.advance(keys, facing)
 
 
 func _on_combo_changed(tier: int) -> void:
 	if tier > 0:
-		say(["", "Combo x1.5!", "Combo x2! On fire!"][tier], 2.0)
+		say(["", "Cruising!", "Full throttle!"][tier], 2.0)
 		Sfx.play("coin")
+
+
+func _on_steps_changed() -> void:
+	var next := Route.next_stop(GameState.steps)
+	var miles_left := (Route.steps_at(next) - Route.lap_steps(GameState.steps)) / Route.STEPS_PER_MILE
+	if miles_left < ALMOST_THERE_MILES and _almost_there != next.id and _speech_time <= 0.0:
+		_almost_there = next.id
+		say("Almost in %s!" % next.name)
+
+
+func _on_stop_reached(stop: Dictionary, lap: int, rewards: Array) -> void:
+	var text := "Welcome to %s!" % Route.label(stop)
+	if stop.id == Route.STOPS[-1].id:
+		text = "We made it to %s! End of the trail!" % stop.name
+	elif lap > 1 and rewards.is_empty():
+		text = "Back in %s!" % Route.label(stop)
+	if not rewards.is_empty():
+		text += " Unlocked: %s" % ", ".join(rewards.map(func(item): return item.name))
+	_celebrate(text, "achievement" if stop.id == Route.STOPS[-1].id else "unlock")
+	_speech_time = 6.0
+	if stop.id == Route.STOPS[-1].id:
+		get_tree().create_timer(6.5).timeout.connect(say.bind("Back to Chicago for another lap!"))
+
+
+func _trip_chatter() -> Array:
+	var next := Route.next_stop(GameState.steps)
+	var miles_left := ceili(float(Route.steps_at(next) - Route.lap_steps(GameState.steps)) / Route.STEPS_PER_MILE)
+	return ["Next stop: %s!" % Route.label(next), "%d miles to %s." % [miles_left, next.name], next.sight + "!"]
 
 
 func _celebrate(text: String, sound: String) -> void:
@@ -461,12 +496,9 @@ func _update_effects(delta: float) -> void:
 	_particles = _particles.filter(func(p): return p.age < p.life)
 
 	_popup_timer -= delta
-	if _pending_coins > 0 and _popup_timer <= 0.0:
-		var text := "+%d" % _pending_coins
-		if _pending_multiplier > 1.0:
-			text += " x%s" % str(_pending_multiplier).trim_suffix(".0")
-		_popups.append({text = text, age = 0.0})
-		_pending_coins = 0
+	if _pending_steps > 0 and _popup_timer <= 0.0:
+		_popups.append({text = "+%d" % _pending_steps, age = 0.0})
+		_pending_steps = 0
 		_popup_timer = POPUP_INTERVAL
 	for popup in _popups:
 		popup.age += delta
@@ -501,7 +533,7 @@ func _update_passthrough() -> void:
 func _build_menu() -> void:
 	_menu.add_item("Garage…", MenuItem.GARAGE)
 	_menu.add_separator()
-	_menu.add_check_item("Pause typing coins", MenuItem.PAUSE)
+	_menu.add_check_item("Pause the trip", MenuItem.PAUSE)
 	_menu.add_check_item("Mute sounds", MenuItem.MUTE)
 	if Autostart.is_supported():
 		_menu.add_check_item("Start with Windows", MenuItem.AUTOSTART)
@@ -525,7 +557,7 @@ func _on_menu_item(id: int) -> void:
 			_garage.open()
 		MenuItem.PAUSE:
 			GameState.set_setting("paused", not GameState.settings.paused)
-			say("Coins paused." if GameState.settings.paused else "Coins are back on!")
+			say("Taking a break." if GameState.settings.paused else "Back on the road!")
 		MenuItem.MUTE:
 			GameState.set_setting("muted", not GameState.settings.muted)
 		MenuItem.AUTOSTART:
@@ -550,7 +582,9 @@ func _update_tray(delta: float) -> void:
 	_tray_timer -= delta
 	if _tray and _tray_timer <= 0.0:
 		_tray_timer = 2.0
-		_tray.tooltip = "Desktop Buddy: %s coins" % Garage.with_commas(GameState.coins)
+		var next := Route.next_stop(GameState.steps)
+		_tray.tooltip = "Desktop Buddy: %s, mile %s. Next stop: %s" % [Route.NAME,
+				Garage.with_commas(Route.lap_steps(GameState.steps) / Route.STEPS_PER_MILE), Route.label(next)]
 
 
 # --- Drawing ----------------------------------------------------------------
@@ -558,6 +592,8 @@ func _update_tray(delta: float) -> void:
 func _draw() -> void:
 	var to_window := Transform2D(0.0, Vector2(SCALE, SCALE), 0.0, Vector2.ZERO)
 	draw_set_transform_matrix(to_window)
+	if vehicle.info.id != "boat":  # the boat brings its own sea
+		_scenery.draw(self, Route.current_stop(GameState.steps).region, floor_y())
 	_draw_shadow()
 	_draw_particles(false)
 
@@ -606,6 +642,13 @@ func _squash_transform() -> Transform2D:
 	return Transform2D(0.0, anchor) * Transform2D(0.0, stretch, 0.0, Vector2.ZERO) * Transform2D(0.0, -anchor)
 
 
+## Where the floor (the top of the taskbar) is, in window art px. It may be
+## below the window when the buddy is up in the air.
+func floor_y() -> float:
+	var height := (bounds().end.y - pos.y) / SCALE
+	return snappedf(vehicle.body.end.y + DESIGN_OFFSET.y + height, 1.0 / ART_RES)
+
+
 ## A soft shadow on the ground, fading as the buddy gets further above it.
 func _draw_shadow() -> void:
 	var height := (bounds().end.y - pos.y) / SCALE  # art px above the floor
@@ -614,7 +657,9 @@ func _draw_shadow() -> void:
 	var fade := 1.0 - clampf(height / 40.0, 0.0, 1.0)
 	var t := art_transform(0.0, Vector2.ZERO, false)
 	var center := t * Vector2(vehicle.body.get_center().x, vehicle.body.end.y)
-	center.y = ART_SIZE.y - 1.25
+	center.y = floor_y() - 1.25
+	if center.y > ART_SIZE.y:
+		return
 	var half_width := snappedf(vehicle.body.size.x * 0.55 * (0.6 + 0.4 * fade), 0.5)
 	var color := Color(SHADOW, SHADOW.a * fade)
 	for row in 3:  # three rows of half-pixels, widest in the middle

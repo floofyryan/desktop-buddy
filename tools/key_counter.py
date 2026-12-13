@@ -3,7 +3,7 @@
 
 Only the *number* of key presses is sent to the game (over a localhost TCP
 connection); which keys were pressed is never recorded or sent anywhere.
-Holding a key down counts once, so auto-repeat doesn't earn extra coins.
+Holding a key down counts once, so auto-repeat doesn't add extra steps.
 
 On Windows it also hides the buddy's window from the taskbar and Alt-Tab
 when the game asks (Godot can't do that itself).

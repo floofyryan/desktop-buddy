@@ -540,8 +540,215 @@ def dragon_body():
     return sp
 
 
+# --- Roadside scenery ------------------------------------------------------------
+# Props that pass by behind the buddy on the road trip (scripts/scenery.gd).
+# Each is drawn standing on the bottom row of its canvas.
+
+def prop(w, h):
+    return Sprite(w, h)
+
+
+def tree():
+    sp = prop(26, 34)
+    s = sp.s
+    sp.fill(s.rect(11, 20, 15, 34), "wood", mode="vcyl")
+    canopy = s.circle(13, 13, 10) | s.circle(7, 17, 6) | s.circle(19, 17, 6.5)
+    sp.fill(canopy, "leaf", radius=6)
+    return sp
+
+
+def fence():
+    sp = prop(24, 12)
+    s = sp.s
+    sp.fill(s.rect(0, 3, 24, 5.5), "wood", mode="hcyl", outline=False)
+    sp.fill(s.rect(0, 7.5, 24, 10), "wood", mode="hcyl", outline=False)
+    for x in (2, 14):
+        sp.fill(s.rect(x, 1, x + 3.5, 12), "wood", mode="vcyl")
+    return sp
+
+
+def corn():
+    sp = prop(14, 24)
+    s = sp.s
+    for x, h in ((2, 18), (7, 23), (11, 16)):
+        sp.fill(s.rect(x, 24 - h, x + 2, 24), "leaf", mode="vcyl")
+        sp.fill(s.poly([(x + 1, 24 - h * 0.6), (x - 2, 24 - h * 0.45), (x + 1, 24 - h * 0.5)]), "green", mode="flat",
+                outline=False)
+    sp.fill(s.ellipse(9.5, 9, 1.4, 3), "gold", radius=1)
+    return sp
+
+
+def hay():
+    sp = prop(16, 13)
+    s = sp.s
+    sp.fill(s.ellipse(8, 7, 7.8, 6), "gold", radius=4)
+    sp.put(s.circle(10, 7, 3) & ~s.circle(10, 7, 2), RAMPS["gold"][1])
+    return sp
+
+
+def barn():
+    sp = prop(36, 32)
+    s = sp.s
+    sp.fill(s.poly([(2, 14), (18, 3), (34, 14), (34, 32), (2, 32)]), "red", radius=8)
+    sp.fill(s.poly([(0, 15), (18, 1.5), (36, 15), (34, 16), (18, 4.5), (2, 16)]), "white", mode="flat")
+    sp.fill(s.rect(12, 18, 24, 32), "white", mode="flat")
+    sp.fill(s.rect(13.5, 19.5, 22.5, 32), "red", mode="flat", bias=-0.6)
+    sp.put(s.line([(14, 20), (22, 31)]) | s.line([(22, 20), (14, 31)]), RAMPS["white"][2])
+    sp.fill(s.rect(15, 9, 21, 13), "white", mode="flat")
+    return sp
+
+
+def silo():
+    sp = prop(14, 36)
+    s = sp.s
+    sp.fill(s.rect(1, 8, 13, 36), "steel", mode="vcyl")
+    sp.fill(s.ellipse(7, 8.5, 6, 6) & s.above(9), "steel", radius=3)
+    for y in (16, 24, 32):
+        sp.put(s.rect(1, y, 13, y + 1) & ~s.rect(0, 0, 1.6, 40) & ~s.rect(12.4, 0, 14, 40), RAMPS["steel"][1])
+    return sp
+
+
+def windmill():
+    sp = prop(22, 42)
+    s = sp.s
+    for a, b in (((6, 42), (10, 10)), ((16, 42), (12, 10)), ((7, 34), (15, 26)), ((15, 34), (7, 26)),
+                 ((8, 24), (14, 17)), ((14, 24), (8, 17))):
+        sp.put(s.line([a, b]), RAMPS["steel"][1])
+    sp.fill(s.rect(9, 7, 13, 11), "steel", mode="flat")
+    for i in range(8):
+        a = i * math.pi / 4
+        sp.put(s.line([(11, 8), (11 + math.cos(a) * 8, 8 + math.sin(a) * 8)], 2), RAMPS["white"][2 if i % 2 else 3])
+    sp.fill(s.poly([(12, 7), (21, 6), (21, 10), (12, 9)]), "red", mode="flat")
+    return sp
+
+
+def grass():
+    sp = prop(14, 9)
+    s = sp.s
+    for x, h, c in ((1, 6, 2), (4, 9, 3), (7, 7, 2), (10, 8, 3), (12, 5, 2)):
+        sp.put(s.line([(x, 9), (x + 1, 9 - h)]), RAMPS["gold"][c] if x % 2 else RAMPS["leaf"][c])
+    return sp
+
+
+def pumpjack():
+    sp = prop(30, 22)
+    s = sp.s
+    sp.fill(s.rect(2, 19, 28, 22), "black", mode="flat")
+    sp.put(s.line([(10, 20), (15, 7)], 2) | s.line([(20, 20), (15, 7)], 2), RAMPS["steel"][1])
+    sp.fill(s.poly([(3, 6), (27, 4), (27, 7), (3, 9)]), "black", mode="hcyl")
+    sp.fill(s.poly([(25, 2), (30, 2), (30, 13), (26, 12)]), "black", radius=2)
+    sp.put(s.line([(28, 13), (28, 20)]), RAMPS["steel"][2])
+    sp.fill(s.circle(6, 14, 4), "red", radius=2)
+    return sp
+
+
+def saguaro():
+    sp = prop(20, 36)
+    s = sp.s
+    sp.fill(s.rect(1, 8, 4.8, 21, r=1.9) | s.rect(1, 17.5, 9, 21, r=1.7), "green", mode="vcyl")
+    sp.fill(s.rect(15.2, 4, 19, 16, r=1.9) | s.rect(11, 12.5, 19, 16, r=1.7), "green", mode="vcyl")
+    sp.fill(s.rect(7, 1, 13, 36, r=3), "green", mode="vcyl")
+    for y in range(5, 34, 4):
+        sp.px([(8, y), (11, y + 2)], RAMPS["green"][1])
+    sp.fill(s.circle(10, 1.8, 1.8), "pink", radius=1)
+    return sp
+
+
+def barrel_cactus():
+    sp = prop(12, 11)
+    s = sp.s
+    sp.fill(s.ellipse(6, 6.5, 5.5, 4.8), "green", mode="vcyl", radius=3)
+    for x in (3, 6, 9):
+        sp.put(s.line([(x, 3), (x, 10)]) & s.ellipse(6, 6.5, 4.6, 4), RAMPS["green"][1])
+    sp.fill(s.circle(6, 2, 1.6), "orange", radius=1)
+    return sp
+
+
+def rock():
+    sp = prop(18, 11)
+    s = sp.s
+    sp.fill(s.poly([(0, 11), (2, 5), (7, 1), (13, 2), (17, 7), (18, 11)]), "orange", radius=4, bias=-0.15)
+    return sp
+
+
+def mesa():
+    sp = prop(50, 24)
+    s = sp.s
+    sp.fill(s.poly([(0, 24), (7, 8), (10, 3), (34, 2), (39, 8), (44, 12), (50, 24)]), "orange", mode="hcyl",
+            radius=8, bias=-0.1)
+    for y in (9, 15):
+        sp.put(s.rect(0, y, 50, y + 1) & s.poly([(1, 24), (8, 8), (11, 4), (33, 3), (38, 9), (43, 13), (49, 24)]),
+               RAMPS["orange"][1])
+    return sp
+
+
+def tumbleweed():
+    sp = prop(12, 11)
+    s = sp.s
+    for a in range(0, 360, 40):
+        r = math.radians(a)
+        sp.put(s.line([(6 + math.cos(r) * 5, 5.5 + math.sin(r) * 4.5), (6 - math.cos(r + 1) * 4, 5.5 - math.sin(r + 1) * 4)]),
+               RAMPS["wood"][3 if a % 80 else 2])
+    return sp
+
+
+def palm():
+    sp = prop(30, 44)
+    s = sp.s
+    trunk = s.poly([(13, 44), (17, 44), (17, 22), (16, 10), (14, 10), (14.5, 22)])
+    sp.fill(trunk, "wood", mode="vcyl")
+    for y in range(14, 44, 3):
+        sp.put(s.rect(13, y, 18, y + 1) & trunk, RAMPS["wood"][1])
+    for pts in ([(15, 9), (3, 8), (0, 14), (6, 10)], [(15, 9), (27, 8), (30, 14), (24, 10)],
+                [(15, 9), (8, 2), (2, 3), (9, 5)], [(15, 9), (22, 2), (28, 3), (21, 5)], [(15, 9), (14, 0), (17, 0), (16, 5)]):
+        sp.fill(s.poly(pts), "leaf", mode="flat")
+    sp.fill(s.circle(14, 10, 1.6) | s.circle(17, 10.5, 1.6), "brown", radius=1)
+    return sp
+
+
+def bush():
+    sp = prop(16, 10)
+    s = sp.s
+    sp.fill(s.ellipse(5, 6, 5, 4) | s.ellipse(11, 5.5, 5, 4.5), "leaf", radius=3)
+    sp.px([(4, 4), (12, 3)], RAMPS["pink"][3])
+    return sp
+
+
+def sign66():
+    """A Route 66 shield on a post."""
+    sp = prop(16, 28)
+    s = sp.s
+    sp.fill(s.rect(7, 12, 9.5, 28), "wood", mode="vcyl")
+    shield = s.poly([(1, 1), (5, 0), (8, 1.5), (11, 0), (15, 1), (15, 8), (12, 12), (8, 14), (4, 12), (1, 8)])
+    sp.fill(shield, "white", mode="flat")
+    sp.fill(s.rect(2.5, 2.5, 13.5, 4.5), "black", mode="flat", outline=False)
+    six = [(0, 0), (1, 0), (2, 0), (0, 1), (0, 2), (1, 2), (2, 2), (0, 3), (2, 3), (0, 4), (1, 4), (2, 4)]
+    sp.px([(4 + x, 6 + y) for x, y in six] + [(9 + x, 6 + y) for x, y in six], OUTLINE)
+    return sp
+
+
+def pole():
+    sp = prop(14, 42)
+    s = sp.s
+    sp.fill(s.rect(6, 2, 8.5, 42), "wood", mode="vcyl")
+    sp.fill(s.rect(1, 4, 13, 6), "wood", mode="hcyl")
+    sp.px([(2, 3), (7, 3), (12, 3)], RAMPS["steel"][3])
+    return sp
+
+
+SCENERY = {
+    "tree": tree, "fence": fence, "corn": corn, "hay": hay, "barn": barn, "silo": silo,
+    "windmill": windmill, "grass": grass, "pumpjack": pumpjack,
+    "saguaro": saguaro, "barrel_cactus": barrel_cactus, "rock": rock, "mesa": mesa, "tumbleweed": tumbleweed,
+    "palm": palm, "bush": bush, "sign66": sign66, "pole": pole,
+}
+
+
 def main():
     os.makedirs(VEHICLES, exist_ok=True)
+    os.makedirs(os.path.join(ROOT, "scenery"), exist_ok=True)
+    for name, draw in SCENERY.items():
+        draw().save_flat(os.path.join(ROOT, "scenery", name + ".png"))
 
     def vehicle(name, layer, frames):
         for i, sp in enumerate(frames):

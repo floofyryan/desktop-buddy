@@ -108,7 +108,7 @@ func animate(delta: float) -> void:
 		_sparkle_timer -= delta
 		if _sparkle_timer <= 0.0:
 			_sparkle_timer = 0.1
-			buddy.spawn(Vector2(randf_range(19, 29), 33), Vector2(0, 18), SPARKLE, 0.5, 1.0, -1.0)
+			buddy.spawn(Vector2(randf_range(19, 29), 33), Vector2(0, 18), SPARKLE, 0.5, 1.0, -1.0, 0.0, true)
 
 
 func _set_phase(new_phase: Phase) -> void:
@@ -130,4 +130,4 @@ func _pick_target(bounds: Rect2) -> void:
 func _burst() -> void:
 	for i in 12:
 		var dir := Vector2.from_angle(TAU * i / 12.0)
-		buddy.spawn(pivot + dir * 6.0, dir * 40.0, SPARKLE if i % 2 else Color.WHITE, 0.5, 1.5, 0.0)
+		buddy.spawn(pivot + dir * 6.0, dir * 40.0, SPARKLE if i % 2 else Color.WHITE, 0.5, 1.5, 0.0, 0.0, true)

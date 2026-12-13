@@ -4,8 +4,11 @@ extends Window
 ## lives in one readable file.
 
 const PILOT_IDLE := preload("res://art/pilot_idle.png")
-const PREVIEW_SIZE := Vector2(96, 66)
-const DONE_COLOR := Color("7ddc7a")
+## Previews are shown at a whole-number scale so pixels stay square; this
+## box fits every sprite at 2x.
+const PREVIEW_SIZE := Vector2(160, 88)
+const PAINT_SHADER := preload("res://scripts/paint.gdshader")
+const DONE_COLOR := UiTheme.GREEN
 
 var _coins_label: Label
 var _summary_label: Label
@@ -16,11 +19,12 @@ var _chart: DayChart
 var _item_rows: Array = []  # {button, slot, id}
 var _engine_rows: Array = []  # {button, level}
 var _achievement_rows: Array = []  # {achievement, status, progress}
-var _paint_previews: Array[TextureRect] = []  # tinted with the equipped paint
+var _paint_previews: Array[ShaderMaterial] = []  # tinted with the equipped paint
 
 
 func _init() -> void:
 	title = "Garage"
+	theme = UiTheme.make()
 	size = Vector2i(560, 640)
 	min_size = Vector2i(420, 420)
 	visible = false
@@ -67,8 +71,11 @@ func _build_ui() -> void:
 	margin.add_child(layout)
 
 	_coins_label = Label.new()
-	_coins_label.add_theme_font_size_override("font_size", 24)
-	_coins_label.add_theme_color_override("font_color", Color(1.0, 0.85, 0.3))
+	_coins_label.add_theme_font_override("font", UiTheme.FONT_BOLD)
+	_coins_label.add_theme_font_size_override("font_size", 32)
+	_coins_label.add_theme_color_override("font_color", UiTheme.GOLD)
+	_coins_label.add_theme_color_override("font_outline_color", UiTheme.OUTLINE)
+	_coins_label.add_theme_constant_override("outline_size", 6)
 	layout.add_child(_coins_label)
 	_summary_label = Label.new()
 	layout.add_child(_summary_label)
@@ -200,8 +207,9 @@ func _add_tab(tabs: TabContainer, tab_name: String) -> VBoxContainer:
 func _add_heading(list: VBoxContainer, text: String) -> void:
 	var label := Label.new()
 	label.text = text
-	label.add_theme_font_size_override("font_size", 18)
-	label.add_theme_color_override("font_color", Color(1.0, 0.85, 0.3))
+	label.add_theme_font_override("font", UiTheme.FONT_BOLD)
+	label.add_theme_font_size_override("font_size", 20)
+	label.add_theme_color_override("font_color", UiTheme.GOLD)
 	list.add_child(label)
 
 
@@ -251,7 +259,8 @@ func _add_row(list: VBoxContainer, title_text: String, subtitle: String, layers:
 func _dim_label(text: String) -> Label:
 	var label := Label.new()
 	label.text = text
-	label.modulate = Color(1, 1, 1, 0.6)
+	label.add_theme_color_override("font_color", UiTheme.DIM_TEXT)
+	label.add_theme_font_size_override("font_size", 14)
 	return label
 
 
@@ -283,29 +292,44 @@ func _vehicle_layers(vehicle_id: String, color) -> Array:
 	return layers
 
 
-## Stacks sprite layers on top of each other, scaled up with crisp pixels.
+## Stacks sprite layers on top of each other on a little card, scaled up by
+## a whole number so the pixels stay crisp. Paint layers use the paint shader.
 func _make_preview(layers: Array) -> Control:
+	var card := PanelContainer.new()
+	card.custom_minimum_size = PREVIEW_SIZE + Vector2(8, 8)
+	card.add_theme_stylebox_override("panel", UiTheme._box(UiTheme.BACKGROUND, 2, 8))
 	var stack := Control.new()
 	stack.custom_minimum_size = PREVIEW_SIZE
+	card.add_child(stack)
+	var art_size: Vector2 = layers[0][0].get_size()
+	var zoom := maxf(1.0, floorf(minf(PREVIEW_SIZE.x / art_size.x, PREVIEW_SIZE.y / art_size.y)))
 	for layer in layers:
 		var rect := TextureRect.new()
 		rect.texture = layer[0]
 		rect.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		rect.stretch_mode = TextureRect.STRETCH_SCALE
+		rect.set_anchors_preset(Control.PRESET_CENTER)
+		var shown := art_size * zoom
+		rect.offset_left = -shown.x / 2.0
+		rect.offset_top = -shown.y / 2.0
+		rect.offset_right = shown.x / 2.0
+		rect.offset_bottom = shown.y / 2.0
+		var paint := ShaderMaterial.new()
+		paint.shader = PAINT_SHADER
+		rect.material = paint
 		if layer.size() > 2 and layer[2] and layer[1] == null:
-			_paint_previews.append(rect)
+			_paint_previews.append(paint)
 		else:
-			rect.modulate = layer[1] if layer[1] != null else Color.WHITE
+			paint.set_shader_parameter("tint", layer[1] if layer[1] != null else Color.WHITE)
 		stack.add_child(rect)
-	return stack
+	return card
 
 
 func _update_paint_previews() -> void:
 	var color := GameState.paint_color(Time.get_ticks_msec() / 1000.0)
-	for rect in _paint_previews:
-		rect.modulate = color
+	for paint in _paint_previews:
+		paint.set_shader_parameter("tint", color)
 
 
 # --- Refresh ------------------------------------------------------------------
@@ -336,7 +360,7 @@ func _refresh() -> void:
 		var done := GameState.achievements.has(ach.id)
 		row.progress.text = "%s / %s" % [with_commas(value), with_commas(goal)]
 		row.status.text = "Done!" if done else "%d%%" % int(100.0 * value / goal)
-		row.status.add_theme_color_override("font_color", DONE_COLOR if done else Color(1, 1, 1, 0.6))
+		row.status.add_theme_color_override("font_color", DONE_COLOR if done else UiTheme.DIM_TEXT)
 	_update_paint_previews()
 	_refresh_stats()
 
@@ -405,8 +429,8 @@ static func with_commas(n: int) -> String:
 ## Bar chart of keys typed per day.
 class DayChart extends Control:
 	const DAYS := 14
-	const BAR_COLOR := Color("3b6fd8")
-	const TODAY_COLOR := Color("f5c542")
+	const BAR_COLOR := Color("8270b0")
+	const TODAY_COLOR := UiTheme.GOLD
 
 	func _draw() -> void:
 		var font := get_theme_default_font()
@@ -426,9 +450,12 @@ class DayChart extends Control:
 			var h := chart_height * keys / most
 			var x := i * slot + slot * 0.15
 			var bar := Rect2(x, label_height + chart_height - h, slot * 0.7, h)
-			draw_rect(bar, TODAY_COLOR if i == DAYS - 1 else BAR_COLOR)
+			var color := TODAY_COLOR if i == DAYS - 1 else BAR_COLOR
+			draw_rect(bar, color)
+			if h >= 2.0:
+				draw_rect(Rect2(bar.position, Vector2(bar.size.x, 2)), color.lightened(0.35))
 			if keys > 0:
 				var text := str(keys) if keys < 1000 else "%dk" % (keys / 1000)
 				draw_string(font, Vector2(i * slot, bar.position.y - 4), text, HORIZONTAL_ALIGNMENT_CENTER, slot, 11)
 			draw_string(font, Vector2(i * slot, size.y - 4), days[i].right(2), HORIZONTAL_ALIGNMENT_CENTER, slot, 11,
-					Color(1, 1, 1, 0.6))
+					UiTheme.DIM_TEXT)

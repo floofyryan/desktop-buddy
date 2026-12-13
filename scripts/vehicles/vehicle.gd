@@ -5,7 +5,8 @@ extends RefCounted
 ## A vehicle decides how the buddy moves (by changing `buddy.pos`, the OS
 ## window's position) and how it's drawn. Drawing happens in "art pixels":
 ## the window is a 48x48 grid of them, always drawn facing right; the buddy
-## mirrors it when facing left and rotates it around `pivot`.
+## mirrors it when facing left and rotates it around `pivot`. Images have
+## Buddy.ART_RES pixels per art pixel, so draw them with buddy.draw_art().
 ##
 ## This base class implements ground movement (idle, drive, fall, bounce),
 ## which the on-foot, car and boat vehicles use as is.
@@ -23,7 +24,7 @@ var info: Dictionary
 
 # Layout in art pixels, facing right. Set these in setup().
 var origin := Vector2.ZERO  ## top-left of the vehicle sprites
-var pilot_at := Vector2.ZERO  ## top-left of the 16x22 pilot canvas
+var pilot_at := Vector2.ZERO  ## top-left of the pilot canvas (16x22 art px)
 var body := Rect2()  ## visible area: keeps it on screen and is the clickable area
 var pivot := Vector2(24, 24)  ## rotation centre
 var exhaust := Vector2.ZERO  ## where smoke and boost flames come out
@@ -118,9 +119,9 @@ func draw_layer(frames: Array, at := origin) -> void:
 		return
 	var f: Dictionary = frames[frame % frames.size()]
 	if f.paint:
-		buddy.draw_texture(f.paint, at, buddy.paint)
+		buddy.draw_art(f.paint, at, buddy.paint)
 	if f.lines:
-		buddy.draw_texture(f.lines, at)
+		buddy.draw_art(f.lines, at)
 
 
 # --- Ground movement --------------------------------------------------------
@@ -187,6 +188,7 @@ func keep_on_screen() -> bool:
 
 func jump(sound := "jump") -> void:
 	buddy.velocity = Vector2(JUMP_VELOCITY.x * buddy.facing, JUMP_VELOCITY.y)
+	buddy.squash(-0.18)
 	set_motion(Motion.FALL)
 	Sfx.play(sound)
 
@@ -196,6 +198,7 @@ func landed(impact: float) -> void:
 	if impact < 150.0:
 		return
 	Sfx.play("land")
+	buddy.squash(clampf(impact / 3000.0, 0.08, 0.25))
 	var feet := Vector2(body.get_center().x, body.end.y - 1)
 	for dir in [-1.0, 1.0]:
 		buddy.spawn(feet + Vector2(dir * 4, 0), Vector2(dir * 14, -3), SMOKE, 0.6, 1.0, 2.0)

@@ -46,4 +46,4 @@ func draw() -> void:
 	buddy.draw_pilot(pilot_at + bob)
 	draw_layer(front)
 	if decal:
-		buddy.draw_texture(decal, origin)
+		buddy.draw_art(decal, origin)

@@ -68,6 +68,7 @@ The **Stats** tab shows keys today, best day, streak and a 14-day chart.
 - The buddy **falls asleep** after 5 minutes without typing or clicks (flying vehicles land first) and drops to 10 FPS to save CPU. Typing or clicking wakes it up.
 - It says hello, chats now and then, and cheers when you unlock something. Pet it and it gets hearts.
 - It remembers where it was on screen and comes back there next time.
+- It breathes, blinks, squashes when it lands and stretches when it jumps, and casts a soft shadow on the taskbar. Fire, sparkles and lights glow.
 - Retro sound effects are generated in code (no audio files). Mute them from the menu.
 - On Windows it hides from the **taskbar and Alt-Tab** and has a **tray icon** instead.
 
@@ -93,21 +94,38 @@ You can also run the counter yourself (`python tools\key_counter.py`). It keeps 
 | `scripts/catalog.gd` | **All unlockables, prices and achievements.** Add new items here |
 | `scripts/game_state.gd` | Coins, stats, combos, achievements, save/load (autoload) |
 | `scripts/garage.gd` | The Garage window |
+| `scripts/ui_theme.gd` | The Garage's look: colours, buttons, tabs and font |
+| `scripts/paint.gdshader` | Recolours vehicle paint while keeping its shading |
 | `scripts/sfx.gd` | Synthesized sound effects (autoload) |
 | `scripts/key_counter.gd` | Talks to the keystroke counter (autoload) |
 | `scripts/autostart.gd` | "Start with Windows" |
 | `tools/key_counter.py` | System-wide keystroke counter; also hides the window from the taskbar on Windows |
-| `tools/make_sprites.py` | Generates all the placeholder pixel art in `art/` |
+| `tools/make_sprites.py` | Draws all the pixel art in `art/` |
+| `tools/spritekit.py` | The shape-shading toolkit `make_sprites.py` uses |
+| `fonts/` | [Pixelify Sans](https://github.com/eifetx/Pixelify-Sans), under the SIL Open Font License (`fonts/OFL.txt`) |
 
 Progress is saved to Godot's user data folder as `save.json` (on Windows: `%APPDATA%\Godot\app_userdata\Desktop Buddy`). When run from the editor, the Garage has a **+1000 coins (debug)** button.
 
+## Art
+
+All of the art is drawn by `tools/make_sprites.py` out of shapes (ellipses, rounded boxes, polygons). Each part is shaded as if lit from the top left and outlined in a darker shade of its own colour, using a cosy palette in `tools/spritekit.py`. To change the art, edit the script and run it (it needs `pip install numpy pillow`):
+
+```bash
+python3 tools/make_sprites.py
+```
+
+Images are drawn at **2x detail**: one pixel in `art/` is 2 screen pixels, and the game draws them at half size (`Buddy.ART_RES`). The buddy is 32×44 pixels.
+
+**Paint:** vehicle parts that take the paint job are in separate `_paint.png` images, drawn in five greys (`spritekit.PAINT_GREYS`). `scripts/paint.gdshader` turns those greys into a shaded ramp of the paint colour, with cool shadows and warm highlights.
+
+**Hand-drawn art:** you can draw over any PNG in `art/` (e.g. in Aseprite), keeping its canvas size and position, and stop running the generator, or delete just that item's function from it. Keep paint layers to the five paint greys.
+
 ## Adding content
 
-- **Hat, suit or extra:** draw a 16×22 PNG lined up with `art/pilot_idle.png` (only the new pixels), save it in `art/`, and add an entry to `HATS`, `SUITS` or `EXTRAS` in `scripts/catalog.gd`.
+- **Hat, suit or extra:** add a function that draws it to `HATS`, `SUITS` or `EXTRAS` in `tools/make_sprites.py` (or draw a 32×44 PNG lined up with `art/pilot_idle.png`, with only the new pixels), and add an entry to `HATS`, `SUITS` or `EXTRAS` in `scripts/catalog.gd`.
 - **Paint:** add a colour to `PAINTS`.
-- **Vehicle:** add art as `art/vehicles/<id>_front0_paint.png` / `_lines.png` (more frames: `front1`, ...; a `back` layer is drawn behind the pilot). Write `scripts/vehicles/<id>.gd` extending `Vehicle` (copy `car.gd` for something that drives, or `dragon.gd` for something that flies), and add it to `VEHICLES`. Vehicles are laid out on a 48×48 grid.
+- **Vehicle:** add art as `art/vehicles/<id>_front0_paint.png` / `_lines.png` (more frames: `front1`, ...; a `back` layer is drawn behind the pilot). Write `scripts/vehicles/<id>.gd` extending `Vehicle` (copy `car.gd` for something that drives, or `dragon.gd` for something that flies), and add it to `VEHICLES`. Vehicles are laid out on a 48×48 grid of art pixels (96×96 image pixels).
 - **Achievement:** add an entry to `ACHIEVEMENTS` with a stat, a goal and a reward.
-- **Real art:** draw over the PNGs in `art/` (e.g. in Aseprite), keeping the canvas sizes. `tools/make_sprites.py` only generates the placeholders; re-running it overwrites them.
 
 ## Building it yourself
 

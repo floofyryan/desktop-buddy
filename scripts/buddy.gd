@@ -21,6 +21,8 @@ enum MenuItem { GARAGE, PAUSE, MUTE, AUTOSTART, QUIT }
 ## the wider window, leaving room for things like the dragon's fire breath.
 const SCALE := 4.0
 const ART_SIZE := Vector2(64, 48)
+## Images in art/ have ART_RES pixels per art pixel (see tools/make_sprites.py).
+const ART_RES := 2.0
 const DESIGN_OFFSET := Vector2(8, 0)
 
 const MAX_THROW_SPEED := 2500.0
@@ -44,15 +46,26 @@ const POPUP_INTERVAL := 0.4
 const POPUP_LIFETIME := 1.0
 const CHATTER_INTERVAL := Vector2(240.0, 540.0)
 
-const SKIN := Color("f2c9a0")
-const OUTLINE := Color("1b1b2f")
+const OUTLINE := Color("2a1d36")
+const BUBBLE := Color("fff8ec")
+const SHADOW := Color(0.12, 0.06, 0.2, 0.3)
+## Squash and stretch: a spring that pulls the squash amount back to 0.
+const SQUASH_STIFFNESS := 260.0
+const SQUASH_DAMPING := 14.0
+## Breathing: the pilot's upper body dips by one pixel, this often (seconds).
+const BREATH_TIME := 2.6
+const HEART_SHAPE := [".X.X.", "XXXXX", "XXXXX", ".XXX.", "..X.."]
 const COIN_COLOR := Color(1.0, 0.85, 0.3)
 const CONFETTI := [Color("d8343b"), Color("f5c542"), Color("5cc45a"), Color("3b6fd8"), Color("f27ab8"), Color("ffffff")]
 const FLAME := [Color("fff3a0"), Color("f5c542"), Color("f08a24")]
 
 const PILOT_IDLE := preload("res://art/pilot_idle.png")
+const PILOT_BREATHE := preload("res://art/pilot_breathe.png")
+const PILOT_BLINK := preload("res://art/pilot_blink.png")
+const PAINT_SHADER := preload("res://scripts/paint.gdshader")
 const TRAY_ICON := preload("res://art/tray_icon.png")
 const Garage := preload("res://scripts/garage.gd")
+const FONT := preload("res://fonts/PixelifySans-SemiBold.ttf")
 
 const CHATTER := ["Nice typing!", "Keep it up!", "What are we working on?", "*hums*", "Coins, coins, coins!", "Got any snacks?"]
 
@@ -79,6 +92,9 @@ var _flame_timer := 0.0
 var _tray_timer := 0.0
 var _pet_rub := 0.0
 var _pet_cooldown := 0.0
+var _squash := 0.0  ## > 0 squashed flat, < 0 stretched tall
+var _squash_velocity := 0.0
+var _glow := GradientTexture2D.new()
 
 var _drag_offset := Vector2.ZERO
 var _drag_history: Array = []  # [time, mouse_position] samples
@@ -103,17 +119,28 @@ var _tray: StatusIndicator
 
 func _ready() -> void:
 	get_viewport().transparent_bg = true
+	material = ShaderMaterial.new()
+	material.shader = PAINT_SHADER
+	_glow.fill = GradientTexture2D.FILL_RADIAL
+	_glow.fill_from = Vector2(0.5, 0.5)
+	_glow.fill_to = Vector2(0.5, 0.0)
+	_glow.gradient = Gradient.new()
+	_glow.gradient.set_color(0, Color.WHITE)
+	_glow.gradient.set_color(1, Color(1, 1, 1, 0))
+	_glow.width = 32
+	_glow.height = 32
 	pos = Vector2(_window.position)
 	if GameState.window_position != null and _on_any_screen(GameState.window_position):
 		pos = GameState.window_position
 		apply_position()
 	_chatter_timer = randf_range(CHATTER_INTERVAL.x, CHATTER_INTERVAL.y)
 
-	_bubble_style.bg_color = Color.WHITE
+	_bubble_style.bg_color = BUBBLE
 	_bubble_style.border_color = OUTLINE
 	_bubble_style.set_border_width_all(2)
 	_bubble_style.set_corner_radius_all(6)
 
+	_menu.theme = UiTheme.make()
 	_build_menu()
 	add_child(_garage)
 	if DisplayServer.has_feature(DisplayServer.FEATURE_STATUS_INDICATOR):
@@ -142,6 +169,8 @@ func _process(delta: float) -> void:
 	heat = maxf(heat - HEAT_DECAY * delta, 0.0)
 	paint = GameState.paint_color(anim_time)
 	_update_blink(delta)
+	_squash_velocity += (-_squash * SQUASH_STIFFNESS - _squash_velocity * SQUASH_DAMPING) * delta
+	_squash += _squash_velocity * delta
 
 	match state:
 		State.ACTIVE:
@@ -393,10 +422,19 @@ func art_transform(rotation_angle := vehicle.rotation, offset := vehicle.offset,
 
 
 ## Spawns a square particle at a point on the vehicle (art px, facing right).
-func spawn(at: Vector2, vel: Vector2, color: Color, life: float, size: float, grow: float, gravity := 0.0) -> void:
+## Glowing particles get a soft halo, for fire, sparkles and lights.
+func spawn(at: Vector2, vel: Vector2, color: Color, life: float, size: float, grow: float, gravity := 0.0,
+		glow := false) -> void:
 	var t := art_transform(vehicle.rotation, vehicle.offset, false)
 	_particles.append({pos = t * at, vel = t.basis_xform(vel), age = 0.0, life = life, color = color,
-			size = size, grow = grow, gravity = gravity, front = false})
+			size = size, grow = grow, gravity = gravity, front = false, glow = glow})
+
+
+## Squashes the buddy flat (amount > 0, e.g. on landing) or stretches it tall
+## (amount < 0, e.g. when jumping); it springs back by itself.
+func squash(amount: float) -> void:
+	_squash = clampf(amount, -0.3, 0.3)
+	_squash_velocity = 0.0
 
 
 func spawn_text(text: String, at: Vector2, vel: Vector2, life: float) -> void:
@@ -413,7 +451,8 @@ func _update_effects(delta: float) -> void:
 		_flame_timer -= delta
 		if _flame_timer <= 0.0:
 			_flame_timer = 0.05
-			spawn(vehicle.exhaust, Vector2(randf_range(-40, -25), randf_range(-4, 4)), FLAME.pick_random(), 0.3, 1.5, -2.0)
+			spawn(vehicle.exhaust, Vector2(randf_range(-40, -25), randf_range(-4, 4)), FLAME.pick_random(), 0.3, 1.5, -2.0,
+					0.0, true)
 
 	for p in _particles:
 		p.age += delta
@@ -519,9 +558,10 @@ func _update_tray(delta: float) -> void:
 func _draw() -> void:
 	var to_window := Transform2D(0.0, Vector2(SCALE, SCALE), 0.0, Vector2.ZERO)
 	draw_set_transform_matrix(to_window)
+	_draw_shadow()
 	_draw_particles(false)
 
-	draw_set_transform_matrix(art_transform())
+	draw_set_transform_matrix(art_transform() * _squash_transform())
 	vehicle.draw()
 
 	draw_set_transform_matrix(to_window)
@@ -532,24 +572,57 @@ func _draw() -> void:
 	_draw_speech()
 
 
-## Draws the pilot and outfit with its 16x22 canvas at `at` (art px).
+## Draws an image from art/ at `at` (art px), at the art pixel scale.
+func draw_art(texture: Texture2D, at: Vector2, color := Color.WHITE) -> void:
+	draw_texture_rect(texture, Rect2(at, texture.get_size() / ART_RES), false, color)
+
+
+## Draws the pilot and outfit with its canvas (16x22 art px) at `at`.
+## `body` replaces the standing pose (e.g. a walking frame).
 func draw_pilot(at: Vector2, body: Texture2D = null) -> void:
+	# Breathe: the upper body (and everything worn on it) dips by one image pixel.
+	var breath_time := BREATH_TIME * (1.6 if state == State.ASLEEP else 1.0)
+	var breathe := body == null and state != State.DRAG and fmod(anim_time, breath_time) > breath_time * 0.5
+	var worn := at + Vector2(0, 1.0 / ART_RES) if breathe else at
 	if _extra and _extra_behind:
-		draw_texture(_extra, at)
-	draw_texture(body if body else PILOT_IDLE, at)
+		draw_art(_extra, worn)
+	draw_art(body if body else (PILOT_BREATHE if breathe else PILOT_IDLE), at)
 	if _suit:
-		draw_texture(_suit, at)
+		draw_art(_suit, worn)
 	if _blink > 0.0 or state != State.ACTIVE:
-		draw_rect(Rect2(at + Vector2(8, 10), Vector2(1, 2)), SKIN)
-		draw_rect(Rect2(at + Vector2(10, 10), Vector2(1, 2)), SKIN)
-		draw_rect(Rect2(at + Vector2(8, 11), Vector2(1, 1)), OUTLINE)
-		draw_rect(Rect2(at + Vector2(10, 11), Vector2(1, 1)), OUTLINE)
+		draw_art(PILOT_BLINK, worn)
 	if _extra and not _extra_behind:
-		draw_texture(_extra, at)
+		draw_art(_extra, worn)
 	if _hat:
-		draw_texture(_hat, at)
+		draw_art(_hat, worn)
 
 
+## Scales the vehicle around the bottom middle of its body.
+func _squash_transform() -> Transform2D:
+	if absf(_squash) < 0.01:
+		return Transform2D.IDENTITY
+	var anchor := Vector2(vehicle.body.get_center().x, vehicle.body.end.y)
+	var stretch := Vector2(1.0 + _squash, 1.0 - _squash)
+	return Transform2D(0.0, anchor) * Transform2D(0.0, stretch, 0.0, Vector2.ZERO) * Transform2D(0.0, -anchor)
+
+
+## A soft shadow on the ground, fading as the buddy gets further above it.
+func _draw_shadow() -> void:
+	var height := (bounds().end.y - pos.y) / SCALE  # art px above the floor
+	if height > 40.0 or state == State.DRAG and height > 20.0:
+		return
+	var fade := 1.0 - clampf(height / 40.0, 0.0, 1.0)
+	var t := art_transform(0.0, Vector2.ZERO, false)
+	var center := t * Vector2(vehicle.body.get_center().x, vehicle.body.end.y)
+	center.y = ART_SIZE.y - 1.25
+	var half_width := snappedf(vehicle.body.size.x * 0.55 * (0.6 + 0.4 * fade), 0.5)
+	var color := Color(SHADOW, SHADOW.a * fade)
+	for row in 3:  # three rows of half-pixels, widest in the middle
+		var w := half_width - (1.0 if row != 1 else 0.0)
+		draw_rect(Rect2(Vector2(snappedf(center.x - w, 0.5), center.y - 0.75 + row * 0.5), Vector2(w * 2.0, 0.5)), color)
+
+
+## Particles are drawn on the same half-art-pixel grid as the art.
 func _draw_particles(front: bool) -> void:
 	for p in _particles:
 		if p.front != front or p.has("text"):
@@ -557,21 +630,30 @@ func _draw_particles(front: bool) -> void:
 		var t: float = p.age / p.life
 		var color: Color = p.color
 		color.a *= 1.0 - t * t
+		var at: Vector2 = (p.pos * ART_RES).round() / ART_RES
 		if p.has("heart"):
-			# A 3x3 pixel heart.
-			var at: Vector2 = p.pos.round()
-			draw_rect(Rect2(at + Vector2(-1, -1), Vector2(1, 1)), color)
-			draw_rect(Rect2(at + Vector2(1, -1), Vector2(1, 1)), color)
-			draw_rect(Rect2(at + Vector2(-1, 0), Vector2(3, 1)), color)
-			draw_rect(Rect2(at + Vector2(0, 1), Vector2(1, 1)), color)
+			_draw_heart(at, color)
 			continue
-		var s: float = maxf(0.5, p.size + p.grow * t)
-		draw_rect(Rect2(p.pos - Vector2(s, s) / 2.0, Vector2(s, s)), color)
+		var s: float = maxf(0.5, snappedf((p.size + p.grow * t) * 0.75, 0.5))
+		if p.get("glow", false):
+			var r := s * 2.5 + 1.0
+			draw_texture_rect(_glow, Rect2(at - Vector2(r, r), Vector2(r, r) * 2.0), false, Color(color, color.a * 0.35))
+		draw_rect(Rect2(at - Vector2(s, s) / 2.0, Vector2(s, s)), color)
+
+
+func _draw_heart(at: Vector2, color: Color) -> void:
+	var px := 1.0 / ART_RES
+	var top_left := at - Vector2(2.5, 2.5) * px
+	for y in HEART_SHAPE.size():
+		for x in HEART_SHAPE[y].length():
+			if HEART_SHAPE[y][x] == "X":
+				var c := Color(1, 0.85, 0.9, color.a) if x == 1 and y == 1 else color
+				draw_rect(Rect2(top_left + Vector2(x, y) * px, Vector2(px, px)), c)
 
 
 ## Text is drawn at screen resolution so it stays crisp.
 func _draw_text_particles() -> void:
-	var font := ThemeDB.fallback_font
+	var font: Font = FONT
 	for p in _particles:
 		if p.has("text"):
 			var t: float = p.age / p.life
@@ -581,7 +663,7 @@ func _draw_text_particles() -> void:
 
 
 func _draw_popups() -> void:
-	var font := ThemeDB.fallback_font
+	var font: Font = FONT
 	var width := ART_SIZE.x * SCALE
 	var head_y := _head_position().y * SCALE
 	for popup in _popups:
@@ -595,7 +677,7 @@ func _draw_popups() -> void:
 func _draw_speech() -> void:
 	if _speech_time <= 0.0 or _speech.is_empty():
 		return
-	var font := ThemeDB.fallback_font
+	var font: Font = FONT
 	var font_size := 12
 	var line_height := 14.0
 	var lines := _wrap(_speech, font, font_size, ART_SIZE.x * SCALE - 24.0)

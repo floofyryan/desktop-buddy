@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bq7ebjpcsccpm"
-path="res://.godot/imported/dragon_back0_lines.png-de4561a37df4c29fc1a0bc190d006262.ctex"
+uid="uid://bppkcjm8nibtt"
+path="res://.godot/imported/pilot_walk2.png-4586b47676d8e87bb5316106016f3ff7.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/vehicles/dragon_back0_lines.png"
-dest_files=["res://.godot/imported/dragon_back0_lines.png-de4561a37df4c29fc1a0bc190d006262.ctex"]
+source_file="res://art/pilot_walk2.png"
+dest_files=["res://.godot/imported/pilot_walk2.png-4586b47676d8e87bb5316106016f3ff7.ctex"]
 
 [params]
 

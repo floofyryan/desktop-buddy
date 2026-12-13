@@ -105,7 +105,7 @@ func animate(delta: float) -> void:
 		_fire_timer -= delta
 		if _fire_timer <= 0.0:
 			_fire_timer = 0.04
-			buddy.spawn(MOUTH, Vector2(randf_range(25, 40), randf_range(-6, 6)), FIRE_COLORS.pick_random(), 0.4, 1.0, 2.0, -15.0)
+			buddy.spawn(MOUTH, Vector2(randf_range(25, 40), randf_range(-6, 6)), FIRE_COLORS.pick_random(), 0.4, 1.0, 2.0, -15.0, true)
 
 
 func _set_phase(new_phase: Phase) -> void:

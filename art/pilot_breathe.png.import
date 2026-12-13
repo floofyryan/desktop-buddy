@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b6dieva7vf8v5"
-path="res://.godot/imported/dragon_back1_lines.png-8082e16217416e73ce3ad820c46fb2e1.ctex"
+uid="uid://dwxxs04bfqyjq"
+path="res://.godot/imported/pilot_breathe.png-db74e71c27512ec2c350e24da2c91122.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/vehicles/dragon_back1_lines.png"
-dest_files=["res://.godot/imported/dragon_back1_lines.png-8082e16217416e73ce3ad820c46fb2e1.ctex"]
+source_file="res://art/pilot_breathe.png"
+dest_files=["res://.godot/imported/pilot_breathe.png-db74e71c27512ec2c350e24da2c91122.ctex"]
 
 [params]
 

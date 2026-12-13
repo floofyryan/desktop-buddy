@@ -387,8 +387,9 @@ func _on_stop_reached(stop: Dictionary, lap: int, rewards: Array) -> void:
 
 func _trip_chatter() -> Array:
 	var next := Route.next_stop(GameState.steps)
-	var miles_left := ceili(float(Route.steps_at(next) - Route.lap_steps(GameState.steps)) / Route.STEPS_PER_MILE)
-	return ["Next stop: %s!" % Route.label(next), "%d miles to %s." % [miles_left, next.name], next.sight + "!"]
+	var miles_left := Garage.miles_text(Route.steps_at(next) - Route.lap_steps(GameState.steps))
+	return ["Next stop: %s!" % Route.label(next), "%s miles to %s." % [miles_left, next.name], next.sight + "!",
+			"%s steps so far!" % Garage.with_commas(GameState.steps)]
 
 
 func _celebrate(text: String, sound: String) -> void:
@@ -584,7 +585,7 @@ func _update_tray(delta: float) -> void:
 		_tray_timer = 2.0
 		var next := Route.next_stop(GameState.steps)
 		_tray.tooltip = "Desktop Buddy: %s, mile %s. Next stop: %s" % [Route.NAME,
-				Garage.with_commas(Route.lap_steps(GameState.steps) / Route.STEPS_PER_MILE), Route.label(next)]
+				Garage.miles_text(Route.lap_steps(GameState.steps)), Route.label(next)]
 
 
 # --- Drawing ----------------------------------------------------------------

@@ -1,8 +1,9 @@
 class_name Route
 ## The road trip: Route 66, from Chicago to the Santa Monica Pier.
 ##
-## Every key you type is one step. STEPS_PER_MILE steps make a mile, and
-## reaching a stop unlocks its rewards (item ids from Catalog, or engine
+## Every key you type is one real walking step: about 2.5 feet, so
+## STEPS_PER_MILE (5,280 / 2.5) steps make a mile. Reaching a stop
+## unlocks its rewards (item ids from Catalog, or engine
 ## upgrades "engine_1" to "engine_3"). Miles are approximate driving distances
 ## from Chicago; lat/lon place the stop on the map in the Garage.
 ##
@@ -12,7 +13,8 @@ class_name Route
 ## region picks the roadside scenery from that stop until the next one
 ## (see Scenery in scripts/scenery.gd).
 
-const STEPS_PER_MILE := 100
+const STEP_LENGTH_FEET := 2.5
+const STEPS_PER_MILE := 2112
 
 const NAME := "Route 66"
 
@@ -76,6 +78,11 @@ static func total_miles() -> int:
 
 static func steps_at(stop: Dictionary) -> int:
 	return stop.miles * STEPS_PER_MILE
+
+
+## Steps as miles, e.g. 12.4.
+static func miles(steps: int) -> float:
+	return float(steps) / STEPS_PER_MILE
 
 
 static func label(stop: Dictionary) -> String:

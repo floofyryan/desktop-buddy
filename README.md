@@ -1,6 +1,6 @@
 # Desktop Buddy
 
-A little pixel-art pilot built with [Godot 4](https://godotengine.org) (4.4+) that lives on top of your other windows and is on a **road trip down Route 66**, from Chicago to the Santa Monica Pier. **Every key you type is one step**: press keys anywhere on your computer and you move along the road, 100 steps to the mile. Reaching a town on the way unlocks vehicles, outfits, paint jobs and engine upgrades.
+A little pixel-art pilot built with [Godot 4](https://godotengine.org) (4.4+) that lives on top of your other windows and is on a **road trip down Route 66**, from Chicago to the Santa Monica Pier. **Every key you type is one step**: press keys anywhere on your computer and you walk along the road. They're real steps of about 2.5 feet, so a mile is 2,112 keys. Reaching a town on the way unlocks vehicles, outfits, paint jobs and engine upgrades.
 
 ## Quick start (Windows, no installs)
 
@@ -35,7 +35,7 @@ The game starts the key counter automatically. The Garage shows whether it's con
 
 ## The road trip
 
-The trip follows Route 66 for about 2,175 miles (217,500 keys) through 22 real towns. The Garage's **Trip** tab has a map of the route showing how far you've come, and a list of every stop with what it unlocks. On the desktop, a strip of road runs along the taskbar under the buddy, with roadside scenery for the part of the trip you're on: farms in Illinois and Missouri, prairie windmills in Oklahoma and Texas, cacti and mesas in the desert, and palm trees in California. It drifts past as you type.
+The trip follows Route 66 for about 2,175 miles (about 4.6 million keys) through 22 real towns. That's a long walk: at 10,000 keys a day, the first town (Joliet, 45 miles) takes about 10 days and the whole trip well over a year. The Garage's **Trip** tab has a map of the route showing how far you've come, and a list of every stop with what it unlocks. On the desktop, a strip of road runs along the taskbar under the buddy, with roadside scenery for the part of the trip you're on: farms in Illinois and Missouri, prairie windmills in Oklahoma and Texas, cacti and mesas in the desert, and palm trees in California. It drifts past as you type.
 
 | Stop | Mile | Unlocks |
 | --- | --- | --- |

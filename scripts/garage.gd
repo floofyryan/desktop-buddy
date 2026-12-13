@@ -218,7 +218,7 @@ func _build_stats_tab(list: VBoxContainer) -> void:
 	grid.columns = 2
 	grid.add_theme_constant_override("h_separation", 24)
 	list.add_child(grid)
-	for key in ["Keys today", "Best day", "Streak", "All-time keys", "Miles driven", "Trips completed", "Top speed",
+	for key in ["Keys today", "Best day", "Streak", "All-time keys", "Steps taken", "Miles walked", "Trips completed", "Top speed",
 			"Throws", "Items unlocked", "Achievements"]:
 		grid.add_child(_dim_label(key))
 		var value := Label.new()
@@ -370,7 +370,7 @@ func _refresh() -> void:
 		return
 	var steps := Route.lap_steps(GameState.steps)
 	var next := Route.next_stop(GameState.steps)
-	_trip_label.text = "Mile %s of %s" % [with_commas(steps / Route.STEPS_PER_MILE), with_commas(Route.total_miles())]
+	_trip_label.text = "Mile %s of %s" % [miles_text(steps), with_commas(Route.total_miles())]
 	var steps_left: int = Route.steps_at(next) - steps
 	var summary := "Next stop: %s in %s steps · Today: %s · Streak: %s" % [Route.label(next), with_commas(steps_left),
 			with_commas(GameState.keys_today()), _days(GameState.streak())]
@@ -380,7 +380,7 @@ func _refresh() -> void:
 	if GameState.settings.paused:
 		_status_label.text = "The trip is paused (right-click the buddy to set off again)."
 	elif KeyCounter.connected:
-		_status_label.text = "Every key you type, anywhere, is a step along Route 66. 100 steps make a mile."
+		_status_label.text = "Every key you type, anywhere, is one real step along Route 66: about 2.5 feet. %s steps make a mile." % with_commas(Route.STEPS_PER_MILE)
 	else:
 		_status_label.text = "Key counter isn't connected, so typing won't move you along. See README.md."
 
@@ -395,7 +395,7 @@ func _refresh() -> void:
 			row.status.text = "Visited" if index > 0 or GameState.steps > 0 else "Start"
 			row.status.add_theme_color_override("font_color", DONE_COLOR)
 		else:
-			row.status.text = "%s mi to go" % with_commas(ceili(float(at - steps) / Route.STEPS_PER_MILE))
+			row.status.text = "%s mi to go" % miles_text(at - steps)
 			row.status.add_theme_color_override("font_color", UiTheme.GOLD if row.stop.id == next.id else UiTheme.DIM_TEXT)
 
 	for row in _item_rows:
@@ -437,7 +437,8 @@ func _refresh_stats() -> void:
 		"Best day": with_commas(GameState.best_day()),
 		"Streak": _days(GameState.streak()),
 		"All-time keys": with_commas(GameState.total_keys),
-		"Miles driven": with_commas(GameState.steps / Route.STEPS_PER_MILE),
+		"Miles walked": miles_text(GameState.steps),
+		"Steps taken": with_commas(GameState.steps),
 		"Trips completed": str(GameState.trips_completed()),
 		"Top speed": GameState.COMBO_NAMES[GameState.stats.max_combo] if GameState.stats.max_combo > 0 else "-",
 		"Throws": with_commas(GameState.stats.throws),
@@ -451,6 +452,12 @@ func _refresh_stats() -> void:
 
 static func _days(n: int) -> String:
 	return "1 day" if n == 1 else "%d days" % n
+
+
+## Miles with one decimal place, e.g. "1,234.5".
+static func miles_text(steps: int) -> String:
+	var tenths := steps * 10 / Route.STEPS_PER_MILE
+	return "%s.%d" % [with_commas(tenths / 10), tenths % 10]
 
 
 static func with_commas(n: int) -> String:

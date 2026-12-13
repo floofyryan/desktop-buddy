@@ -80,6 +80,11 @@ static func steps_at(stop: Dictionary) -> int:
 	return stop.miles * STEPS_PER_MILE
 
 
+## How far `steps` steps is, in feet.
+static func feet(steps: int) -> int:
+	return int(steps * STEP_LENGTH_FEET)
+
+
 ## Steps as miles, e.g. 12.4.
 static func miles(steps: int) -> float:
 	return float(steps) / STEPS_PER_MILE

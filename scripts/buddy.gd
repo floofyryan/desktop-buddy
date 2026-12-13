@@ -42,8 +42,8 @@ const PET_DECAY := 250.0  # px per second the rub meter drains
 const PET_COOLDOWN := 2.0
 const HEART := Color("f2557a")
 
-const POPUP_INTERVAL := 0.4
-const POPUP_LIFETIME := 1.0
+## The odometer shows how far you've walked while you type, then fades.
+const ODOMETER_SHOW := 4.0
 const CHATTER_INTERVAL := Vector2(240.0, 540.0)
 
 const OUTLINE := Color("2a1d36")
@@ -55,7 +55,10 @@ const SQUASH_DAMPING := 14.0
 ## Breathing: the pilot's upper body dips by one pixel, this often (seconds).
 const BREATH_TIME := 2.6
 const HEART_SHAPE := [".X.X.", "XXXXX", "XXXXX", ".XXX.", "..X.."]
-const COIN_COLOR := Color(1.0, 0.85, 0.3)
+const ODOMETER_TEXT := Color("fff3e0")
+const ODOMETER_ICON := Color("f7cf4a")
+## Two little footprints, one character per screen pixel pair.
+const FOOTPRINTS := [".XX....", "XXX....", "XXX.XX.", ".X.XXX.", "...XXX.", "....X.."]
 const CONFETTI := [Color("d8343b"), Color("f5c542"), Color("5cc45a"), Color("3b6fd8"), Color("f27ab8"), Color("ffffff")]
 const FLAME := [Color("fff3a0"), Color("f5c542"), Color("f08a24")]
 
@@ -104,14 +107,14 @@ var _drag_history: Array = []  # [time, mouse_position] samples
 
 ## {pos, vel, age, life, color, size, grow, gravity, text} in window art pixels.
 var _particles: Array = []
-var _popups: Array = []  # {text, age}
-var _pending_steps := 0
+var _odometer_time := 0.0
+var _odometer_bump := 0.0
 var _scenery := Scenery.new()
 var _almost_there := ""  ## the stop we've said we're almost at
-var _popup_timer := 0.0
 var _speech := ""
 var _speech_time := 0.0
 var _bubble_style := StyleBoxFlat.new()
+var _odometer_style := StyleBoxFlat.new()
 var _last_hitbox := PackedVector2Array()
 
 var _menu := PopupMenu.new()
@@ -143,6 +146,8 @@ func _ready() -> void:
 	_bubble_style.border_color = OUTLINE
 	_bubble_style.set_border_width_all(2)
 	_bubble_style.set_corner_radius_all(6)
+	_odometer_style.set_border_width_all(2)
+	_odometer_style.set_corner_radius_all(10)
 
 	_menu.theme = UiTheme.make()
 	_build_menu()
@@ -353,7 +358,8 @@ func _on_keys_counted(keys: int) -> void:
 	if state == State.ASLEEP:
 		_wake_up()
 	heat = minf(heat + keys * HEAT_PER_KEY, MAX_HEAT)
-	_pending_steps += keys
+	_odometer_time = ODOMETER_SHOW
+	_odometer_bump = 1.0
 	_scenery.advance(keys, facing)
 
 
@@ -496,14 +502,8 @@ func _update_effects(delta: float) -> void:
 		p.pos += p.vel * delta
 	_particles = _particles.filter(func(p): return p.age < p.life)
 
-	_popup_timer -= delta
-	if _pending_steps > 0 and _popup_timer <= 0.0:
-		_popups.append({text = "+%d" % _pending_steps, age = 0.0})
-		_pending_steps = 0
-		_popup_timer = POPUP_INTERVAL
-	for popup in _popups:
-		popup.age += delta
-	_popups = _popups.filter(func(p): return p.age < POPUP_LIFETIME)
+	_odometer_time = maxf(_odometer_time - delta, 0.0)
+	_odometer_bump = maxf(_odometer_bump - delta * 6.0, 0.0)
 
 	_speech_time -= delta
 
@@ -584,8 +584,8 @@ func _update_tray(delta: float) -> void:
 	if _tray and _tray_timer <= 0.0:
 		_tray_timer = 2.0
 		var next := Route.next_stop(GameState.steps)
-		_tray.tooltip = "Desktop Buddy: %s, mile %s. Next stop: %s" % [Route.NAME,
-				Garage.miles_text(Route.lap_steps(GameState.steps)), Route.label(next)]
+		_tray.tooltip = "Desktop Buddy: %s ft walked on %s. Next stop: %s" % [Garage.feet_text(GameState.steps),
+				Route.NAME, Route.label(next)]
 
 
 # --- Drawing ----------------------------------------------------------------
@@ -605,7 +605,7 @@ func _draw() -> void:
 	_draw_particles(true)
 	draw_set_transform_matrix(Transform2D.IDENTITY)
 	_draw_text_particles()
-	_draw_popups()
+	_draw_odometer()
 	_draw_speech()
 
 
@@ -708,16 +708,30 @@ func _draw_text_particles() -> void:
 			draw_string(font, at, p.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(OUTLINE, 1.0 - t))
 
 
-func _draw_popups() -> void:
+## A little badge above the buddy's head: footprints and the feet walked so far.
+func _draw_odometer() -> void:
+	if _odometer_time <= 0.0:
+		return
+	var alpha := clampf(_odometer_time * 2.0, 0.0, 1.0)
 	var font: Font = FONT
-	var width := ART_SIZE.x * SCALE
-	var head_y := _head_position().y * SCALE
-	for popup in _popups:
-		var t: float = popup.age / POPUP_LIFETIME
-		var at := Vector2(0.0, head_y - 8.0 - t * 24.0)
-		var alpha := 1.0 - t * t
-		draw_string_outline(font, at, popup.text, HORIZONTAL_ALIGNMENT_CENTER, width, 16, 4, Color(OUTLINE, alpha))
-		draw_string(font, at, popup.text, HORIZONTAL_ALIGNMENT_CENTER, width, 16, Color(COIN_COLOR, alpha))
+	var font_size := 13
+	var text := "%s ft" % Garage.feet_text(GameState.steps)
+	var text_width := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+	var icon_width := FOOTPRINTS[0].length() * 2.0
+	var size := Vector2(icon_width + text_width + 18.0, 20.0)
+	var head := _head_position() * SCALE
+	var box := Rect2(Vector2(clampf(head.x - size.x / 2.0, 2.0, ART_SIZE.x * SCALE - size.x - 2.0),
+			maxf(head.y - 32.0 - _odometer_bump * 2.0, 2.0)), size)
+	_odometer_style.bg_color = Color(OUTLINE, 0.9 * alpha)
+	_odometer_style.border_color = Color(ODOMETER_ICON, alpha)
+	draw_style_box(_odometer_style, box)
+	var icon_at := box.position + Vector2(6.0, 4.0)
+	for y in FOOTPRINTS.size():
+		for x in FOOTPRINTS[y].length():
+			if FOOTPRINTS[y][x] == "X":
+				draw_rect(Rect2(icon_at + Vector2(x, y) * 2.0, Vector2(2, 2)), Color(ODOMETER_ICON, alpha))
+	draw_string(font, box.position + Vector2(icon_width + 12.0, 15.0), text, HORIZONTAL_ALIGNMENT_LEFT, -1,
+			font_size, Color(ODOMETER_TEXT, alpha))
 
 
 func _draw_speech() -> void:
@@ -735,7 +749,7 @@ func _draw_speech() -> void:
 	var head := _head_position() * SCALE
 	var window_width := ART_SIZE.x * SCALE
 	var box := Rect2(Vector2(clampf(head.x - size.x / 2.0, 2.0, window_width - size.x - 2.0),
-			maxf(head.y - size.y - 30.0, 2.0)), size)
+			maxf(head.y - size.y - (56.0 if _odometer_time > 0.0 else 30.0), 2.0)), size)
 	var tail_x := clampf(head.x, box.position.x + 8.0, box.end.x - 8.0)
 	var alpha := clampf(_speech_time * 3.0, 0.0, 1.0)
 

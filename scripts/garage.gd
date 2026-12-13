@@ -218,7 +218,7 @@ func _build_stats_tab(list: VBoxContainer) -> void:
 	grid.columns = 2
 	grid.add_theme_constant_override("h_separation", 24)
 	list.add_child(grid)
-	for key in ["Keys today", "Best day", "Streak", "All-time keys", "Steps taken", "Miles walked", "Trips completed", "Top speed",
+	for key in ["Keys today", "Best day", "Streak", "All-time keys", "Steps taken", "Feet walked", "Miles walked", "Trips completed", "Top speed",
 			"Throws", "Items unlocked", "Achievements"]:
 		grid.add_child(_dim_label(key))
 		var value := Label.new()
@@ -370,10 +370,11 @@ func _refresh() -> void:
 		return
 	var steps := Route.lap_steps(GameState.steps)
 	var next := Route.next_stop(GameState.steps)
-	_trip_label.text = "Mile %s of %s" % [miles_text(steps), with_commas(Route.total_miles())]
+	_trip_label.text = "%s ft walked" % feet_text(GameState.steps)
 	var steps_left: int = Route.steps_at(next) - steps
-	var summary := "Next stop: %s in %s steps · Today: %s · Streak: %s" % [Route.label(next), with_commas(steps_left),
-			with_commas(GameState.keys_today()), _days(GameState.streak())]
+	var summary := "Mile %s of %s · Next stop: %s in %s ft · Today: %s ft" % [miles_text(steps),
+			with_commas(Route.total_miles()), Route.label(next), feet_text(steps_left),
+			feet_text(GameState.keys_today())]
 	if GameState.combo_tier > 0:
 		summary += " · %s!" % GameState.COMBO_NAMES[GameState.combo_tier]
 	_summary_label.text = summary
@@ -437,6 +438,7 @@ func _refresh_stats() -> void:
 		"Best day": with_commas(GameState.best_day()),
 		"Streak": _days(GameState.streak()),
 		"All-time keys": with_commas(GameState.total_keys),
+		"Feet walked": feet_text(GameState.steps),
 		"Miles walked": miles_text(GameState.steps),
 		"Steps taken": with_commas(GameState.steps),
 		"Trips completed": str(GameState.trips_completed()),
@@ -452,6 +454,11 @@ func _refresh_stats() -> void:
 
 static func _days(n: int) -> String:
 	return "1 day" if n == 1 else "%d days" % n
+
+
+## Distance in feet, e.g. "65,500".
+static func feet_text(steps: int) -> String:
+	return with_commas(Route.feet(steps))
 
 
 ## Miles with one decimal place, e.g. "1,234.5".

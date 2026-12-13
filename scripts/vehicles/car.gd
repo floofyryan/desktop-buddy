@@ -7,6 +7,7 @@ var _puff_timer := 0.0
 
 
 func setup() -> void:
+	back = load_frames("car", "back")
 	front = load_frames("car", "front")
 	origin = Vector2(8, 28)
 	pilot_at = Vector2(11, 24)
@@ -43,6 +44,7 @@ func animate(delta: float) -> void:
 
 func draw() -> void:
 	var bob := Vector2(0, frame) if motion == Motion.MOVE else Vector2.ZERO
+	draw_layer(back)
 	buddy.draw_pilot(pilot_at + bob)
 	draw_layer(front)
 	if decal:

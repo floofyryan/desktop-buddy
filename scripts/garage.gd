@@ -5,6 +5,7 @@ extends Window
 ## lives in one readable file.
 
 const PILOT_IDLE := preload("res://art/pilot_idle.png")
+const PILOT_TUFT := preload("res://art/pilot_tuft.png")
 ## Previews are shown at a whole-number scale so pixels stay square; this
 ## box fits every sprite at 2x.
 const PREVIEW_SIZE := Vector2(160, 88)
@@ -167,7 +168,7 @@ func _build_vehicle_tab(list: VBoxContainer) -> void:
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	list.add_child(hint)
 	for item in Catalog.VEHICLES:
-		var layers := [[PILOT_IDLE, Color.WHITE, false]]
+		var layers := [[PILOT_IDLE, Color.WHITE, false], [PILOT_TUFT, Color.WHITE, false]]
 		if item.id != "feet":
 			layers = _vehicle_layers(item.id, null)
 		_add_item_row(list, "vehicle", item, layers, "%s ft per key · %s" % [_number(item.feet), item.desc])
@@ -304,6 +305,8 @@ func _dim_label(text: String) -> Label:
 ## Layers are [texture, colour, behind] for the pilot...
 func _pilot_layers(overlay_path: String, behind: bool) -> Array:
 	var layers := [[PILOT_IDLE, Color.WHITE, false]]
+	if not overlay_path.begins_with("res://art/hat_"):
+		layers.append([PILOT_TUFT, Color.WHITE, false])
 	if overlay_path:
 		var overlay := [load(overlay_path), Color.WHITE, false]
 		if behind:

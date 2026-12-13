@@ -65,6 +65,8 @@ const FLAME := [Color("fff3a0"), Color("f5c542"), Color("f08a24")]
 const PILOT_IDLE := preload("res://art/pilot_idle.png")
 const PILOT_BREATHE := preload("res://art/pilot_breathe.png")
 const PILOT_BLINK := preload("res://art/pilot_blink.png")
+## The tuft of hair on top, hidden under hats.
+const PILOT_TUFT := preload("res://art/pilot_tuft.png")
 const PAINT_SHADER := preload("res://scripts/paint.gdshader")
 const TRAY_ICON := preload("res://art/tray_icon.png")
 const Garage := preload("res://scripts/garage.gd")
@@ -635,6 +637,8 @@ func draw_pilot(at: Vector2, body: Texture2D = null) -> void:
 		draw_art(_extra, worn)
 	if _hat:
 		draw_art(_hat, worn)
+	else:
+		draw_art(PILOT_TUFT, worn)
 
 
 ## Scales the vehicle around the bottom middle of its body.

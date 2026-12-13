@@ -5,6 +5,12 @@ polygon...) filled with a colour ramp. A part is shaded as if it were a
 soft, rounded object lit from the top left, then given an outline in the
 darkest colour of its ramp. Later parts are painted over earlier ones.
 
+Outlines are "selective": the darkest colour only goes round the outside of
+the sprite on its shadowed side. Where a part sits on another part, or its
+edge faces the light, the outline is a step lighter, so shapes read as
+solid objects instead of cut-out stickers. `texture` adds clumpy noise to
+the shading, for leaves, wood, rock and straw.
+
 A sprite has two layers, matching what the game loads:
   lines  ordinary colours, drawn as they are
   paint  greys that the game recolours with the equipped paint job
@@ -122,28 +128,44 @@ def distance_inside(mask, axes="xy"):
     return d
 
 
-def light_levels(mask, mode="dome", radius=None, bias=0.0, light=LIGHT):
+def noise(w, h, clump=2.0, seed=0):
+    """Smooth random values in -0.5..0.5, in blobs about `clump` pixels wide.
+    The same seed always gives the same pattern."""
+    rng = np.random.RandomState(seed)
+    gw, gh = int(w / clump) + 2, int(h / clump) + 2
+    grid = Image.fromarray((rng.rand(gh, gw) * 255).astype(np.uint8))
+    big = grid.resize((int(gw * clump) + 1, int(gh * clump) + 1), Image.BILINEAR)
+    return np.array(big, float)[:h, :w] / 255.0 - 0.5
+
+
+def light_levels(mask, mode="dome", radius=None, bias=0.0, light=LIGHT, extra=None):
     """Ramp index (1 = shadow .. 4 = highlight) for each pixel of a shaded shape.
 
     mode: dome (round like a pillow), hcyl (a horizontal tube: lit on top),
     vcyl (a vertical tube: lit on the left), flat (base colour only).
     radius: how far in from the edge the shape stops curving (default: fully round).
     bias: added to the brightness; positive is lighter.
+    extra: an array added to the brightness (e.g. noise for texture).
     """
     levels = np.zeros(mask.shape, int)
     if not mask.any():
         return levels
-    if mode == "flat":
+    if mode == "flat" and extra is None:
         levels[mask] = 2
         return levels
-    axes = {"dome": "xy", "hcyl": "y", "vcyl": "x"}[mode]
-    d = distance_inside(mask, axes)
-    r = radius if radius else max(d.max(), 1.0)
-    height = np.sqrt(np.clip(d / r, 0.0, 1.0)) * r
-    gy, gx = np.gradient(height)
-    n = np.stack([-gx, -gy, np.ones_like(height)], axis=-1)
-    n /= np.linalg.norm(n, axis=-1, keepdims=True)
-    brightness = n @ light + bias
+    if mode == "flat":
+        brightness = np.full(mask.shape, (THRESHOLDS[0] + THRESHOLDS[1]) / 2) + bias
+    else:
+        axes = {"dome": "xy", "hcyl": "y", "vcyl": "x"}[mode]
+        d = distance_inside(mask, axes)
+        r = radius if radius else max(d.max(), 1.0)
+        height = np.sqrt(np.clip(d / r, 0.0, 1.0)) * r
+        gy, gx = np.gradient(height)
+        n = np.stack([-gx, -gy, np.ones_like(height)], axis=-1)
+        n /= np.linalg.norm(n, axis=-1, keepdims=True)
+        brightness = n @ light + bias
+    if extra is not None:
+        brightness = brightness + extra
     t0, t1, t2 = THRESHOLDS
     levels[mask] = 2
     levels[mask & (brightness < t0)] = 1
@@ -196,21 +218,46 @@ class Sprite:
         target[mask] = np.concatenate([rgb, out_a * 255], axis=1).clip(0, 255).astype(np.uint8)
 
     def fill(self, mask, ramp, mode="dome", outline=True, radius=None, bias=0.0, paint=None,
-             outline_against=None, light=LIGHT):
+             outline_against=None, light=LIGHT, texture=0.0, clump=2.0, seed=None, selout=True):
         """Paints a shaded part. ramp is a list of five colours, darkest first,
-        or "paint" for the recolourable paint layer."""
+        or "paint" for the recolourable paint layer. texture (0..1) roughens
+        the shading in blobs `clump` pixels wide."""
         if isinstance(ramp, str):
             ramp = RAMPS[ramp]
         if paint is None:
             paint = ramp is RAMPS["paint"]
-        levels = light_levels(mask, mode, radius, bias, light)
+        extra = None
+        if texture:
+            if seed is None:
+                seed = int(mask.sum() * 7 + np.argmax(mask)) % (2 ** 31)
+            extra = noise(self.w, self.h, clump, seed) * texture
+        levels = light_levels(mask, mode, radius, bias, light, extra)
         if outline:
-            levels[edge(mask, outline_against)] = 0
+            outline_px = edge(mask, outline_against)
+            levels[outline_px] = 0
+            if selout:
+                levels[self._soft_edges(mask, outline_px)] = 1
         for i, color in enumerate(ramp):
             sel = mask & (levels == i)
             if sel.any():
                 self.put(sel, color, paint)
         return mask
+
+    def _soft_edges(self, mask, outline_px):
+        """Outline pixels that get the lighter outline colour: those that only
+        touch parts already drawn (inner lines), and those that only face
+        up or left, towards the light."""
+        h, w = mask.shape
+        opaque = (self.lines[..., 3] == 255) | (self.paint[..., 3] == 255)
+        filled = np.pad(opaque, 1, constant_values=False)
+        m = np.pad(mask, 1, constant_values=False)
+        up, down = (slice(0, h), slice(1, w + 1)), (slice(2, h + 2), slice(1, w + 1))
+        left, right = (slice(1, h + 1), slice(0, w)), (slice(1, h + 1), slice(2, w + 2))
+        open_ = {k: ~m[v] for k, v in (("u", up), ("d", down), ("l", left), ("r", right))}
+        to_air = {k: ~m[v] & ~filled[v] for k, v in (("u", up), ("d", down), ("l", left), ("r", right))}
+        inner = ~(to_air["u"] | to_air["d"] | to_air["l"] | to_air["r"])
+        lit = (open_["u"] | open_["l"]) & ~(open_["d"] | open_["r"])
+        return outline_px & (inner | lit)
 
     def px(self, points, color, paint=False):
         """Sets single pixels: points is a list of (x, y)."""

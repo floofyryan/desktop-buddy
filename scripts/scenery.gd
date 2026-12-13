@@ -45,6 +45,8 @@ const ROAD_EDGE := Color("9a8fae")
 const ASPHALT := Color("4a4458")
 const ASPHALT_DARK := Color("2e2a40")
 const LINE := Color("f7cf4a")
+const ASPHALT_LIGHT := Color("5d5670")
+const GRAVEL := Color("b3a7bf")
 
 var _drift := 0.0
 var _shown_drift := 0.0
@@ -109,6 +111,12 @@ func _draw_road(buddy: Buddy, floor_y: float, left: float, width: float) -> void
 		if fposmod(x + phase, 6.0) < 3.0:
 			buddy.draw_rect(Rect2(x, top + px * 2.0, px, px), Color(LINE, alpha))
 		buddy.draw_rect(Rect2(x, top + px * 5, px, px), Color(ASPHALT_DARK, alpha))
+		# Grit in the asphalt and gravel on the shoulder, fixed to the road.
+		var grit := _hash(floori((left + x) * Buddy.ART_RES), "grit")
+		if grit % 5 == 0:
+			buddy.draw_rect(Rect2(x, top + px * (3 + grit / 5 % 2), px, px), Color(ASPHALT_LIGHT, alpha))
+		if grit % 3 == 0:
+			buddy.draw_rect(Rect2(x, top - px, px, px), Color(GRAVEL, alpha * 0.8))
 
 
 static func _fade(x: float, width: float) -> float:

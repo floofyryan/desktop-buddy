@@ -35,7 +35,7 @@ func _init() -> void:
 
 func _ready() -> void:
 	_build_ui()
-	GameState.steps_changed.connect(_refresh)
+	GameState.feet_changed.connect(_refresh)
 	GameState.loadout_changed.connect(_refresh)
 	GameState.achievement_unlocked.connect(func(_a): _refresh())
 	GameState.settings_changed.connect(_refresh)
@@ -80,6 +80,7 @@ func _build_ui() -> void:
 	_trip_label.add_theme_constant_override("outline_size", 6)
 	layout.add_child(_trip_label)
 	_summary_label = Label.new()
+	_summary_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	layout.add_child(_summary_label)
 	_status_label = _dim_label("")
 	_status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -99,7 +100,7 @@ func _build_ui() -> void:
 	if OS.has_feature("editor"):
 		var cheat := Button.new()
 		cheat.text = "+10 miles (debug)"
-		cheat.pressed.connect(GameState.add_steps.bind(10 * Route.STEPS_PER_MILE))
+		cheat.pressed.connect(GameState.add_feet.bind(10 * Route.FEET_PER_MILE))
 		footer.add_child(cheat)
 	var spacer := Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -162,11 +163,14 @@ func _build_outfit_tab(list: VBoxContainer) -> void:
 
 func _build_vehicle_tab(list: VBoxContainer) -> void:
 	_add_heading(list, "Vehicles")
+	var hint := _dim_label("Each key moves you as far as the best vehicle you've unlocked goes, whichever one you ride.")
+	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	list.add_child(hint)
 	for item in Catalog.VEHICLES:
 		var layers := [[PILOT_IDLE, Color.WHITE, false]]
 		if item.id != "feet":
 			layers = _vehicle_layers(item.id, null)
-		_add_item_row(list, "vehicle", item, layers, item.desc)
+		_add_item_row(list, "vehicle", item, layers, "%s ft per key · %s" % [_number(item.feet), item.desc])
 
 	_add_heading(list, "Paint (all vehicles)")
 	for item in Catalog.PAINTS:
@@ -191,7 +195,7 @@ func _build_vehicle_tab(list: VBoxContainer) -> void:
 
 func _build_achievements_tab(list: VBoxContainer) -> void:
 	for ach in Catalog.ACHIEVEMENTS:
-		var reward: String = "+%s steps" % with_commas(ach.steps) if ach.has("steps") else Catalog.find_any(ach.item).name
+		var reward: String = "+%s ft" % with_commas(ach.feet) if ach.has("feet") else Catalog.find_any(ach.item).name
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 12)
 		list.add_child(row)
@@ -218,7 +222,7 @@ func _build_stats_tab(list: VBoxContainer) -> void:
 	grid.columns = 2
 	grid.add_theme_constant_override("h_separation", 24)
 	list.add_child(grid)
-	for key in ["Keys today", "Best day", "Streak", "All-time keys", "Steps taken", "Feet walked", "Miles walked", "Trips completed", "Top speed",
+	for key in ["Keys today", "Best day", "Streak", "All-time keys", "Feet per key", "Feet travelled", "Miles travelled", "Trips completed", "Top speed",
 			"Throws", "Items unlocked", "Achievements"]:
 		grid.add_child(_dim_label(key))
 		var value := Label.new()
@@ -368,35 +372,37 @@ func _update_paint_previews() -> void:
 func _refresh() -> void:
 	if _trip_label == null:
 		return
-	var steps := Route.lap_steps(GameState.steps)
-	var next := Route.next_stop(GameState.steps)
-	_trip_label.text = "%s ft walked" % feet_text(GameState.steps)
-	var steps_left: int = Route.steps_at(next) - steps
-	var summary := "Mile %s of %s · Next stop: %s in %s ft · Today: %s ft" % [miles_text(steps),
-			with_commas(Route.total_miles()), Route.label(next), feet_text(steps_left),
-			feet_text(GameState.keys_today())]
+	var feet := Route.lap_feet(GameState.feet)
+	var next := Route.next_stop(GameState.feet)
+	_trip_label.text = "%s ft travelled" % with_commas(GameState.feet)
+	var feet_left: int = Route.feet_at(next) - feet
+	var summary := "Mile %s of %s · Next stop: %s in %s ft · Today: %s ft" % [miles_text(feet),
+			with_commas(Route.total_miles()), Route.label(next), with_commas(feet_left),
+			with_commas(GameState.today_feet())]
 	if GameState.combo_tier > 0:
 		summary += " · %s!" % GameState.COMBO_NAMES[GameState.combo_tier]
 	_summary_label.text = summary
 	if GameState.settings.paused:
 		_status_label.text = "The trip is paused (right-click the buddy to set off again)."
 	elif KeyCounter.connected:
-		_status_label.text = "Every key you type, anywhere, is one real step along Route 66: about 2.5 feet. %s steps make a mile." % with_commas(Route.STEPS_PER_MILE)
+		var best := GameState.best_vehicle()
+		var how := "on foot" if best.id == "feet" else "with the %s" % best.name.to_lower()
+		_status_label.text = "Every key you type, anywhere, moves you %s ft along Route 66 (%s). Unlock faster rides to go farther per key." % [stride_text(), how]
 	else:
 		_status_label.text = "Key counter isn't connected, so typing won't move you along. See README.md."
 
 	for row in _stop_rows:
-		var at: int = Route.steps_at(row.stop)
+		var at: int = Route.feet_at(row.stop)
 		var index := Route.STOPS.find(row.stop)
-		var from: int = Route.steps_at(Route.STOPS[maxi(index - 1, 0)])
-		var visited := at <= steps or (index == 0)
+		var from: int = Route.feet_at(Route.STOPS[maxi(index - 1, 0)])
+		var visited := at <= feet or (index == 0)
 		row.bar.visible = row.stop.id == next.id
-		row.bar.value = 100.0 * (steps - from) / maxf(1.0, at - from)
+		row.bar.value = 100.0 * (feet - from) / maxf(1.0, at - from)
 		if visited:
-			row.status.text = "Visited" if index > 0 or GameState.steps > 0 else "Start"
+			row.status.text = "Visited" if index > 0 or GameState.feet > 0 else "Start"
 			row.status.add_theme_color_override("font_color", DONE_COLOR)
 		else:
-			row.status.text = "%s mi to go" % miles_text(at - steps)
+			row.status.text = "%s mi to go" % miles_text(at - feet)
 			row.status.add_theme_color_override("font_color", UiTheme.GOLD if row.stop.id == next.id else UiTheme.DIM_TEXT)
 
 	for row in _item_rows:
@@ -438,9 +444,9 @@ func _refresh_stats() -> void:
 		"Best day": with_commas(GameState.best_day()),
 		"Streak": _days(GameState.streak()),
 		"All-time keys": with_commas(GameState.total_keys),
-		"Feet walked": feet_text(GameState.steps),
-		"Miles walked": miles_text(GameState.steps),
-		"Steps taken": with_commas(GameState.steps),
+		"Feet per key": stride_text(),
+		"Feet travelled": with_commas(GameState.feet),
+		"Miles travelled": miles_text(GameState.feet),
 		"Trips completed": str(GameState.trips_completed()),
 		"Top speed": GameState.COMBO_NAMES[GameState.stats.max_combo] if GameState.stats.max_combo > 0 else "-",
 		"Throws": with_commas(GameState.stats.throws),
@@ -456,14 +462,19 @@ static func _days(n: int) -> String:
 	return "1 day" if n == 1 else "%d days" % n
 
 
-## Distance in feet, e.g. "65,500".
-static func feet_text(steps: int) -> String:
-	return with_commas(Route.feet(steps))
+## Your stride, e.g. "2.5" or "10".
+static func stride_text() -> String:
+	return _number(GameState.stride())
 
 
-## Miles with one decimal place, e.g. "1,234.5".
-static func miles_text(steps: int) -> String:
-	var tenths := steps * 10 / Route.STEPS_PER_MILE
+## 2.5 -> "2.5", 10.0 -> "10".
+static func _number(value: float) -> String:
+	return ("%.1f" % value).trim_suffix(".0")
+
+
+## Feet as miles with one decimal place, e.g. "1,234.5".
+static func miles_text(feet: int) -> String:
+	var tenths := feet * 10 / Route.FEET_PER_MILE
 	return "%s.%d" % [with_commas(tenths / 10), tenths % 10]
 
 

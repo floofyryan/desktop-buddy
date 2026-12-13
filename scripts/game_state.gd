@@ -1,9 +1,10 @@
 extends Node
 ## Autoload: the road trip, unlocks, loadout, typing stats and achievements.
-## Every key typed is one step along the trip (scripts/route.gd).
+## Every key typed moves you along the trip (scripts/route.gd) by your stride:
+## the feet per key of the best vehicle you've unlocked.
 ## Everything is saved to user://save.json.
 
-signal steps_changed
+signal feet_changed
 signal loadout_changed
 signal settings_changed
 ## After each batch of keystrokes.
@@ -21,20 +22,23 @@ const AUTOSAVE_INTERVAL := 10.0
 const HISTORY_DAYS := 60
 
 const DAILY_BONUS_KEYS := 1000
-const DAILY_BONUS_STEPS := 500
+const DAILY_BONUS_FEET := 1000
 const STREAK_MIN_KEYS := 500
 
 ## Typing combos: keep up COMBO_KPS keys/second for COMBO_WARMUP seconds to
 ## start cruising (tier 1), and COMBO_KPS_2 for full throttle (tier 2).
-## They don't add steps; they make the buddy go faster and shoot flames.
+## They don't add distance; they make the buddy go faster and shoot flames.
 const COMBO_WINDOW := 3.0
 const COMBO_WARMUP := 4.0
 const COMBO_KPS := 3.0
 const COMBO_KPS_2 := 6.0
 const COMBO_NAMES := ["", "Cruising", "Full throttle"]
 
-## Steps taken on the trip: one per key typed, plus bonus steps.
-var steps := 0
+## Feet travelled on the trip: your stride per key typed, plus bonuses.
+var feet := 0
+## Feet travelled today, for the Garage.
+var feet_today := 0
+var feet_today_day := ""
 var total_keys := 0
 var owned := {}  # item id -> true (only items that aren't free)
 var loadout := Catalog.DEFAULT_LOADOUT.duplicate()
@@ -52,6 +56,8 @@ var _combo_samples: Array = []  # [seconds, count]
 var _combo_time := 0.0
 var _dirty := false
 var _autosave_timer := 0.0
+## The part of a foot left over when the stride isn't a whole number.
+var _feet_fraction := 0.0
 
 
 func _ready() -> void:
@@ -84,12 +90,15 @@ func add_keys(count: int) -> void:
 	_combo_samples.append([_now(), count])
 	_dirty = true
 	keys_counted.emit(count)
-	add_steps(count)
+	_feet_fraction += count * stride()
+	var gained := int(_feet_fraction)
+	_feet_fraction -= gained
+	add_feet(gained)
 
 	if last_bonus_day != day and history[day] >= DAILY_BONUS_KEYS:
 		last_bonus_day = day
-		daily_bonus_awarded.emit(DAILY_BONUS_STEPS)
-		add_steps(DAILY_BONUS_STEPS)
+		daily_bonus_awarded.emit(DAILY_BONUS_FEET)
+		add_feet(DAILY_BONUS_FEET)
 	_check_achievements()
 
 
@@ -155,26 +164,48 @@ static func _now() -> float:
 
 # --- The trip -----------------------------------------------------------------
 
+## Feet per key: the stride of the best vehicle you've unlocked.
+func stride() -> float:
+	return best_vehicle().feet
+
+
+func best_vehicle() -> Dictionary:
+	var best: Dictionary = Catalog.VEHICLES[0]
+	for vehicle in Catalog.VEHICLES:
+		if owns(vehicle.id) and vehicle.feet > best.feet:
+			best = vehicle
+	return best
+
+
 ## Moves along the trip, stopping off at every stop passed on the way.
-func add_steps(amount: int) -> void:
+func add_feet(amount: int) -> void:
 	if amount <= 0:
 		return
-	var from := steps
-	steps += amount
+	var from := feet
+	feet += amount
+	var day := today()
+	if feet_today_day != day:
+		feet_today_day = day
+		feet_today = 0
+	feet_today += amount
 	_dirty = true
-	for passed in Route.stops_between(from, steps):
+	for passed in Route.stops_between(from, feet):
 		var rewards := []
 		for id in passed.stop.rewards:
 			if not owns(id):
 				_unlock(id, false)
 				rewards.append(Catalog.find_any(id))
 		stop_reached.emit(passed.stop, passed.lap, rewards)
-	steps_changed.emit()
+	feet_changed.emit()
 	_check_achievements()
 
 
 func trips_completed() -> int:
-	return steps / Route.total_steps()
+	return feet / Route.total_feet()
+
+
+func today_feet() -> int:
+	return feet_today if feet_today_day == today() else 0
 
 
 func owns(id: String) -> bool:
@@ -279,8 +310,8 @@ func _check_achievements() -> void:
 			if ach.has("item"):
 				_unlock(ach.item)
 			achievement_unlocked.emit(ach)
-			if ach.has("steps"):
-				add_steps(ach.steps)
+			if ach.has("feet"):
+				add_feet(ach.feet)
 
 
 # --- Settings & saving ----------------------------------------------------------
@@ -293,7 +324,9 @@ func set_setting(key: String, value) -> void:
 
 func save_game() -> void:
 	var data := {
-		steps = steps,
+		feet = feet,
+		feet_today = feet_today,
+		feet_today_day = feet_today_day,
 		total_keys = total_keys,
 		owned = owned.keys(),
 		loadout = loadout,
@@ -325,7 +358,9 @@ func load_game() -> void:
 	total_keys = int(data.get("total_keys", 0))
 	for id in data.get("owned", []):
 		owned[id] = true
-	steps = int(data.get("steps", 0))
+	feet = int(data.get("feet", 0))
+	feet_today = int(data.get("feet_today", 0))
+	feet_today_day = str(data.get("feet_today_day", ""))
 	for id in data.get("achievements", []):
 		achievements[id] = true
 	engine_level = clampi(int(data.get("engine_level", 0)), 0, Catalog.ENGINE_LEVELS.size() - 1)
@@ -355,10 +390,17 @@ func load_game() -> void:
 		if id is String and not Catalog.find(slot, id).is_empty() and owns(id):
 			loadout[slot] = id
 
-	# Saves from before the road trip had coins instead: start them off as far
-	# along the road as they've typed, with any stops passed on the way.
-	if not data.has("steps"):
-		add_steps(total_keys)
+	# Older saves counted steps of 2.5 ft; before the road trip they had coins
+	# instead, so start those off as far along the road as they've typed.
+	if not data.has("feet"):
+		add_feet(int(float(data.get("steps", total_keys)) * 2.5))
+		feet_today = 0
+	# Collect rewards from stops already passed that weren't there when they
+	# went by (e.g. stops added in an update).
+	for stop in Route.STOPS:
+		if trips_completed() > 0 or Route.feet_at(stop) <= Route.lap_feet(feet):
+			for id in stop.rewards:
+				owned[id] = true
 	for level in Catalog.ENGINE_LEVELS.size():
 		if level <= engine_level:
 			owned[Catalog.ENGINE_LEVELS[level].id] = true  # bought before the road trip

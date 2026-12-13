@@ -370,6 +370,79 @@ def decal(kind):
     return sp
 
 
+# The skateboard sits under the pilot's shoes: scripts/vehicles/skateboard.gd.
+SKATE_W, SKATE_H = 56, 12
+SKATE_WHEELS = [(12, 8.8), (44, 8.8)]
+
+
+def skateboard(spin):
+    sp = Sprite(SKATE_W, SKATE_H)
+    s = sp.s
+    # Trucks, then the deck with kicked-up tails, then the wheels.
+    for cx, _ in SKATE_WHEELS:
+        sp.fill(s.poly([(cx - 4, 6), (cx + 4, 6), (cx + 1.5, 9), (cx - 1.5, 9)]), "steel", mode="hcyl")
+    deck = s.line([(1, 1.5), (5, 5.5), (51, 5.5), (55, 1.5)], width=3)
+    sp.fill(deck, "paint", mode="hcyl", radius=1.5)
+    sp.put(s.line([(2, 0.5), (5.5, 4.2), (50.5, 4.2), (54, 0.5)]) & deck, RAMPS["rubber"][2])
+    for cx, cy in SKATE_WHEELS:
+        sp.fill(s.circle(cx, cy, 3.2), "cream", radius=1.5, bias=0.1)
+        mark = (int(cx) + (1 if spin else -1), int(cy) - (1 if spin else 0))
+        sp.px([mark], RAMPS["cream"][1])
+    return sp
+
+
+# The bicycle: the pilot stands on the pedals with a hand on the grip
+# (scripts/vehicles/bike.gd). "back" is behind the pilot, "front" in front.
+BIKE_W, BIKE_H = 68, 36
+BIKE_WHEELS = [(12, 25), (54, 25)]
+BIKE_CRANK = (33, 24)
+
+
+def bike_wheel(sp, cx, cy, angle):
+    s = sp.s
+    r = 10
+    sp.fill(s.circle(cx, cy, r) & ~s.circle(cx, cy, r - 2.2), "rubber", mode="flat")
+    sp.put(s.circle(cx, cy, r - 2.2) & ~s.circle(cx, cy, r - 3.2), RAMPS["steel"][3])
+    for i in range(3):
+        a = angle + i * math.pi / 3
+        dx, dy = math.cos(a) * (r - 3), math.sin(a) * (r - 3)
+        sp.put(s.line([(cx - dx, cy - dy), (cx + dx, cy + dy)]), RAMPS["steel"][2])
+    sp.fill(s.circle(cx, cy, 1.8), "steel", radius=1)
+
+
+def bike_back(angle):
+    sp = Sprite(BIKE_W, BIKE_H)
+    s = sp.s
+    for cx, cy in BIKE_WHEELS:
+        bike_wheel(sp, cx, cy, angle)
+    bx, by = BIKE_CRANK
+    # Handlebar and saddle, then the frame over them.
+    sp.fill(s.line([(47, 13), (46, 10), (42, 11), (39, 16)], width=2), "steel", mode="flat")
+    sp.fill(s.circle(45, 8.2, 1.8), "gold", radius=1, bias=0.2)
+    sp.fill(s.line([(29, 16), (28, 14)], width=2), "steel", mode="flat")
+    sp.fill(s.ellipse(27, 13.5, 4.5, 1.8), "brown", bias=0.1)
+    frame = s.empty()
+    for a, b in [((12, 25), (bx, by)), ((12, 25), (29, 16)), ((bx, by), (29, 16)), ((29, 16), (47, 14)),
+                 ((bx, by), (48, 16)), ((47, 13), (49, 17)), ((49, 17), (54, 25))]:
+        frame |= s.line([a, b], width=2.4)
+    sp.fill(frame, "paint", mode="flat")
+    sp.fill(s.circle(bx, by, 3.2), "steel", radius=1.5)
+    sp.px([(bx, by)], RAMPS["steel"][1])
+    return sp
+
+
+def bike_front(pedal):
+    """The near crank and pedal, and the grip the pilot's hand holds."""
+    sp = Sprite(BIKE_W, BIKE_H)
+    s = sp.s
+    bx, by = BIKE_CRANK
+    end = (37, 25.5) if pedal == 0 else (32, 27.5)
+    sp.fill(s.line([(bx, by), end], width=2), "steel", mode="flat")
+    sp.fill(s.rect(end[0] - 2.5, end[1] - 0.5, end[0] + 2.5, end[1] + 1.5, r=0.5), "black", mode="flat")
+    sp.fill(s.rect(37.5, 15.5, 40.5, 19.5, r=1), "rubber", mode="vcyl")
+    return sp
+
+
 BOAT_W, BOAT_H = 64, 44
 
 
@@ -754,6 +827,9 @@ def main():
         for i, sp in enumerate(frames):
             sp.save(os.path.join(VEHICLES, "%s_%s%d" % (name, layer, i)))
 
+    vehicle("skateboard", "front", [skateboard(0), skateboard(1)])
+    vehicle("bike", "back", [bike_back(0.0), bike_back(math.pi / 6)])
+    vehicle("bike", "front", [bike_front(0), bike_front(1)])
     vehicle("car", "front", [car(0.0), car(math.pi / 4)])
     for kind in ("stripes", "number", "flames"):
         decal(kind).save_flat(os.path.join(VEHICLES, "decal_%s.png" % kind))

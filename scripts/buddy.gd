@@ -162,12 +162,12 @@ func _ready() -> void:
 	GameState.loadout_changed.connect(_apply_loadout)
 	GameState.settings_changed.connect(_refresh_menu)
 	GameState.keys_counted.connect(_on_keys_counted)
-	GameState.steps_changed.connect(_on_steps_changed)
+	GameState.feet_changed.connect(_on_feet_changed)
 	GameState.stop_reached.connect(_on_stop_reached)
 	GameState.combo_changed.connect(_on_combo_changed)
 	GameState.item_unlocked.connect(func(item): _celebrate("New: %s!" % item.name, "unlock"))
 	GameState.achievement_unlocked.connect(func(ach): _celebrate("Achievement: %s!" % ach.name, "achievement"))
-	GameState.daily_bonus_awarded.connect(func(amount): _celebrate("Daily bonus: +%d steps!" % amount, "coin"))
+	GameState.daily_bonus_awarded.connect(func(amount): _celebrate("Daily bonus: +%s ft!" % Garage.with_commas(amount), "coin"))
 	_apply_loadout()
 	var bounds := bounds()
 	pos = pos.clamp(bounds.position, bounds.end)
@@ -360,7 +360,7 @@ func _on_keys_counted(keys: int) -> void:
 	heat = minf(heat + keys * HEAT_PER_KEY, MAX_HEAT)
 	_odometer_time = ODOMETER_SHOW
 	_odometer_bump = 1.0
-	_scenery.advance(keys, facing)
+	_scenery.advance(keys * sqrt(GameState.stride() / 2.5), facing)
 
 
 func _on_combo_changed(tier: int) -> void:
@@ -369,9 +369,9 @@ func _on_combo_changed(tier: int) -> void:
 		Sfx.play("coin")
 
 
-func _on_steps_changed() -> void:
-	var next := Route.next_stop(GameState.steps)
-	var miles_left := (Route.steps_at(next) - Route.lap_steps(GameState.steps)) / Route.STEPS_PER_MILE
+func _on_feet_changed() -> void:
+	var next := Route.next_stop(GameState.feet)
+	var miles_left := (Route.feet_at(next) - Route.lap_feet(GameState.feet)) / Route.FEET_PER_MILE
 	if miles_left < ALMOST_THERE_MILES and _almost_there != next.id and _speech_time <= 0.0:
 		_almost_there = next.id
 		say("Almost in %s!" % next.name)
@@ -385,6 +385,8 @@ func _on_stop_reached(stop: Dictionary, lap: int, rewards: Array) -> void:
 		text = "Back in %s!" % Route.label(stop)
 	if not rewards.is_empty():
 		text += " Unlocked: %s" % ", ".join(rewards.map(func(item): return item.name))
+		if rewards.any(func(item): return item.get("id") == GameState.best_vehicle().id):
+			text += ". Now %s ft per key!" % Garage.stride_text()
 	_celebrate(text, "achievement" if stop.id == Route.STOPS[-1].id else "unlock")
 	_speech_time = 6.0
 	if stop.id == Route.STOPS[-1].id:
@@ -392,10 +394,10 @@ func _on_stop_reached(stop: Dictionary, lap: int, rewards: Array) -> void:
 
 
 func _trip_chatter() -> Array:
-	var next := Route.next_stop(GameState.steps)
-	var miles_left := Garage.miles_text(Route.steps_at(next) - Route.lap_steps(GameState.steps))
+	var next := Route.next_stop(GameState.feet)
+	var miles_left := Garage.miles_text(Route.feet_at(next) - Route.lap_feet(GameState.feet))
 	return ["Next stop: %s!" % Route.label(next), "%s miles to %s." % [miles_left, next.name], next.sight + "!",
-			"%s steps so far!" % Garage.with_commas(GameState.steps)]
+			"%s feet so far!" % Garage.with_commas(GameState.feet)]
 
 
 func _celebrate(text: String, sound: String) -> void:
@@ -583,8 +585,8 @@ func _update_tray(delta: float) -> void:
 	_tray_timer -= delta
 	if _tray and _tray_timer <= 0.0:
 		_tray_timer = 2.0
-		var next := Route.next_stop(GameState.steps)
-		_tray.tooltip = "Desktop Buddy: %s ft walked on %s. Next stop: %s" % [Garage.feet_text(GameState.steps),
+		var next := Route.next_stop(GameState.feet)
+		_tray.tooltip = "Desktop Buddy: %s ft travelled on %s. Next stop: %s" % [Garage.with_commas(GameState.feet),
 				Route.NAME, Route.label(next)]
 
 
@@ -594,7 +596,7 @@ func _draw() -> void:
 	var to_window := Transform2D(0.0, Vector2(SCALE, SCALE), 0.0, Vector2.ZERO)
 	draw_set_transform_matrix(to_window)
 	if vehicle.info.id != "boat":  # the boat brings its own sea
-		_scenery.draw(self, Route.current_stop(GameState.steps).region, floor_y())
+		_scenery.draw(self, Route.current_stop(GameState.feet).region, floor_y())
 	_draw_shadow()
 	_draw_particles(false)
 
@@ -708,14 +710,14 @@ func _draw_text_particles() -> void:
 			draw_string(font, at, p.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(OUTLINE, 1.0 - t))
 
 
-## A little badge above the buddy's head: footprints and the feet walked so far.
+## A little badge above the buddy's head: footprints and the feet travelled so far.
 func _draw_odometer() -> void:
 	if _odometer_time <= 0.0:
 		return
 	var alpha := clampf(_odometer_time * 2.0, 0.0, 1.0)
 	var font: Font = FONT
 	var font_size := 13
-	var text := "%s ft" % Garage.feet_text(GameState.steps)
+	var text := "%s ft" % Garage.with_commas(GameState.feet)
 	var text_width := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
 	var icon_width := FOOTPRINTS[0].length() * 2.0
 	var size := Vector2(icon_width + text_width + 18.0, 20.0)

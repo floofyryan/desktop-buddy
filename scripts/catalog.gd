@@ -1,25 +1,32 @@
 class_name Catalog
 ## Everything that can be unlocked.
 ##
+## A vehicle's `feet` is how far one key moves you along the road trip. The
+## best vehicle you've unlocked sets your stride, whichever one you ride.
+##
 ## To add an item, add an entry here (and its art in art/), then make it a
 ## reward: at a stop on the road trip (scripts/route.gd) or for an achievement
 ## below. Items with `free = true` are owned from the start. Item ids must be
 ## unique across all slots.
 
 const VEHICLES := [
-	{id = "feet", name = "On Foot", free = true, script = "res://scripts/vehicles/on_foot.gd",
+	{id = "feet", name = "On Foot", free = true, feet = 2.5, script = "res://scripts/vehicles/on_foot.gd",
 		desc = "Walks along the taskbar."},
-	{id = "car", name = "Little Car", script = "res://scripts/vehicles/car.gd",
+	{id = "skateboard", name = "Skateboard", feet = 4.0, script = "res://scripts/vehicles/skateboard.gd",
+		desc = "Rolls along the taskbar. Double-click for an ollie."},
+	{id = "bike", name = "Bicycle", feet = 6.0, script = "res://scripts/vehicles/bike.gd",
+		desc = "Pedals along the taskbar. Double-click to ring the bell."},
+	{id = "car", name = "Little Car", feet = 10.0, script = "res://scripts/vehicles/car.gd",
 		desc = "Drives along the taskbar. Honk with a double-click."},
-	{id = "boat", name = "Sailboat", script = "res://scripts/vehicles/boat.gd",
+	{id = "boat", name = "Sailboat", feet = 12.0, script = "res://scripts/vehicles/boat.gd",
 		desc = "Sails its own little sea."},
-	{id = "plane", name = "Prop Plane", script = "res://scripts/vehicles/plane.gd",
+	{id = "plane", name = "Prop Plane", feet = 20.0, script = "res://scripts/vehicles/plane.gd",
 		desc = "Takes off, flies laps of your screen and does loops."},
-	{id = "carpet", name = "Magic Carpet", script = "res://scripts/vehicles/carpet.gd",
+	{id = "carpet", name = "Magic Carpet", feet = 25.0, script = "res://scripts/vehicles/carpet.gd",
 		desc = "Glides and swoops on a trail of sparkles."},
-	{id = "spaceship", name = "Flying Saucer", script = "res://scripts/vehicles/spaceship.gd",
+	{id = "spaceship", name = "Flying Saucer", feet = 35.0, script = "res://scripts/vehicles/spaceship.gd",
 		desc = "Hovers anywhere and visits your mouse. Double-click to warp."},
-	{id = "dragon", name = "Dragon", script = "res://scripts/vehicles/dragon.gd",
+	{id = "dragon", name = "Dragon", feet = 50.0, script = "res://scripts/vehicles/dragon.gd",
 		desc = "Flaps around and breathes fire when you type fast."},
 ]
 
@@ -88,21 +95,21 @@ const ENGINE_LEVELS := [
 
 ## stat is one of: total_keys, best_day, streak, max_combo, throws, pets, items_owned, vehicles_owned, trips.
 ## A goal of -1 means "all of them" (only for vehicles_owned).
-## Rewards are either bonus steps on the trip or an item.
+## Rewards are either bonus feet on the trip or an item.
 const ACHIEVEMENTS := [
-	{id = "keys_100", name = "Warming Up", desc = "Type 100 keys", stat = "total_keys", goal = 100, steps = 100},
-	{id = "keys_1k", name = "Keyboard Warrior", desc = "Type 1,000 keys", stat = "total_keys", goal = 1000, steps = 250},
-	{id = "keys_10k", name = "Typist", desc = "Type 10,000 keys", stat = "total_keys", goal = 10000, steps = 1000},
+	{id = "keys_100", name = "Warming Up", desc = "Type 100 keys", stat = "total_keys", goal = 100, feet = 250},
+	{id = "keys_1k", name = "Keyboard Warrior", desc = "Type 1,000 keys", stat = "total_keys", goal = 1000, feet = 1000},
+	{id = "keys_10k", name = "Typist", desc = "Type 10,000 keys", stat = "total_keys", goal = 10000, feet = 2500},
 	{id = "keys_100k", name = "Wordsmith", desc = "Type 100,000 keys", stat = "total_keys", goal = 100000, item = "hat_gold"},
 	{id = "keys_1m", name = "Legend", desc = "Type 1,000,000 keys", stat = "total_keys", goal = 1000000, item = "paint_gold"},
 	{id = "day_10k", name = "Marathon", desc = "Type 10,000 keys in one day", stat = "best_day", goal = 10000, item = "extra_cape"},
-	{id = "streak_3", name = "Habit", desc = "Type 500+ keys a day, 3 days in a row", stat = "streak", goal = 3, steps = 1500},
+	{id = "streak_3", name = "Habit", desc = "Type 500+ keys a day, 3 days in a row", stat = "streak", goal = 3, feet = 5000},
 	{id = "streak_7", name = "Dedicated", desc = "Type 500+ keys a day, 7 days in a row", stat = "streak", goal = 7, item = "paint_rainbow"},
 	{id = "combo_2", name = "On Fire", desc = "Hit full throttle: type 6+ keys a second for a while", stat = "max_combo", goal = 2, item = "decal_flames"},
 	{id = "pets_50", name = "Best Friends", desc = "Pet your buddy 50 times", stat = "pets", goal = 50, item = "hat_flowers"},
-	{id = "throws_25", name = "Frequent Flyer", desc = "Throw your buddy 25 times", stat = "throws", goal = 25, steps = 500},
-	{id = "items_15", name = "Collector", desc = "Unlock 15 items", stat = "items_owned", goal = 15, steps = 5000},
-	{id = "trip_1", name = "End of the Trail", desc = "Drive all of Route 66, Chicago to Santa Monica", stat = "trips", goal = 1, steps = 10000},
+	{id = "throws_25", name = "Frequent Flyer", desc = "Throw your buddy 25 times", stat = "throws", goal = 25, feet = 1500},
+	{id = "items_15", name = "Collector", desc = "Unlock 15 items", stat = "items_owned", goal = 15, feet = 10000},
+	{id = "trip_1", name = "End of the Trail", desc = "Drive all of Route 66, Chicago to Santa Monica", stat = "trips", goal = 1, feet = 25000},
 	{id = "all_vehicles", name = "Full Garage", desc = "Own every vehicle", stat = "vehicles_owned", goal = -1, item = "suit_royal"},
 ]
 

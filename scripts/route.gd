@@ -1,9 +1,10 @@
 class_name Route
 ## The road trip: Route 66, from Chicago to the Santa Monica Pier.
 ##
-## Every key you type is one real walking step: about 2.5 feet, so
-## STEPS_PER_MILE (5,280 / 2.5) steps make a mile. Reaching a stop
-## unlocks its rewards (item ids from Catalog, or engine
+## Distance is measured in feet. Every key you type moves you along by the
+## stride of the best vehicle you've unlocked (Catalog.VEHICLES, `feet`): a
+## 2.5 ft walking step on foot, more on a skateboard, a bike, a car and so on.
+## Reaching a stop unlocks its rewards (item ids from Catalog, or engine
 ## upgrades "engine_1" to "engine_3"). Miles are approximate driving distances
 ## from Chicago; lat/lon place the stop on the map in the Garage.
 ##
@@ -13,14 +14,17 @@ class_name Route
 ## region picks the roadside scenery from that stop until the next one
 ## (see Scenery in scripts/scenery.gd).
 
-const STEP_LENGTH_FEET := 2.5
-const STEPS_PER_MILE := 2112
+const FEET_PER_MILE := 5280
 
 const NAME := "Route 66"
 
 const STOPS := [
 	{id = "chicago", name = "Chicago", state = "IL", miles = 0, lat = 41.88, lon = -87.63, major = true,
 		region = "plains", sight = "Where Route 66 begins, on Adams Street", rewards = []},
+	{id = "cicero", name = "Cicero", state = "IL", miles = 7, lat = 41.85, lon = -87.75,
+		region = "plains", sight = "Out of the city on Ogden Avenue", rewards = ["skateboard"]},
+	{id = "willowbrook", name = "Willowbrook", state = "IL", miles = 22, lat = 41.77, lon = -87.94,
+		region = "plains", sight = "Fried chicken at Dell Rhea's Chicken Basket", rewards = ["bike"]},
 	{id = "joliet", name = "Joliet", state = "IL", miles = 45, lat = 41.53, lon = -88.08,
 		region = "plains", sight = "Time to get some wheels", rewards = ["car"]},
 	{id = "pontiac", name = "Pontiac", state = "IL", miles = 100, lat = 40.88, lon = -88.63,
@@ -68,56 +72,51 @@ const STOPS := [
 ]
 
 
-static func total_steps() -> int:
-	return STOPS[-1].miles * STEPS_PER_MILE
+static func total_feet() -> int:
+	return STOPS[-1].miles * FEET_PER_MILE
 
 
 static func total_miles() -> int:
 	return STOPS[-1].miles
 
 
-static func steps_at(stop: Dictionary) -> int:
-	return stop.miles * STEPS_PER_MILE
+static func feet_at(stop: Dictionary) -> int:
+	return stop.miles * FEET_PER_MILE
 
 
-## How far `steps` steps is, in feet.
-static func feet(steps: int) -> int:
-	return int(steps * STEP_LENGTH_FEET)
-
-
-## Steps as miles, e.g. 12.4.
-static func miles(steps: int) -> float:
-	return float(steps) / STEPS_PER_MILE
+## Feet as miles, e.g. 12.4.
+static func miles(feet: int) -> float:
+	return float(feet) / FEET_PER_MILE
 
 
 static func label(stop: Dictionary) -> String:
 	return "%s, %s" % [stop.name, stop.state]
 
 
-## How far into the current lap `steps` is.
-static func lap_steps(steps: int) -> int:
-	return steps % total_steps()
+## How far into the current lap `feet` is.
+static func lap_feet(feet: int) -> int:
+	return feet % total_feet()
 
 
-static func lap(steps: int) -> int:
-	return steps / total_steps() + 1
+static func lap(feet: int) -> int:
+	return feet / total_feet() + 1
 
 
 ## The last stop passed (or the start) in the current lap.
-static func current_stop(steps: int) -> Dictionary:
-	var at := lap_steps(steps)
+static func current_stop(feet: int) -> Dictionary:
+	var at := lap_feet(feet)
 	var current: Dictionary = STOPS[0]
 	for stop in STOPS:
-		if steps_at(stop) <= at:
+		if feet_at(stop) <= at:
 			current = stop
 	return current
 
 
 ## The next stop ahead in the current lap.
-static func next_stop(steps: int) -> Dictionary:
-	var at := lap_steps(steps)
+static func next_stop(feet: int) -> Dictionary:
+	var at := lap_feet(feet)
 	for stop in STOPS:
-		if steps_at(stop) > at:
+		if feet_at(stop) > at:
 			return stop
 	return STOPS[-1]
 
@@ -130,14 +129,14 @@ static func stop_for(id: String) -> Dictionary:
 	return {}
 
 
-## Stops reached by going from `from` steps to `to` steps, in order, as
-## [{stop, lap}]. The start (Chicago) isn't counted: arriving in Santa Monica
-## ends a lap and the next one starts there.
+## Stops reached by going from `from` feet to `to` feet, in order, as
+## [{stop, lap, point}]. The start (Chicago) isn't counted: arriving in Santa
+## Monica ends a lap and the next one starts there.
 static func stops_between(from: int, to: int) -> Array:
-	var total := total_steps()
+	var total := total_feet()
 	var passed := []
 	for stop in STOPS.slice(1):
-		var at := steps_at(stop)
+		var at := feet_at(stop)
 		# The first time this stop comes up after `from`.
 		var point := (floori(float(from - at) / total) + 1) * total + at
 		while point <= to:

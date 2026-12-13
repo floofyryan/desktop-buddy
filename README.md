@@ -1,6 +1,6 @@
 # Desktop Buddy
 
-A little pixel-art pilot built with [Godot 4](https://godotengine.org) (4.4+) that lives on top of your other windows and is on a **road trip down Route 66**, from Chicago to the Santa Monica Pier. **Every key you type is one step**: press keys anywhere on your computer and you walk along the road. They're real steps of about 2.5 feet, so a mile is 2,112 keys. Reaching a town on the way unlocks vehicles, outfits, paint jobs and engine upgrades.
+A little pixel-art pilot built with [Godot 4](https://godotengine.org) (4.4+) that lives on top of your other windows and is on a **road trip down Route 66**, from Chicago to the Santa Monica Pier. **Every key you type moves you along the road**: on foot, a key is one real step of about 2.5 feet. Reaching a town on the way unlocks vehicles, outfits, paint jobs and engine upgrades, and every new vehicle makes each key go farther: 4 ft on a skateboard, 6 ft on a bike, 10 ft in the car, all the way up to 50 ft on a dragon.
 
 ## Quick start (Windows, no installs)
 
@@ -26,7 +26,7 @@ The game starts the key counter automatically. The Garage shows whether it's con
 
 | Input | Action |
 | --- | --- |
-| Type anywhere | Take steps along the road; the buddy gets excited and speeds up |
+| Type anywhere | Move along the road; the buddy gets excited and speeds up |
 | Left-drag | Pick up and throw |
 | Rub the mouse over it | Pet it |
 | Double-click | Vehicle trick: jump, honk, take off or loop, warp, breathe fire |
@@ -35,10 +35,25 @@ The game starts the key counter automatically. The Garage shows whether it's con
 
 ## The road trip
 
-The trip follows Route 66 for about 2,175 miles (about 4.6 million keys) through 22 real towns. That's a long walk: at 10,000 keys a day, the first town (Joliet, 45 miles) takes about 10 days and the whole trip well over a year. The Garage's **Trip** tab has a map of the route showing how far you've come, and a list of every stop with what it unlocks. On the desktop, a strip of road runs along the taskbar under the buddy, with roadside scenery for the part of the trip you're on: farms in Illinois and Missouri, prairie windmills in Oklahoma and Texas, cacti and mesas in the desert, and palm trees in California. It drifts past as you type.
+The trip follows Route 66 for about 2,175 miles through 24 real towns. The best vehicle you've unlocked sets how far each key takes you (whichever one you're riding), so the trip speeds up as you go: about 15,000 keys to reach the skateboard in Cicero, about 55,000 to get the car in Joliet, and about 700,000 for the whole first lap. At 10,000 keys a day, that's a couple of months.
+
+| Vehicle | Feet per key |
+| --- | --- |
+| On Foot | 2.5 |
+| Skateboard | 4 |
+| Bicycle | 6 |
+| Little Car | 10 |
+| Sailboat | 12 |
+| Prop Plane | 20 |
+| Magic Carpet | 25 |
+| Flying Saucer | 35 |
+| Dragon | 50 |
+ The Garage's **Trip** tab has a map of the route showing how far you've come, and a list of every stop with what it unlocks. On the desktop, a strip of road runs along the taskbar under the buddy, with roadside scenery for the part of the trip you're on: farms in Illinois and Missouri, prairie windmills in Oklahoma and Texas, cacti and mesas in the desert, and palm trees in California. It drifts past as you type.
 
 | Stop | Mile | Unlocks |
 | --- | --- | --- |
+| Cicero, IL | 7 | Skateboard |
+| Willowbrook, IL | 22 | Bicycle |
 | Joliet, IL | 45 | Little Car |
 | Pontiac, IL | 100 | Red Cap |
 | Springfield, IL | 200 | Top Hat, Ocean Blue paint |
@@ -64,7 +79,7 @@ The trip follows Route 66 for about 2,175 miles (about 4.6 million keys) through
 
 After Santa Monica you start another lap from Chicago and keep everything. Miles are approximate. To change the route, edit `scripts/route.gd`.
 
-**Vehicles:** each one moves differently. On Foot walks along the taskbar; the Little Car drives along it; the Sailboat sails its own little sea; the Prop Plane takes off, flies laps, does loops and lands; the Magic Carpet glides and swoops trailing sparkles; the Flying Saucer hovers anywhere and visits your mouse cursor; the Dragon flaps around and breathes fire.
+**Vehicles:** each one moves differently. On Foot walks along the taskbar; the Skateboard rolls along it and ollies; the Bicycle pedals along and rings its bell; the Little Car drives along it; the Sailboat sails its own little sea; the Prop Plane takes off, flies laps, does loops and lands; the Magic Carpet glides and swoops trailing sparkles; the Flying Saucer hovers anywhere and visits your mouse cursor; the Dragon flaps around and breathes fire.
 
 **Outfits:** 9 hats, 6 suits and 4 extras. **Paint:** 9 colours for every vehicle. **Car decals:** 3. **Engine:** 3 upgrades that speed up every vehicle, up to x2.5.
 
@@ -73,9 +88,9 @@ Some items are **achievement rewards** instead (Golden Helmet, Flower Crown, Cap
 ## Ways to move faster
 
 - **Typing:** 1 step per key. Holding a key down counts once.
-- **Daily bonus:** +500 steps after your first 1,000 keys each day.
-- **Achievements:** 14 of them, for total keys, your best day, day streaks (500+ keys a day), typing speed, petting and throwing your buddy, collecting and finishing the trip. Some give bonus steps. See the Garage's **Achievements** tab.
-- **Typing speed:** keep up 3+ keys a second for a few seconds to start **cruising**, or 6+ for **full throttle**. The buddy speeds up and its vehicle shoots boost flames (these don't add steps).
+- **Daily bonus:** +1,000 ft after your first 1,000 keys each day.
+- **Achievements:** 14 of them, for total keys, your best day, day streaks (500+ keys a day), typing speed, petting and throwing your buddy, collecting and finishing the trip. Some give bonus feet. See the Garage's **Achievements** tab.
+- **Typing speed:** keep up 3+ keys a second for a few seconds to start **cruising**, or 6+ for **full throttle**. The buddy speeds up and its vehicle shoots boost flames (these don't add distance).
 
 The **Stats** tab shows keys today, best day, streak, miles driven and a 14-day chart.
 

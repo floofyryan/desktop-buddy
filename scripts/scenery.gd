@@ -51,8 +51,9 @@ var _shown_drift := 0.0
 
 
 ## Typing moves the scenery past, the opposite way to where the buddy faces.
-func advance(keys: int, facing: float) -> void:
-	_drift += keys * STEP_DISTANCE * facing
+## `steps` is how far to drift, in walking steps (faster vehicles count for more).
+func advance(steps: float, facing: float) -> void:
+	_drift += steps * STEP_DISTANCE * facing
 
 
 func update(delta: float) -> void:

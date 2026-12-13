@@ -19,7 +19,7 @@ func current_speed() -> float:
 
 
 func chatter() -> Array:
-	return ["My feet hurt...", "A car would be nice.", "Walking is good exercise!"]
+	return ["My feet hurt...", "A skateboard would be nice.", "Walking is good exercise!"]
 
 
 func draw() -> void:

@@ -47,33 +47,36 @@ func _draw() -> void:
 		draw_string(font, _place(state[1], state[2]) - Vector2(40, 0), state[0], HORIZONTAL_ALIGNMENT_CENTER, 80, 11,
 				Color(INK, 0.3))
 
-	var steps := Route.lap_steps(GameState.steps)
+	var feet := Route.lap_feet(GameState.feet)
 	var points := PackedVector2Array()
 	for stop in Route.STOPS:
 		points.append(_place(stop.lat, stop.lon))
-	var here := _position_of(steps)
+	var here := _position_of(feet)
 
 	# The road: dashed where you're still to go, solid red where you've been.
 	for i in points.size() - 1:
 		_draw_dashed(points[i], points[i + 1], Color(INK, 0.55))
 	var driven := PackedVector2Array()
 	for i in Route.STOPS.size():
-		if Route.steps_at(Route.STOPS[i]) <= steps:
+		if Route.feet_at(Route.STOPS[i]) <= feet:
 			driven.append(points[i])
 	driven.append(here)
 	if driven.size() >= 2:
 		draw_polyline(driven, ROAD_OUTLINE, 6.0)
 		draw_polyline(driven, ROAD, 3.0)
 
-	var next := Route.next_stop(GameState.steps)
+	var next := Route.next_stop(GameState.feet)
 	var labelled := 0
+	var label_points: Array[Vector2] = []
 	for i in Route.STOPS.size():
 		var stop: Dictionary = Route.STOPS[i]
-		var visited := Route.steps_at(stop) <= steps
+		var visited := Route.feet_at(stop) <= feet
 		var r := 5.0 if stop.get("major", false) else 3.5
 		draw_circle(points[i], r + 1.5, INK)
 		draw_circle(points[i], r, VISITED if visited else PAPER)
-		if stop.get("major", false) or stop.id == next.id:
+		var crowded := label_points.any(func(p): return p.distance_to(points[i]) < 45.0)
+		if stop.get("major", false) or (stop.id == next.id and not crowded):
+			label_points.append(points[i])
 			# Alternate labels above and below the road so neighbours don't collide.
 			var below := labelled % 2 == 1
 			labelled += 1
@@ -90,7 +93,7 @@ func _draw() -> void:
 	_draw_shield(Vector2(16, 14))
 	var title := "%s · Chicago to Santa Monica" % Route.NAME
 	draw_string(font, Vector2(52, 34), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, INK)
-	var lap := Route.lap(GameState.steps)
+	var lap := Route.lap(GameState.feet)
 	if lap > 1:
 		draw_string(font, Vector2(52, 52), "Lap %d" % lap, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(INK, 0.7))
 	_draw_compass(Vector2(size.x - 30, 34))
@@ -105,14 +108,14 @@ func _place(lat: float, lon: float) -> Vector2:
 	return offset + Vector2((lon - WEST) * LON_SCALE, NORTH - lat) * zoom
 
 
-## Where `steps` into the lap is, between the stops either side of it.
-func _position_of(steps: int) -> Vector2:
+## Where `feet` into the lap is, between the stops either side of it.
+func _position_of(feet: int) -> Vector2:
 	var stops := Route.STOPS
 	for i in stops.size() - 1:
-		var a: int = Route.steps_at(stops[i])
-		var b: int = Route.steps_at(stops[i + 1])
-		if steps < b:
-			var t := float(steps - a) / float(b - a)
+		var a: int = Route.feet_at(stops[i])
+		var b: int = Route.feet_at(stops[i + 1])
+		if feet < b:
+			var t := float(feet - a) / float(b - a)
 			return _place(stops[i].lat, stops[i].lon).lerp(_place(stops[i + 1].lat, stops[i + 1].lon), t)
 	return _place(stops[-1].lat, stops[-1].lon)
 

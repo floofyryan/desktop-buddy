@@ -5,7 +5,6 @@ extends Window
 ## lives in one readable file.
 
 const PILOT_IDLE := preload("res://art/pilot_idle.png")
-const PILOT_TUFT := preload("res://art/pilot_tuft.png")
 ## Previews are shown at a whole-number scale so pixels stay square; this
 ## box fits every sprite at 2x.
 const PREVIEW_SIZE := Vector2(160, 88)
@@ -23,6 +22,9 @@ var _engine_rows: Array = []  # {button, level}
 var _achievement_rows: Array = []  # {achievement, status, progress}
 var _stop_rows: Array = []  # {stop, status, bar}
 var _paint_previews: Array[ShaderMaterial] = []  # tinted with the equipped paint
+var _look_rows := {}  # part -> Label showing the chosen option
+var _swatches: Array = []  # {button, key, index}
+var _blush_toggle: CheckButton
 
 
 func _init() -> void:
@@ -38,6 +40,7 @@ func _ready() -> void:
 	_build_ui()
 	GameState.feet_changed.connect(_refresh)
 	GameState.loadout_changed.connect(_refresh)
+	GameState.look_changed.connect(_refresh_look)
 	GameState.achievement_unlocked.connect(func(_a): _refresh())
 	GameState.settings_changed.connect(_refresh)
 	KeyCounter.connection_changed.connect(func(_c): _refresh())
@@ -91,6 +94,7 @@ func _build_ui() -> void:
 	tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	layout.add_child(tabs)
 	_build_trip_tab(_add_tab(tabs, "Trip"))
+	_build_character_tab(_add_tab(tabs, "Character"))
 	_build_outfit_tab(_add_tab(tabs, "Outfit"))
 	_build_vehicle_tab(_add_tab(tabs, "Vehicles"))
 	_build_achievements_tab(_add_tab(tabs, "Achievements"))
@@ -150,16 +154,117 @@ func _build_trip_tab(list: VBoxContainer) -> void:
 		_stop_rows.append({stop = stop, status = status, bar = bar})
 
 
+func _build_character_tab(list: VBoxContainer) -> void:
+	var hint := _dim_label("Make your buddy your own. Everything here is free.")
+	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	list.add_child(hint)
+	var columns := HBoxContainer.new()
+	columns.add_theme_constant_override("separation", 16)
+	list.add_child(columns)
+
+	var left := VBoxContainer.new()
+	left.add_theme_constant_override("separation", 8)
+	columns.add_child(left)
+	var preview := PilotPreview.new()
+	preview.zoom = 5
+	preview.custom_minimum_size = Vector2(32, 44) * 5 + Vector2(16, 16)
+	left.add_child(_card(preview))
+	var shuffle := Button.new()
+	shuffle.text = "Randomize"
+	shuffle.pressed.connect(func(): GameState.replace_look(Look.random()))
+	left.add_child(shuffle)
+	var reset := Button.new()
+	reset.text = "Reset"
+	reset.pressed.connect(func(): GameState.replace_look(Look.DEFAULT))
+	left.add_child(reset)
+
+	var right := VBoxContainer.new()
+	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	right.add_theme_constant_override("separation", 4)
+	columns.add_child(right)
+	right.add_child(_dim_label("Skin"))
+	right.add_child(_swatch_grid("skin", Look.SKIN_TONES, 9))
+	right.add_child(_dim_label("Hair colour"))
+	right.add_child(_swatch_grid("hair_color", Look.HAIR_COLORS, 7))
+	right.add_child(HSeparator.new())
+	for part in ["hair", "eyes", "brows", "mouth", "beard", "glasses"]:
+		right.add_child(_part_picker(part))
+	_blush_toggle = CheckButton.new()
+	_blush_toggle.text = "Rosy cheeks"
+	_blush_toggle.toggled.connect(func(on): GameState.set_look("blush", on))
+	right.add_child(_blush_toggle)
+	_refresh_look()
+
+
+func _swatch_grid(key: String, colors: Array, columns: int) -> GridContainer:
+	var grid := GridContainer.new()
+	grid.columns = columns
+	grid.add_theme_constant_override("h_separation", 4)
+	grid.add_theme_constant_override("v_separation", 4)
+	for i in colors.size():
+		var button := Button.new()
+		button.custom_minimum_size = Vector2(28, 28)
+		button.tooltip_text = "Colour %d" % (i + 1)
+		button.pressed.connect(GameState.set_look.bind(key, i))
+		grid.add_child(button)
+		_swatches.append({button = button, key = key, index = i, color = Color(colors[i])})
+	return grid
+
+
+func _part_picker(part: String) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 6)
+	var label := _dim_label(part.capitalize())
+	label.custom_minimum_size = Vector2(70, 0)
+	row.add_child(label)
+	var back := Button.new()
+	back.text = "<"
+	back.custom_minimum_size = Vector2(34, 0)
+	back.pressed.connect(_step_part.bind(part, -1))
+	row.add_child(back)
+	var value := Label.new()
+	value.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	value.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(value)
+	var next := Button.new()
+	next.text = ">"
+	next.custom_minimum_size = Vector2(34, 0)
+	next.pressed.connect(_step_part.bind(part, 1))
+	row.add_child(next)
+	_look_rows[part] = value
+	return row
+
+
+func _step_part(part: String, direction: int) -> void:
+	var ids: Array = Look.PARTS[part].keys()
+	var i := ids.find(GameState.look[part])
+	GameState.set_look(part, ids[posmod(i + direction, ids.size())])
+
+
+func _refresh_look() -> void:
+	var look := GameState.look
+	for part in _look_rows:
+		_look_rows[part].text = Look.PARTS[part][look[part]]
+	for swatch in _swatches:
+		var chosen: bool = look[swatch.key] == swatch.index
+		var box := UiTheme._box(swatch.color, 4 if chosen else 2, 6)
+		box.border_color = UiTheme.GOLD if chosen else UiTheme.OUTLINE
+		for state in ["normal", "hover", "pressed", "focus"]:
+			swatch.button.add_theme_stylebox_override(state, box)
+	if _blush_toggle:
+		_blush_toggle.set_pressed_no_signal(look.blush)
+
+
 func _build_outfit_tab(list: VBoxContainer) -> void:
 	_add_heading(list, "Hats")
 	for item in Catalog.HATS:
-		_add_item_row(list, "hat", item, _pilot_layers(item.texture, false))
+		_add_item_row(list, "hat", item, _pilot_layers("hat", item.texture, false))
 	_add_heading(list, "Suits")
 	for item in Catalog.SUITS:
-		_add_item_row(list, "suit", item, _pilot_layers(item.texture, false))
+		_add_item_row(list, "suit", item, _pilot_layers("suit", item.texture, false))
 	_add_heading(list, "Extras")
 	for item in Catalog.EXTRAS:
-		_add_item_row(list, "extra", item, _pilot_layers(item.texture, item.get("behind", false)))
+		_add_item_row(list, "extra", item, _pilot_layers("extra", item.texture, item.get("behind", false)))
 
 
 func _build_vehicle_tab(list: VBoxContainer) -> void:
@@ -168,9 +273,7 @@ func _build_vehicle_tab(list: VBoxContainer) -> void:
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	list.add_child(hint)
 	for item in Catalog.VEHICLES:
-		var layers := [[PILOT_IDLE, Color.WHITE, false], [PILOT_TUFT, Color.WHITE, false]]
-		if item.id != "feet":
-			layers = _vehicle_layers(item.id, null)
+		var layers = PilotPreview.new() if item.id == "feet" else _vehicle_layers(item.id, null)
 		_add_item_row(list, "vehicle", item, layers, "%s ft per key · %s" % [_number(item.feet), item.desc])
 
 	_add_heading(list, "Paint (all vehicles)")
@@ -257,7 +360,7 @@ func _add_heading(list: VBoxContainer, text: String) -> void:
 	list.add_child(label)
 
 
-func _add_item_row(list: VBoxContainer, slot: String, item: Dictionary, layers: Array, desc := "") -> void:
+func _add_item_row(list: VBoxContainer, slot: String, item: Dictionary, layers, desc := "") -> void:
 	var unlock_text := "Free" if item.get("free", false) else GameState.unlock_hint(item.id)
 	if desc:
 		unlock_text += " · " + desc
@@ -266,11 +369,15 @@ func _add_item_row(list: VBoxContainer, slot: String, item: Dictionary, layers: 
 	_item_rows.append({button = row.button, slot = slot, id = item.id})
 
 
-func _add_row(list: VBoxContainer, title_text: String, subtitle: String, layers: Array) -> Dictionary:
+## layers: an Array for _make_preview, or a Control (e.g. a PilotPreview).
+func _add_row(list: VBoxContainer, title_text: String, subtitle: String, layers) -> Dictionary:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 12)
 	list.add_child(row)
-	if not layers.is_empty():
+	if layers is Control:
+		layers.custom_minimum_size = PREVIEW_SIZE
+		row.add_child(_card(layers))
+	elif not layers.is_empty():
 		row.add_child(_make_preview(layers))
 
 	var text := VBoxContainer.new()
@@ -302,21 +409,16 @@ func _dim_label(text: String) -> Label:
 
 # --- Previews -----------------------------------------------------------------
 
-## Layers are [texture, colour, behind] for the pilot...
-func _pilot_layers(overlay_path: String, behind: bool) -> Array:
-	var layers := [[PILOT_IDLE, Color.WHITE, false]]
-	if not overlay_path.begins_with("res://art/hat_"):
-		layers.append([PILOT_TUFT, Color.WHITE, false])
+## The player's character wearing one outfit item.
+func _pilot_layers(slot: String, overlay_path: String, behind: bool) -> PilotPreview:
+	var preview := PilotPreview.new()
 	if overlay_path:
-		var overlay := [load(overlay_path), Color.WHITE, false]
-		if behind:
-			layers.push_front(overlay)
-		else:
-			layers.append(overlay)
-	return layers
+		preview.outfit = {extra_behind = behind}
+		preview.outfit[slot] = load(overlay_path)
+	return preview
 
 
-## ...and [texture, colour or null for "equipped paint", is_paint] for vehicles.
+## Layers are [texture, colour or null for "equipped paint", is_paint].
 func _vehicle_layers(vehicle_id: String, color) -> Array:
 	var layers := []
 	for layer in ["back", "front"]:
@@ -328,6 +430,13 @@ func _vehicle_layers(vehicle_id: String, color) -> Array:
 		if frames[0].lines:
 			layers.append([frames[0].lines, Color.WHITE, false])
 	return layers
+
+
+func _card(content: Control) -> PanelContainer:
+	var card := PanelContainer.new()
+	card.add_theme_stylebox_override("panel", UiTheme._box(UiTheme.BACKGROUND, 2, 8, 4))
+	card.add_child(content)
+	return card
 
 
 ## Stacks sprite layers on top of each other on a little card, scaled up by
@@ -523,3 +632,26 @@ class DayChart extends Control:
 				draw_string(font, Vector2(i * slot, bar.position.y - 4), text, HORIZONTAL_ALIGNMENT_CENTER, slot, 11)
 			draw_string(font, Vector2(i * slot, size.y - 4), days[i].right(2), HORIZONTAL_ALIGNMENT_CENTER, slot, 11,
 					UiTheme.DIM_TEXT)
+
+
+## The player's character (with their look), optionally wearing an outfit,
+## scaled up by a whole number and centred.
+class PilotPreview extends Control:
+	const SIZE := Vector2(32, 44)  # the pilot canvas, in image pixels
+	var outfit := {}
+	var zoom := 0  # 0: as big as fits
+
+	func _ready() -> void:
+		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		var paint := ShaderMaterial.new()
+		paint.shader = PAINT_SHADER
+		material = paint
+		GameState.look_changed.connect(queue_redraw)
+		resized.connect(queue_redraw)
+
+	func _draw() -> void:
+		var z := zoom if zoom > 0 else maxi(1, floori(minf(size.x / SIZE.x, size.y / SIZE.y)))
+		var origin := ((size - SIZE * z) / 2.0).floor()
+		var draw := func(tex: Texture2D, at: Vector2, color: Color) -> void:
+			draw_texture_rect(tex, Rect2(origin + at * z, tex.get_size() * z), false, color)
+		Look.draw_pilot(draw, GameState.look, PILOT_IDLE, Vector2.ZERO, Vector2.ZERO, false, outfit)

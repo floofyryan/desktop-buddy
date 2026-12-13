@@ -6,6 +6,8 @@ extends Node
 
 signal feet_changed
 signal loadout_changed
+## The character's skin, hair or face changed (see scripts/look.gd).
+signal look_changed
 signal settings_changed
 ## After each batch of keystrokes.
 signal keys_counted(keys: int)
@@ -42,6 +44,7 @@ var feet_today_day := ""
 var total_keys := 0
 var owned := {}  # item id -> true (only items that aren't free)
 var loadout := Catalog.DEFAULT_LOADOUT.duplicate()
+var look := Look.DEFAULT.duplicate()
 var engine_level := 0
 var history := {}  # "YYYY-MM-DD" -> keys typed that day
 var achievements := {}  # achievement id -> true
@@ -232,6 +235,20 @@ func equip(slot: String, id: String) -> void:
 	loadout_changed.emit()
 
 
+## Changes one part of the character's look, e.g. set_look("hair", "afro").
+func set_look(part: String, value) -> void:
+	look[part] = value
+	look = Look.cleaned(look)
+	_dirty = true
+	look_changed.emit()
+
+
+func replace_look(new_look: Dictionary) -> void:
+	look = Look.cleaned(new_look)
+	_dirty = true
+	look_changed.emit()
+
+
 func equipped(slot: String) -> Dictionary:
 	return Catalog.find(slot, loadout[slot])
 
@@ -331,6 +348,7 @@ func save_game() -> void:
 		total_keys = total_keys,
 		owned = owned.keys(),
 		loadout = loadout,
+		look = look,
 		engine_level = engine_level,
 		history = history,
 		achievements = achievements.keys(),
@@ -383,6 +401,8 @@ func load_game() -> void:
 	var saved_settings: Dictionary = data.get("settings", {})
 	for key in settings:
 		settings[key] = bool(saved_settings.get(key, settings[key]))
+
+	look = Look.cleaned(data.get("look"))
 
 	# Ignore anything in the save that no longer exists in the catalog.
 	var saved_loadout: Dictionary = data.get("loadout", {})

@@ -81,6 +81,8 @@ After Santa Monica you start another lap from Chicago and keep everything. Miles
 
 **Vehicles:** each one moves differently. On Foot walks along the taskbar; the Skateboard rolls along it and ollies; the Bicycle pedals along and rings its bell; the Little Car drives along it; the Sailboat sails its own little sea; the Prop Plane takes off, flies laps, does loops and lands; the Magic Carpet glides and swoops trailing sparkles; the Flying Saucer hovers anywhere and visits your mouse cursor; the Dragon flaps around and breathes fire.
 
+**Your character:** the Garage's **Character** tab lets you make the buddy your own, all free: 9 skin tones, 14 hair colours, 12 hairstyles (short, buzz cut, spiky, mohawk, side part, curly, afro, bob, long, ponytail, space buns, bald), 6 kinds of eyes, 5 brows, 5 mouths, beards and mustaches, glasses and shades, and rosy cheeks. **Randomize** rolls a new face. Hats sit on top of any hairstyle.
+
 **Outfits:** 9 hats, 6 suits and 4 extras. **Paint:** 9 colours for every vehicle. **Car decals:** 3. **Engine:** 3 upgrades that speed up every vehicle and multiply your feet per key, up to x2.5.
 
 Some items are **achievement rewards** instead (Golden Helmet, Flower Crown, Cape, Royal Robe, Solid Gold and Rainbow paint, Hot Flames decal).
@@ -130,6 +132,7 @@ You can also run the counter yourself (`python tools\key_counter.py`). It keeps 
 | `scripts/trip_map.gd` | The route map in the Garage's Trip tab |
 | `scripts/game_state.gd` | Trip progress, stats, combos, achievements, save/load (autoload) |
 | `scripts/garage.gd` | The Garage window |
+| `scripts/look.gd` | Character options (skin, hair, face) and drawing the buddy in layers |
 | `scripts/ui_theme.gd` | The Garage's look: colours, buttons, tabs and font |
 | `scripts/paint.gdshader` | Recolours vehicle paint while keeping its shading |
 | `scripts/sfx.gd` | Synthesized sound effects (autoload) |
@@ -153,6 +156,8 @@ python3 tools/make_sprites.py
 Images are drawn at **2x detail**: one pixel in `art/` is 2 screen pixels, and the game draws them at half size (`Buddy.ART_RES`). The buddy is 32×44 pixels.
 
 **Paint:** vehicle parts that take the paint job are in separate `_paint.png` images, drawn in five greys (`spritekit.PAINT_GREYS`). `scripts/paint.gdshader` turns those greys into a shaded ramp of the paint colour, with cool shadows and warm highlights.
+
+**Characters:** the buddy's body (`art/pilot_*.png`) has a bald head with its skin in paint greys, tinted with the chosen skin tone. Hairstyles (`art/look/hair_*.png`, plus `_back` for hair behind the body and `_hat` for what shows under a hat) and beards are in greys too, tinted with the hair colour. Eyes, brows, mouths, glasses and blush are separate overlays in `art/look/`. To add a hairstyle or face part, draw it in `make_sprites.py` and list it in `Look.PARTS`.
 
 **Hand-drawn art:** you can draw over any PNG in `art/` (e.g. in Aseprite), keeping its canvas size and position, and stop running the generator, or delete just that item's function from it. Keep paint layers to the five paint greys.
 

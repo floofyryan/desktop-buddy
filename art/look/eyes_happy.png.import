@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c14dlwnncqi4q"
-path="res://.godot/imported/pilot_tuft.png-2f8f97439135fa23f4bcd4e84ecefa3e.ctex"
+uid="uid://b627jbwqchhn8"
+path="res://.godot/imported/eyes_happy.png-49bdfc4959bf21dcc2841dcbd1b4b635.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/pilot_tuft.png"
-dest_files=["res://.godot/imported/pilot_tuft.png-2f8f97439135fa23f4bcd4e84ecefa3e.ctex"]
+source_file="res://art/look/eyes_happy.png"
+dest_files=["res://.godot/imported/eyes_happy.png-49bdfc4959bf21dcc2841dcbd1b4b635.ctex"]
 
 [params]
 

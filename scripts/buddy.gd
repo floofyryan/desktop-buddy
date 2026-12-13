@@ -64,9 +64,7 @@ const FLAME := [Color("fff3a0"), Color("f5c542"), Color("f08a24")]
 
 const PILOT_IDLE := preload("res://art/pilot_idle.png")
 const PILOT_BREATHE := preload("res://art/pilot_breathe.png")
-const PILOT_BLINK := preload("res://art/pilot_blink.png")
-## The tuft of hair on top, hidden under hats.
-const PILOT_TUFT := preload("res://art/pilot_tuft.png")
+
 const PAINT_SHADER := preload("res://scripts/paint.gdshader")
 const TRAY_ICON := preload("res://art/tray_icon.png")
 const Garage := preload("res://scripts/garage.gd")
@@ -626,19 +624,9 @@ func draw_pilot(at: Vector2, body: Texture2D = null) -> void:
 	var breath_time := BREATH_TIME * (1.6 if state == State.ASLEEP else 1.0)
 	var breathe := body == null and state != State.DRAG and fmod(anim_time, breath_time) > breath_time * 0.5
 	var worn := at + Vector2(0, 1.0 / ART_RES) if breathe else at
-	if _extra and _extra_behind:
-		draw_art(_extra, worn)
-	draw_art(body if body else (PILOT_BREATHE if breathe else PILOT_IDLE), at)
-	if _suit:
-		draw_art(_suit, worn)
-	if _blink > 0.0 or state != State.ACTIVE:
-		draw_art(PILOT_BLINK, worn)
-	if _extra and not _extra_behind:
-		draw_art(_extra, worn)
-	if _hat:
-		draw_art(_hat, worn)
-	else:
-		draw_art(PILOT_TUFT, worn)
+	var frame: Texture2D = body if body else (PILOT_BREATHE if breathe else PILOT_IDLE)
+	Look.draw_pilot(draw_art, GameState.look, frame, at, worn, _blink > 0.0 or state != State.ACTIVE,
+			{hat = _hat, suit = _suit, extra = _extra, extra_behind = _extra_behind})
 
 
 ## Scales the vehicle around the bottom middle of its body.

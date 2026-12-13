@@ -385,7 +385,8 @@ func _on_stop_reached(stop: Dictionary, lap: int, rewards: Array) -> void:
 		text = "Back in %s!" % Route.label(stop)
 	if not rewards.is_empty():
 		text += " Unlocked: %s" % ", ".join(rewards.map(func(item): return item.name))
-		if rewards.any(func(item): return item.get("id") == GameState.best_vehicle().id):
+		if rewards.any(func(item): return item.get("id") == GameState.best_vehicle().id \
+				or str(item.get("id")).begins_with("engine_")):
 			text += ". Now %s ft per key!" % Garage.stride_text()
 	_celebrate(text, "achievement" if stop.id == Route.STOPS[-1].id else "unlock")
 	_speech_time = 6.0

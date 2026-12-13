@@ -164,9 +164,10 @@ static func _now() -> float:
 
 # --- The trip -----------------------------------------------------------------
 
-## Feet per key: the stride of the best vehicle you've unlocked.
+## Feet per key: the stride of the best vehicle you've unlocked, times the
+## engine upgrade.
 func stride() -> float:
-	return best_vehicle().feet
+	return best_vehicle().feet * speed_multiplier()
 
 
 func best_vehicle() -> Dictionary:

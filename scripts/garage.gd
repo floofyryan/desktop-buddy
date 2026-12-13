@@ -185,10 +185,10 @@ func _build_vehicle_tab(list: VBoxContainer) -> void:
 			layers.append([load(item.texture), Color.WHITE, false])
 		_add_item_row(list, "decal", item, layers)
 
-	_add_heading(list, "Engine (speeds up every vehicle)")
+	_add_heading(list, "Engine (speeds up every vehicle and multiplies feet per key)")
 	for level in range(1, Catalog.ENGINE_LEVELS.size()):
 		var info: Dictionary = Catalog.ENGINE_LEVELS[level]
-		var row := _add_row(list, info.name, "%s · %s speed" % [GameState.unlock_hint(info.id),
+		var row := _add_row(list, info.name, "%s · %s speed and feet per key" % [GameState.unlock_hint(info.id),
 				("x%.1f" % info.multiplier).trim_suffix(".0")], [])
 		_engine_rows.append({button = row.button, level = level})
 

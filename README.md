@@ -1,6 +1,6 @@
 # Desktop Buddy
 
-A little pixel-art pilot built with [Godot 4](https://godotengine.org) (4.4+) that lives on top of your other windows and is on a **road trip down Route 66**, from Chicago to the Santa Monica Pier. **Every key you type moves you along the road**: on foot, a key is one real step of about 2.5 feet. Reaching a town on the way unlocks vehicles, outfits, paint jobs and engine upgrades, and every new vehicle makes each key go farther: 4 ft on a skateboard, 6 ft on a bike, 10 ft in the car, all the way up to 50 ft on a dragon.
+A little pixel-art pilot built with [Godot 4](https://godotengine.org) (4.4+) that lives on top of your other windows and is on a **road trip down Route 66**, from Chicago to the Santa Monica Pier. **Every key you type moves you along the road**: on foot, a key is one real step of about 2.5 feet. Reaching a town on the way unlocks vehicles, outfits, paint jobs and engine upgrades, and every new vehicle makes each key go farther: 4 ft on a skateboard, 6 ft on a bike, 10 ft in the car, all the way up to 50 ft on a dragon. Engine upgrades multiply that again.
 
 ## Quick start (Windows, no installs)
 
@@ -35,9 +35,9 @@ The game starts the key counter automatically. The Garage shows whether it's con
 
 ## The road trip
 
-The trip follows Route 66 for about 2,175 miles through 24 real towns. The best vehicle you've unlocked sets how far each key takes you (whichever one you're riding), so the trip speeds up as you go: about 15,000 keys to reach the skateboard in Cicero, about 55,000 to get the car in Joliet, and about 700,000 for the whole first lap. At 10,000 keys a day, that's a couple of months.
+The trip follows Route 66 for about 2,175 miles through 24 real towns. The best vehicle you've unlocked sets how far each key takes you (whichever one you're riding), and engine upgrades multiply it (x1.4, x1.9, then x2.5), so the trip speeds up as you go: about 15,000 keys to reach the skateboard in Cicero, about 55,000 to get the car in Joliet, and about 550,000 for the whole first lap. At 10,000 keys a day, that's under two months. On later laps, the dragon with the Rocket Engine goes 125 ft per key.
 
-| Vehicle | Feet per key |
+| Vehicle | Feet per key (before engine upgrades) |
 | --- | --- |
 | On Foot | 2.5 |
 | Skateboard | 4 |
@@ -81,7 +81,7 @@ After Santa Monica you start another lap from Chicago and keep everything. Miles
 
 **Vehicles:** each one moves differently. On Foot walks along the taskbar; the Skateboard rolls along it and ollies; the Bicycle pedals along and rings its bell; the Little Car drives along it; the Sailboat sails its own little sea; the Prop Plane takes off, flies laps, does loops and lands; the Magic Carpet glides and swoops trailing sparkles; the Flying Saucer hovers anywhere and visits your mouse cursor; the Dragon flaps around and breathes fire.
 
-**Outfits:** 9 hats, 6 suits and 4 extras. **Paint:** 9 colours for every vehicle. **Car decals:** 3. **Engine:** 3 upgrades that speed up every vehicle, up to x2.5.
+**Outfits:** 9 hats, 6 suits and 4 extras. **Paint:** 9 colours for every vehicle. **Car decals:** 3. **Engine:** 3 upgrades that speed up every vehicle and multiply your feet per key, up to x2.5.
 
 Some items are **achievement rewards** instead (Golden Helmet, Flower Crown, Cape, Royal Robe, Solid Gold and Rainbow paint, Hot Flames decal).
 

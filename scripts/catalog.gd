@@ -84,7 +84,8 @@ const DECALS := [
 	{id = "decal_flames", name = "Hot Flames", texture = "res://art/vehicles/decal_flames.png"},
 ]
 
-## Speeds up every vehicle, installed as soon as it's unlocked on the trip.
+## Speeds up every vehicle and multiplies your feet per key, installed as soon
+## as it's unlocked on the trip.
 ## Level 0 is what you start with.
 const ENGINE_LEVELS := [
 	{id = "engine_0", name = "Stock Engine", free = true, multiplier = 1.0},

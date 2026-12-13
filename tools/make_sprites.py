@@ -28,11 +28,8 @@ ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "art")
 VEHICLES = os.path.join(ROOT, "vehicles")
 
 PILOT_W, PILOT_H = 32, 44
-EYES = [(16, 19), (22, 19)]  # top-left of each 2x4 eye: the far one, then the near one
-IRIS = "5a4a8a"
-LASH = "2a1d36"
+EYES = [(15, 18), (22, 18)]  # top-left of each 2x3 eye: the far one, then the near one
 MOUTH = "b0545a"
-FACE_LIGHT = np.array([-0.35, -0.45, 0.82]) / np.linalg.norm([-0.35, -0.45, 0.82])
 
 
 def art(name):
@@ -44,11 +41,75 @@ def art(name):
 # Hats, suits and extras are drawn on the same 32x44 canvas, so the head
 # (centred near (16.5, 20)) and torso (x 10-23.5, y 28-38) stay put.
 
-def boot(sp, x0, lift):
+# The head is placed pixel by pixel, in a flat, bold style: flat colours, a
+# dark outline round the head and round the hair where it meets the face,
+# and simple strong features (solid eyes, eyebrow bars, a nose mark, a
+# mouth line, pink cheeks). Rows of the canvas: (first column, last column).
+HAIR_ROWS = {8: (12, 21), 9: (9, 24), 10: (7, 26), 11: (6, 27), 12: (5, 27), 13: (5, 28), 14: (4, 28)}
+BACK_HAIR_ROWS = {15: (4, 9), 16: (4, 9), 17: (4, 9), 18: (4, 8), 19: (4, 7), 20: (4, 7), 21: (4, 7),
+                  22: (5, 7), 23: (5, 7)}
+FACE_ROWS = {15: (10, 26), 16: (9, 27), 17: (9, 27), 18: (9, 27), 19: (9, 27), 20: (9, 27), 21: (9, 27),
+             22: (9, 27), 23: (10, 27), 24: (10, 26), 25: (11, 26), 26: (12, 25), 27: (14, 23)}
+# The fringe: hair covers the face down to this row, column by column. It
+# sweeps to the left and has a lock down in front of the ear.
+FRINGE = {9: 19, 10: 18, 11: 16, 12: 15, 13: 15, 14: 15, 15: 15, 16: 14, 17: 14, 18: 15, 19: 14, 20: 14,
+          21: 14, 22: 14, 23: 15, 24: 14, 25: 14, 26: 15, 27: 15, 28: 14}
+EAR = [(7, 18), (8, 18), (7, 19), (8, 19), (7, 20), (8, 20), (8, 21)]
+TUFT = [(17, 7), (18, 7), (18, 6), (19, 6), (19, 5), (20, 5), (21, 5), (20, 6)]
+BROWS = [(14, 16), (15, 16), (16, 16), (22, 16), (23, 16), (24, 16)]
+
+
+def rows_mask(sp, rows):
+    m = sp.s.empty()
+    for y, (x0, x1) in rows.items():
+        m[y, x0:x1 + 1] = True
+    return m
+
+
+def outline_of(mask):
+    """Pixels just outside mask (4-neighbours)."""
+    h, w = mask.shape
+    p = np.pad(mask, 1, constant_values=False)
+    near = p[0:h, 1:w + 1] | p[2:h + 2, 1:w + 1] | p[1:h + 1, 0:w] | p[1:h + 1, 2:w + 2]
+    return near & ~mask
+
+
+def pilot_head(sp, tuft=False):
     s = sp.s
-    shape = s.rect(x0 - 1, 40 - lift, x0 + 5.5, 44 - lift, r=1.2) | s.ellipse(x0 + 4.5, 42.4 - lift, 2.6, 1.7)
-    sp.fill(shape, "brown", mode="hcyl", radius=2)
-    sp.put(s.rect(x0 - 0.5, 43 - lift, x0 + 7, 44 - lift) & shape & ~edge(shape), RAMPS["brown"][0])
+    hair_c, skin_c = RAMPS["hair"], RAMPS["skin"]
+    face = rows_mask(sp, FACE_ROWS)
+    hair = rows_mask(sp, HAIR_ROWS) | rows_mask(sp, BACK_HAIR_ROWS)
+    for x, bottom in FRINGE.items():
+        hair[15:bottom + 1, x] = True
+    for x, y in TUFT if tuft else []:
+        hair[y, x] = True
+    ear = s.empty()
+    for x, y in EAR:
+        ear[y, x] = True
+    head = face | hair | ear
+    skin = (face | ear) & ~hair
+
+    # Flat skin, a touch of shade on the jaw.
+    sp.put(skin, skin_c[2])
+    sp.put(skin & s.rect(11, 25, 28, 28) & ~s.rect(13, 25, 24, 26), skin_c[1])
+    # Flat hair with a few highlight pixels.
+    sp.put(hair, hair_c[2])
+    sp.px([(10, 10), (11, 10), (12, 9), (13, 9), (9, 11), (16, 9), (17, 9), (8, 13), (6, 15)], hair_c[3])
+    if tuft:
+        sp.px([(18, 7), (19, 6)], hair_c[3])
+    # Bold outlines: round the whole head, round the hair where it meets the
+    # skin, and round the ear.
+    sp.put(outline_of(head) & ~(sp.filled & s.above(26.5)), OUTLINE)
+    sp.put(hair & outline_of(skin), OUTLINE)
+    sp.px([(8, 19)], skin_c[1])
+    # Features.
+    for ex, ey in EYES:
+        sp.px([(ex + dx, ey + dy) for dx in range(2) for dy in range(3)], OUTLINE)
+        sp.px([(ex, ey)], WHITE)
+    sp.px(BROWS, OUTLINE)
+    sp.px([(21, 22)], skin_c[1])
+    sp.px([(18, 24), (19, 24), (20, 24), (17, 23), (21, 23)], OUTLINE)
+    sp.px([(12, 21), (13, 21), (24, 21), (25, 21)], BLUSH)
 
 
 def pilot_body(sp, legs=(0, 0), breathe=False, tuft=False):
@@ -56,69 +117,47 @@ def pilot_body(sp, legs=(0, 0), breathe=False, tuft=False):
     The tuft of hair on top is a separate overlay (pilot_tuft.png), so hats can hide it."""
     s = sp.s
     # Legs and boots first, so the jacket overlaps their tops. The far leg is darker.
+    # Flat colours with one shade on the side away from the light, and bold outlines,
+    # to match the head.
+    flat = dict(mode="flat", selout=False)
     for i, (x0, dx) in enumerate(((11, legs[0]), (17.5, legs[1]))):
         lift = 1 if dx > 0 else 0
-        sp.fill(s.rect(x0 + dx, 36, x0 + dx + 4.5, 41.5 - lift), "navy", mode="vcyl", bias=-0.2 if i == 0 else 0.0)
-        boot(sp, x0 + dx, lift)
+        leg = s.rect(x0 + dx, 36, x0 + dx + 4.5, 41.5 - lift)
+        sp.fill(leg, "navy", bias=-0.25 if i == 0 else 0.0, **flat)
+        boot = s.rect(x0 + dx - 1, 40 - lift, x0 + dx + 5.5, 44 - lift, r=1.2) | s.ellipse(x0 + dx + 4.5, 42.4 - lift, 2.6, 1.7)
+        sp.fill(boot, "brown", **flat)
+        sp.put(s.rect(x0 + dx - 0.5, 40.5 - lift, x0 + dx + 3, 41.5 - lift) & boot & ~edge(boot), RAMPS["brown"][3])
 
     upper = Sprite(PILOT_W, PILOT_H)
     u = upper.s
     # Back arm, a shade darker since it's further away.
-    upper.fill(u.rect(8, 29, 12.5, 35.5, r=2.2), "navy", mode="vcyl")
-    upper.fill(u.circle(10, 36.2, 2), "skin", bias=-0.2, selout=False)
+    upper.fill(u.rect(8, 29, 12.5, 35.5, r=2.2), "navy", **flat)
+    upper.fill(u.circle(10, 36.2, 2), "skin", bias=-0.25, **flat)
     # Jacket: collar, zip, badge and a slim belt.
     torso = u.rect(10, 28, 23.5, 38, r=3)
-    upper.fill(torso, "blue", radius=5)
+    upper.fill(torso, "blue", **flat)
+    upper.put(torso & u.rect(20.5, 28, 24, 38) & ~edge(torso), RAMPS["blue"][1])
+    upper.put(torso & u.rect(10, 28, 14, 31) & ~edge(torso), RAMPS["blue"][3])
     upper.put(u.line([(17, 30), (17, 34)]), RAMPS["blue"][1])
     upper.px([(17, 30)], RAMPS["gold"][3])
     upper.px([(19, 31), (20, 31), (21, 31)], RAMPS["gold"][3])
     upper.px([(20, 32)], RAMPS["gold"][2])
-    upper.fill(u.rect(10.3, 35, 23.2, 37), "brown", mode="hcyl", outline=False)
+    belt = u.rect(10.3, 35, 23.2, 37)
+    upper.fill(belt, "brown", outline=False, **flat)
     upper.put(u.rect(10, 37, 23.5, 38) & torso & ~edge(torso), RAMPS["blue"][1])
-    upper.fill(u.rect(16, 34.6, 19, 37.4), "gold", mode="flat", bias=0.15)
+    upper.fill(u.rect(16, 34.6, 19, 37.4), "gold", **flat)
     upper.px([(17, 36)], RAMPS["brown"][1])
     # Neck and collar.
-    upper.fill(u.rect(15, 26.5, 19.5, 29.5), "skin", mode="flat", bias=-0.25, outline=False)
-    upper.fill(u.poly([(11.5, 28), (16.6, 28.5), (15.5, 31.5)]), "white", mode="flat", selout=False)
-    upper.fill(u.poly([(17.4, 28.5), (22.5, 28), (18.5, 31.5)]), "white", mode="flat", selout=False)
-    # Head: round, with a soft chin and a little cheek on the near side.
-    head = u.ellipse(16.8, 19.8, 9.6, 9.0) | u.ellipse(20.5, 23.5, 5.2, 4.3)
-    upper.fill(head, "skin", radius=7, bias=0.22, selout=False, light=FACE_LIGHT)
-    # Ear, half under the hair.
-    upper.fill(u.ellipse(10.2, 21.5, 2.0, 2.6), "skin", radius=1.5, bias=0.05, selout=False)
-    upper.px([(10, 21), (10, 22)], RAMPS["skin"][1])
-    # Hair: a rounded mass over the crown and the back of the head, a fringe
-    # of locks over the forehead, a lock in front of the ear and a cowlick.
-    mass = (u.ellipse(16, 15.6, 11, 8.6) & (u.above(16.5) | u.left_of(12.5))) \
-        | u.poly([(5.6, 14), (5.4, 24), (8, 27.5), (9.8, 26), (12.5, 18), (12.5, 13)])
-    locks = [[(11.5, 13), (13, 19.5), (15.8, 13)], [(14.5, 12.5), (17.3, 18.6), (19.6, 12.5)],
-             [(18.5, 12.5), (22.2, 17.6), (23.4, 12.5)], [(22.3, 12.5), (26.6, 16.8), (26.8, 13)]]
-    fringe = u.empty()
-    for pts in locks:
-        fringe |= u.poly(pts)
-    side = u.poly([(8.5, 18), (9.2, 25.5), (11.4, 22), (12.4, 17.5)])
-    cowlick = u.poly([(15.5, 8.5), (17.6, 4.2), (19.8, 5.2), (18.2, 6.2), (18.6, 8.6)])
-    hair = mass | fringe | side | (cowlick if tuft else u.empty())
-    upper.fill(hair, "hair", radius=6, bias=0.05, selout=False)
-    # Strands between the locks, and a band of shine across the crown.
-    for (x0, y0), (x1, y1) in (((15.2, 10.5), (13.8, 15.5)), ((19, 10), (18.2, 15)), ((22.6, 10.8), (22.4, 14.5)),
-                               ((9.5, 13), (8, 22))):
-        upper.put(u.line([(x0, y0), (x1, y1)]) & hair & ~edge(hair), RAMPS["hair"][1])
-    shine = [(10, 11), (11, 10), (12, 10), (13, 9), (14, 9), (20, 8), (21, 8), (22, 9), (23, 9)]
-    upper.px(shine, RAMPS["hair"][4])
-    upper.px([(15, 9), (19, 8), (24, 10), (9, 12)], RAMPS["hair"][3])
-    # Face: big eyes with a sparkle, brows, a small smile and rosy cheeks.
-    for ex, ey in EYES:
-        upper.px([(ex + 1, ey), (ex, ey + 1), (ex + 1, ey + 1), (ex, ey + 2), (ex + 1, ey + 2), (ex, ey + 3)], EYE)
-        upper.px([(ex, ey)], WHITE)
-        upper.px([(ex + 1, ey + 3)], IRIS)
-    upper.px([(20, 25), (21, 25)], MOUTH)
-    upper.px([(14, 23), (15, 23), (24, 23), (25, 23)], BLUSH)
+    upper.fill(u.rect(15, 26.5, 19.5, 29.5), "skin", bias=-0.25, outline=False, **flat)
+    upper.fill(u.poly([(11.5, 28), (16.6, 28.5), (15.5, 31.5)]), "white", **flat)
+    upper.fill(u.poly([(17.4, 28.5), (22.5, 28), (18.5, 31.5)]), "white", **flat)
+    pilot_head(upper, tuft)
     # Front arm, slightly bent, with a cuff and hand.
-    upper.fill(u.rect(20.5, 29, 25, 35.3, r=2.2), "blue", mode="vcyl")
-    upper.fill(u.rect(20.6, 33.8, 24.9, 35.4, r=0.6), "blue", mode="vcyl", bias=0.25, outline=False)
-    upper.fill(u.circle(22.9, 36.4, 2.1), "skin", selout=False)
-    upper.px([(23, 36)], RAMPS["skin"][3])
+    arm = u.rect(20.5, 29, 25, 35.3, r=2.2)
+    upper.fill(arm, "blue", **flat)
+    upper.put(arm & u.rect(23.5, 29, 25, 36) & ~edge(arm), RAMPS["blue"][1])
+    upper.put(u.rect(20.6, 34, 24.9, 35) & arm & ~edge(arm), RAMPS["blue"][3])
+    upper.fill(u.circle(22.9, 36.4, 2.1), "skin", **flat)
     if breathe:
         upper.shift(0, 1)
     sp.paste(upper)
@@ -143,8 +182,8 @@ def blink():
     """Closed eyes, drawn over the open ones: happy little arcs."""
     sp = Sprite(PILOT_W, PILOT_H)
     for ex, ey in EYES:
-        sp.px([(ex + dx, ey + dy) for dx in range(2) for dy in range(4)], RAMPS["skin"][2])
-        sp.px([(ex - 1, ey + 2), (ex, ey + 3), (ex + 1, ey + 3), (ex + 2, ey + 2)], LASH)
+        sp.px([(ex + dx, ey + dy) for dx in range(2) for dy in range(3)], RAMPS["skin"][2])
+        sp.px([(ex - 1, ey + 1), (ex, ey + 2), (ex + 1, ey + 2), (ex + 2, ey + 1)], OUTLINE)
     return sp
 
 

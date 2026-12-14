@@ -92,3 +92,27 @@ with ThreadPoolExecutor(12) as ex:
         f.result(); done+=1
         if done%50==0: print(done, round(time.time()-t0), flush=True)
 print('done', round(time.time()-t0))
+
+# Small areas where a trip leaves the big roads, [west, east, south, north]:
+# every drivable road wholly inside is kept, whatever its class. Acadia's
+# Park Loop Road and the summit road up Cadillac Mountain.
+LOCAL = {'acadia': (-68.32, -68.14, 44.28, 44.45)}
+DRIVE = KEEP | {'tertiary', 'unclassified', 'service', 'residential'}
+for key, (x0, x1, y0, y1) in LOCAL.items():
+    for n, (p, r) in enumerate((p, rg[0]) for p, rgs in idx.items() for rg in rgs
+                               if not (rg[4] < x0 or rg[3] > x1 or rg[6] < y0 or rg[5] > y1)):
+        out = S + '/rg/%s_%d_%d.pkl' % (key, n, r)
+        if os.path.exists(out):
+            continue
+        with fs.open_input_file(p) as f:
+            t = pq.ParquetFile(f).read_row_group(r, columns=['subtype', 'class', 'names', 'routes', 'connectors', 'geometry'])
+        rows = []
+        for sub, cls, names, routes, conns, geom in zip(*[t.column(c).to_pylist() for c in
+                                                          ['subtype', 'class', 'names', 'routes', 'connectors', 'geometry']]):
+            coords = [(round(x, 6), round(y, 6)) for x, y in shapely.from_wkb(geom).coords]
+            if sub != 'road' or cls not in DRIVE or not all(x0 <= x <= x1 and y0 <= y <= y1 for x, y in coords):
+                continue
+            rows.append((cls, (names or {}).get('primary') or '', [(q.get('network'), q.get('ref')) for q in (routes or [])],
+                         [(c['connector_id'], c['at']) for c in (conns or [])], coords))
+        pickle.dump(rows, open(out, 'wb'))
+        print(key, len(rows), 'roads')

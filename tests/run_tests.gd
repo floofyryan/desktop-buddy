@@ -315,6 +315,9 @@ func test_every_trip_is_sound() -> void:
 		check(Catalog.ACHIEVEMENTS.any(func(ach): return ach.stat == "drove_" + trip.id), "%s has an achievement" % trip.id)
 		for stop in trip.stops:
 			check(scenery.REGIONS.has(stop.region), "%s's region %s has scenery" % [stop.id, stop.region])
+	for vehicle in Catalog.VEHICLES:
+		var script: GDScript = load(vehicle.script)
+		check(script != null and script.can_instantiate(), "%s's script loads" % vehicle.id)
 
 
 func _cleanup() -> void:
@@ -448,6 +451,12 @@ func test_states() -> void:
 	var parks := ["zion", "bryce", "capitol_reef", "arches", "monument_valley", "grand_canyon"]
 	check(southwest.stops.filter(func(stop): return stop.id in parks).size() == parks.size(), "every park is a stop")
 	check(Route.find("moab").rewards.has("offroad") and Catalog.find_any("offroad").feet > 0, "the off-roader at Moab")
+	# The New England coast adds four states and ends on top of Cadillac Mountain.
+	var newengland := Route.find_trip("newengland")
+	check(newengland.stops[0].id == "ne_nyc" and newengland.stops[-1].id == "acadia", "New England runs New York to Acadia")
+	check(["CT", "RI", "NH", "ME"].all(func(state): return state in Route.all_states()), "New England's states on the map")
+	check(Route.find("portland_me").rewards.has("lobsterboat") and Catalog.find_any("lobsterboat").feet > 0, "the lobster boat at Portland")
+	check(Route.find("acadia").roads[-1][0] == "Cadillac Summit Road", "up the summit road to Acadia's end")
 
 
 func test_year_review() -> void:

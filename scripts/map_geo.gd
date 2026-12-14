@@ -19,6 +19,8 @@ const STATE_LABELS := {
 	"NEW YORK" = [42.9, -75.3], PENNSYLVANIA = [40.9, -77.6], MASSACHUSETTS = [42.5, -72.0], VERMONT = [44.0, -72.7],
 	"NEW HAMPSHIRE" = [43.6, -71.6], MAINE = [45.3, -69.3], CONNECTICUT = [41.6, -72.7], VIRGINIA = [37.6, -78.6],
 	"NORTH CAROLINA" = [35.55, -79.4], "SOUTH CAROLINA" = [33.9, -80.9], FLORIDA = [30.5, -83.6], MARYLAND = [39.45, -76.9],
+	"RHODE ISLAND" = [41.62, -71.52], "NEW JERSEY" = [40.15, -74.55], "New Brunswick" = [46.3, -66.4], "Québec" = [46.6, -71.6],
+	"Nova Scotia" = [44.9, -64.9],
 	Ontario = [48.5, -86.0], Manitoba = [51.0, -97.5], Saskatchewan = [51.5, -106.0], Alberta = [51.5, -114.5],
 	"British Columbia" = [51.3, -121.5],
 }
@@ -80,7 +82,8 @@ const PLACES := [
 	["Bitterroot Range", [46.4, -114.6]], ["Appalachians", [40.6, -78.6]],
 	["Blue Ridge", [37.0, -80.95]], ["Shenandoah Valley", [38.55, -79.05]], ["Great Smoky Mts.", [35.35, -83.05]],
 	["Natchez Trace", [33.2, -88.95]], ["Everglades", [25.95, -80.75]], ["Florida Keys", [24.95, -81.1]],
-	["Florida Panhandle", [30.75, -85.9]],
+	["Florida Panhandle", [30.75, -85.9]], ["Cape Cod", [41.75, -70.0]], ["Downeast", [44.6, -67.75]],
+	["White Mountains", [44.2, -71.35]], ["Penobscot Bay", [44.25, -68.85]],
 	["Grand Staircase", [37.35, -111.95]], ["Navajo Nation", [36.4, -109.8]], ["San Rafael Swell", [38.85, -110.75]],
 	["Kaibab Plateau", [36.6, -112.25]], ["Big Bend", [29.85, -83.75]], ["Cumberland Plateau", [35.6, -85.3]], ["Piedmont", [36.2, -79.8]],
 ]
@@ -147,6 +150,12 @@ const LANDMARKS := [
 	["Goblin Valley", [38.57, -110.71], "A valley full of knobbly rock goblins, carved by wind and rain."],
 	["Natural Bridges", [37.6, -110.0], "Three huge bridges of stone, cut by streams through a canyon's walls."],
 	["Valley of Fire", [36.43, -114.51], "Red sandstone that seems to burn in the sun, with ancient rock art."],
+	["Statue of Liberty", [40.69, -74.04], "A copper lady holding up her torch in New York Harbor since 1886."],
+	["Mount Washington", [44.27, -71.3], "The highest peak in the Northeast, where some of the world's strongest winds have been measured."],
+	["Martha's Vineyard", [41.39, -70.62], "An island off Cape Cod, with gingerbread cottages and lighthouses, reached by ferry."],
+	["Pemaquid Point", [43.84, -69.51], "A lighthouse on folded rock ledges, with the surf crashing below."],
+	["Walden Pond", [42.44, -71.34], "The pond where Henry David Thoreau built a little cabin and wrote about simple living."],
+	["Nantucket", [41.28, -70.1], "A faraway island of grey-shingled houses that was once the whaling capital of the world."],
 	["Weeki Wachee Springs", [28.52, -82.57], "A clear blue spring where mermaid shows have run since 1947."],
 ]
 ## Cities off the route, for bearings: name, [lat, lon].
@@ -190,5 +199,8 @@ const CITIES := [
 	["Fort Lauderdale", [26.12, -80.14]], ["Lakeland", [28.04, -81.95]], ["Ocala", [29.19, -82.14]],
 	["Savannah", [32.08, -81.09]], ["Dothan", [31.22, -85.39]],
 	["Page", [36.91, -111.46]], ["Kanab", [37.05, -112.53]], ["Cedar City", [37.68, -113.06]],
+	["Worcester", [42.26, -71.8]], ["Springfield", [42.1, -72.59]], ["Manchester", [42.99, -71.46]],
+	["Concord", [43.21, -71.54]], ["Augusta", [44.31, -69.78]], ["Bangor", [44.8, -68.77]], ["Lewiston", [44.1, -70.21]],
+	["Stamford", [41.05, -73.54]], ["New London", [41.36, -72.1]], ["Burlington", [44.48, -73.21]],
 	["Richfield", [38.77, -112.08]], ["Cortez", [37.35, -108.59]], ["Mesquite", [36.8, -114.07]],
 ]

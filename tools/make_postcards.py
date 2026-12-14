@@ -1112,6 +1112,150 @@ def hoover_dam():
     return sp
 
 
+def ne_nyc():
+    """New York Harbor: the Statue of Liberty in front of the Manhattan skyline."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["7fb0de", "9cc4e8", "bcd8ef", "dcebf3"], 0, 50)
+    cloud(sp, 100, 12, 1.0)
+    for i, (x0, top, x1) in enumerate([(46, 30, 53), (53, 22, 60), (60, 14, 66), (66, 26, 73), (73, 8, 78),
+                                       (78, 20, 86), (86, 30, 93), (93, 18, 99), (99, 28, 108), (108, 34, 118),
+                                       (118, 30, 128)]):
+        building(sp, x0, top, x1, 50, "steel" if i % 3 else "navy", windows="eaf6ff", seed=400 + i, lit=0.25)
+    # A spire on the tallest tower.
+    sp.put(s.rect(75, 1, 76, 8), RAMPS["steel"][3])
+    water(sp, 50, H, ["2c5d86", "3f76a2", "a8cbe4"], seed=401)
+    # Liberty Island and the statue's stone pedestal.
+    sp.fill(s.ellipse(24, 70, 26, 5), "leaf", mode="flat", outline=False, texture=0.3, seed=402)
+    sp.fill(s.poly([(14, 68), (34, 68), (31, 52), (17, 52)]), "cream", mode="vcyl", texture=0.15, seed=403)
+    sp.fill(s.rect(16, 48, 32, 53), "cream", mode="vcyl")
+    statue = s.poly([(19, 48), (29, 48), (27, 30), (21, 30)]) | s.circle(24, 26, 3.2) | s.rect(27, 14, 30, 30, r=1.2)
+    sp.fill(statue, "sage", mode="vcyl", radius=3, bias=0.15)
+    sp.put(s.rect(19, 37, 27, 38) | s.rect(20, 43, 28, 44), RAMPS["sage"][1])
+    for a in range(-2, 3):
+        sp.put(s.line([(24 + a * 1.6, 23.5), (24 + a * 2.6, 19.5)], 0.6), RAMPS["sage"][3])
+    sp.put(s.rect(18, 32, 21, 38), RAMPS["sage"][1])
+    sp.fill(s.ellipse(28.5, 12, 2, 2.6), "gold", radius=1, bias=0.3)
+    sp.put(s.circle(28.5, 11, 3.5), "ffd98a", alpha=0.35)
+    # A ferry crossing.
+    sp.fill(s.poly([(70, 62), (100, 62), (97, 67), (73, 67)]), "orange", mode="flat")
+    sp.fill(s.rect(76, 57, 94, 62), "white", mode="flat")
+    for x in range(78, 93, 3):
+        sp.px([(x, 59)], "2c5d86")
+    return sp
+
+
+def ne_newport():
+    """Newport's Cliff Walk: a grand stone mansion on a lawn above the rocks."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["6fa8e0", "8dbce8", "afd2ef", "d4e8f4"], 0, 44)
+    cloud(sp, 30, 10, 0.8)
+    cloud(sp, 104, 18, 0.7)
+    water(sp, 40, H, ["2f6fa8", "4e8fc4", "d4ecf6"], seed=410)
+    sp.fill(s.poly([(124, 37), (127, 37), (126.5, 40), (124.5, 40)]), "white", mode="flat", outline=False)
+    sp.fill(s.poly([(125.5, 30), (125.5, 37), (128, 37)]), "white", mode="flat", outline=False)
+    lawn = s.poly([(-1, 34), (88, 36), (96, 44), (100, 56), (-1, 60)])
+    sp.fill(lawn, "leaf", mode="flat", outline=False, texture=0.3, seed=411)
+    rocks = s.poly([(-1, 58), (100, 54), (108, 62), (118, 70), (124, H + 1), (-1, H + 1)])
+    sp.fill(rocks, "steel", mode="vcyl", radius=6, texture=0.45, clump=2, seed=412)
+    for x, y in ((104, 64), (112, 70), (118, 76)):
+        sp.put(s.ellipse(x, y, 4, 1.2), "ffffff", alpha=0.7)
+    # The mansion: pale stone, a row of tall windows, a low red-tiled roof.
+    sp.fill(s.rect(18, 18, 76, 38), "cream", mode="vcyl", texture=0.12, seed=413)
+    sp.fill(s.poly([(16, 19), (22, 12), (72, 12), (78, 19)]), "rust", mode="flat", texture=0.2, seed=414)
+    sp.fill(s.poly([(38, 18), (47, 8), (56, 18)]), "cream", mode="flat")
+    for x in range(21, 74, 6):
+        sp.fill(s.rect(x, 22, x + 3, 28, r=1.2), "glass", mode="flat")
+        sp.fill(s.rect(x, 31, x + 3, 37), "glass", mode="flat")
+    for x in (24, 70):
+        sp.fill(s.rect(x - 1, 8, x + 2, 13), "cream", mode="vcyl")
+    # The Cliff Walk path along the edge.
+    sp.put(s.line([(-1, 54), (40, 52), (80, 51), (96, 50)], 1.2), "e8dcc0")
+    return sp
+
+
+def ne_boston():
+    """Beacon Hill in autumn: brick row houses, gas lamps, and the Freedom Trail's red line."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["7fb0de", "9fc6e8", "c2dcf0", "e4eff4"], 0, 30)
+    sp.fill(s.poly([(96, 30), (101, 4), (106, 30)]), "white", mode="vcyl")
+    sp.fill(s.rect(97, 22, 105, 36), "white", mode="vcyl")
+    for i, x0 in enumerate(range(-2, 128, 18)):
+        top = 14 + (i % 3) * 4
+        sp.fill(s.rect(x0, top, x0 + 18, 64), "red", mode="flat", texture=0.25, seed=420 + i)
+        sp.fill(s.rect(x0, top - 2, x0 + 18, top), "black", mode="flat")
+        for wx in (x0 + 3, x0 + 8, x0 + 13):
+            for wy in range(top + 4, 52, 9):
+                sp.fill(s.rect(wx, wy, wx + 3, wy + 5), "glass", mode="flat")
+                sp.put(s.rect(wx - 0.5, wy + 5, wx + 3.5, wy + 6), "f3ead8")
+        sp.fill(s.rect(x0 + 6, 55, x0 + 11, 64, r=1.5), "black", mode="vcyl", bias=0.2)
+        sp.px([(x0 + 10, 60)], "f7cf4a")
+    # Brick sidewalk with the red line of the Freedom Trail, and the street.
+    sp.fill(s.rect(-1, 64, W + 1, 71), "rust", mode="flat", texture=0.4, seed=430)
+    sp.put(s.rect(-1, 66.5, W + 1, 68.5), RAMPS["red"][2])
+    sp.fill(s.rect(-1, 71, W + 1, H + 1), "steel", mode="flat", texture=0.3, seed=431)
+    for x in (30, 84):
+        sp.fill(s.rect(x, 46, x + 1.6, 65), "black", mode="flat")
+        sp.fill(s.rect(x - 1.5, 41, x + 3, 47, r=1), "black", mode="flat")
+        sp.put(s.rect(x - 0.5, 42.5, x + 2, 45.5), "ffe9a0")
+    # Autumn trees along the sidewalk.
+    for i, x in enumerate((8, 58, 112)):
+        sp.fill(s.rect(x - 1, 50, x + 1, 65), "wood", mode="flat")
+        sp.fill(s.circle(x, 42, 9) | s.circle(x - 6, 47, 6) | s.circle(x + 6, 46, 6), "orange", mode="dome",
+                texture=0.45, clump=1.5, seed=432 + i, radius=4)
+    return sp
+
+
+def portland_me():
+    """Portland Head Light: a white tower and keeper's house on the rocks, surf below."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["6aa4dc", "8cbbe6", "b2d4ef", "dbeaf4"], 0, 40)
+    cloud(sp, 96, 12, 1.1)
+    water(sp, 36, H, ["2a5f8f", "3f7bab", "d8eef8"], seed=440)
+    rocks = s.poly([(-1, 44), (30, 40), (60, 44), (84, 50), (100, 62), (110, H + 1), (-1, H + 1)])
+    sp.fill(rocks, "steel", mode="vcyl", radius=8, texture=0.5, clump=2, seed=441)
+    sp.fill(s.poly([(-1, 44), (30, 40), (62, 44), (70, 47), (-1, 50)]), "leaf", mode="flat", outline=False,
+            texture=0.3, seed=442)
+    for x, y in ((88, 56), (98, 64), (106, 72), (112, 78)):
+        sp.put(s.ellipse(x, y, 5, 1.4), "ffffff", alpha=0.8)
+    # The keeper's house: white with a red roof.
+    sp.fill(s.rect(36, 30, 62, 44), "white", mode="vcyl")
+    sp.fill(s.poly([(34, 31), (40, 24), (58, 24), (64, 31)]), "red", mode="flat")
+    sp.fill(s.rect(52, 20, 55, 25), "red", mode="flat")
+    for x in (40, 47, 54):
+        sp.fill(s.rect(x, 34, x + 3, 38), "glass", mode="flat")
+    # The tower, its black lantern and the beam.
+    tower = s.poly([(18, 44), (30, 44), (27.5, 12), (20.5, 12)])
+    sp.fill(tower, "white", mode="vcyl")
+    sp.fill(s.rect(19.5, 10, 28.5, 12.5), "black", mode="flat")
+    sp.fill(s.rect(21, 5, 27, 10), "gold", mode="flat", bias=0.3)
+    sp.fill(s.poly([(20, 5.5), (24, 1), (28, 5.5)]), "black", mode="flat")
+    sp.put(s.poly([(27, 6), (60, 2), (60, 10)]), "fff2a6", alpha=0.35)
+    return sp
+
+
+def acadia():
+    """Sunrise from Cadillac Mountain: pink granite, spruce, and islands in the bay."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["5b5f9e", "a06c9c", "e88a7a", "f6b07a", "f9d79c"], 0, 44)
+    sun(sp, 84, 42, 7, color="fff0b0", glow="ffc070")
+    water(sp, 42, H, ["4a5e8e", "7f80a8", "f8c890"], seed=450)
+    sp.put(s.rect(64, 44, 104, 45), "ffd59a", alpha=0.8)
+    for i, (cx, w, h) in enumerate(((22, 18, 4), (52, 12, 3), (110, 20, 5), (124, 10, 3))):
+        isle = s.ellipse(cx, 46, w, h) & s.above(46)
+        sp.fill(isle, "navy", mode="flat", outline=False, texture=0.3, seed=451 + i)
+    granite = s.poly([(-1, 56), (20, 52), (44, 58), (70, 60), (96, 56), (W + 1, 62), (W + 1, H + 1), (-1, H + 1)])
+    sp.fill(granite, "steel", mode="vcyl", radius=8, texture=0.45, clump=2, seed=455)
+    sp.put(granite, "e8739a", alpha=0.3)
+    for x, h, seed in ((6, 26, 456), (14, 18, 457), (112, 24, 458), (121, 30, 459)):
+        pine(sp, x, 60 + (x % 5), h, seed=seed)
+    return sp
+
+
 POSTCARDS = {
     "chicago": chicago, "st_louis": st_louis, "okc": oklahoma_city, "amarillo": amarillo,
     "albuquerque": albuquerque, "flagstaff": flagstaff, "santa_monica": santa_monica,
@@ -1123,6 +1267,7 @@ POSTCARDS = {
     "everglades": everglades, "miami": miami, "key_west": key_west,
     "las_vegas": las_vegas, "zion": zion, "arches": arches, "monument_valley": monument_valley,
     "grand_canyon": grand_canyon, "hoover_dam": hoover_dam,
+    "ne_nyc": ne_nyc, "ne_newport": ne_newport, "ne_boston": ne_boston, "portland_me": portland_me, "acadia": acadia,
 }
 
 

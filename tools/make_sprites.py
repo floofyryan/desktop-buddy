@@ -770,7 +770,40 @@ def hat_bandana(sp):
     sp.fill(s.poly([(6.5, 13), (2.5, 17.5), (5, 18), (7.5, 14)]), "red", mode="flat", bias=-0.2)
     sp.fill(s.circle(6.5, 12.5, 1.6), "red", radius=1, bias=0.1)
 
+def hat_lobster(sp):
+    """A red lobster sitting on top of the head, claws up."""
+    s = sp.s
+    tail = s.poly([(9, 10), (5.5, 8), (5, 12.5), (9, 12)])
+    body = s.ellipse(16, 10, 7, 3.2)
+    sp.fill(tail, "red", mode="flat", bias=-0.1)
+    sp.fill(body, "red", radius=3, bias=0.1)
+    for x in (12, 15, 18):
+        sp.put(s.rect(x, 7.6, x + 0.7, 12.4), RAMPS["red"][1])
+    for cx, cy in ((25.5, 4.5), (27, 9.5)):
+        sp.put(s.line([(21.5, 9.5), (cx - 1.5, cy + 0.5)], 0.9), RAMPS["red"][2])
+        claw = s.circle(cx, cy, 2.3) & ~s.poly([(cx + 0.5, cy), (cx + 3, cy - 1.2), (cx + 3, cy + 1)])
+        sp.fill(claw, "red", radius=1.5, bias=0.15)
+    sp.put(s.line([(22, 8), (28, 1.5)], 0.4) | s.line([(22, 9), (30, 6)], 0.4), RAMPS["red"][1])
+    sp.px([(21, 8)], OUTLINE)
+
+
+def hat_puffin(sp):
+    """A puffin perched on the head, with its bright striped beak."""
+    s = sp.s
+    sp.fill(s.ellipse(16.5, 7.5, 3.8, 5), "black", radius=3, bias=0.15)
+    sp.fill(s.ellipse(17.6, 9, 2.2, 3.4), "white", radius=2, outline=False)
+    sp.fill(s.circle(18, 3, 2.6), "black", radius=2, bias=0.2)
+    sp.fill(s.ellipse(18.6, 3.6, 1.5, 1.4), "white", mode="flat", outline=False)
+    beak = s.poly([(20, 1.6), (23.6, 3.2), (20, 5.2)])
+    sp.fill(beak, "orange", mode="flat", bias=0.15)
+    sp.put(beak & s.rect(20, 0, 21, 8), RAMPS["gold"][3])
+    sp.px([(19, 3)], OUTLINE)
+    sp.put(s.rect(15, 12, 16.4, 13) | s.rect(18, 12, 19.4, 13), RAMPS["orange"][2])
+
+
 HATS = {
+    "hat_lobster": hat_lobster,
+    "hat_puffin": hat_puffin,
     "hat_sunhat": hat_sunhat,
     "hat_bandana": hat_bandana,
     "hat_parrot": hat_parrot,
@@ -1052,7 +1085,30 @@ def poncho_details(sp, s):
         sp.px([(x, 38 if 11 < x < 23 else 37)], RAMPS["brown"][2])
     sp.fill(s.ellipse(16.7, 28.4, 4.5, 1.6), "brown", radius=1, bias=0.1)
 
+def bibs_details(sp, s):
+    """Orange fisherman's bib overalls with braces, over a navy shirt."""
+    sp.fill(s.rect(11.5, 31.5, 22, 38, r=1.5), "orange", mode="vcyl")
+    sp.fill(s.rect(13, 30, 20.5, 33), "orange", mode="vcyl", outline=False)
+    for x in (13, 19.5):
+        sp.put(s.rect(x, 28, x + 1, 30.5), RAMPS["orange"][2])
+    sp.px([(13, 31), (20, 31)], RAMPS["steel"][3])
+
+
+def cableknit_details(sp, s):
+    """A cream fisherman's sweater with knitted cables down the front."""
+    for x in (12.5, 16.5, 20.5):
+        for y in range(29, 38, 2):
+            sp.px([(int(x), y), (int(x) + 1, y + 1)], RAMPS["cream"][1])
+    sp.put(s.rect(10, 28, 23.5, 29.2), RAMPS["cream"][1])
+
+
+def cableknit_after(sp, s, torso, arm):
+    sp.put(arm & s.rect(0, 34, 40, 35.5), RAMPS["cream"][1])
+
+
 SUITS = {
+    "suit_bibs": lambda sp: suit(sp, "navy", details=bibs_details),
+    "suit_cableknit": lambda sp: suit(sp, "cream", details=cableknit_details, after=cableknit_after),
     "suit_ranger": lambda sp: suit(sp, "cream", details=ranger_details, after=ranger_after),
     "suit_poncho": lambda sp: suit(sp, "cream", details=poncho_details),
     "suit_lifeguard": lambda sp: suit(sp, "red", details=lifeguard_details),
@@ -1259,7 +1315,30 @@ def extra_bolo(sp):
     sp.fill(s.ellipse(16.5, 31, 1.2, 1), "cyan", radius=1, outline=False, bias=0.1)
     sp.px([(15, 36), (18, 36)], RAMPS["steel"][3])
 
+def extra_buoy(sp):
+    """A striped lobster buoy on a rope, held at the side."""
+    s = sp.s
+    sp.put(s.line([(24, 33), (26.5, 36)], 0.6), RAMPS["cream"][1])
+    buoy = s.ellipse(27.5, 40, 2.6, 4.2)
+    sp.fill(buoy, "red", radius=2)
+    sp.put(buoy & s.rect(0, 39, 40, 40.6), RAMPS["white"][4])
+    sp.put(buoy & s.below(42.6), RAMPS["gold"][3])
+    sp.fill(s.rect(27, 35, 28.2, 36.4), "wood", mode="flat")
+
+
+def extra_blueberries(sp):
+    """A little tin pail full of wild Maine blueberries."""
+    s = sp.s
+    sp.put(s.circle(25.5, 37, 2.6) & ~s.circle(25.5, 37, 1.9) & s.above(37), RAMPS["steel"][1])
+    pail = s.poly([(22.5, 37.5), (28.5, 37.5), (27.8, 43.5), (23.2, 43.5)])
+    sp.fill(pail, "steel", mode="vcyl")
+    for x, y in ((23.5, 37), (25, 36.5), (26.5, 37), (28, 37.2), (24.3, 38), (27.2, 38)):
+        sp.px([(int(x), int(y))], RAMPS["blue"][1] if (x + y) % 2 else RAMPS["purple"][2])
+
+
 EXTRAS = {
+    "extra_buoy": extra_buoy,
+    "extra_blueberries": extra_blueberries,
     "extra_map": extra_map,
     "extra_bolo": extra_bolo,
     "extra_snorkel": extra_snorkel,
@@ -1476,6 +1555,25 @@ def decal(kind):
                 sp.fill(petal & side, "white", mode="flat")
                 sp.put(s.circle(cx + dx * 1.45, 27 + dy * 1.45, 0.6) & side, RAMPS["pink"][2])
             sp.put(s.circle(cx, 27, 0.9) & side, RAMPS["gold"][3])
+    elif kind == "lighthouse":
+        tower = s.poly([(30, 31), (31.5, 22), (34.5, 22), (36, 31)])
+        sp.fill(tower & side, "white", mode="flat")
+        sp.put(tower & (s.rect(0, 24.5, 64, 26) | s.rect(0, 28, 64, 29.5)) & side, RAMPS["red"][2])
+        sp.fill(s.rect(31, 19.5, 35, 22) & side, "gold", mode="flat")
+        sp.put(s.poly([(30.5, 19.5), (33, 17.5), (35.5, 19.5)]) & side, RAMPS["red"][1])
+        sp.put(s.poly([(35, 20), (44, 18), (44, 22.5)]) & side, RAMPS["gold"][4], alpha=0.6)
+    elif kind == "whale":
+        whale = s.ellipse(30, 28, 7, 2.6) | s.poly([(23.5, 27.5), (19, 24.5), (20.5, 27.5), (18.5, 30), (23.5, 29)])
+        sp.fill(whale & side, "navy", mode="flat", bias=0.2)
+        sp.put(s.ellipse(31, 29.6, 5.5, 1) & side, RAMPS["steel"][3])
+        sp.put(s.line([(35, 25.4), (34, 22.5)], 0.5) | s.line([(35, 25.4), (36.8, 22.8)], 0.5), RAMPS["cyan"][3])
+        sp.px([(35, 27)], OUTLINE)
+    elif kind == "anchor":
+        anchor = s.rect(29.5, 21.5, 30.8, 31) | s.rect(26.5, 23, 33.8, 24.2)
+        anchor |= s.circle(30.15, 20.8, 1.4) & ~s.circle(30.15, 20.8, 0.6)
+        anchor |= (s.circle(30.15, 27.3, 4) & ~s.circle(30.15, 27.3, 2.8)) & s.below(27.3)
+        anchor |= s.poly([(25, 27), (27.5, 26.5), (26.4, 28.6)]) | s.poly([(35.3, 27), (32.8, 26.5), (33.9, 28.6)])
+        sp.fill(anchor & side, "navy", mode="flat", bias=0.2)
     elif kind == "arch":
         rock = (s.ellipse(34, 30, 9, 8) & ~s.ellipse(34, 31, 5.5, 5.5)) & s.above(31.2)
         rock |= s.rect(24, 28, 27.5, 31.2) | s.rect(40.5, 28, 44, 31.2)
@@ -1659,6 +1757,49 @@ def airboat_front():
     sp.fill(hull, "paint", radius=4)
     sp.fill(hull & s.rect(0, 36.5, 64, 38), "white", mode="hcyl", outline_against=s.empty())
     sp.fill(s.rect(0, 32, 61, 34.2, r=0.8), "steel", mode="hcyl")
+    return sp
+
+
+# The lobster boat (New England coast): a high white bow, a wheelhouse
+# forward, and lobster traps and a buoy stacked on the open deck at the
+# stern. Shares the sailboat's little sea.
+def lobsterboat_back():
+    sp = Sprite(BOAT_W, BOAT_H)
+    s = sp.s
+    # A whip antenna and a radar dome on the wheelhouse roof.
+    sp.put(s.line([(44, 10), (46, 0.5)], 0.5), RAMPS["steel"][2])
+    sp.fill(s.rect(36, 8.5, 42, 11, r=1), "white", mode="hcyl")
+    house = s.poly([(30, 12), (50, 12), (54, 27), (30, 27)])
+    sp.fill(house, "white", mode="vcyl")
+    sp.fill(s.rect(27, 10.5, 52, 12.8, r=0.6), "white", mode="hcyl", bias=0.1)
+    sp.fill(s.poly([(48, 14.5), (50.8, 14.5), (53, 22), (48, 22)]), "glass", mode="flat")
+    sp.fill(s.rect(36.5, 14.5, 45, 20.5, r=0.6), "glass", mode="flat")
+    # Traps stacked at the stern: green wire boxes with a darker mesh.
+    for x, y in ((2, 19), (10.5, 19), (5.5, 11.5)):
+        trap = s.rect(x, y, x + 8, y + 7.5, r=0.6)
+        sp.fill(trap, "leaf", mode="flat", bias=0.05)
+        for k in range(1, 4):
+            sp.put(trap & s.rect(x + k * 2, y, x + k * 2 + 0.5, y + 7.5), RAMPS["leaf"][1])
+        sp.put(trap & s.rect(x, y + 3.5, x + 8, y + 4.1), RAMPS["leaf"][1])
+    sp.put(s.line([(14, 13), (18.5, 17.5)], 0.5), RAMPS["cream"][1])
+    buoy = s.ellipse(19.5, 20.5, 2.2, 3.4)
+    sp.fill(buoy, "gold", radius=2)
+    sp.put(buoy & s.rect(0, 20, 40, 21.4), RAMPS["red"][2])
+    sp.fill(s.rect(19, 16, 20, 17.4), "wood", mode="flat")
+    return sp
+
+
+def lobsterboat_front():
+    sp = Sprite(BOAT_W, BOAT_H)
+    s = sp.s
+    hull = s.poly([(0, 28), (50, 28), (63.5, 21.5), (61.5, 31), (54, 42.5), (7, 42.5), (1.5, 37)])
+    sp.fill(hull, "paint", radius=6)
+    sp.fill(hull & s.rect(0, 37.5, 64, 39), "white", mode="hcyl", outline_against=s.empty())
+    sp.fill(hull & s.below(39), "red", mode="flat", bias=-0.3, outline=False)
+    sp.fill(s.poly([(0, 27), (50, 27), (63.5, 20.5), (64, 23), (51, 29.6), (0, 29.6)]), "white", mode="hcyl")
+    # The boat's number painted on the bow.
+    sp.px([(52, 31), (53, 31), (54, 31), (54, 32), (53, 33), (54, 34), (52, 35), (53, 35), (54, 35),
+           (56, 31), (56, 32), (56, 33), (57, 33), (58, 33), (58, 31), (58, 32), (58, 34), (58, 35)], WHITE)
     return sp
 
 
@@ -2768,6 +2909,55 @@ def save_prop(sp, name):
     write_png(os.path.join(folder, name + "_snow.png"), snow)
 
 
+def shack():
+    """A grey-shingled lobster shack with buoys hung on the wall."""
+    sp = prop(30, 24)
+    s = sp.s
+    ground_shadow(sp, 15, 13)
+    walls = s.rect(3, 10, 27, 24)
+    sp.fill(walls, "steel", mode="flat", texture=0.3, seed=181)
+    for y in range(11, 24, 2):
+        sp.put(walls & s.rect(0, y, 40, y + 0.5), RAMPS["steel"][1], alpha=0.6)
+    sp.fill(s.poly([(0.5, 11), (15, 2), (29.5, 11)]), "red", mode="flat", texture=0.2, seed=182)
+    sp.fill(s.rect(6, 14, 10, 18), "glass", mode="flat")
+    sp.fill(s.rect(19, 15, 23.5, 24), "white", mode="vcyl")
+    for i, (x, ramp) in enumerate(((12, "gold"), (14.5, "red"), (17, "white"), (25, "cyan"))):
+        b = s.ellipse(x, 18 + (i % 2), 1, 1.8)
+        sp.fill(b, ramp, radius=1, bias=0.1)
+        sp.put(b & s.rect(0, 18.4 + (i % 2), 40, 19 + (i % 2)), RAMPS["red" if ramp != "red" else "white"][2])
+    return sp
+
+
+def traps():
+    """Lobster traps stacked on the dock, a buoy on top."""
+    sp = prop(22, 18)
+    s = sp.s
+    ground_shadow(sp, 11, 10)
+    for i, (x, y) in enumerate(((1, 10), (11, 10), (6, 3))):
+        trap = s.rect(x, y, x + 10, y + 8, r=0.6)
+        sp.fill(trap, "leaf" if i != 1 else "gold", mode="flat", bias=0.05)
+        ramp = RAMPS["leaf" if i != 1 else "gold"]
+        for k in range(1, 5):
+            sp.put(trap & s.rect(x + k * 2, y, x + k * 2 + 0.5, y + 8), ramp[1])
+        sp.put(trap & s.rect(x, y + 3.8, x + 10, y + 4.4), ramp[1])
+    buoy = s.ellipse(18.5, 6, 2, 3.2)
+    sp.fill(buoy, "red", radius=2)
+    sp.put(buoy & s.rect(0, 5.6, 40, 6.8), RAMPS["white"][4])
+    return sp
+
+
+def sign_us1():
+    """A US 1 shield on a post, for the Atlantic coast."""
+    sp = prop(18, 28)
+    s = sp.s
+    sp.fill(s.rect(8, 12, 10.5, 28), "wood", mode="vcyl")
+    shield = s.poly([(1, 1), (5, 0), (9, 1.5), (13, 0), (17, 1), (17, 8), (13, 12), (9, 14), (5, 12), (1, 8)])
+    sp.fill(shield, "white", mode="flat")
+    one = [(1, 0), (0, 1), (1, 1), (1, 2), (1, 3), (0, 4), (1, 4), (2, 4)]
+    sp.px([(8 + x, 4 + y) for x, y in one], OUTLINE)
+    return sp
+
+
 SCENERY = {
     "tree": tree, "fence": fence, "corn": corn, "hay": hay, "barn": barn, "silo": silo,
     "windmill": windmill, "grass": grass, "pumpjack": pumpjack,
@@ -2780,6 +2970,7 @@ SCENERY = {
     "sign_mm": sign_mm, "mangrove": mangrove, "umbrella": umbrella, "flamingo": flamingo,
     "marker": marker, "pelican": pelican,
     "arch": arch, "hoodoo": hoodoo, "juniper": juniper, "sage": sage, "sign12": sign12,
+    "shack": shack, "traps": traps, "sign_us1": sign_us1,
 }
 
 
@@ -2802,12 +2993,15 @@ def main():
     vehicle("car", "back", [car_back()])
     vehicle("car", "front", [car(0.0), car(math.pi / 4)])
     for kind in ("stripes", "number", "flames", "wave", "star", "mountain", "paddle", "notes", "fleur", "lobster", "leaf",
-                 "bison", "compass", "guitar", "firefly", "dogwood", "flamingo", "palm", "sunset", "stickers", "arch", "lizard", "milkyway"):
+                 "bison", "compass", "guitar", "firefly", "dogwood", "flamingo", "palm", "sunset", "stickers", "arch", "lizard", "milkyway",
+                 "lighthouse", "whale", "anchor"):
         decal(kind).save_flat(os.path.join(VEHICLES, "decal_%s.png" % kind))
     vehicle("boat", "back", [boat_back()])
     vehicle("airboat", "back", [airboat_back(i) for i in range(3)])
     vehicle("airboat", "front", [airboat_front()])
     vehicle("boat", "front", [boat_front()])
+    vehicle("lobsterboat", "back", [lobsterboat_back()])
+    vehicle("lobsterboat", "front", [lobsterboat_front()])
     vehicle("surfboard", "front", [surfboard()])
     vehicle("steamer", "back", [steamer_back()])
     vehicle("steamer", "front", [steamer_front(i) for i in range(3)])

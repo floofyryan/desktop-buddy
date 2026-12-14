@@ -54,6 +54,9 @@ const PROPS := {
 	"juniper": preload("res://art/scenery/juniper.png"),
 	"sage": preload("res://art/scenery/sage.png"),
 	"sign12": preload("res://art/scenery/sign12.png"),
+	"shack": preload("res://art/scenery/shack.png"),
+	"traps": preload("res://art/scenery/traps.png"),
+	"sign_us1": preload("res://art/scenery/sign_us1.png"),
 }
 
 ## Which props grow where, with how often each turns up. "sign" is the road
@@ -85,6 +88,9 @@ const REGIONS := {
 	# pines along the Grand Canyon's rim.
 	"redrock": {juniper = 3, sage = 3, rock = 3, mesa = 2, hoodoo = 2, arch = 1, pole = 1, sign = 1},
 	"canyon": {fir = 4, juniper = 3, sage = 2, rock = 2, sign = 1},
+	# The New England coast: spruce and birch on rocky shores, lighthouses,
+	# grey-shingled lobster shacks and traps stacked on the docks.
+	"seacoast": {fir = 3, birch = 2, rock = 3, lighthouse = 1, shack = 1, traps = 2, stonewall = 1, pole = 1, sign = 1},
 	"keys": {palm = 4, mangrove = 3, umbrella = 1, flamingo = 1, bush = 1, sign = 2},
 }
 ## On the Keys the road mostly runs on low bridges between the islands, with
@@ -126,13 +132,14 @@ const FIREFLY := Color(0.85, 1.0, 0.45)
 const FOG := Color(0.9, 0.93, 0.97)
 ## Where props light up at night, in their art pixels.
 const WINDOWS := {barn = Rect2(8.75, 5.25, 2.5, 2.25), church = Rect2(3.0, 17.0, 1.5, 3.0),
-		cabin = Rect2(3.5, 7.0, 2.0, 2.0)}
+		cabin = Rect2(3.5, 7.0, 2.0, 2.0), shack = Rect2(3.0, 7.0, 2.0, 2.0)}
 const LAMPS := {lighthouse = Vector2(4.0, 4.5)}
 ## How foggy each region gets, by hour.
 const FOGGY := {delta = [[0.0, 0.0], [4.0, 0.0], [6.5, 0.8], [9.0, 0.3], [10.5, 0.0], [24.0, 0.0]],
 		northwoods = [[0.0, 0.0], [5.0, 0.0], [7.0, 0.5], [9.0, 0.0], [24.0, 0.0]],
 		forest = [[0.0, 0.5], [5.0, 0.6], [7.0, 1.0], [10.0, 0.6], [12.0, 0.0], [19.0, 0.0], [22.0, 0.5], [24.0, 0.5]],
 		pacific = [[0.0, 0.0], [5.0, 0.0], [7.0, 0.8], [10.0, 0.4], [11.5, 0.0], [24.0, 0.0]],
+		seacoast = [[0.0, 0.3], [4.0, 0.5], [6.5, 1.0], [9.0, 0.6], [11.0, 0.0], [18.0, 0.0], [21.0, 0.2], [24.0, 0.3]],
 		blueridge = [[0.0, 0.2], [5.0, 0.4], [7.0, 0.9], [9.5, 0.5], [11.5, 0.0], [18.0, 0.0], [21.0, 0.3], [24.0, 0.2]]}
 
 ## Weather, picked afresh every few hours from the region, the month and the
@@ -140,9 +147,9 @@ const FOGGY := {delta = [[0.0, 0.0], [4.0, 0.0], [6.5, 0.8], [9.0, 0.3], [10.5, 
 ## depths of winter, and where it gets hot enough for the air to shimmer.
 const RAINY := {forest = 0.45, pacific = 0.25, newengland = 0.25, delta = 0.25, northwoods = 0.2, plains = 0.12,
 		prairie = 0.08, coast = 0.06, blueridge = 0.3, trace = 0.2, gulf = 0.15,
-		everglades = 0.3, keys = 0.12, redrock = 0.06, canyon = 0.12}
+		everglades = 0.3, keys = 0.12, redrock = 0.06, canyon = 0.12, seacoast = 0.25}
 const SNOWY := {northwoods = 0.7, newengland = 0.55, rockies = 0.7, badlands = 0.4, plains = 0.35, prairie = 0.3,
-		forest = 0.15, blueridge = 0.35, trace = 0.08, redrock = 0.2, canyon = 0.45}
+		forest = 0.15, blueridge = 0.35, trace = 0.08, redrock = 0.2, canyon = 0.45, seacoast = 0.5}
 const WINTER := {12: 1.0, 1: 1.0, 2: 0.9, 11: 0.4, 3: 0.5}
 const HOT_REGIONS := ["desert", "everglades", "keys", "redrock"]
 ## Trees that change with the seasons (art/scenery/<name>_<season>.png).

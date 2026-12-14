@@ -23,6 +23,7 @@ const ENGINES := {
 	balloon = {wave = "noise", rumble = true, chug = 1, volume = 0.12},
 	airboat = {wave = "saw", hz = 95, chug = 40, volume = 0.24},
 	offroad = {wave = "saw", hz = 60, chug = 14, volume = 0.26},
+	lobsterboat = {wave = "saw", hz = 50, chug = 9, volume = 0.24},
 }
 const ENGINE_DB := -22.0
 

@@ -8,6 +8,8 @@ const PILOT_IDLE := preload("res://art/pilot_idle.png")
 ## Previews are shown at a whole-number scale so pixels stay square; this
 ## box fits every sprite at 2x.
 const PREVIEW_SIZE := Vector2(160, 88)
+## Character previews: the 32x44 buddy at 4x, with room above for crowns.
+const PILOT_PREVIEW_SIZE := Vector2(160, 188)
 const PAINT_SHADER := preload("res://scripts/paint.gdshader")
 const DONE_COLOR := UiTheme.GREEN
 
@@ -381,7 +383,7 @@ func _add_row(list: VBoxContainer, title_text: String, subtitle: String, layers)
 	row.add_theme_constant_override("separation", 12)
 	list.add_child(row)
 	if layers is Control:
-		layers.custom_minimum_size = PREVIEW_SIZE
+		layers.custom_minimum_size = PILOT_PREVIEW_SIZE if layers is PilotPreview else PREVIEW_SIZE
 		row.add_child(_card(layers))
 	elif not layers.is_empty():
 		row.add_child(_make_preview(layers))

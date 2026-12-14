@@ -48,7 +48,7 @@ var _year_picker: OptionButton
 var _year_saved: Label
 var _year_show: Button
 var _next_trip_label: Label
-var _next_trip_picker: OptionButton
+var _trip_cards: Array = []
 var _paint_previews: Array[ShaderMaterial] = []  # tinted with the equipped paint
 var _look_rows := {}  # part -> Label showing the chosen option
 var _swatches: Array = []  # {button, key, index}
@@ -222,22 +222,40 @@ func _build_trip_tab(list: VBoxContainer) -> void:
 	bigger.size_flags_horizontal = Control.SIZE_SHRINK_END
 	bigger.pressed.connect(_open_big_map)
 	list.add_child(bigger)
-	var next_row := HBoxContainer.new()
-	next_row.add_theme_constant_override("separation", 10)
-	list.add_child(next_row)
-	_next_trip_label = Label.new()
-	next_row.add_child(_next_trip_label)
-	_next_trip_picker = OptionButton.new()
+	_add_heading(list, "Next trip")
+	_next_trip_label = _dim_label("")
+	list.add_child(_next_trip_label)
+	var cards := HFlowContainer.new()
+	cards.add_theme_constant_override("h_separation", 10)
+	cards.add_theme_constant_override("v_separation", 10)
+	list.add_child(cards)
+	_trip_cards.clear()
 	for trip in Route.TRIPS:
-		_next_trip_picker.add_item("%s, %s to %s" % [trip.name, trip.from, trip.to])
-	_next_trip_picker.tooltip_text = "Which trip to take when you finish this one"
-	_next_trip_picker.item_selected.connect(func(index): GameState.choose_next_trip(Route.TRIPS[index].id))
-	next_row.add_child(_next_trip_picker)
+		var card := TripCard.new()
+		card.trip = trip
+		card.tooltip_text = "Take %s next" % trip.name
+		card.picked.connect(func():
+			GameState.choose_next_trip(trip.id)
+			Sfx.play("pick")
+			_refresh_trip_cards())
+		cards.add_child(card)
+		_trip_cards.append(card)
 	_add_heading(list, "Stops")
 	_stops_heading = list.get_child(list.get_child_count() - 1)
 	_stops_list = VBoxContainer.new()
 	list.add_child(_stops_list)
 	_build_stop_rows()
+
+
+## Marks the trip you're on and the one you'll take after it.
+func _refresh_trip_cards() -> void:
+	var upcoming := GameState.upcoming_trip()
+	_next_trip_label.text = "After %s, you'll set off on %s. Click a trip to take it next instead." % [
+			GameState.trip().to, upcoming.name]
+	for card in _trip_cards:
+		card.current = card.trip.id == GameState.trip_id
+		card.chosen = card.trip.id == upcoming.id
+		card.queue_redraw()
 
 
 ## Lists the stops of the trip you're on, with what each unlocks.
@@ -1289,11 +1307,7 @@ func _refresh() -> void:
 	else:
 		_status_label.text = "Key counter isn't connected, so typing won't move you along. See README.md."
 
-	_next_trip_label.text = "After %s:" % GameState.trip().to
-	var upcoming := GameState.upcoming_trip()
-	for i in Route.TRIPS.size():
-		if Route.TRIPS[i].id == upcoming.id:
-			_next_trip_picker.select(i)
+	_refresh_trip_cards()
 
 	for row in _stop_rows:
 		var at: int = Route.feet_at(row.stop)
@@ -1666,6 +1680,106 @@ class YearPostcard extends Control:
 					17 if lines[i][0].length() < 20 else 13, INK)
 			draw_string(font, Vector2(back_x, y + 16), lines[i][1], HORIZONTAL_ALIGNMENT_LEFT, -1, 12, INK.lightened(0.35))
 			draw_line(Vector2(back_x, y + 22), Vector2(CARD_SIZE.x - 18, y + 22), Color(INK, 0.2), 1.0)
+
+
+## A trip to choose for next time: a little map of the country with the trip's
+## road on it, its name and length, and how much of it you've collected.
+class TripCard extends Control:
+	signal picked
+	const SIZE := Vector2(232, 176)
+	const MAP := Rect2(8, 8, 216, 104)
+	## The lower 48, [west, east, north, south], drawn a little squashed.
+	const VIEW := [-125.0, -66.5, 49.6, 24.4]
+	const LAND := Color("efe2c4")
+	const LAND_EDGE := Color("c9b48f")
+	const SEA := Color("b9dbe0")
+	const ROAD := Color("d8343b")
+	var trip := {}
+	var current := false
+	var chosen := false
+	static var _states: Array = []  ## outlines in card coordinates, made once
+
+	func _ready() -> void:
+		custom_minimum_size = SIZE
+		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		mouse_entered.connect(queue_redraw)
+		mouse_exited.connect(queue_redraw)
+
+	func _gui_input(event: InputEvent) -> void:
+		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+			picked.emit()
+			accept_event()
+
+	static func _at(lon: float, lat: float) -> Vector2:
+		return MAP.position + Vector2((lon - VIEW[0]) / (VIEW[1] - VIEW[0]) * MAP.size.x,
+				(VIEW[2] - lat) / (VIEW[2] - VIEW[3]) * MAP.size.y)
+
+	static func _outlines() -> Array:
+		if _states.is_empty():
+			for state in MapShapes.STATES:
+				if not state.us:
+					continue
+				for part in state.parts:
+					var points := PackedVector2Array()
+					for i in range(0, part.size(), 2):
+						var p := _at(part[i], part[i + 1])
+						if points.is_empty() or points[-1].distance_to(p) > 0.8:
+							points.append(p)
+					if points.size() >= 3:
+						_states.append(points)
+		return _states
+
+	func _draw() -> void:
+		var hover := get_global_rect().has_point(get_global_mouse_position())
+		var box := StyleBoxFlat.new()
+		box.bg_color = UiTheme.CARD_HOVER if hover else UiTheme.CARD
+		box.border_color = UiTheme.GOLD if chosen else UiTheme.OUTLINE
+		box.set_border_width_all(3 if chosen else 2)
+		box.set_corner_radius_all(8)
+		draw_style_box(box, Rect2(Vector2.ZERO, SIZE))
+		# The map: sea, the states, then the trip's road with its ends.
+		draw_rect(MAP, SEA)
+		for outline in _outlines():
+			if Geometry2D.triangulate_polygon(outline).size() > 0:
+				draw_colored_polygon(outline, LAND)
+			draw_polyline(outline, LAND_EDGE, 1.0)
+		var road := PackedVector2Array()
+		for stop in trip.stops:
+			for via in stop.get("via", []):
+				road.append(_at(via[1], via[0]))
+			road.append(_at(stop.lon, stop.lat))
+		draw_polyline(road, Color(UiTheme.OUTLINE, 0.6), 4.0, true)
+		draw_polyline(road, ROAD, 2.0, true)
+		draw_circle(road[0], 3.0, UiTheme.OUTLINE)
+		draw_circle(road[0], 2.0, Color.WHITE)
+		draw_circle(road[-1], 3.0, UiTheme.OUTLINE)
+		draw_circle(road[-1], 2.0, UiTheme.GOLD)
+		draw_rect(MAP, UiTheme.OUTLINE, false, 1.0)
+		var tag := "You're on it" if current else ("Up next" if chosen else "")
+		if tag != "":
+			var font: Font = UiTheme.FONT_BOLD
+			var width := font.get_string_size(tag, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x + 10
+			var pill := Rect2(MAP.end.x - width - 4, MAP.position.y + 4, width, 16)
+			draw_rect(pill, UiTheme.GOLD if chosen else UiTheme.ACCENT)
+			draw_string(font, pill.position + Vector2(5, 12), tag, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, UiTheme.OUTLINE)
+		# What it is, and what you've got from it.
+		var bold: Font = UiTheme.FONT_BOLD
+		var font := get_theme_default_font()
+		draw_string(bold, Vector2(10, MAP.end.y + 20), trip.name, HORIZONTAL_ALIGNMENT_LEFT, SIZE.x - 20, 14,
+				UiTheme.GOLD if chosen else UiTheme.TEXT)
+		draw_string(font, Vector2(10, MAP.end.y + 37), "%s to %s · %s mi" % [trip.from, trip.to,
+				Fmt.with_commas(trip.stops[-1].miles)], HORIZONTAL_ALIGNMENT_LEFT, SIZE.x - 20, 12, UiTheme.DIM_TEXT)
+		var rewards := 0
+		var owned := 0
+		for stop in trip.stops:
+			for id in stop.rewards:
+				rewards += 1
+				if GameState.owns(id):
+					owned += 1
+		var times: int = GameState.trips_done.get(trip.id, 0)
+		var driven := "not driven yet" if times == 0 else ("driven once" if times == 1 else "driven %d times" % times)
+		draw_string(font, Vector2(10, MAP.end.y + 54), "%d of %d rewards · %s" % [owned, rewards, driven],
+				HORIZONTAL_ALIGNMENT_LEFT, SIZE.x - 20, 12, UiTheme.GREEN if owned == rewards else UiTheme.DIM_TEXT)
 
 
 ## The player's character (with their look), optionally wearing an outfit,

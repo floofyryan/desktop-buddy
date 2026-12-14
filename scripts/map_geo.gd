@@ -75,9 +75,15 @@ const WATER := [
 			[-117.3, 33.1], [-117.12, 32.53], [-125.0, 30.0]]],
 	["Lake Michigan", [[-87.53, 41.62], [-87.62, 41.88], [-87.68, 42.07], [-87.8, 42.5], [-87.8, 45.0],
 			[-86.0, 45.0], [-86.2, 42.4], [-86.6, 41.9], [-87.2, 41.62]]],
+	["Great Salt Lake", [[-112.9, 41.62], [-112.45, 41.7], [-112.05, 41.35], [-112.15, 40.95], [-112.3, 40.72],
+			[-112.75, 40.9], [-113.05, 41.2]]],
+	["Lake Mead", [[-114.85, 36.08], [-114.6, 36.15], [-114.3, 36.2], [-114.1, 36.12], [-114.35, 36.06],
+			[-114.62, 36.02], [-114.78, 35.98]]],
 ]
 const PACIFIC_LABEL := [33.55, -119.45]
 const LAKE_LABEL := [42.75, -87.15]
+## Smaller lakes' names: text, [lat, lon].
+const LAKE_LABELS := [["Great Salt\nLake", [41.2, -112.5]], ["Lake Mead", [36.3, -114.45]]]
 
 ## name, label [lat, lon] (or none), course.
 const RIVERS := [
@@ -113,13 +119,33 @@ const DESERT := [
 
 ## Landmarks and regions: text, [lat, lon].
 const PLACES := [
-	["Grand Canyon", [36.55, -112.5]], ["Ozarks", [36.2, -92.9]], ["Rocky Mountains", [38.0, -106.6]], ["Great Plains", [38.0, -100.6]],
-	["Sierra Nevada", [37.75, -118.6]],
+	["Ozarks", [36.2, -92.9]], ["Rocky Mountains", [38.0, -106.6]], ["Great Plains", [38.0, -100.6]],
+	["Sierra Nevada", [37.75, -118.6]], ["Mojave Desert", [35.35, -116.1]], ["Painted Desert", [35.75, -110.2]],
+	["Llano Estacado", [34.0, -102.6]], ["Flint Hills", [38.4, -96.5]], ["Ouachita Mts.", [34.65, -94.2]],
+	["Death Valley", [36.4, -117.0]], ["Sandhills", [42.0, -101.0]],
+]
+## Sights near the road, marked with a star: name, [lat, lon].
+const LANDMARKS := [
+	["Grand Canyon", [36.1, -112.1]],
+	["Gateway Arch", [38.62, -90.18]], ["Cadillac Ranch", [35.19, -101.99]], ["Blue Whale", [36.32, -95.57]],
+	["Meteor Crater", [35.03, -111.02]], ["Petrified Forest", [34.91, -109.81]], ["Hoover Dam", [36.02, -114.74]],
+	["Santa Monica Pier", [34.0, -118.5]], ["Monument Valley", [37.0, -110.1]],
+	["Arches", [38.73, -109.59]], ["Zion", [37.3, -113.03]], ["Bryce Canyon", [37.59, -112.19]],
+	["Mesa Verde", [37.18, -108.49]], ["Pikes Peak", [38.84, -105.04]], ["Great Sand Dunes", [37.73, -105.51]],
+	["Joshua Tree", [33.88, -115.9]], ["Lincoln Home", [39.8, -89.65]], ["Chain of Rocks Bridge", [38.76, -90.18]],
+	["Meramec Caverns", [38.2, -91.1]], ["Hot Springs", [34.5, -93.06]], ["Taos Pueblo", [36.44, -105.54]],
+	["Sedona", [34.87, -111.76]], ["Four Corners", [36.999, -109.045]],
 ]
 ## Cities off the route, for bearings: name, [lat, lon].
 const CITIES := [
 	["Kansas City", [39.1, -94.58]], ["Denver", [39.74, -104.99]], ["Las Vegas", [36.17, -115.14]],
-["Memphis", [35.15, -90.05]], ["Wichita", [37.69, -97.34]],
+	["Memphis", [35.15, -90.05]], ["Wichita", [37.69, -97.34]],
 	["Santa Fe", [35.69, -105.94]], ["Salt Lake City", [40.76, -111.89]], ["Little Rock", [34.75, -92.29]],
-	["Omaha", [41.26, -95.94]], ["Des Moines", [41.59, -93.62]],
+	["Omaha", [41.26, -95.94]], ["Des Moines", [41.59, -93.62]], ["Phoenix", [33.45, -112.07]],
+	["Colorado Springs", [38.83, -104.82]], ["Topeka", [39.05, -95.68]], ["Lincoln", [40.81, -96.7]],
+	["Lubbock", [33.58, -101.86]], ["Fort Smith", [35.39, -94.4]], ["Peoria", [40.69, -89.59]],
+	["Cheyenne", [41.14, -104.82]], ["Grand Junction", [39.06, -108.55]], ["Bakersfield", [35.37, -119.02]],
+	["Dodge City", [37.75, -100.02]], ["Pueblo", [38.25, -104.61]], ["St. George", [37.1, -113.58]],
+	["Prescott", [34.54, -112.47]], ["Palm Springs", [33.83, -116.55]], ["Durango", [37.27, -107.88]],
+	["Evansville", [37.97, -87.57]],
 ]

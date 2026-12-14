@@ -34,6 +34,8 @@ const RIVER := Color("78aebb")
 const RELIEF := Color("b8946c")
 const SNOW := Color("fffaf0")
 const CACTUS := Color("8aa26a")
+const LANDMARK := Color("9a4a2e")
+const LANDMARK_FILL := Color("f2b544")
 
 
 var _head := BuddyHead.new()
@@ -116,6 +118,7 @@ func _draw() -> void:
 		for step in ceili(length / 6.0) + 1:
 			var at := points[i].lerp(points[i + 1], minf(step * 6.0 / maxf(length, 0.01), 1.0))
 			_road_boxes.append(Rect2(at - Vector2(3, 3), Vector2(6, 6)))
+	var sights := _reserve_sights()
 	var stop_order: Array = [next]
 	for stop in Route.STOPS:
 		if stop.get("major", false) and stop.id != next.id:
@@ -123,7 +126,8 @@ func _draw() -> void:
 	for stop in stop_order:
 		var at := _place(stop.lat, stop.lon)
 		var color := ROAD_OUTLINE if stop.id == next.id else INK
-		_place_label(font, stop.name, 12, color, _around(font, stop.name, 12, at, 9.0), false, stop.id == next.id, true)
+		_place_label(font, stop.name, 12, color, _around(font, stop.name, 12, at, 9.0), false, true, true)
+	_label_sights(font, sights)
 	_draw_geography_labels(font)
 
 	# The title, on its own scrap of paper so the map doesn't show through.
@@ -236,6 +240,31 @@ func _draw_geography(font: Font) -> void:
 
 
 
+## Room for each sight's star, kept before the stops are named so their
+## names go around it. A star can shift a little off a mountain or cactus.
+func _reserve_sights() -> Array:
+	var kept := []
+	for sight in MapGeo.LANDMARKS:
+		var at := _place(sight[1][0], sight[1][1])
+		for nudge in [Vector2.ZERO, Vector2(6, 0), Vector2(-6, 0), Vector2(0, 6), Vector2(0, -6)]:
+			var mark := Rect2(at + nudge - Vector2(5, 5), Vector2(10, 10))
+			if _fits(mark, false):
+				_taken.append(mark)
+				kept.append([sight[0], at + nudge, mark])
+				break
+	return kept
+
+
+## Sights' names, each right beside its star; a sight whose name doesn't
+## fit is left off the map, star and all.
+func _label_sights(font: Font, sights: Array) -> void:
+	for sight in sights:
+		if _place_label(font, sight[0], 8, LANDMARK, _around(font, sight[0], 8, sight[1], 6.0, [0.0]), false, false, true):
+			_draw_star(sight[1], 4.0)
+		else:
+			_taken.erase(sight[2])
+
+
 ## Names on the map, most important first: the states on the road, water,
 ## landmarks, cities, then the neighbouring states. They keep off the road.
 func _draw_geography_labels(font: Font) -> void:
@@ -249,6 +278,8 @@ func _draw_geography_labels(font: Font) -> void:
 			neighbours.append(state.name)
 	_map_label(font, "PACIFIC\nOCEAN", 9, WATER_TEXT, MapGeo.PACIFIC_LABEL)
 	_map_label(font, "Lake\nMichigan", 9, WATER_TEXT, MapGeo.LAKE_LABEL)
+	for lake in MapGeo.LAKE_LABELS:
+		_map_label(font, lake[0], 8, WATER_TEXT, lake[1])
 	for river in MapGeo.RIVERS:
 		if river.name:
 			_map_label(font, river.name, 9, WATER_TEXT, river.label)
@@ -260,11 +291,22 @@ func _draw_geography_labels(font: Font) -> void:
 		if not _fits(dot, true):
 			continue
 		# A city only goes on the map if its name fits next to it.
-		if _place_label(font, city[0], 9, Color(INK, 0.55), _around(font, city[0], 9, at, 4.0), true):
+		if _place_label(font, city[0], 9, Color(INK, 0.55), _around(font, city[0], 9, at, 3.0, [0.0]), true):
 			draw_circle(at, 2.5, Color(INK, 0.5))
 			_taken.append(dot)
 	for name in neighbours:
 		_map_label(font, name, 10, Color(INK, 0.28), MapGeo.STATE_LABELS[name])
+
+
+## A little five-pointed star for a sight.
+func _draw_star(at: Vector2, radius: float) -> void:
+	var points := PackedVector2Array()
+	for i in 10:
+		var angle := -PI / 2.0 + i * PI / 5.0
+		points.append(at + Vector2(cos(angle), sin(angle)) * (radius if i % 2 == 0 else radius * 0.45))
+	draw_colored_polygon(points, LANDMARK_FILL)
+	points.append(points[0])
+	draw_polyline(points, LANDMARK, 1.0)
 
 
 ## A name for an area at [lat, lon]: there if there's room, or moved out
@@ -281,10 +323,11 @@ func _map_label(font: Font, text: String, font_size: int, color: Color, where: A
 
 ## Centres for a label right next to a point: above, below, right, left,
 ## the corners, then the same again a step further out.
-func _around(font: Font, text: String, font_size: int, at: Vector2, gap: float) -> Array:
+func _around(font: Font, text: String, font_size: int, at: Vector2, gap: float, steps := [0.0, 12.0, 26.0]) -> Array:
 	var half := _text_size(font, text, font_size) / 2.0
 	var spots := []
-	for g in [gap, gap + 12.0, gap + 26.0]:
+	for step in steps:
+		var g: float = gap + step
 		spots.append_array([at + Vector2(0, -half.y - g), at + Vector2(0, half.y + g), at + Vector2(half.x + g, 0),
 				at - Vector2(half.x + g, 0), at + Vector2(half.x, -half.y - g), at + Vector2(-half.x, half.y + g),
 				at + Vector2(-half.x, -half.y - g), at + Vector2(half.x, half.y + g)])

@@ -95,7 +95,8 @@ Some items are **achievement rewards** instead (Golden Helmet, Flower Crown, Cap
 
 - **Typing:** 1 step per key. Holding a key down counts once.
 - **Daily bonus:** +1,000 ft after your first 1,000 keys each day.
-- **Achievements:** 14 of them, for total keys, your best day, day streaks (500+ keys a day), typing speed, petting and throwing your buddy, collecting and finishing the trip. Some give bonus feet. See the Garage's **Achievements** tab.
+- **Roadside adventures:** every few thousand keys something happens by the road: pie at a diner, a free fill-up, a hitchhiker who knows a shortcut, bison on the prairie, a roadrunner in the desert, oranges on the coast. Some give bonus feet; others (a tailwind, a long downhill) make your next few hundred keys go twice as far. They're listed in `scripts/roadside.gd`.
+- **Achievements:** 15 of them, for total keys, your best day, day streaks (500+ keys a day), typing speed, petting and throwing your buddy, roadside adventures, collecting and finishing the trip. Some give bonus feet. See the Garage's **Achievements** tab.
 - **Typing speed:** keep up 3+ keys a second for a few seconds to start **cruising**, or 6+ for **full throttle**. The buddy speeds up and its vehicle shoots boost flames (these don't add distance).
 
 The **Stats** tab shows keys today, best day, streak, miles driven and a 14-day chart.
@@ -132,6 +133,7 @@ You can also run the counter yourself (`python tools\key_counter.py`). It keeps 
 | `scripts/vehicles/` | One script per vehicle. `vehicle.gd` is the base class with ground movement |
 | `scripts/catalog.gd` | **All unlockables and achievements.** Add new items here |
 | `scripts/route.gd` | **The road trip:** every stop, its miles, map position and rewards |
+| `scripts/roadside.gd` | The roadside adventures that pop up while you type |
 | `scripts/scenery.gd` | The road and roadside props behind the buddy |
 | `scripts/trip_map.gd` | The route map in the Garage's Trip tab |
 | `scripts/map_geo.gd` | What goes on the map besides its shapes: names, mountains, sights, cities |

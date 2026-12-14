@@ -663,7 +663,7 @@ func _build_stats_tab(list: VBoxContainer) -> void:
 	grid.add_theme_constant_override("h_separation", 24)
 	list.add_child(grid)
 	for key in ["Keys today", "Best day", "Streak", "All-time keys", "Feet per key", "Feet travelled", "Miles travelled", "Trips completed", "Top speed",
-			"Throws", "Items unlocked", "Achievements"]:
+			"Throws", "Roadside stops", "Items unlocked", "Achievements"]:
 		grid.add_child(_dim_label(key))
 		var value := Label.new()
 		grid.add_child(value)
@@ -861,6 +861,8 @@ func _refresh() -> void:
 			with_commas(GameState.today_feet())]
 	if GameState.combo_tier > 0:
 		summary += " · %s!" % GameState.COMBO_NAMES[GameState.combo_tier]
+	if GameState.boost_keys > 0:
+		summary += " · Double distance: %s keys left" % with_commas(GameState.boost_keys)
 	_summary_label.text = summary
 	if GameState.settings.paused:
 		_status_label.text = "The trip is paused (right-click the buddy to set off again)."
@@ -923,6 +925,7 @@ func _refresh_stats() -> void:
 		"Trips completed": str(GameState.trips_completed()),
 		"Top speed": GameState.COMBO_NAMES[GameState.stats.max_combo] if GameState.stats.max_combo > 0 else "-",
 		"Throws": with_commas(GameState.stats.throws),
+		"Roadside stops": with_commas(GameState.stats.roadside),
 		"Items unlocked": str(GameState.stat_value("items_owned")),
 		"Achievements": "%d / %d" % [GameState.achievements.size(), Catalog.ACHIEVEMENTS.size()],
 	}

@@ -168,6 +168,11 @@ func _ready() -> void:
 	GameState.achievement_unlocked.connect(func(ach): _celebrate("Achievement: %s!" % ach.name, "achievement"))
 	GameState.postcard_collected.connect(func(stop):
 		get_tree().create_timer(4.5).timeout.connect(func(): _celebrate("New postcard from %s!" % stop.name, "postcard")))
+	GameState.roadside_event.connect(func(event, feet):
+		var text: String = event.text + (" Double distance for %d keys!" % event.keys if event.kind == "boost"
+				else " +%s ft" % Garage.with_commas(feet))
+		say(text, 4.0)
+		Sfx.play("coin" if event.kind == "feet" else "whee"))
 	GameState.daily_bonus_awarded.connect(func(amount): _celebrate("Daily bonus: +%s ft!" % Garage.with_commas(amount), "coin"))
 	_apply_loadout()
 	var bounds := bounds()

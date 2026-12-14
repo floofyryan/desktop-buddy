@@ -20,6 +20,8 @@ signal achievement_unlocked(achievement: Dictionary)
 signal daily_bonus_awarded(amount: int)
 ## Got the postcard of one of the trip's big (major) stops.
 signal postcard_collected(stop: Dictionary)
+## Something happened by the road (see scripts/roadside.gd); `feet` is its bonus.
+signal roadside_event(event: Dictionary, feet: int)
 
 const SAVE_PATH := "user://save.json"
 const AUTOSAVE_INTERVAL := 10.0
@@ -50,13 +52,15 @@ var look := Look.DEFAULT.duplicate()
 var engine_level := 0
 var history := {}  # "YYYY-MM-DD" -> keys typed that day
 var achievements := {}  # achievement id -> true
-var stats := {throws = 0, max_combo = 0, pets = 0}
+var stats := {throws = 0, max_combo = 0, pets = 0, roadside = 0}
 var settings := {muted = false, paused = false, autostart = false}
 var last_bonus_day := ""
 ## Postcards from the big stops: stop id -> the day it was collected ("" if unknown).
 var postcards := {}
 ## The trip day by day: "YYYY-MM-DD" -> {start, end (feet), stops (ids passed)}.
 var trip_log := {}
+## Keys left that go twice as far, from a roadside boost.
+var boost_keys := 0
 ## Where the buddy window was, so it comes back to the same spot. null = never saved.
 var window_position = null
 var combo_tier := 0
@@ -67,6 +71,7 @@ var _dirty := false
 var _autosave_timer := 0.0
 ## The part of a foot left over when the stride isn't a whole number.
 var _feet_fraction := 0.0
+var _keys_to_event := Roadside.next_gap()
 
 
 func _ready() -> void:
@@ -102,10 +107,17 @@ func add_keys(count: int) -> void:
 	_combo_samples.append([_now(), count])
 	_dirty = true
 	keys_counted.emit(count)
-	_feet_fraction += count * stride()
+	var boosted := mini(count, boost_keys)
+	boost_keys -= boosted
+	_feet_fraction += (count + boosted) * stride()
 	var gained := int(_feet_fraction)
 	_feet_fraction -= gained
 	add_feet(gained)
+
+	_keys_to_event -= count
+	if _keys_to_event <= 0:
+		_keys_to_event = Roadside.next_gap()
+		_roadside_event()
 
 	if last_bonus_day != day and history[day] >= DAILY_BONUS_KEYS:
 		last_bonus_day = day
@@ -220,6 +232,18 @@ func add_feet(amount: int) -> void:
 	_check_achievements()
 
 
+func _roadside_event() -> void:
+	var event := Roadside.pick(Route.current_stop(feet).region)
+	stats.roadside += 1
+	var bonus := 0
+	if event.kind == "boost":
+		boost_keys += event.keys
+	else:
+		bonus = int(event.keys * stride())
+	roadside_event.emit(event, bonus)
+	add_feet(bonus)
+
+
 func trips_completed() -> int:
 	return feet / Route.total_feet()
 
@@ -321,6 +345,8 @@ func stat_value(stat: String) -> int:
 			return stats.throws
 		"pets":
 			return stats.pets
+		"roadside":
+			return stats.roadside
 		"items_owned":
 			return owned.keys().filter(func(id): return not id.begins_with("engine_")).size()
 		"trips":
@@ -371,6 +397,7 @@ func save_game() -> void:
 		stats = stats,
 		settings = settings,
 		last_bonus_day = last_bonus_day,
+		boost_keys = boost_keys,
 		postcards = postcards,
 		trip_log = trip_log,
 		window_position = [window_position.x, window_position.y] if window_position != null else null,
@@ -402,6 +429,7 @@ func load_game() -> void:
 		achievements[id] = true
 	engine_level = clampi(int(data.get("engine_level", 0)), 0, Catalog.ENGINE_LEVELS.size() - 1)
 	last_bonus_day = str(data.get("last_bonus_day", ""))
+	boost_keys = maxi(0, int(data.get("boost_keys", 0)))
 	var saved_postcards = data.get("postcards", {})
 	if saved_postcards is Dictionary:
 		for id in saved_postcards:

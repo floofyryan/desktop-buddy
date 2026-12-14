@@ -12,6 +12,15 @@ func ms(t0: int) -> String:
 	return "%.2f ms" % ((Time.get_ticks_usec() - t0) / 1000.0)
 
 
+## A mouse move with the left button held down.
+func _drag_event(by: Vector2) -> InputEventMouseMotion:
+	var event := InputEventMouseMotion.new()
+	event.relative = by
+	event.position = Vector2(500, 300)
+	event.button_mask = MOUSE_BUTTON_MASK_LEFT
+	return event
+
+
 func _initialize() -> void:
 	_run.call_deferred()
 
@@ -104,5 +113,22 @@ func _run() -> void:
 		var rest: Array = map.draw_us.slice(1)
 		rest.sort()
 		print("map zoom %.1f: first %.1f ms, redraw median %.1f ms (%d draws)" % [zoom, first / 1000.0, rest[rest.size() / 2] / 1000.0, rest.size()])
+	# Dragging: the map moves a little every frame.
+	map._following = false
+	for zoom in [1.0, 2.5, 4.0]:
+		map._zoom = zoom
+		map._pan = Vector2.ZERO
+		map.queue_redraw()
+		await process_frame
+		map.draw_us.clear()
+		map._dragging = true
+		for i in 16:
+			map._gui_input(_drag_event(Vector2(-6, -3)))
+			await process_frame
+		map._dragging = false
+		var drags: Array = map.draw_us.duplicate()
+		drags.sort()
+		print("map drag at zoom %.1f: median %.1f ms, worst %.1f ms (%d draws)" % [zoom, drags[drags.size() / 2] / 1000.0,
+				drags[-1] / 1000.0, drags.size()])
 	print("static mem MB ", snappedf(OS.get_static_memory_usage() / 1048576.0, 0.1))
 	quit()

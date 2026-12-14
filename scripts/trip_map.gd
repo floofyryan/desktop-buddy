@@ -123,10 +123,30 @@ var _terrain_layer: Control
 var _terrain_textures := {}
 var _terrain_button: Button
 
+## The map is drawn in layers: the paper (this control), the land from above
+## (_terrain_layer), the sheet with everything on the map (_sheet), and the
+## frame round it with the title and compass (_frame). Dragging slides the
+## sheet along without drawing it again, and it's drawn afresh when you stop
+## for a moment or let go. `_c` is the layer being drawn.
+const SETTLE_AFTER := 0.12  ## seconds still before the dragged map is drawn afresh
+const SLIDE_MOST := 0.3  ## of the map's size: dragged further, it's drawn afresh at once
+var _c: CanvasItem = self
+var _sheet: Control
+var _frame: Control
+var _drawn_pan := Vector2.ZERO
+var _settle: Timer
+
 
 func _ready() -> void:
-	add_child(_pulse)
-	add_child(_head)
+	_sheet = _layer(_draw_sheet)
+	_frame = _layer(_draw_frame)
+	_sheet.add_child(_pulse)
+	_sheet.add_child(_head)
+	_settle = Timer.new()
+	_settle.one_shot = true
+	_settle.wait_time = SETTLE_AFTER
+	_settle.timeout.connect(queue_redraw)
+	add_child(_settle, false, Node.INTERNAL_MODE_FRONT)
 	for changed in [GameState.feet_changed, GameState.trip_started, GameState.settings_changed]:
 		changed.connect(queue_redraw)
 	clip_contents = true
@@ -265,6 +285,8 @@ func _gui_input(event: InputEvent) -> void:
 				_press_at = event.position
 			elif event.position.distance_to(_press_at) < 5.0:
 				_click(at)  # a click, not a drag
+			if _dragging and not event.pressed:
+				queue_redraw()  # let go: the names go where they fit now
 			_dragging = event.pressed
 		else:
 			return
@@ -277,7 +299,7 @@ func _gui_input(event: InputEvent) -> void:
 			_follow(false)
 		_pan += event.relative / _k
 		_clamp_view()
-		queue_redraw()
+		_slide()
 		accept_event()
 	elif event is InputEventMagnifyGesture:
 		zoom_by(event.factor, event.position / _k)
@@ -286,8 +308,23 @@ func _gui_input(event: InputEvent) -> void:
 		_follow(false)
 		_pan -= event.delta * 8.0 / _k
 		_clamp_view()
-		queue_redraw()
+		_slide()
 		accept_event()
+
+
+## Moves the map as it's dragged: the sheet as it was drawn slides along,
+## and the land under it is drawn where it now is. The sheet's drawn afresh
+## when you stop moving for a moment, or once it's gone far enough to show
+## a gap along an edge.
+func _slide() -> void:
+	var moved := _pan - _drawn_pan
+	if absf(moved.x) > _area.x * SLIDE_MOST or absf(moved.y) > _area.y * SLIDE_MOST:
+		queue_redraw()
+		return
+	_sheet.position = moved * _k
+	if _terrain_layer:
+		_terrain_layer.queue_redraw()
+	_settle.start()
 
 
 ## The stop or sight under a point (map units), or {}.
@@ -426,21 +463,42 @@ func _draw() -> void:
 		var here_now := _position_of(GameState.trip_at)
 		_pan += _area / 2.0 - here_now
 	_clamp_view()
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2(_k, _k))
+	_c = self
+	_c.draw_set_transform(Vector2.ZERO, 0.0, Vector2(_k, _k))
 	if _zoom_buttons:
 		_zoom_buttons.position = Vector2(size.x - _zoom_buttons.size.x - 14 * _k, 14 * _k)
-	var paper := StyleBoxFlat.new()
-	paper.bg_color = PAPER
-	paper.border_color = PAPER_EDGE
-	paper.set_border_width_all(3)
-	paper.set_corner_radius_all(10)
 	if _terrain_button:
 		_terrain_button.set_pressed_no_signal(terrain_on())
 	_draw_terrain()
-	if terrain_on():
-		paper.draw_center = false
-	draw_style_box(paper, Rect2(Vector2.ZERO, _area))
+	if not terrain_on():
+		var paper := StyleBoxFlat.new()
+		paper.bg_color = PAPER
+		paper.set_corner_radius_all(10)
+		_c.draw_style_box(paper, Rect2(Vector2.ZERO, _area))
+	# The sheet and the frame are drawn now too, in step with the paper.
+	_drawn_pan = _pan
+	_settle.stop()
+	for layer in [_sheet, _frame]:
+		layer.position = Vector2.ZERO
+		layer.size = size
+		layer.queue_redraw()
 
+
+## A layer of the map, drawn by `drawing` (see _sheet).
+func _layer(drawing: Callable) -> Control:
+	var layer := Control.new()
+	layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.draw.connect(drawing)
+	add_child(layer, false, Node.INTERNAL_MODE_FRONT)
+	return layer
+
+
+## Everything on the map: the land and water, the road, the stops, your
+## buddy and the names.
+func _draw_sheet() -> void:
+	_c = _sheet
+	_c.draw_set_transform(Vector2.ZERO, 0.0, Vector2(_k, _k))
+	var font := get_theme_default_font()
 	_taken.clear()
 	_road_boxes.clear()
 	_hotspots.clear()
@@ -475,8 +533,8 @@ func _draw() -> void:
 	driven.append(here)
 	if driven.size() >= 2:
 		for line in Geometry2D.intersect_polyline_with_polygon(driven, _inset(clip, 3.0)):
-			draw_round_line(self, line, ROAD_OUTLINE, 6.0)
-			draw_round_line(self, line, ROAD, 3.0)
+			draw_round_line(_c, line, ROAD_OUTLINE, 6.0)
+			draw_round_line(_c, line, ROAD, 3.0)
 
 	var next := GameState.next_stop()
 	for i in _stops.size():
@@ -486,8 +544,8 @@ func _draw() -> void:
 		if not _inside(points[i], r + 2.0):
 			continue
 		_hotspots.append({rect = Rect2(points[i] - Vector2(r + 4, r + 4), Vector2(r + 4, r + 4) * 2.0), stop = stop})
-		draw_circle(points[i], r + 1.5, INK, true, -1.0, true)
-		draw_circle(points[i], r, VISITED if visited else PAPER, true, -1.0, true)
+		_c.draw_circle(points[i], r + 1.5, INK, true, -1.0, true)
+		_c.draw_circle(points[i], r, VISITED if visited else PAPER, true, -1.0, true)
 		_taken.append(Rect2(points[i] - Vector2(r + 2, r + 2), Vector2(r + 2, r + 2) * 2.0))
 
 	# Road signs along the road, like a real road map: the trip's own sign now
@@ -558,7 +616,21 @@ func _draw() -> void:
 			_place_label(font, stop.name, 10, INK, _around(font, stop.name, 10, at, 7.0), false, false, true)
 	_label_sights(font, sights)
 	_draw_geography_labels(font)
+	_c = self
 
+
+## Round the map: the paper's edge, the title, the hint and the compass.
+func _draw_frame() -> void:
+	_c = _frame
+	_c.draw_set_transform(Vector2.ZERO, 0.0, Vector2(_k, _k))
+	var font := get_theme_default_font()
+	var paper := StyleBoxFlat.new()
+	paper.draw_center = false
+	paper.border_color = PAPER_EDGE
+	paper.set_border_width_all(3)
+	paper.set_corner_radius_all(10)
+	paper.corner_detail = 8
+	_c.draw_style_box(paper, Rect2(Vector2.ZERO, _area))
 	# The title, on its own scrap of paper so the map doesn't show through.
 	var title_box := StyleBoxFlat.new()
 	title_box.bg_color = PAPER
@@ -566,7 +638,7 @@ func _draw() -> void:
 	title_box.set_border_width_all(2)
 	title_box.set_corner_radius_all(6)
 	var title := _title()
-	draw_style_box(title_box, Rect2(10, 8, _title_width(font, title), 42))
+	_c.draw_style_box(title_box, Rect2(10, 8, _title_width(font, title), 42))
 	_draw_shield(Vector2(16, 14))
 	_text(font, Vector2(52, 34), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, INK)
 	if zoomable:
@@ -576,6 +648,7 @@ func _draw() -> void:
 				HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color(INK, 0.6))
 	_draw_compass(Vector2(_area.x - 26, _area.y - 30))
 	_place_card()
+	_c = self
 
 
 ## Shows another trip: its part of the map, seen whole.
@@ -713,7 +786,7 @@ func _draw_dashed(from: Vector2, to: Vector2, color: Color) -> void:
 	var d := 0.0
 	while d < length:
 		if _inside(from.lerp(to, d / length), 3.0) and _inside(from.lerp(to, minf(d + dash, length) / length), 3.0):
-			draw_line(from.lerp(to, d / length), from.lerp(to, minf(d + dash, length) / length), color, 2.0, true)
+			_c.draw_line(from.lerp(to, d / length), from.lerp(to, minf(d + dash, length) / length), color, 2.0, true)
 		d += dash * 2.0
 
 
@@ -775,25 +848,25 @@ func _draw_road_sign(font: Font, road: String, box: Rect2) -> void:
 	if kind == "interstate" or kind == "us":
 		var shape := PackedVector2Array([p, p + Vector2(w * 0.5, h * 0.08), p + Vector2(w, 0), p + Vector2(w, h * 0.55),
 				p + Vector2(w * 0.5, h), p + Vector2(0, h * 0.55)])
-		draw_colored_polygon(shape, SIGN if kind == "interstate" else Color.WHITE)
+		_c.draw_colored_polygon(shape, SIGN if kind == "interstate" else Color.WHITE)
 		if kind == "interstate":
-			draw_colored_polygon(PackedVector2Array([p, p + Vector2(w * 0.5, h * 0.08), p + Vector2(w, 0),
+			_c.draw_colored_polygon(PackedVector2Array([p, p + Vector2(w * 0.5, h * 0.08), p + Vector2(w, 0),
 					p + Vector2(w, h * 0.22), p + Vector2(0, h * 0.22)]), Color("d6404c"))
 		shape.append(shape[0])
-		draw_polyline(shape, Color.WHITE if kind == "interstate" else Color.BLACK, edge, true)
+		_c.draw_polyline(shape, Color.WHITE if kind == "interstate" else Color.BLACK, edge, true)
 	elif kind == "state":
 		# An oval: a circle squashed sideways (the map is drawn _k times bigger).
-		draw_set_transform(box.get_center() * _k, 0.0, Vector2(_k * w / h, _k))
-		draw_circle(Vector2.ZERO, h * 0.5, Color.WHITE, true, -1.0, true)
-		draw_circle(Vector2.ZERO, h * 0.5, Color.BLACK, false, edge * h / w, true)
-		draw_set_transform(Vector2.ZERO, 0.0, Vector2(_k, _k))
+		_c.draw_set_transform(box.get_center() * _k, 0.0, Vector2(_k * w / h, _k))
+		_c.draw_circle(Vector2.ZERO, h * 0.5, Color.WHITE, true, -1.0, true)
+		_c.draw_circle(Vector2.ZERO, h * 0.5, Color.BLACK, false, edge * h / w, true)
+		_c.draw_set_transform(Vector2.ZERO, 0.0, Vector2(_k, _k))
 	else:
 		var sign := StyleBoxFlat.new()
 		sign.bg_color = Color("6e4a2c")
 		sign.border_color = Color.WHITE
 		sign.set_border_width_all(1)
 		sign.set_corner_radius_all(2)
-		draw_style_box(sign, box)
+		_c.draw_style_box(sign, box)
 	_text(font, Vector2(p.x, p.y + 1.0 + font.get_ascent(roundi(7 * _k)) / _k), road_sign_text(road),
 			HORIZONTAL_ALIGNMENT_CENTER, w, 7, ink)
 
@@ -804,11 +877,11 @@ func _draw_shield(at: Vector2, scale := 1.0) -> void:
 	for p in [Vector2(0, 2), Vector2(8, 0), Vector2(15, 3), Vector2(22, 0), Vector2(30, 2), Vector2(30, 18),
 			Vector2(24, 27), Vector2(15, 32), Vector2(6, 27), Vector2(0, 18)]:
 		shape.append(at + p * scale)
-	draw_colored_polygon(shape, Color.WHITE)
+	_c.draw_colored_polygon(shape, Color.WHITE)
 	shape.append(shape[0])
-	draw_polyline(shape, INK, 2.0 * scale if scale >= 1.0 else 1.0, true)
+	_c.draw_polyline(shape, INK, 2.0 * scale if scale >= 1.0 else 1.0, true)
 	if scale >= 1.0:
-		draw_rect(Rect2(at + Vector2(3, 5), Vector2(24, 4)), INK)
+		_c.draw_rect(Rect2(at + Vector2(3, 5), Vector2(24, 4)), INK)
 	var number: String = _trip.get("shield", "66")
 	var font_size := int((15 if number.length() <= 2 else 11) * scale) + (2 if scale < 1.0 else 0)
 	_text(get_theme_default_font(), at + Vector2(0, 26 if number.length() <= 2 else 24) * scale, number,
@@ -823,59 +896,59 @@ func _draw_geography(font: Font) -> void:
 		_draw_terrain_geography(shapes)
 		return
 	for piece in shapes.sea:
-		draw_colored_polygon(piece, WATER)
+		_c.draw_colored_polygon(piece, WATER)
 	for piece in shapes.land:
-		draw_colored_polygon(piece, NEIGHBOUR_LAND)
+		_c.draw_colored_polygon(piece, NEIGHBOUR_LAND)
 	for state in shapes.states:
 		for piece in state[1]:
-			draw_colored_polygon(piece, state[0])
+			_c.draw_colored_polygon(piece, state[0])
 	for park in shapes.parks:
 		for piece in park[1]:
-			draw_colored_polygon(piece, Color(PARK, 0.4 * _fade(PARKS_FROM)))
-			draw_polyline(_closed(piece), Color(PARK_TEXT, 0.5 * _fade(PARKS_FROM)), _fine(0.8), true)
+			_c.draw_colored_polygon(piece, Color(PARK, 0.4 * _fade(PARKS_FROM)))
+			_c.draw_polyline(_closed(piece), Color(PARK_TEXT, 0.5 * _fade(PARKS_FROM)), _fine(0.8), true)
 	for piece in shapes.lakes:
-		draw_colored_polygon(piece, WATER)
+		_c.draw_colored_polygon(piece, WATER)
 	for line in shapes.borders:
-		draw_polyline(line, BORDER, _fine(1.0), true)
+		_c.draw_polyline(line, BORDER, _fine(1.0), true)
 	for line in shapes.coasts:
-		draw_polyline(line, COAST, _fine(1.25), true)
+		_c.draw_polyline(line, COAST, _fine(1.25), true)
 	# Interstates, drawn as a light road with darker edges.
 	for road in shapes.highways:
-		draw_polyline(road[1], Color(HIGHWAY, 0.85 * _fade(HIGHWAYS_FROM)), _fine(2.4), true)
+		_c.draw_polyline(road[1], Color(HIGHWAY, 0.85 * _fade(HIGHWAYS_FROM)), _fine(2.4), true)
 	for road in shapes.highways:
-		draw_polyline(road[1], Color(HIGHWAY_FILL, _fade(HIGHWAYS_FROM)), _fine(1.0), true)
+		_c.draw_polyline(road[1], Color(HIGHWAY_FILL, _fade(HIGHWAYS_FROM)), _fine(1.0), true)
 	# The big rivers in full; the rest thinner and paler, so the map isn't a tangle.
 	for river in shapes.rivers:
 		if river[0] >= 1.5:
-			draw_polyline(river[1], RIVER, _fine(river[0] * 0.8), true)
+			_c.draw_polyline(river[1], RIVER, _fine(river[0] * 0.8), true)
 		else:
-			draw_polyline(river[1], Color(RIVER, 0.55), _fine(0.7), true)
+			_c.draw_polyline(river[1], Color(RIVER, 0.55), _fine(0.7), true)
 
 	# Relief: mountains, hills and desert plants.
 	for peak in MapGeo.PEAKS:
 		var at := _place(peak[0], peak[1])
 		if not _inside(at, 7.0):
 			continue
-		draw_colored_polygon(PackedVector2Array([at + Vector2(-6, 3), at + Vector2(0, -5), at + Vector2(6, 3)]),
+		_c.draw_colored_polygon(PackedVector2Array([at + Vector2(-6, 3), at + Vector2(0, -5), at + Vector2(6, 3)]),
 				RELIEF.lerp(PAPER, 0.45))
-		draw_colored_polygon(PackedVector2Array([at + Vector2(-2, -2), at + Vector2(0, -5), at + Vector2(2, -2)]),
+		_c.draw_colored_polygon(PackedVector2Array([at + Vector2(-2, -2), at + Vector2(0, -5), at + Vector2(2, -2)]),
 				SNOW)
-		draw_polyline(PackedVector2Array([at + Vector2(-6, 3), at + Vector2(0, -5), at + Vector2(6, 3)]), RELIEF, 1.0, true)
+		_c.draw_polyline(PackedVector2Array([at + Vector2(-6, 3), at + Vector2(0, -5), at + Vector2(6, 3)]), RELIEF, 1.0, true)
 		_taken.append(Rect2(at - Vector2(6, 5), Vector2(12, 8)))
 	for hill in MapGeo.HILLS:
 		var at := _place(hill[0], hill[1])
 		if not _inside(at, 12.0):
 			continue
-		draw_arc(at, 5.0, PI, TAU, 12, RELIEF, 1.0, true)
-		draw_arc(at + Vector2(7, 2), 4.0, PI, TAU, 12, RELIEF, 1.0, true)
+		_c.draw_arc(at, 5.0, PI, TAU, 12, RELIEF, 1.0, true)
+		_c.draw_arc(at + Vector2(7, 2), 4.0, PI, TAU, 12, RELIEF, 1.0, true)
 		_taken.append(Rect2(at - Vector2(5, 5), Vector2(16, 7)))
 	for spot in MapGeo.DESERT:
 		var at := _place(spot[0], spot[1])
 		if not _inside(at, 6.0):
 			continue
-		draw_line(at + Vector2(0, -5), at + Vector2(0, 3), CACTUS, 2.0, true)
-		draw_polyline(PackedVector2Array([at + Vector2(-3, -3), at + Vector2(-3, -1), at + Vector2(0, -1)]), CACTUS, 1.5, true)
-		draw_polyline(PackedVector2Array([at + Vector2(3, -4), at + Vector2(3, -2), at + Vector2(0, -2)]), CACTUS, 1.5, true)
+		_c.draw_line(at + Vector2(0, -5), at + Vector2(0, 3), CACTUS, 2.0, true)
+		_c.draw_polyline(PackedVector2Array([at + Vector2(-3, -3), at + Vector2(-3, -1), at + Vector2(0, -1)]), CACTUS, 1.5, true)
+		_c.draw_polyline(PackedVector2Array([at + Vector2(3, -4), at + Vector2(3, -2), at + Vector2(0, -2)]), CACTUS, 1.5, true)
 		_taken.append(Rect2(at - Vector2(4, 5), Vector2(8, 9)))
 
 
@@ -942,24 +1015,24 @@ func _draw_terrain_layer() -> void:
 func _draw_terrain_geography(shapes: Dictionary) -> void:
 	for park in shapes.parks:
 		for piece in park[1]:
-			draw_colored_polygon(piece, Color(PARK, 0.25 * _fade(PARKS_FROM)))
-			draw_polyline(_closed(piece), Color(PARK_TEXT, 0.6 * _fade(PARKS_FROM)), _fine(0.8), true)
+			_c.draw_colored_polygon(piece, Color(PARK, 0.25 * _fade(PARKS_FROM)))
+			_c.draw_polyline(_closed(piece), Color(PARK_TEXT, 0.6 * _fade(PARKS_FROM)), _fine(0.8), true)
 	for piece in shapes.lakes:
-		draw_colored_polygon(piece, TERRAIN_WATER)
+		_c.draw_colored_polygon(piece, TERRAIN_WATER)
 	for line in shapes.borders:
-		draw_polyline(line, Color(INK, 0.35), _fine(1.8), true)
-		draw_polyline(line, TERRAIN_BORDER, _fine(1.0), true)
+		_c.draw_polyline(line, Color(INK, 0.35), _fine(1.8), true)
+		_c.draw_polyline(line, TERRAIN_BORDER, _fine(1.0), true)
 	for line in shapes.coasts:
-		draw_polyline(line, Color(COAST, 0.6), _fine(0.8), true)
+		_c.draw_polyline(line, Color(COAST, 0.6), _fine(0.8), true)
 	for road in shapes.highways:
-		draw_polyline(road[1], Color(HIGHWAY, 0.7 * _fade(HIGHWAYS_FROM)), _fine(2.4), true)
+		_c.draw_polyline(road[1], Color(HIGHWAY, 0.7 * _fade(HIGHWAYS_FROM)), _fine(2.4), true)
 	for road in shapes.highways:
-		draw_polyline(road[1], Color(HIGHWAY_FILL, _fade(HIGHWAYS_FROM)), _fine(1.0), true)
+		_c.draw_polyline(road[1], Color(HIGHWAY_FILL, _fade(HIGHWAYS_FROM)), _fine(1.0), true)
 	for river in shapes.rivers:
 		if river[0] >= 1.5:
-			draw_polyline(river[1], Color(RIVER, 0.85), _fine(river[0] * 0.7), true)
+			_c.draw_polyline(river[1], Color(RIVER, 0.85), _fine(river[0] * 0.7), true)
 		else:
-			draw_polyline(river[1], Color(RIVER, 0.5), _fine(0.6), true)
+			_c.draw_polyline(river[1], Color(RIVER, 0.5), _fine(0.6), true)
 
 
 ## Room for each sight's star, kept before the stops are named so their
@@ -1048,7 +1121,7 @@ func _label_cities(font: Font) -> void:
 		if not _fits(dot, true):
 			continue
 		if _place_label(font, city[0], 9, Color(INK, 0.55), _around(font, city[0], 9, at, 3.0, [0.0]), true, false, _zoom > 1.0):
-			draw_circle(at, 2.5, Color(INK, 0.5), true, -1.0, true)
+			_c.draw_circle(at, 2.5, Color(INK, 0.5), true, -1.0, true)
 			_taken.append(dot)
 
 
@@ -1100,8 +1173,8 @@ func _label_summit(font: Font, summit: Array) -> void:
 	var text := "%s\n%s ft" % [summit[0], _thousands(summit[2])]
 	if _place_label(font, text, 8, RELIEF.darkened(0.45), _around(font, text, 8, at, 5.0, [0.0]), true):
 		var tip := PackedVector2Array([at + Vector2(-5, 2), at + Vector2(0, -6), at + Vector2(5, 2)])
-		draw_colored_polygon(tip, RELIEF.darkened(0.2))
-		draw_colored_polygon(PackedVector2Array([at + Vector2(-2, -3), at + Vector2(0, -6), at + Vector2(2, -3)]), SNOW)
+		_c.draw_colored_polygon(tip, RELIEF.darkened(0.2))
+		_c.draw_colored_polygon(PackedVector2Array([at + Vector2(-2, -3), at + Vector2(0, -6), at + Vector2(2, -3)]), SNOW)
 	else:
 		_taken.erase(mark)
 
@@ -1142,7 +1215,7 @@ func _label_towns(font: Font) -> void:
 			continue
 		var font_size := 9 if town[2] >= 100000 else 8
 		if _place_label(font, town[0], font_size, Color(INK, 0.6), _around(font, town[0], font_size, at, 3.0, [0.0]), true, false, true):
-			draw_circle(at, 2.0 if town[2] >= 100000 else 1.5, Color(INK, 0.55), true, -1.0, true)
+			_c.draw_circle(at, 2.0 if town[2] >= 100000 else 1.5, Color(INK, 0.55), true, -1.0, true)
 			_taken.append(dot)
 			named[town[0]] = true
 	# Zoomed right in, the little towns the road goes through.
@@ -1172,7 +1245,7 @@ func _label_towns(font: Font) -> void:
 		if not _fits(dot, false):
 			continue
 		if _place_label(font, town[0], 7, Color(INK, 0.55), _around(font, town[0], 7, at, 2.5, [0.0]), true, false, true):
-			draw_circle(at, 1.2, Color(INK, 0.5), true, -1.0, true)
+			_c.draw_circle(at, 1.2, Color(INK, 0.5), true, -1.0, true)
 			_taken.append(dot)
 			named[town[0]] = true
 
@@ -1210,7 +1283,7 @@ func _label_highways(font: Font, roads: Array) -> void:
 		box.border_color = Color.WHITE
 		box.set_border_width_all(1)
 		box.set_corner_radius_all(3)
-		draw_style_box(box, sign)
+		_c.draw_style_box(box, sign)
 		_text(font, Vector2(sign.position.x, sign.position.y + font.get_ascent(roundi(8 * _k)) / _k), text,
 				HORIZONTAL_ALIGNMENT_CENTER, dims.x, 8, Color.WHITE)
 		done[road[0]] = done.get(road[0], 0) + 1
@@ -1241,9 +1314,9 @@ func _draw_star(at: Vector2, radius: float) -> void:
 	for i in 10:
 		var angle := -PI / 2.0 + i * PI / 5.0
 		points.append(at + Vector2(cos(angle), sin(angle)) * (radius if i % 2 == 0 else radius * 0.45))
-	draw_colored_polygon(points, LANDMARK_FILL)
+	_c.draw_colored_polygon(points, LANDMARK_FILL)
 	points.append(points[0])
-	draw_polyline(points, LANDMARK, 1.0, true)
+	_c.draw_polyline(points, LANDMARK, 1.0, true)
 
 
 ## A name for an area at [lat, lon]: there if there's room, or moved out
@@ -1338,15 +1411,15 @@ func _measure(font: Font, text: String, font_size: int) -> Vector2:
 ## draws only the outline that keeps it readable over the map.
 func _text(font: Font, at: Vector2, text: String, align: HorizontalAlignment, width: float, font_size: int,
 		color: Color, outline := 0) -> void:
-	draw_set_transform(Vector2.ZERO)
+	_c.draw_set_transform(Vector2.ZERO)
 	var real_size := roundi(font_size * _k)
 	var spot := (at * _k).round()
 	var span := width * _k if width > 0.0 else -1.0
 	if outline > 0:
-		draw_string_outline(font, spot, text, align, span, real_size, roundi(outline * _k), color)
+		_c.draw_string_outline(font, spot, text, align, span, real_size, roundi(outline * _k), color)
 	else:
-		draw_string(font, spot, text, align, span, real_size, color)
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2(_k, _k))
+		_c.draw_string(font, spot, text, align, span, real_size, color)
+	_c.draw_set_transform(Vector2.ZERO, 0.0, Vector2(_k, _k))
 
 
 ## How much of what's already on the map a box would cover (off the map counts a lot).
@@ -1505,8 +1578,8 @@ func _inset(rect_points: PackedVector2Array, by: float) -> PackedVector2Array:
 
 
 func _draw_compass(at: Vector2) -> void:
-	draw_colored_polygon(PackedVector2Array([at + Vector2(0, -14), at + Vector2(5, 0), at + Vector2(-5, 0)]), ROAD)
-	draw_colored_polygon(PackedVector2Array([at + Vector2(0, 14), at + Vector2(5, 0), at + Vector2(-5, 0)]),
+	_c.draw_colored_polygon(PackedVector2Array([at + Vector2(0, -14), at + Vector2(5, 0), at + Vector2(-5, 0)]), ROAD)
+	_c.draw_colored_polygon(PackedVector2Array([at + Vector2(0, 14), at + Vector2(5, 0), at + Vector2(-5, 0)]),
 			Color(INK, 0.5))
 	_text(get_theme_default_font(), at + Vector2(-10, -16), "N", HORIZONTAL_ALIGNMENT_CENTER, 20, 12, INK)
 

@@ -2,9 +2,10 @@ class_name TripMap
 extends Control
 ## A hand-drawn-looking road map of the trip for the Garage: the route plotted
 ## from each stop's real latitude and longitude, the part you've driven in
-## red, and the buddy's head where you are now.
+## red, and your buddy's head (with your look and hat) where you are now.
 
-const BUDDY := preload("res://art/tray_icon.png")
+const PILOT_IDLE := preload("res://art/pilot_idle.png")
+const PAINT_SHADER := preload("res://scripts/paint.gdshader")
 
 const PAPER := Color("f3e3c3")
 const PAPER_EDGE := Color("c9a27e")
@@ -27,6 +28,13 @@ const STATES := [
 	["ILLINOIS", 40.1, -89.0], ["MISSOURI", 38.2, -92.6], ["OKLAHOMA", 35.0, -97.4],
 	["TEXAS", 34.4, -101.6], ["NEW MEXICO", 34.0, -105.9], ["ARIZONA", 34.0, -111.6], ["CALIFORNIA", 35.6, -117.3],
 ]
+
+
+var _head := BuddyHead.new()
+
+
+func _ready() -> void:
+	add_child(_head)
 
 
 func _process(_delta: float) -> void:
@@ -88,7 +96,7 @@ func _draw() -> void:
 	# You are here.
 	var pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() / 250.0)
 	draw_arc(here, 10.0 + pulse * 4.0, 0, TAU, 24, Color(ROAD, 0.7 - pulse * 0.5), 2.0)
-	draw_texture_rect(BUDDY, Rect2(here - Vector2(16, 30), Vector2(32, 32)), false)
+	_head.position = here - Vector2(16, 30)
 
 	_draw_shield(Vector2(16, 14))
 	var title := "%s · Chicago to Santa Monica" % Route.NAME
@@ -147,3 +155,28 @@ func _draw_compass(at: Vector2) -> void:
 	draw_colored_polygon(PackedVector2Array([at + Vector2(0, 14), at + Vector2(5, 0), at + Vector2(-5, 0)]),
 			Color(INK, 0.5))
 	draw_string(get_theme_default_font(), at + Vector2(-10, -16), "N", HORIZONTAL_ALIGNMENT_CENTER, 20, 12, INK)
+
+
+## The top 32 rows of the buddy (head and shoulders), drawn with the paint
+## shader so their skin, hair and clothes colours show.
+class BuddyHead extends Control:
+	const CROP := 32.0
+
+	func _ready() -> void:
+		size = Vector2(32, CROP)
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		var paint := ShaderMaterial.new()
+		paint.shader = PAINT_SHADER
+		material = paint
+		GameState.look_changed.connect(queue_redraw)
+		GameState.loadout_changed.connect(queue_redraw)
+
+	func _draw() -> void:
+		var draw := func(tex: Texture2D, at: Vector2, color: Color) -> void:
+			var offset := at * Buddy.ART_RES  # image pixels; negative for raised crowns
+			var rows := minf(tex.get_height(), CROP - offset.y)
+			draw_texture_rect_region(tex, Rect2(offset, Vector2(tex.get_width(), rows)),
+					Rect2(0, 0, tex.get_width(), rows), color)
+		var outfit := Look.outfit_of([GameState.equipped("hat"), GameState.equipped("suit"), GameState.equipped("extra")])
+		Look.draw_pilot(draw, GameState.look, PILOT_IDLE, Vector2.ZERO, Vector2.ZERO, false, outfit)

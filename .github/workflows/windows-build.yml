@@ -47,7 +47,9 @@ jobs:
           godot=~/godot/Godot_v${GODOT_VERSION}-stable_linux.x86_64
           $godot --headless --path . --import
           # The trip, save and reward tests; a failure stops the build.
-          $godot --headless --path . --script res://tests/run_tests.gd
+          set -o pipefail
+          $godot --headless --path . --script res://tests/run_tests.gd 2>&1 | tee tests.log
+          echo "### Tests: $(grep -E '^[0-9]+ checks' tests.log | tail -1)" >> "$GITHUB_STEP_SUMMARY"
           mkdir -p build/windows
           $godot --headless --path . --export-release "Windows Desktop" build/windows/DesktopBuddy.exe
           test -s build/windows/DesktopBuddy.exe
@@ -106,9 +108,18 @@ jobs:
           (cd DesktopBuddy && zip -qr ../DesktopBuddy-windows.zip .)
 
       - uses: actions/upload-artifact@v4
+        id: upload
         with:
           name: DesktopBuddy-windows
           path: DesktopBuddy
+
+      - name: Say where to download it
+        run: |
+          {
+            echo "### Windows build ready"
+            echo "Download **[DesktopBuddy-windows](${{ steps.upload.outputs.artifact-url }})** (a zip; you need to be signed in to GitHub),"
+            echo "unzip it anywhere and run \`DesktopBuddy.exe\`."
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Publish release
         if: startsWith(github.ref, 'refs/tags/v')

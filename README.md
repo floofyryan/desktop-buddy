@@ -4,7 +4,7 @@ A little pixel-art pilot built with [Godot 4](https://godotengine.org) (4.4+) th
 
 ## Quick start (Windows, no installs)
 
-Every push builds a ready-to-run zip on GitHub: open the repository's **Actions** tab, then the latest **Windows build** run, and download **DesktopBuddy-windows** under *Artifacts*. Unzip it anywhere and run `DesktopBuddy.exe`. The zip includes `key_counter.exe`, so you don't need Python.
+Every push builds a ready-to-run zip on GitHub: open the repository's **Actions** tab, then the latest **Windows build** run, and download **DesktopBuddy-windows** under *Artifacts* (the run's summary page also has a direct link, and shows how the tests went). Unzip it anywhere and run `DesktopBuddy.exe`. The zip includes `key_counter.exe`, so you don't need Python.
 
 Pushing a tag such as `v1.0` also publishes the zip as a GitHub release.
 

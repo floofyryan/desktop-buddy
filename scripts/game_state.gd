@@ -414,6 +414,18 @@ func _collect_postcard(stop: Dictionary) -> void:
 		postcard_collected.emit(stop)
 
 
+## The states you've been through: those with a stop you've passed, on a
+## trip you've finished or the one you're on.
+func states_seen() -> Dictionary:
+	var states := {}
+	for each in Route.TRIPS:
+		var done: bool = trips_done.get(each.id, 0) > 0
+		for stop in each.stops:
+			if done or (each.id == trip_id and Route.feet_at(stop) <= trip_at):
+				states[stop.state] = true
+	return states
+
+
 func trips_completed() -> int:
 	var total := 0
 	for id in trips_done:
@@ -526,6 +538,8 @@ func stat_value(stat: String) -> int:
 			return owned.keys().filter(func(id): return not id.begins_with("engine_")).size()
 		"trips":
 			return trips_completed()
+		"states":
+			return states_seen().size()
 		"trips_seen":
 			return Route.TRIPS.filter(func(t): return trips_done.get(t.id, 0) > 0).size()
 		var other when other.begins_with("drove_"):

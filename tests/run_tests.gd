@@ -23,7 +23,7 @@ func _initialize() -> void:
 		"test_choose_next_trip", "test_long_jump_over_trips", "test_migrate_old_save", "test_remap_after_miles_change", "test_save_round_trip",
 		"test_backup_recovery", "test_rewards_from_earlier_stops", "test_daily_goal_once_a_day",
 		"test_roadside_event", "test_every_trip_is_sound", "test_weather", "test_holidays", "test_year_review",
-		"test_see_the_usa_needs_every_trip", "test_garage_filter", "test_travel_map",
+		"test_see_the_usa_needs_every_trip", "test_garage_filter", "test_travel_map", "test_states",
 	]:
 		_test = test
 		call(test)
@@ -407,6 +407,21 @@ func test_travel_map() -> void:
 	check(st_louis[-1].distance_to(Vector2(-90.2, 38.63)) < 0.1, "St. Louis's mile ends at St. Louis: %s" % st_louis[-1])
 	var halfway: PackedVector2Array = travel.driven_line(route66, sl + 10 * MILE)
 	check(halfway.size() > st_louis.size() and halfway[-1].x < st_louis[-1].x, "a bit past St. Louis, heading west")
+
+
+func test_states() -> void:
+	var state := fresh()
+	for id in ["states_5", "states_10", "states_20", "states_all"]:
+		state.achievements.erase(id)
+	check(state.states_seen().keys() == ["IL"], "starting out: just Illinois, got %s" % [state.states_seen().keys()])
+	check(Catalog.goal_of(Catalog.ACHIEVEMENTS.filter(func(a): return a.id == "states_all")[0]) == Route.all_states().size(),
+			"every state: %d" % Route.all_states().size())
+	state.add_feet(Route.feet_at(Route.find("tulsa")))
+	check(state.states_seen().size() == 3, "Illinois, Missouri, Oklahoma: %s" % [state.states_seen().keys()])
+	state.add_feet(Route.trip_feet(state.trip()) - state.trip_at)
+	check(state.states_seen().size() == 7 and state.achievements.has("states_5"), "Route 66 done: %d states" % state.states_seen().size())
+	check(not state.owns("decal_stickers") or state.states_seen().size() >= 10, "stickers only at 10 states")
+	state.free()
 
 
 func test_year_review() -> void:

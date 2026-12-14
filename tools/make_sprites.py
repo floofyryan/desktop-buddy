@@ -1344,6 +1344,20 @@ def decal(kind):
             s.rect(22, 28, 23.3, 31) | s.rect(29, 28, 30.3, 31) | s.poly([(18, 23), (17.2, 21.5), (19, 22.5)])
         sp.fill(bison & side, "brown", mode="flat")
         sp.put(s.circle(21.5, 24.2, 2.4) & side, RAMPS["brown"][1])
+    elif kind == "stickers":
+        # Luggage-label stickers from the trips: a red oval, a blue shield,
+        # a gold star and a green tag, each with a white border.
+        sp.fill(s.ellipse(17, 25, 3.6, 2.6) & side, "white", mode="flat")
+        sp.fill(s.ellipse(17, 25, 2.6, 1.7) & side, "red", mode="flat", outline=False)
+        shield = s.poly([(22.5, 22), (27.5, 22), (27.5, 25.5), (25, 28), (22.5, 25.5)])
+        sp.fill(shield & side, "white", mode="flat")
+        sp.fill(s.poly([(23.4, 22.8), (26.6, 22.8), (26.6, 25.2), (25, 26.8), (23.4, 25.2)]) & side, "blue",
+                mode="flat", outline=False)
+        star = [(32 + (3.2 if i % 2 == 0 else 1.4) * math.cos(-math.pi / 2 + i * math.pi / 5),
+                 25.5 + (3.2 if i % 2 == 0 else 1.4) * math.sin(-math.pi / 2 + i * math.pi / 5)) for i in range(10)]
+        sp.fill(s.poly(star) & side, "gold", mode="flat")
+        sp.fill(s.rect(36.5, 23, 41.5, 27.5, r=0.8) & side, "white", mode="flat")
+        sp.fill(s.rect(37.3, 23.8, 40.7, 26.7) & side, "green", mode="flat", outline=False)
     elif kind == "compass":
         ring = s.circle(25, 26, 4.8) & ~s.circle(25, 26, 4)
         star = s.poly([(25, 20.6), (26, 25), (30.4, 26), (26, 27), (25, 31.4), (24, 27), (19.6, 26), (24, 25)])
@@ -2561,7 +2575,7 @@ def main():
     vehicle("car", "back", [car_back()])
     vehicle("car", "front", [car(0.0), car(math.pi / 4)])
     for kind in ("stripes", "number", "flames", "wave", "star", "mountain", "paddle", "notes", "fleur", "lobster", "leaf",
-                 "bison", "compass", "guitar", "firefly", "dogwood", "flamingo", "palm", "sunset"):
+                 "bison", "compass", "guitar", "firefly", "dogwood", "flamingo", "palm", "sunset", "stickers"):
         decal(kind).save_flat(os.path.join(VEHICLES, "decal_%s.png" % kind))
     vehicle("boat", "back", [boat_back()])
     vehicle("airboat", "back", [airboat_back(i) for i in range(3)])

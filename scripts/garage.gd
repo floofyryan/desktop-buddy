@@ -2057,17 +2057,6 @@ class TravelMap extends Control:
 			break
 		return line
 
-	## The states you've driven through: stops passed on every trip.
-	static func states_seen() -> Dictionary:
-		var states := {}
-		for trip in Route.TRIPS:
-			var done: bool = GameState.trips_done.get(trip.id, 0) > 0
-			for stop in trip.stops:
-				var on_it: bool = trip.id == GameState.trip_id and Route.feet_at(stop) <= GameState.trip_at
-				if done or on_it:
-					states[stop.state] = true
-		return states
-
 	func _road(points: PackedVector2Array) -> PackedVector2Array:
 		var out := PackedVector2Array()
 		for p in points:
@@ -2105,7 +2094,7 @@ class TravelMap extends Control:
 		draw_string(bold, Vector2(16, 32), "My road trips", HORIZONTAL_ALIGNMENT_LEFT, -1, 22, UiTheme.GOLD)
 		var seen: int = Route.TRIPS.filter(func(t): return GameState.trips_done.get(t.id, 0) > 0).size()
 		var summary := "%s miles · %d of %d trips driven · %d states · %d postcards" % [
-				Fmt.with_commas(GameState.feet / Route.FEET_PER_MILE), seen, Route.TRIPS.size(), states_seen().size(),
+				Fmt.with_commas(GameState.feet / Route.FEET_PER_MILE), seen, Route.TRIPS.size(), GameState.states_seen().size(),
 				GameState.postcards.size()]
 		draw_string(font, Vector2(17, 52), summary, HORIZONTAL_ALIGNMENT_LEFT, CARD_SIZE.x - 30, 13, UiTheme.DIM_TEXT)
 

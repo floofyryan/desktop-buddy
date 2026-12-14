@@ -136,6 +136,7 @@ const PAINTS := [
 	{id = "paint_silver", name = "Silver", color = "b8bcc8"},
 	{id = "paint_black", name = "Midnight", color = "3a3a4a"},
 	{id = "paint_gold", name = "Solid Gold", color = "e8b923"},
+	{id = "paint_atlas", name = "Road Atlas", color = "d9b26b"},
 	{id = "paint_sunset", name = "Sunset Orange", color = "f28a3c"},
 	{id = "paint_seafoam", name = "Seafoam", color = "8fd9bf"},
 	{id = "paint_boardwalk", name = "Boardwalk Blue", color = "4fb3d9"},
@@ -212,6 +213,7 @@ const DECALS := [
 	{id = "decal_leaf", name = "Autumn Leaf", texture = "res://art/vehicles/decal_leaf.png"},
 	{id = "decal_bison", name = "Bison", texture = "res://art/vehicles/decal_bison.png"},
 	{id = "decal_compass", name = "Compass Rose", texture = "res://art/vehicles/decal_compass.png"},
+	{id = "decal_stickers", name = "State Stickers", texture = "res://art/vehicles/decal_stickers.png"},
 	{id = "decal_flamingo", name = "Flamingo", texture = "res://art/vehicles/decal_flamingo.png"},
 	{id = "decal_palm", name = "Palm Tree", texture = "res://art/vehicles/decal_palm.png"},
 	{id = "decal_sunset", name = "Gulf Sunset", texture = "res://art/vehicles/decal_sunset.png"},
@@ -256,6 +258,10 @@ const ACHIEVEMENTS := [
 	{id = "trip_5", name = "Down the Trace", desc = "Drive the Blue Ridge Parkway and the Natchez Trace, Front Royal to Natchez", stat = "drove_blueridge", goal = 1, feet = 50000},
 	{id = "trip_6", name = "Southernmost", desc = "Drive the Gulf Coast and the Overseas Highway, New Orleans to Key West", stat = "drove_gulf", goal = 1, feet = 50000},
 	{id = "all_trips", name = "See the USA", desc = "Finish every trip at least once", stat = "trips_seen", goal = -1, item = "hat_stars"},
+	{id = "states_5", name = "State Line", desc = "Pass a stop in 5 different states", stat = "states", goal = 5, feet = 5000},
+	{id = "states_10", name = "State Hopper", desc = "Pass a stop in 10 different states", stat = "states", goal = 10, item = "decal_stickers"},
+	{id = "states_20", name = "Across America", desc = "Pass a stop in 20 different states", stat = "states", goal = 20, item = "paint_atlas"},
+	{id = "states_all", name = "Every State on the Map", desc = "Pass a stop in every state the trips go through", stat = "states", goal = -1, feet = 100000},
 	{id = "all_vehicles", name = "Full Garage", desc = "Own every vehicle", stat = "vehicles_owned", goal = -1, item = "suit_royal"},
 ]
 
@@ -311,7 +317,12 @@ static func find_engine(id: String) -> Dictionary:
 static func goal_of(achievement: Dictionary) -> int:
 	if achievement.goal >= 0:
 		return achievement.goal
-	return Route.TRIPS.size() if achievement.stat == "trips_seen" else VEHICLES.size()
+	match achievement.stat:
+		"trips_seen":
+			return Route.TRIPS.size()
+		"states":
+			return Route.all_states().size()
+	return VEHICLES.size()
 
 
 ## The achievement that unlocks an item, or {}.

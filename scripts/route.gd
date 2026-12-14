@@ -631,6 +631,15 @@ static func remap_feet(trip: Dictionary, at: int, old_miles: Array) -> int:
 	return 0
 
 
+## Every state with a stop on one of the trips.
+static func all_states() -> Array:
+	var states := {}
+	for trip in TRIPS:
+		for stop in trip.stops:
+			states[stop.state] = true
+	return states.keys()
+
+
 static func find_trip(id: String) -> Dictionary:
 	for trip in TRIPS:
 		if trip.id == id:

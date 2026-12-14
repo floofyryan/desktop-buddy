@@ -211,6 +211,38 @@ static func holiday(date: Dictionary) -> String:
 	return ""
 
 
+## What the buddy says on a holiday (the day itself first), or "".
+static func holiday_greeting(date: Dictionary) -> String:
+	var special := {"12-24": "Merry Christmas Eve!", "12-25": "Merry Christmas!", "12-31": "Happy New Year's Eve!",
+			"1-1": "Happy New Year!", "10-31": "Happy Halloween! Boo!", "7-4": "Happy Fourth of July!"}
+	var key := "%d-%d" % [date.month, date.day]
+	if special.has(key):
+		return special[key]
+	return {winter = "Happy holidays!", halloween = "Boo! Spooky season!", fourth = "Happy Fourth!"}.get(holiday(date), "")
+
+
+## Things the buddy says now and then during a holiday.
+const HOLIDAY_CHATTER := {
+	winter = ["Happy holidays!", "Do you want to build a snowman?", "Look at all the lights!", "Brrr! Hot cocoa time.",
+			"Jingle all the way!"],
+	halloween = ["Boo!", "Trick or treat!", "Spooky pumpkins out tonight.", "I'm not scared. Much.",
+			"Did that pumpkin just grin at me?"],
+	fourth = ["Happy Fourth!", "Wait for the fireworks!", "Red, white and blue!", "Who brought the sparklers?"],
+}
+
+
+## The Garage's banner for a holiday: [title, text], or [] on other days.
+static func holiday_banner(date: Dictionary) -> Array:
+	match holiday(date):
+		"winter":
+			return ["Happy holidays!", "Snowmen by the road and string lights on the trees until New Year's Day."]
+		"halloween":
+			return ["Spooky season!", "Pumpkins by the road until Halloween. They glow after dark."]
+		"fourth":
+			return ["Happy Fourth!", "Flags along the road, and fireworks at night."]
+	return []
+
+
 ## The season for a month: blossom in April and May, leaves turning from
 ## September to November, bare branches from December to March.
 static func season(month: int) -> String:

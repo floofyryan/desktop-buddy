@@ -226,7 +226,7 @@ func _process(delta: float) -> void:
 			if _chatter_timer <= 0.0:
 				_chatter_timer = randf_range(CHATTER_INTERVAL.x, CHATTER_INTERVAL.y)
 				if GameState.settings.chatty:
-					say((CHATTER + vehicle.chatter() + _trip_chatter()).pick_random())
+					say((CHATTER + vehicle.chatter() + _trip_chatter() + _holiday_chatter()).pick_random())
 		State.DRAG:
 			_process_drag()
 		State.ASLEEP:
@@ -480,6 +480,9 @@ func say(text: String, seconds := 3.5) -> void:
 
 
 func _greeting() -> String:
+	var holiday := Scenery.holiday_greeting(Scenery.date_now())
+	if holiday:
+		return holiday
 	var hour: int = Time.get_time_dict_from_system().hour
 	if hour < 5:
 		return "Up late, huh?"
@@ -488,6 +491,12 @@ func _greeting() -> String:
 	if hour < 18:
 		return "Good afternoon!"
 	return "Good evening!"
+
+
+## A holiday's chatter, said twice as often as anything else.
+func _holiday_chatter() -> Array:
+	var lines: Array = Scenery.HOLIDAY_CHATTER.get(Scenery.holiday(Scenery.date_now()), [])
+	return lines + lines
 
 
 # --- Particles ----------------------------------------------------------------

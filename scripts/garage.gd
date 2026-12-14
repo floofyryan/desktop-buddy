@@ -79,6 +79,11 @@ var _shown_scale := 0.0
 var _goal_bar: ProgressBar
 var _goal_label: Label
 var _goal_note: Label
+var _holiday_banner: PanelContainer
+var _holiday_title: Label
+var _holiday_text: Label
+## The banner's colour for each holiday.
+const HOLIDAY_COLORS := {winter = Color("2f6b4a"), halloween = Color("8a4a1c"), fourth = Color("2c4a8a")}
 
 
 func _init() -> void:
@@ -92,6 +97,7 @@ func _init() -> void:
 
 func _ready() -> void:
 	_build_ui()
+	_refresh_holiday()
 	_refresh_look()
 	GameState.feet_changed.connect(_refresh)
 	GameState.loadout_changed.connect(_refresh)
@@ -108,6 +114,7 @@ func _process(_delta: float) -> void:
 
 
 func open() -> void:
+	_refresh_holiday()
 	_refresh()
 	if not visible:
 		UiTheme.fit_window(self, BASE_SIZE, BASE_MIN_SIZE)
@@ -146,6 +153,7 @@ func _build_ui() -> void:
 	_status_label = _dim_label("")
 	_status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	layout.add_child(_status_label)
+	_build_holiday_banner(layout)
 
 	var tabs := TabContainer.new()
 	tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -174,6 +182,36 @@ func _build_ui() -> void:
 		GameState.save_game()
 		get_tree().quit())
 	footer.add_child(quit)
+
+
+## A strip under the trip summary on holidays, saying what's out by the road.
+func _build_holiday_banner(layout: VBoxContainer) -> void:
+	_holiday_banner = PanelContainer.new()
+	layout.add_child(_holiday_banner)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	_holiday_banner.add_child(row)
+	_holiday_title = Label.new()
+	_holiday_title.add_theme_font_override("font", UiTheme.FONT_BOLD)
+	_holiday_title.add_theme_color_override("font_color", UiTheme.GOLD)
+	row.add_child(_holiday_title)
+	_holiday_text = Label.new()
+	_holiday_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_holiday_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	row.add_child(_holiday_text)
+
+
+func _refresh_holiday() -> void:
+	var date := Scenery.date_now()
+	var banner := Scenery.holiday_banner(date)
+	_holiday_banner.visible = not banner.is_empty()
+	if banner.is_empty():
+		return
+	var box := UiTheme._box(HOLIDAY_COLORS[Scenery.holiday(date)], 2, 6, 6)
+	box.content_margin_left = 10
+	_holiday_banner.add_theme_stylebox_override("panel", box)
+	_holiday_title.text = banner[0]
+	_holiday_text.text = banner[1]
 
 
 ## The trip map in its own big window, sized to the screen, with room for

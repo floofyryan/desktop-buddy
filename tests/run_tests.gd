@@ -338,6 +338,14 @@ func test_holidays() -> void:
 		var prop: String = scenery.HOLIDAY_PROPS[holiday]
 		check(ResourceLoader.exists("res://art/scenery/%s.png" % prop), "%s art" % prop)
 		check(ResourceLoader.exists("res://art/scenery/%s_snow.png" % prop), "snow on %s" % prop)
+	var greet := func(month, day): return scenery.holiday_greeting({year = 2026, month = month, day = day})
+	check(greet.call(12, 25) == "Merry Christmas!" and greet.call(12, 20) == "Happy holidays!", "winter greetings")
+	check(greet.call(10, 31).begins_with("Happy Halloween") and greet.call(7, 4) == "Happy Fourth of July!", "the days")
+	check(greet.call(3, 3) == "" and scenery.holiday_banner({year = 2026, month = 3, day = 3}).is_empty(), "no holiday")
+	for holiday in scenery.HOLIDAY_PROPS:
+		check(scenery.HOLIDAY_CHATTER.has(holiday), "chatter for %s" % holiday)
+		var on_day: Array = {winter = [12, 20], halloween = [10, 20], fourth = [7, 4]}[holiday]
+		check(scenery.holiday_banner({year = 2026, month = on_day[0], day = on_day[1]}).size() == 2, "banner for %s" % holiday)
 	check(not scenery.name_is_ground("sign66") and not scenery.name_is_ground("barn") and scenery.name_is_ground("tree"),
 			"holiday props replace trees, not signs or buildings")
 

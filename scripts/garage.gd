@@ -1503,6 +1503,7 @@ func _build_settings_tab(list: VBoxContainer) -> void:
 	_setting_box(list, "weather", "Weather on the road (rain, snow in winter, desert heat)")
 	_setting_box(list, "stop_card", "Show a card by the buddy at each stop (postcard, unlocks, the road ahead)")
 	_setting_box(list, "town_signs", "Show a town's sign as you pass through it")
+	_setting_box(list, "terrain_map", "Terrain map: the land from above, with its forests, deserts, mountains and water")
 	list.add_child(_dim_label("Your daily goal is in the Stats tab."))
 	_add_heading(list, "Buddy")
 	_setting_box(list, "chatty", "Chat now and then (it still talks about stops and rewards)")

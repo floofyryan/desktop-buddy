@@ -23,7 +23,7 @@ func _initialize() -> void:
 		"test_choose_next_trip", "test_long_jump_over_trips", "test_migrate_old_save", "test_remap_after_miles_change", "test_save_round_trip",
 		"test_backup_recovery", "test_rewards_from_earlier_stops", "test_daily_goal_once_a_day",
 		"test_roadside_event", "test_every_trip_is_sound", "test_weather", "test_holidays", "test_year_review",
-		"test_see_the_usa_needs_every_trip", "test_garage_filter", "test_travel_map", "test_states", "test_road_signs", "test_stop_card", "test_journal", "test_roads_and_towns", "test_town_signs", "test_award_order", "test_souvenirs",
+		"test_see_the_usa_needs_every_trip", "test_garage_filter", "test_travel_map", "test_states", "test_road_signs", "test_stop_card", "test_journal", "test_roads_and_towns", "test_town_signs", "test_award_order", "test_souvenirs", "test_terrain",
 	]:
 		_test = test
 		call(test)
@@ -690,3 +690,18 @@ func test_souvenirs() -> void:
 	state.free()
 	check(Catalog.goal_of(Catalog.ACHIEVEMENTS.filter(func(a): return a.id == "souvenirs_all")[0]) == Souvenirs.LIST.size(),
 			"the last souvenir award is for all of them")
+
+
+func test_terrain() -> void:
+	var places = JSON.parse_string(FileAccess.get_file_as_string("res://data/terrain.json"))
+	check(places is Dictionary and places.has("us"), "the terrain pictures are listed")
+	for trip in Route.TRIPS:
+		check(places.has(trip.id), "trip %s has its terrain picture" % trip.id)
+		if not places.has(trip.id):
+			continue
+		var box: Array = places[trip.id]
+		var bounds: Array = trip.bounds
+		check(box[0] <= bounds[0] and box[1] >= bounds[1] and box[2] >= bounds[2] and box[3] <= bounds[3],
+				"trip %s's terrain covers its map" % trip.id)
+		var texture: Texture2D = load("res://art/terrain/%s.jpg" % trip.id)
+		check(texture != null and texture.get_width() >= 2048, "trip %s's terrain picture loads" % trip.id)

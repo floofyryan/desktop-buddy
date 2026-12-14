@@ -111,6 +111,18 @@ var _text_sizes_k := 0.0
 ## Names already on the map this frame, so none is written twice.
 var _labelled := {}
 
+## The "Terrain" map style (GameState.settings.terrain_map): the land from
+## above (art/terrain, made by tools/make_terrain.py) under the roads and
+## names, drawn smooth on a canvas item of its own, as the rest of the map is
+## pixel art. data/terrain.json says where each picture goes.
+const TERRAIN_DATA := "res://data/terrain.json"
+const TERRAIN_WATER := Color("a8ccdb")
+const TERRAIN_BORDER := Color(1.0, 1.0, 1.0, 0.75)
+static var _terrain_places := {}
+var _terrain_layer: Control
+var _terrain_textures := {}
+var _terrain_button: Button
+
 
 func _ready() -> void:
 	add_child(_pulse)
@@ -134,6 +146,17 @@ func _ready() -> void:
 				_zoom = 2.5
 			queue_redraw())
 		_zoom_buttons.add_child(_follow_button)
+		_terrain_button = Button.new()
+		_terrain_button.text = "Terrain"
+		_terrain_button.toggle_mode = true
+		_terrain_button.tooltip_text = "Show the land from above: forests, deserts, mountains and water"
+		_terrain_button.focus_mode = Control.FOCUS_NONE
+		_terrain_button.custom_minimum_size = Vector2(0, 30)
+		_terrain_button.toggled.connect(func(on: bool):
+			if on != terrain_on():
+				Sfx.play("pick")
+				GameState.set_setting("terrain_map", on))
+		_zoom_buttons.add_child(_terrain_button)
 		var save := Button.new()
 		save.text = "Save"
 		save.tooltip_text = "Save the map as you see it as a picture in your Pictures folder"
@@ -411,6 +434,11 @@ func _draw() -> void:
 	paper.border_color = PAPER_EDGE
 	paper.set_border_width_all(3)
 	paper.set_corner_radius_all(10)
+	if _terrain_button:
+		_terrain_button.set_pressed_no_signal(terrain_on())
+	_draw_terrain()
+	if terrain_on():
+		paper.draw_center = false
 	draw_style_box(paper, Rect2(Vector2.ZERO, _area))
 
 	_taken.clear()
@@ -791,6 +819,9 @@ func _draw_shield(at: Vector2, scale := 1.0) -> void:
 
 func _draw_geography(font: Font) -> void:
 	var shapes := _shapes()
+	if terrain_on():
+		_draw_terrain_geography(shapes)
+		return
 	for piece in shapes.sea:
 		draw_colored_polygon(piece, WATER)
 	for piece in shapes.land:
@@ -847,6 +878,88 @@ func _draw_geography(font: Font) -> void:
 		draw_polyline(PackedVector2Array([at + Vector2(3, -4), at + Vector2(3, -2), at + Vector2(0, -2)]), CACTUS, 1.5, true)
 		_taken.append(Rect2(at - Vector2(4, 5), Vector2(8, 9)))
 
+
+
+## Whether the map's drawn in the Terrain style.
+func terrain_on() -> bool:
+	return GameState.settings.get("terrain_map", false) and _terrain_textures_for().size() > 0
+
+
+## The terrain pictures for this trip, coarsest first: the whole country,
+## then the trip's own.
+func _terrain_textures_for() -> Array:
+	if _terrain_places.is_empty():
+		var file := FileAccess.open(TERRAIN_DATA, FileAccess.READ)
+		var parsed = JSON.parse_string(file.get_as_text()) if file else null
+		_terrain_places = parsed if parsed is Dictionary else {}
+	var found := []
+	for name in ["us", _trip.get("id", "")]:
+		if not _terrain_places.has(name):
+			continue
+		if not _terrain_textures.has(name):
+			var path := "res://art/terrain/%s.jpg" % name
+			_terrain_textures[name] = load(path) if ResourceLoader.exists(path) else null
+		if _terrain_textures[name]:
+			found.append([_terrain_textures[name], _terrain_places[name]])
+	return found
+
+
+## The land from above, on a layer of its own behind the map (so it can be
+## drawn smoothly; the map's own drawing is pixel-sharp).
+func _draw_terrain() -> void:
+	if not _terrain_layer:
+		_terrain_layer = Control.new()
+		_terrain_layer.show_behind_parent = true
+		_terrain_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_terrain_layer.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		_terrain_layer.draw.connect(_draw_terrain_layer)
+		add_child(_terrain_layer, false, Node.INTERNAL_MODE_FRONT)
+	_terrain_layer.size = size
+	_terrain_layer.queue_redraw()
+
+
+func _draw_terrain_layer() -> void:
+	if not terrain_on():
+		return
+	var layer := _terrain_layer
+	layer.draw_set_transform(Vector2.ZERO, 0.0, Vector2(_k, _k))
+	var view := Rect2(Vector2(2, 2), _area - Vector2(4, 4))
+	layer.draw_rect(view, TERRAIN_WATER)
+	for each in _terrain_textures_for():
+		var texture: Texture2D = each[0]
+		var box: Array = each[1]  # [west, east, north, south]
+		var top_left := _place(box[2], box[0])
+		var whole := Rect2(top_left, _place(box[3], box[1]) - top_left)
+		var shown := whole.intersection(view)
+		if shown.size.x <= 0.0 or shown.size.y <= 0.0:
+			continue
+		var scale := texture.get_size() / whole.size
+		layer.draw_texture_rect_region(texture, shown, Rect2((shown.position - whole.position) * scale, shown.size * scale))
+
+
+## The map's lines over the terrain: lakes sharper than the picture's, state
+## lines in white, the coast, parks, interstates and rivers.
+func _draw_terrain_geography(shapes: Dictionary) -> void:
+	for park in shapes.parks:
+		for piece in park[1]:
+			draw_colored_polygon(piece, Color(PARK, 0.25 * _fade(PARKS_FROM)))
+			draw_polyline(_closed(piece), Color(PARK_TEXT, 0.6 * _fade(PARKS_FROM)), _fine(0.8), true)
+	for piece in shapes.lakes:
+		draw_colored_polygon(piece, TERRAIN_WATER)
+	for line in shapes.borders:
+		draw_polyline(line, Color(INK, 0.35), _fine(1.8), true)
+		draw_polyline(line, TERRAIN_BORDER, _fine(1.0), true)
+	for line in shapes.coasts:
+		draw_polyline(line, Color(COAST, 0.6), _fine(0.8), true)
+	for road in shapes.highways:
+		draw_polyline(road[1], Color(HIGHWAY, 0.7 * _fade(HIGHWAYS_FROM)), _fine(2.4), true)
+	for road in shapes.highways:
+		draw_polyline(road[1], Color(HIGHWAY_FILL, _fade(HIGHWAYS_FROM)), _fine(1.0), true)
+	for river in shapes.rivers:
+		if river[0] >= 1.5:
+			draw_polyline(river[1], Color(RIVER, 0.85), _fine(river[0] * 0.7), true)
+		else:
+			draw_polyline(river[1], Color(RIVER, 0.5), _fine(0.6), true)
 
 
 ## Room for each sight's star, kept before the stops are named so their
@@ -1192,8 +1305,9 @@ func _place_label(font: Font, text: String, font_size: int, color: Color, spots:
 	var lines := text.split("\n")
 	for i in lines.size():
 		var baseline := Vector2(box.position.x, box.position.y + i * line_height + font.get_ascent(roundi(font_size * _k)) / _k)
-		if outlined:
-			_text(font, baseline, lines[i], HORIZONTAL_ALIGNMENT_CENTER, dims.x, font_size, PAPER, 4)
+		if outlined or terrain_on():
+			_text(font, baseline, lines[i], HORIZONTAL_ALIGNMENT_CENTER, dims.x, font_size,
+					PAPER if outlined else Color(PAPER, 0.6), 4 if outlined else 3)
 		_text(font, baseline, lines[i], HORIZONTAL_ALIGNMENT_CENTER, dims.x, font_size, color)
 	return true
 

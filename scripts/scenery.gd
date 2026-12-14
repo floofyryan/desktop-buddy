@@ -74,7 +74,8 @@ const REGIONS := {
 	"northwoods": {fir = 4, birch = 4, fern = 2, rock = 1, pole = 1, sign = 1},
 	"delta": {cypress = 4, cotton = 3, bush = 2, tree = 1, pole = 1, sign = 1},
 	# I-90: maples and white churches in New England, the Badlands, the Rockies.
-	"newengland": {maple = 5, tree = 2, stonewall = 3, church = 1, barn = 1, pole = 1, sign = 1},
+	"newengland": {maple = 5, tree = 2, stonewall = 3, church = 1, barn = 1, pole = 1, sign = 1, covered_bridge = 1,
+			cider_stand = 1},
 	"badlands": {rock = 3, mesa = 3, grass = 4, fence = 1, pole = 1, sign = 1},
 	"rockies": {fir = 6, rock = 3, grass = 2, birch = 1, pole = 1, sign = 1},
 	# The Blue Ridge: hardwoods and log cabins on the ridges; then the Trace's
@@ -91,7 +92,8 @@ const REGIONS := {
 	"canyon": {fir = 4, juniper = 3, sage = 2, rock = 2, sign = 1},
 	# The New England coast: spruce and birch on rocky shores, lighthouses,
 	# grey-shingled lobster shacks and traps stacked on the docks.
-	"seacoast": {fir = 3, birch = 2, rock = 3, lighthouse = 1, shack = 1, traps = 2, stonewall = 1, pole = 1, sign = 1},
+	"seacoast": {fir = 3, birch = 2, rock = 3, lighthouse = 1, shack = 1, traps = 2, stonewall = 1, pole = 1, sign = 1,
+			cider_stand = 1},
 	"keys": {palm = 4, mangrove = 3, umbrella = 1, flamingo = 1, bush = 1, sign = 2},
 }
 ## On the Keys the road mostly runs on low bridges between the islands, with
@@ -174,6 +176,15 @@ const HOT_REGIONS := ["desert", "everglades", "keys", "redrock"]
 const SEASONAL := ["tree", "birch", "maple"]
 ## Where it's warm all year, the trees stay green.
 const EVERGREEN := ["gulf", "everglades", "keys"]
+## New England's fall: in these regions, leaves drift down across the road
+## from September to November, thickest at the October peak, when more of
+## the trees are maples; and cider stands open by the road (only in the fall).
+const FOLIAGE := ["newengland", "seacoast"]
+const FOLIAGE_MONTHS := [9, 10, 11]
+const FOLIAGE_PEAK := 10
+const PEAK_MAPLE_CHANCE := 2  ## one other tree in this many is a maple at the peak
+const AUTUMN_ONLY := ["cider_stand"]
+const LEAF_COLORS := [Color("d9452b"), Color("e8862a"), Color("f2c230"), Color("b8322a")]
 const RAIN := Color(0.72, 0.8, 0.95)
 const SNOWFLAKE := Color(0.97, 0.98, 1.0)
 const SHIMMER := Color(1.0, 0.97, 0.86)
@@ -408,6 +419,8 @@ func draw(canvas: CanvasItem, buddy: Buddy, region: String, floor_y: float, sign
 		_draw_shimmer(floor_y, left, width, region)
 	if _dark > 0.5 and _weather == "clear" and region in ["plains", "prairie", "forest", "northwoods", "delta", "newengland", "blueridge", "trace", "everglades"]:
 		_draw_fireflies(buddy, floor_y, left, width)
+	if region in FOLIAGE and _month in FOLIAGE_MONTHS and _weather != "snow":
+		_draw_leaves(floor_y, left, width, 1.0 if _month == FOLIAGE_PEAK else 0.4)
 	if FOGGY.has(region) and (not FOG_MONTHS.has(region) or _month in FOG_MONTHS[region]):
 		var fog: float = _along(FOGGY[region], now)
 		if fog > 0.0:
@@ -443,6 +456,10 @@ func _draw_props(buddy: Buddy, region: String, floor_y: float, left: float, widt
 			prop = HOLIDAY_PROPS[_holiday]
 		elif region in MONSOON and _month in BLOOM_MONTHS and name_is_ground(prop) and (roll / 53) % BLOOM_CHANCE == 0:
 			prop = "wildflowers"
+		elif region in FOLIAGE and _month == FOLIAGE_PEAK and prop in ["tree", "birch"] and (roll / 59) % PEAK_MAPLE_CHANCE == 0:
+			prop = "maple"
+		if prop in AUTUMN_ONLY and season(_month) != "autumn":
+			continue
 		var texture := _art(prop + _season_suffix(prop))
 		var size := texture.get_size() / Buddy.ART_RES
 		var x := slot * SLOT + float((roll / 7) % 6) - left
@@ -471,7 +488,8 @@ func _draw_props(buddy: Buddy, region: String, floor_y: float, left: float, widt
 ## Whether a prop stands by the road on its own (not the trip's sign, and
 ## not a building), so a holiday prop can take its place.
 static func name_is_ground(prop: String) -> bool:
-	return not prop.begins_with("sign") and prop not in ["barn", "church", "lighthouse", "silo", "cabin", "windmill"]
+	return not prop.begins_with("sign") and prop not in ["barn", "church", "lighthouse", "silo", "cabin", "windmill",
+			"covered_bridge", "cider_stand"]
 
 
 ## The holidays' string lights, on firs, fences, walls and cabins: bulbs that
@@ -556,6 +574,30 @@ func _draw_fireflies(buddy: Buddy, floor_y: float, left: float, width: float) ->
 		if glow > 0.0:
 			_canvas.draw_rect(Rect2(snappedf(x, 0.5), snappedf(y, 0.5), 0.5, 0.5), Color(FIREFLY, glow))
 			_canvas.draw_circle(Vector2(x + 0.25, y + 0.25), 1.2, Color(FIREFLY, glow * 0.25))
+
+
+## Autumn leaves fluttering down across the road, `amount` of them (1 at the
+## peak). Each falls, swaying, from the top of the window to the road and
+## starts again, so the same few make a steady fall.
+func _draw_leaves(floor_y: float, left: float, width: float, amount: float) -> void:
+	var t := _time
+	for slot in range(floori((left - 10.0) / 4.0), floori((left + width + 10.0) / 4.0) + 1):
+		var roll := _hash(slot, "leaf")
+		if roll % 100 >= int(amount * 70.0):
+			continue
+		var fall_time := 6.0 + (roll / 100) % 5
+		var phase := fposmod(t / fall_time + float((roll / 7) % 97) / 97.0, 1.0)
+		var y := phase * (floor_y - 1.0)
+		var x := slot * 4.0 + (roll / 13) % 4 - left + sin(t * 1.6 + slot) * 2.5 - phase * 8.0
+		var alpha := _fade(x, width) * clampf((1.0 - phase) * 6.0, 0.0, 1.0)
+		if alpha <= 0.0:
+			continue
+		var color: Color = LEAF_COLORS[(roll / 17) % LEAF_COLORS.size()]
+		var flip := sin(t * 3.0 + slot * 1.3) > 0.0  # tumbling: wide, then edge-on
+		_canvas.draw_rect(Rect2(snappedf(x, 0.5), snappedf(y, 0.5), 1.5 if flip else 0.5, 1.0),
+				_lit(color, alpha))
+		if flip:
+			_canvas.draw_rect(Rect2(snappedf(x, 0.5) + 0.5, snappedf(y, 0.5) + 1.0, 0.5, 0.5), _lit(color.darkened(0.3), alpha))
 
 
 ## Banks of fog drifting slowly across the road, thicker near the ground.

@@ -291,6 +291,16 @@ func test_roadside_event() -> void:
 	state.add_keys(5)
 	check(events.size() == 1, "none when they're switched off")
 	state.free()
+	# Some only happen at their time of year.
+	var october := {}
+	var june := {}
+	for i in 400:
+		october[Roadside.pick("newengland", 10).id] = true
+		june[Roadside.pick("newengland", 6).id] = true
+	check(october.has("leaf_peepers") and october.has("cider_donuts"), "leaf peepers and cider donuts in October")
+	check(not june.has("leaf_peepers") and not june.has("cider_donuts") and june.has("lobster_roll"), "but not in June")
+	for event in Roadside.EVENTS:
+		check(event.get("months", [1]).all(func(month): return month >= 1 and month <= 12), "%s's months are months" % event.id)
 
 
 # --- Data -----------------------------------------------------------------------

@@ -2973,6 +2973,56 @@ def sign_us1():
     return sp
 
 
+def covered_bridge():
+    """A red covered bridge over a creek, on stone abutments."""
+    sp = prop(44, 22)
+    s = sp.s
+    # The creek under it, and the stone at each end.
+    sp.fill(s.ellipse(22, 20.5, 16, 1.8), "cyan", mode="flat", outline=False)
+    for x in (1, 37):
+        sp.fill(s.rect(x, 13, x + 6, 22, r=0.6), "steel", mode="flat", texture=0.35, seed=201 + x)
+    walls = s.rect(3, 7, 41, 15.5)
+    sp.fill(walls, "red", mode="flat", texture=0.25, clump=1.0, seed=203)
+    for x in range(5, 40, 2):
+        sp.put(walls & s.rect(x, 7, x + 0.5, 15.5), RAMPS["red"][1], alpha=0.7)
+    # A long window under the eaves, dark inside.
+    sp.fill(s.rect(9, 9, 35, 10.6), "black", mode="flat", outline=False)
+    roof = s.poly([(1, 7.5), (5, 2), (39, 2), (43, 7.5)])
+    sp.fill(roof, "steel", mode="flat", bias=-0.15, texture=0.2, seed=204)
+    sp.put(roof & s.rect(0, 6.6, 44, 7.6), RAMPS["steel"][1])
+    # The portal's white trim at the near end.
+    sp.put(s.rect(3, 7, 4, 15.5) | s.rect(40, 7, 41, 15.5), RAMPS["white"][3])
+    return sp
+
+
+def cider_stand():
+    """A farm stand in the fall: an awning, crates of apples, a jug of cider,
+    pumpkins and a sign."""
+    sp = prop(30, 22)
+    s = sp.s
+    ground_shadow(sp, 15, 14)
+    for x in (2, 26):
+        sp.fill(s.rect(x, 6, x + 1.5, 22), "wood", mode="vcyl")
+    awning = s.poly([(0.5, 7), (2, 2), (28, 2), (29.5, 7)])
+    sp.fill(awning, "white", mode="flat", outline=False)
+    for i, x in enumerate(range(1, 29, 4)):
+        sp.put(awning & s.rect(x, 0, x + 2, 8), RAMPS["red"][2])
+    sp.fill(s.rect(3, 13, 27, 18), "wood", mode="flat", texture=0.25, seed=211)
+    for x in (4, 11, 18):
+        sp.put(s.rect(x, 12, x + 6, 13.4), RAMPS["wood"][1])
+        sp.px([(x + 1, 11), (x + 3, 11), (x + 5, 11), (x + 2, 10), (x + 4, 10)],
+              RAMPS["red" if x != 11 else "gold"][3])
+    sp.fill(s.rect(23, 8.5, 25.5, 13, r=0.6), "brown", mode="flat")
+    sp.put(s.rect(23.6, 8, 24.9, 8.6), RAMPS["white"][3])
+    for x in (6, 15):
+        b = s.ellipse(x, 20, 2.6, 2)
+        sp.fill(b, "orange", radius=2)
+        sp.put(s.rect(x - 0.3, 17.4, x + 0.4, 18.4), RAMPS["green"][2])
+    sp.fill(s.rect(19, 18.5, 27, 22), "cream", mode="flat")
+    sp.put(s.rect(20, 19.6, 26, 20.2) | s.rect(20, 20.8, 24, 21.4), RAMPS["red"][1])
+    return sp
+
+
 SCENERY = {
     "tree": tree, "fence": fence, "corn": corn, "hay": hay, "barn": barn, "silo": silo,
     "windmill": windmill, "grass": grass, "pumpjack": pumpjack,
@@ -2986,6 +3036,7 @@ SCENERY = {
     "marker": marker, "pelican": pelican,
     "arch": arch, "hoodoo": hoodoo, "juniper": juniper, "sage": sage, "sign12": sign12,
     "shack": shack, "traps": traps, "sign_us1": sign_us1, "wildflowers": wildflowers,
+    "covered_bridge": covered_bridge, "cider_stand": cider_stand,
 }
 
 

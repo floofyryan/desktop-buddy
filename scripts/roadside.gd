@@ -3,7 +3,8 @@ class_name Roadside
 ## keys (GameState picks when), one of these comes up. Some are a bonus of
 ## feet (worth `keys` keys at your stride), others a "boost" that doubles the
 ## distance of your next `keys` keys. `regions` limits an event to parts of the
-## trip (see the stops' region in Route); none means anywhere.
+## trip (see the stops' region in Route); none means anywhere. `months` limits
+## one to those months of the year.
 
 const EVERY_MIN_KEYS := 1500
 const EVERY_MAX_KEYS := 4000
@@ -39,6 +40,14 @@ const EVENTS := [
 	{id = "steamboat", kind = "boost", keys = 300, regions = ["delta"], text = "A paddle steamer toots hello as you pass!"},
 	{id = "crawfish", kind = "feet", keys = 150, regions = ["delta"], text = "Invited to a crawfish boil!"},
 	{id = "heron", kind = "feet", keys = 80, regions = ["delta"], text = "A heron fishing in the bayou!"},
+	{id = "leaf_peepers", kind = "boost", keys = 250, regions = ["newengland", "seacoast"], months = [10],
+			text = "Peak foliage! The leaf peepers have all pulled over, so the road's clear!"},
+	{id = "cider_donuts", kind = "feet", keys = 150, regions = ["newengland", "seacoast"], months = [9, 10, 11],
+			text = "Warm cider donuts at an orchard stand!"},
+	{id = "apple_picking", kind = "feet", keys = 200, regions = ["newengland"], months = [9, 10],
+			text = "Picked a peck of apples at a hillside orchard!"},
+	{id = "covered_bridge", kind = "feet", keys = 100, regions = ["newengland"], months = [9, 10, 11],
+			text = "Rumbling through a covered bridge, leaves swirling behind!"},
 	{id = "lobster_roll", kind = "feet", keys = 200, regions = ["newengland", "seacoast"], text = "A lobster roll at a harbor shack!"},
 	{id = "cider", kind = "feet", keys = 150, regions = ["newengland"], text = "Hot cider and donuts at an orchard!"},
 	{id = "leaves", kind = "boost", keys = 200, regions = ["newengland"], text = "A whirl of autumn leaves at your back!"},
@@ -86,7 +95,14 @@ static func next_gap() -> int:
 
 
 ## A random event that can happen in `region`.
-static func pick(region: String) -> Dictionary:
-	var fits := EVENTS.filter(func(e): return not e.has("regions") or region in e.regions)
+## `month` is this month (or DESKTOP_BUDDY_MONTH's, like the scenery) if 0.
+static func pick(region: String, month := 0) -> Dictionary:
+	if month == 0:
+		var forced := OS.get_environment("DESKTOP_BUDDY_MONTH")
+		month = clampi(forced.to_int(), 1, 12) if forced else Time.get_date_dict_from_system().month
+	var fits := []
+	for event in EVENTS:
+		if (not event.has("regions") or region in event.regions) and (not event.has("months") or month in event.months):
+			fits.append(event)
 	return fits.pick_random()
 

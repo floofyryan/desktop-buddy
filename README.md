@@ -48,7 +48,7 @@ The trip follows Route 66 for about 2,175 miles through 24 real towns. The best 
 | Magic Carpet | 25 |
 | Flying Saucer | 35 |
 | Dragon | 50 |
- The Garage's **Trip** tab has a road map of the route, drawn from real geography: the states and their borders, the Pacific coast and Lake Michigan, the Mississippi, Missouri, Rio Grande and Colorado rivers, Great Salt Lake and Lake Mead, the Rockies and other mountains, the deserts and plains, starred sights like the Grand Canyon, Arches, Hoover Dam and Meramec Caverns, and towns and cities around the road. Names never overlap: each finds the nearest free spot, and the less important ones are left off where there's no room. The road you've driven is red, with your buddy (in your look and outfit) where you are now. Below the map is a list of every stop with what it unlocks. On the desktop, a strip of road runs along the taskbar under the buddy, with roadside scenery for the part of the trip you're on: farms in Illinois and Missouri, prairie windmills in Oklahoma and Texas, cacti and mesas in the desert, and palm trees in California. It drifts past as you type.
+ The Garage's **Trip** tab has a road map of the route, drawn from real geography (state outlines, coast, lakes and rivers from [Natural Earth](https://www.naturalearthdata.com)'s public-domain data). Click it, or **Open big map**, for a large window you can resize or maximise: the map is redrawn sharp at any size, with room for more names. It shows the states and their borders, the Pacific coast and Lake Michigan, the Mississippi, Missouri, Rio Grande and Colorado rivers, Great Salt Lake and Lake Mead, the Rockies and other mountains, the deserts and plains, starred sights like the Grand Canyon, Arches, Hoover Dam and Meramec Caverns, and towns and cities around the road. Names never overlap: each finds the nearest free spot, and the less important ones are left off where there's no room. The road you've driven is red, with your buddy (in your look and outfit) where you are now. Below the map is a list of every stop with what it unlocks. On the desktop, a strip of road runs along the taskbar under the buddy, with roadside scenery for the part of the trip you're on: farms in Illinois and Missouri, prairie windmills in Oklahoma and Texas, cacti and mesas in the desert, and palm trees in California. It drifts past as you type.
 
 | Stop | Mile | Unlocks |
 | --- | --- | --- |
@@ -130,7 +130,8 @@ You can also run the counter yourself (`python tools\key_counter.py`). It keeps 
 | `scripts/route.gd` | **The road trip:** every stop, its miles, map position and rewards |
 | `scripts/scenery.gd` | The road and roadside props behind the buddy |
 | `scripts/trip_map.gd` | The route map in the Garage's Trip tab |
-| `scripts/map_geo.gd` | Simplified real geography for the map: states, water, rivers, mountains, places |
+| `scripts/map_geo.gd` | What goes on the map besides its shapes: names, mountains, sights, cities |
+| `scripts/map_shapes.gd` | The map's state outlines, coast, lakes and rivers (made by `tools/make_map_geo.py`) |
 | `scripts/game_state.gd` | Trip progress, stats, combos, achievements, save/load (autoload) |
 | `scripts/garage.gd` | The Garage window |
 | `scripts/look.gd` | Character options (skin, hair, face) and drawing the buddy in layers |
@@ -142,6 +143,7 @@ You can also run the counter yourself (`python tools\key_counter.py`). It keeps 
 | `tools/key_counter.py` | System-wide keystroke counter; also hides the window from the taskbar on Windows |
 | `tools/make_sprites.py` | Draws all the pixel art in `art/` |
 | `tools/spritekit.py` | The shape-shading toolkit `make_sprites.py` uses |
+| `tools/make_map_geo.py` | Builds `scripts/map_shapes.gd` from Natural Earth map data (`python3 tools/make_map_geo.py`) |
 | `fonts/` | [Pixelify Sans](https://github.com/eifetx/Pixelify-Sans), under the SIL Open Font License (`fonts/OFL.txt`) |
 
 Progress is saved to Godot's user data folder as `save.json` (on Windows: `%APPDATA%\Godot\app_userdata\Desktop Buddy`). When run from the editor, the Garage has a **+10 miles (debug)** button.

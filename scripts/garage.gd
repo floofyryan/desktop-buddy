@@ -37,6 +37,7 @@ var _paint_previews: Array[ShaderMaterial] = []  # tinted with the equipped pain
 var _look_rows := {}  # part -> Label showing the chosen option
 var _swatches: Array = []  # {button, key, index}
 var _blush_toggle: CheckButton
+var _big_map: Window
 
 
 func _init() -> void:
@@ -130,10 +131,47 @@ func _build_ui() -> void:
 	footer.add_child(quit)
 
 
+## The trip map in its own big window, sized to the screen, with room for
+## more names and sharper detail. It can be resized or maximised.
+func _open_big_map() -> void:
+	if _big_map == null:
+		_big_map = Window.new()
+		_big_map.title = "Route 66 map"
+		_big_map.theme = theme
+		_big_map.min_size = Vector2i(640, 340)
+		_big_map.close_requested.connect(_big_map.hide)
+		var background := Panel.new()
+		background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		_big_map.add_child(background)
+		var margin := MarginContainer.new()
+		margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		for side in ["left", "right", "top", "bottom"]:
+			margin.add_theme_constant_override("margin_" + side, 10)
+		_big_map.add_child(margin)
+		margin.add_child(TripMap.new())
+		add_child(_big_map)
+	var screen := DisplayServer.screen_get_usable_rect(DisplayServer.window_get_current_screen(get_window_id()))
+	var width := mini(int(screen.size.x * 0.9), 1800)
+	_big_map.size = Vector2i(width, mini(int(width * 0.5), int(screen.size.y * 0.9)))
+	_big_map.show()
+	_big_map.move_to_center()
+	_big_map.grab_focus()
+
+
 func _build_trip_tab(list: VBoxContainer) -> void:
 	var map := TripMap.new()
 	map.custom_minimum_size = Vector2(0, 280)
+	map.tooltip_text = "Click for a bigger map"
+	map.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	map.gui_input.connect(func(event: InputEvent):
+		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+			_open_big_map())
 	list.add_child(map)
+	var bigger := Button.new()
+	bigger.text = "Open big map"
+	bigger.size_flags_horizontal = Control.SIZE_SHRINK_END
+	bigger.pressed.connect(_open_big_map)
+	list.add_child(bigger)
 	_add_heading(list, "Stops")
 	for stop in Route.STOPS:
 		var row := HBoxContainer.new()

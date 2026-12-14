@@ -27,6 +27,7 @@ const MARGIN := Vector2(28, 30)
 ## ones the road crosses a little warmer), blue water, brown relief.
 const LAND_TINTS := [Color("f3e1bd"), Color("eedcb4"), Color("f6e6c8"), Color("ebd9b2")]
 const BORDER := Color("c4a88a")
+const NEIGHBOUR_LAND := Color("fbf3e2")
 const WATER := Color("b9d8d6")
 const COAST := Color("7fb0b4")
 const WATER_TEXT := Color("4d8890")
@@ -40,6 +41,11 @@ const LANDMARK_FILL := Color("f2b544")
 
 var _head := BuddyHead.new()
 var _buddy_box := Rect2()
+## How much bigger than its usual size the map is drawn (it gets more detail
+## and bigger, sharper text when there's room), and its size before that.
+var _k := 1.0
+var _area := Vector2.ZERO
+var _shape_cache := {}
 ## Boxes already used this frame: placed labels and things they mustn't cover.
 var _taken: Array[Rect2] = []
 ## Little boxes along the road, which map labels keep off.
@@ -57,17 +63,23 @@ func _process(_delta: float) -> void:
 
 func _draw() -> void:
 	var font := get_theme_default_font()
+	# Everything below is laid out for a map about 600 wide; a bigger map is
+	# drawn scaled up, with text drawn at its real size so it stays crisp.
+	# Not quite in step with the map's size, so a big map has room for more.
+	_k = clampf(1.0 + (minf(size.x / 600.0, size.y / 290.0) * 0.8 - 1.0) * 0.65, 1.0, 3.0)
+	_area = size / _k
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2(_k, _k))
 	var paper := StyleBoxFlat.new()
 	paper.bg_color = PAPER
 	paper.border_color = PAPER_EDGE
 	paper.set_border_width_all(3)
 	paper.set_corner_radius_all(10)
-	draw_style_box(paper, Rect2(Vector2.ZERO, size))
+	draw_style_box(paper, Rect2(Vector2.ZERO, _area))
 
 	_taken.clear()
 	_road_boxes.clear()
 	_taken.append(Rect2(10, 8, 330, 42))  # the title
-	_taken.append(Rect2(size.x - 46, size.y - 52, 40, 46))  # the compass
+	_taken.append(Rect2(_area.x - 46, _area.y - 52, 40, 46))  # the compass
 	_draw_geography(font)
 
 	var feet := Route.lap_feet(GameState.feet)
@@ -85,16 +97,16 @@ func _draw() -> void:
 			driven.append(points[i])
 	driven.append(here)
 	if driven.size() >= 2:
-		draw_polyline(driven, ROAD_OUTLINE, 6.0)
-		draw_polyline(driven, ROAD, 3.0)
+		draw_polyline(driven, ROAD_OUTLINE, 6.0, true)
+		draw_polyline(driven, ROAD, 3.0, true)
 
 	var next := Route.next_stop(GameState.feet)
 	for i in Route.STOPS.size():
 		var stop: Dictionary = Route.STOPS[i]
 		var visited := Route.feet_at(stop) <= feet
 		var r := 5.0 if stop.get("major", false) else 3.5
-		draw_circle(points[i], r + 1.5, INK)
-		draw_circle(points[i], r, VISITED if visited else PAPER)
+		draw_circle(points[i], r + 1.5, INK, true, -1.0, true)
+		draw_circle(points[i], r, VISITED if visited else PAPER, true, -1.0, true)
 		_taken.append(Rect2(points[i] - Vector2(r + 2, r + 2), Vector2(r + 2, r + 2) * 2.0))
 
 	# Route 66 shields along the road, like a real road map.
@@ -106,9 +118,12 @@ func _draw() -> void:
 
 	# You are here.
 	var pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() / 250.0)
-	draw_arc(here, 10.0 + pulse * 4.0, 0, TAU, 24, Color(ROAD, 0.7 - pulse * 0.5), 2.0)
-	_head.position = here - Vector2(16, 30)
-	_buddy_box = Rect2(here - Vector2(16, 30), Vector2(32, 36))
+	draw_arc(here, 10.0 + pulse * 4.0, 0, TAU, 48, Color(ROAD, 0.7 - pulse * 0.5), 2.0, true)
+	# The buddy is pixel art, so it's only ever scaled by whole steps.
+	var head_scale := maxf(1.0, roundf(_k))
+	_head.scale = Vector2(head_scale, head_scale)
+	_head.position = (here - Vector2(16, 30) * head_scale / _k) * _k
+	_buddy_box = Rect2(here - Vector2(16, 30) * head_scale / _k, Vector2(32, 36) * head_scale / _k)
 	_taken.append(_buddy_box)
 
 	# Labels, most important first; each takes the first free spot around
@@ -139,16 +154,16 @@ func _draw() -> void:
 	draw_style_box(title_box, Rect2(10, 8, 330 if Route.lap(GameState.feet) <= 1 else 330, 42))
 	_draw_shield(Vector2(16, 14))
 	var title := "%s · Chicago to Santa Monica" % Route.NAME
-	draw_string(font, Vector2(52, 34), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, INK)
+	_text(font, Vector2(52, 34), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, INK)
 	var lap := Route.lap(GameState.feet)
 	if lap > 1:
-		draw_string(font, Vector2(52, 52), "Lap %d" % lap, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(INK, 0.7))
-	_draw_compass(Vector2(size.x - 26, size.y - 30))
+		_text(font, Vector2(52, 52), "Lap %d" % lap, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(INK, 0.7))
+	_draw_compass(Vector2(_area.x - 26, _area.y - 30))
 
 
 ## Map position for a latitude and longitude, keeping the map's proportions.
 func _place(lat: float, lon: float) -> Vector2:
-	var area := size - MARGIN * 2.0 - Vector2(0, 30)
+	var area := _area - MARGIN * 2.0 - Vector2(0, 30)
 	var world := Vector2((EAST - WEST) * LON_SCALE, NORTH - SOUTH)
 	var zoom := minf(area.x / world.x, area.y / world.y)
 	var offset := MARGIN + Vector2(0, 30) + (area - world * zoom) / 2.0
@@ -172,7 +187,7 @@ func _draw_dashed(from: Vector2, to: Vector2, color: Color) -> void:
 	var dash := 5.0
 	var d := 0.0
 	while d < length:
-		draw_line(from.lerp(to, d / length), from.lerp(to, minf(d + dash, length) / length), color, 2.0)
+		draw_line(from.lerp(to, d / length), from.lerp(to, minf(d + dash, length) / length), color, 2.0, true)
 		d += dash * 2.0
 
 
@@ -184,38 +199,36 @@ func _draw_shield(at: Vector2, scale := 1.0) -> void:
 		shape.append(at + p * scale)
 	draw_colored_polygon(shape, Color.WHITE)
 	shape.append(shape[0])
-	draw_polyline(shape, INK, 2.0 * scale if scale >= 1.0 else 1.0)
+	draw_polyline(shape, INK, 2.0 * scale if scale >= 1.0 else 1.0, true)
 	if scale >= 1.0:
 		draw_rect(Rect2(at + Vector2(3, 5), Vector2(24, 4)), INK)
-	draw_string(get_theme_default_font(), at + Vector2(0, 26) * scale, "66", HORIZONTAL_ALIGNMENT_CENTER, 30 * scale,
+	_text(get_theme_default_font(), at + Vector2(0, 26) * scale, "66", HORIZONTAL_ALIGNMENT_CENTER, 30 * scale,
 			int(15 * scale) + (2 if scale < 1.0 else 0), INK)
 
 
 # --- Geography ------------------------------------------------------------------
 
 func _draw_geography(font: Font) -> void:
-	var clip := _paper_clip()
-	# Land: every state, filled with its tint. Neighbours are paler.
-	for state in MapGeo.STATES:
-		var color: Color = LAND_TINTS[state.tint]
-		if not state.get("route", false):
-			color = color.lerp(Color("fbf3e2"), 0.45)
-		for piece in Geometry2D.intersect_polygons(_to_map(state.points), clip):
-			draw_colored_polygon(piece, color)
-	# Sea and lakes, with a darker coastline.
-	for water in MapGeo.WATER:
-		for piece in Geometry2D.intersect_polygons(_to_map(water[1]), clip):
-			draw_colored_polygon(piece, WATER)
-		for line in Geometry2D.intersect_polyline_with_polygon(_closed(_to_map(water[1])), _inset(clip, 1.0)):
-			draw_polyline(line, COAST, 1.5)
-	# State borders.
-	for state in MapGeo.STATES:
-		for line in Geometry2D.intersect_polyline_with_polygon(_closed(_to_map(state.points)), clip):
-			draw_polyline(line, BORDER, 1.0)
-	# Rivers.
-	for river in MapGeo.RIVERS:
-		for line in Geometry2D.intersect_polyline_with_polygon(_to_map(river.points), clip):
-			draw_polyline(line, RIVER, 2.0 if river.name == "Mississippi R." else 1.5)
+	var shapes := _shapes()
+	for piece in shapes.sea:
+		draw_colored_polygon(piece, WATER)
+	for piece in shapes.land:
+		draw_colored_polygon(piece, NEIGHBOUR_LAND)
+	for state in shapes.states:
+		for piece in state[1]:
+			draw_colored_polygon(piece, state[0])
+	for piece in shapes.lakes:
+		draw_colored_polygon(piece, WATER)
+	for line in shapes.borders:
+		draw_polyline(line, BORDER, _fine(1.0), true)
+	for line in shapes.coasts:
+		draw_polyline(line, COAST, _fine(1.25), true)
+	# The big rivers in full; the rest thinner and paler, so the map isn't a tangle.
+	for river in shapes.rivers:
+		if river[0] >= 1.5:
+			draw_polyline(river[1], RIVER, _fine(river[0] * 0.8), true)
+		else:
+			draw_polyline(river[1], Color(RIVER, 0.55), _fine(0.7), true)
 
 	# Relief: mountains, hills and desert plants.
 	for peak in MapGeo.PEAKS:
@@ -224,18 +237,18 @@ func _draw_geography(font: Font) -> void:
 				RELIEF.lerp(PAPER, 0.45))
 		draw_colored_polygon(PackedVector2Array([at + Vector2(-2, -2), at + Vector2(0, -5), at + Vector2(2, -2)]),
 				SNOW)
-		draw_polyline(PackedVector2Array([at + Vector2(-6, 3), at + Vector2(0, -5), at + Vector2(6, 3)]), RELIEF, 1.0)
+		draw_polyline(PackedVector2Array([at + Vector2(-6, 3), at + Vector2(0, -5), at + Vector2(6, 3)]), RELIEF, 1.0, true)
 		_taken.append(Rect2(at - Vector2(6, 5), Vector2(12, 8)))
 	for hill in MapGeo.HILLS:
 		var at := _place(hill[0], hill[1])
-		draw_arc(at, 5.0, PI, TAU, 8, RELIEF, 1.0)
-		draw_arc(at + Vector2(7, 2), 4.0, PI, TAU, 8, RELIEF, 1.0)
+		draw_arc(at, 5.0, PI, TAU, 12, RELIEF, 1.0, true)
+		draw_arc(at + Vector2(7, 2), 4.0, PI, TAU, 12, RELIEF, 1.0, true)
 		_taken.append(Rect2(at - Vector2(5, 5), Vector2(16, 7)))
 	for spot in MapGeo.DESERT:
 		var at := _place(spot[0], spot[1])
-		draw_line(at + Vector2(0, -5), at + Vector2(0, 3), CACTUS, 2.0)
-		draw_polyline(PackedVector2Array([at + Vector2(-3, -3), at + Vector2(-3, -1), at + Vector2(0, -1)]), CACTUS, 1.5)
-		draw_polyline(PackedVector2Array([at + Vector2(3, -4), at + Vector2(3, -2), at + Vector2(0, -2)]), CACTUS, 1.5)
+		draw_line(at + Vector2(0, -5), at + Vector2(0, 3), CACTUS, 2.0, true)
+		draw_polyline(PackedVector2Array([at + Vector2(-3, -3), at + Vector2(-3, -1), at + Vector2(0, -1)]), CACTUS, 1.5, true)
+		draw_polyline(PackedVector2Array([at + Vector2(3, -4), at + Vector2(3, -2), at + Vector2(0, -2)]), CACTUS, 1.5, true)
 		_taken.append(Rect2(at - Vector2(4, 5), Vector2(8, 9)))
 
 
@@ -269,7 +282,7 @@ func _label_sights(font: Font, sights: Array) -> void:
 ## landmarks, cities, then the neighbouring states. They keep off the road.
 func _draw_geography_labels(font: Font) -> void:
 	var neighbours := []
-	for state in MapGeo.STATES:
+	for state in MapShapes.STATES:
 		if not MapGeo.STATE_LABELS.has(state.name):
 			continue
 		if state.get("route", false):
@@ -280,9 +293,8 @@ func _draw_geography_labels(font: Font) -> void:
 	_map_label(font, "Lake\nMichigan", 9, WATER_TEXT, MapGeo.LAKE_LABEL)
 	for lake in MapGeo.LAKE_LABELS:
 		_map_label(font, lake[0], 8, WATER_TEXT, lake[1])
-	for river in MapGeo.RIVERS:
-		if river.name:
-			_map_label(font, river.name, 9, WATER_TEXT, river.label)
+	for river in MapGeo.RIVER_LABELS:
+		_map_label(font, river[0], 9, WATER_TEXT, river[1])
 	for place in MapGeo.PLACES:
 		_map_label(font, place[0], 9, RELIEF.darkened(0.3), place[1])
 	for city in MapGeo.CITIES:
@@ -292,7 +304,7 @@ func _draw_geography_labels(font: Font) -> void:
 			continue
 		# A city only goes on the map if its name fits next to it.
 		if _place_label(font, city[0], 9, Color(INK, 0.55), _around(font, city[0], 9, at, 3.0, [0.0]), true):
-			draw_circle(at, 2.5, Color(INK, 0.5))
+			draw_circle(at, 2.5, Color(INK, 0.5), true, -1.0, true)
 			_taken.append(dot)
 	for name in neighbours:
 		_map_label(font, name, 10, Color(INK, 0.28), MapGeo.STATE_LABELS[name])
@@ -306,7 +318,7 @@ func _draw_star(at: Vector2, radius: float) -> void:
 		points.append(at + Vector2(cos(angle), sin(angle)) * (radius if i % 2 == 0 else radius * 0.45))
 	draw_colored_polygon(points, LANDMARK_FILL)
 	points.append(points[0])
-	draw_polyline(points, LANDMARK, 1.0)
+	draw_polyline(points, LANDMARK, 1.0, true)
 
 
 ## A name for an area at [lat, lon]: there if there's room, or moved out
@@ -359,29 +371,46 @@ func _place_label(font: Font, text: String, font_size: int, color: Color, spots:
 			return false  # the map isn't laid out yet
 	var box := Rect2(chosen - dims / 2.0, dims)
 	_taken.append(box.grow(3.0))
-	var line_height := font.get_height(font_size)
+	var line_height := font.get_height(roundi(font_size * _k)) / _k
 	var lines := text.split("\n")
 	for i in lines.size():
-		var baseline := Vector2(box.position.x, box.position.y + i * line_height + font.get_ascent(font_size))
+		var baseline := Vector2(box.position.x, box.position.y + i * line_height + font.get_ascent(roundi(font_size * _k)) / _k)
 		if outlined:
-			draw_string_outline(font, baseline, lines[i], HORIZONTAL_ALIGNMENT_CENTER, dims.x, font_size, 4, PAPER)
-		draw_string(font, baseline, lines[i], HORIZONTAL_ALIGNMENT_CENTER, dims.x, font_size, color)
+			_text(font, baseline, lines[i], HORIZONTAL_ALIGNMENT_CENTER, dims.x, font_size, PAPER, 4)
+		_text(font, baseline, lines[i], HORIZONTAL_ALIGNMENT_CENTER, dims.x, font_size, color)
 	return true
 
 
 func _text_size(font: Font, text: String, font_size: int) -> Vector2:
 	var width := 0.0
 	var lines := text.split("\n")
+	var real_size := roundi(font_size * _k)
 	for line in lines:
-		width = maxf(width, font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x)
-	return Vector2(ceilf(width), font.get_height(font_size) * lines.size())
+		width = maxf(width, font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, real_size).x / _k)
+	return Vector2(ceilf(width), font.get_height(real_size) / _k * lines.size())
+
+
+## Text at a map position, drawn at its real size on screen rather than
+## scaled up with the rest of the map, so it stays sharp. With `outline`,
+## draws only the outline that keeps it readable over the map.
+func _text(font: Font, at: Vector2, text: String, align: HorizontalAlignment, width: float, font_size: int,
+		color: Color, outline := 0) -> void:
+	draw_set_transform(Vector2.ZERO)
+	var real_size := roundi(font_size * _k)
+	var spot := (at * _k).round()
+	var span := width * _k if width > 0.0 else -1.0
+	if outline > 0:
+		draw_string_outline(font, spot, text, align, span, real_size, roundi(outline * _k), color)
+	else:
+		draw_string(font, spot, text, align, span, real_size, color)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2(_k, _k))
 
 
 ## How much of what's already on the map a box would cover (off the map counts a lot).
 func _cover(box: Rect2) -> float:
-	if size.x < 20.0 or size.y < 20.0:
+	if _area.x < 20.0 or _area.y < 20.0:
 		return INF
-	var map := Rect2(Vector2(6, 6), size - Vector2(12, 12))
+	var map := Rect2(Vector2(6, 6), _area - Vector2(12, 12))
 	var total := (box.get_area() - map.intersection(box).get_area()) * 10.0
 	for taken in _taken:
 		total += taken.intersection(box).get_area()
@@ -394,7 +423,7 @@ func _cover(box: Rect2) -> float:
 
 ## Whether a box is on the map and clear of everything taken (and the road).
 func _fits(box: Rect2, avoid_road: bool) -> bool:
-	if size.x < 20.0 or size.y < 20.0 or not Rect2(Vector2(6, 6), size - Vector2(12, 12)).encloses(box):
+	if _area.x < 20.0 or _area.y < 20.0 or not Rect2(Vector2(6, 6), _area - Vector2(12, 12)).encloses(box):
 		return false
 	for taken in _taken:
 		if taken.intersects(box):
@@ -404,6 +433,56 @@ func _fits(box: Rect2, avoid_road: bool) -> bool:
 			if mark.intersects(box):
 				return false
 	return true
+
+
+## A line width that grows only half as fast as the map, so lines on a big
+## map stay fine.
+func _fine(width: float) -> float:
+	return width * (1.0 + (_k - 1.0) * 0.5) / _k
+
+
+## The map's shapes, worked out from MapShapes for the map's current size and
+## kept until it changes: everything clipped to the paper, ready to draw.
+func _shapes() -> Dictionary:
+	if _shape_cache.get("area") == _area:
+		return _shape_cache
+	var clip := _paper_clip()
+	var edge := _inset(clip, 1.0)
+	var box: Array = MapShapes.BOX
+	var cache := {area = _area, sea = [], land = [], states = [], lakes = [], borders = [], coasts = [], rivers = []}
+	cache.sea = _drawable(Geometry2D.intersect_polygons(_to_map([[box[0], box[1]], [box[2], box[1]], [box[2], box[3]],
+			[box[0], box[3]]]), clip))
+	for ring in MapShapes.LAND:
+		cache.land.append_array(_drawable(Geometry2D.intersect_polygons(_to_map(ring), clip)))
+	for state in MapShapes.STATES:
+		var color: Color = LAND_TINTS[state.tint]
+		if not state.route:
+			color = color.lerp(NEIGHBOUR_LAND, 0.45)
+		var pieces := []
+		for part in state.parts:
+			var outline := _to_map(part)
+			pieces.append_array(_drawable(Geometry2D.intersect_polygons(outline, clip)))
+			cache.borders.append_array(Geometry2D.intersect_polyline_with_polygon(_closed(outline), clip))
+		cache.states.append([color, pieces])
+	for lake in MapShapes.LAKES:
+		var outline := _to_map(lake.points)
+		cache.lakes.append_array(_drawable(Geometry2D.intersect_polygons(outline, clip)))
+		cache.coasts.append_array(Geometry2D.intersect_polyline_with_polygon(_closed(outline), edge))
+	for coast in MapShapes.COASTS:
+		cache.coasts.append_array(Geometry2D.intersect_polyline_with_polygon(_to_map(coast), edge))
+	for river in MapShapes.RIVERS:
+		for line in Geometry2D.intersect_polyline_with_polygon(_to_map(river.points), clip):
+			cache.rivers.append([river.width, line])
+	# Big rivers first, so the small ones don't draw over them.
+	cache.rivers.sort_custom(func(a, b): return a[0] < b[0])
+	_shape_cache = cache
+	return cache
+
+
+## The pieces that can be filled: slivers left by clipping to the paper's
+## edge can't be, and are dropped.
+func _drawable(pieces: Array) -> Array:
+	return pieces.filter(func(piece): return piece.size() >= 3 and not Geometry2D.triangulate_polygon(piece).is_empty())
 
 
 func _to_map(points: Array) -> PackedVector2Array:
@@ -421,8 +500,8 @@ func _closed(points: PackedVector2Array) -> PackedVector2Array:
 
 ## The paper's inside, with its corners cut so nothing pokes past them.
 func _paper_clip() -> PackedVector2Array:
-	return _inset(PackedVector2Array([Vector2(0, 0), Vector2(size.x, 0), Vector2(size.x, size.y),
-			Vector2(0, size.y)]), 3.0)
+	return _inset(PackedVector2Array([Vector2(0, 0), Vector2(_area.x, 0), Vector2(_area.x, _area.y),
+			Vector2(0, _area.y)]), 3.0)
 
 
 func _inset(rect_points: PackedVector2Array, by: float) -> PackedVector2Array:
@@ -441,7 +520,7 @@ func _draw_compass(at: Vector2) -> void:
 	draw_colored_polygon(PackedVector2Array([at + Vector2(0, -14), at + Vector2(5, 0), at + Vector2(-5, 0)]), ROAD)
 	draw_colored_polygon(PackedVector2Array([at + Vector2(0, 14), at + Vector2(5, 0), at + Vector2(-5, 0)]),
 			Color(INK, 0.5))
-	draw_string(get_theme_default_font(), at + Vector2(-10, -16), "N", HORIZONTAL_ALIGNMENT_CENTER, 20, 12, INK)
+	_text(get_theme_default_font(), at + Vector2(-10, -16), "N", HORIZONTAL_ALIGNMENT_CENTER, 20, 12, INK)
 
 
 ## The top 32 rows of the buddy (head and shoulders), drawn with the paint

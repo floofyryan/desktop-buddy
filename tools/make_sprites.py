@@ -2873,6 +2873,21 @@ def sage():
     return sp
 
 
+def wildflowers():
+    """Desert wildflowers after the spring rains: orange globemallow, yellow
+    brittlebush and purple lupine."""
+    sp = prop(20, 10)
+    s = sp.s
+    ground_shadow(sp, 10, 8, 1.1)
+    leaves(sp, [(4, 7, 3), (10, 6.5, 3.6), (16, 7, 3.2)], ramp="sage", seed=191, clump=1.2)
+    for x in (2.5, 6, 14.5):
+        sp.put(s.rect(x, 1.5, x + 0.6, 6), RAMPS["leaf"][2])
+    sp.fill(s.rect(2, 1, 3.6, 3.5, r=0.6) | s.rect(14, 0.5, 15.6, 3, r=0.6), "purple", mode="flat", outline=False)
+    sp.px([(5, 3), (6, 2), (7, 3), (12, 4), (13, 3), (17, 4), (18, 3)], RAMPS["orange"][3])
+    sp.px([(9, 3), (10, 2), (11, 3), (9, 4), (16, 5), (3, 5), (19, 5)], RAMPS["gold"][4])
+    return sp
+
+
 def sign12():
     """A Utah state route sign: a white beehive with the road's number."""
     sp = prop(16, 26)
@@ -2970,7 +2985,7 @@ SCENERY = {
     "sign_mm": sign_mm, "mangrove": mangrove, "umbrella": umbrella, "flamingo": flamingo,
     "marker": marker, "pelican": pelican,
     "arch": arch, "hoodoo": hoodoo, "juniper": juniper, "sage": sage, "sign12": sign12,
-    "shack": shack, "traps": traps, "sign_us1": sign_us1,
+    "shack": shack, "traps": traps, "sign_us1": sign_us1, "wildflowers": wildflowers,
 }
 
 

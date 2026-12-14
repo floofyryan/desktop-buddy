@@ -68,6 +68,7 @@ func _ready() -> void:
 		zoom_in = func(): return _synth("sine", [[520, 780, 0.06]], 0.3),
 		zoom_out = func(): return _synth("sine", [[780, 520, 0.06]], 0.3),
 		burner = func(): return _synth("noise", [[0, 0, 0.7]], 0.45),
+		thunder = func(): return _synth("rumble", [[0, 0, 1.6]], 0.8),
 		giggle = func(): return _synth("sine", [[800, 1000, 0.06], [0, 0, 0.03], [900, 1150, 0.06], [0, 0, 0.03], [1000, 1300, 0.08]]),
 	}
 
@@ -148,6 +149,7 @@ func _engine_loop(spec: Dictionary) -> AudioStreamWAV:
 func _synth(wave: String, segments: Array, volume := 0.6) -> AudioStreamWAV:
 	var samples := PackedFloat32Array()
 	var phase := 0.0
+	var low := 0.0  # for "rumble": noise with the hiss taken out
 	for seg in segments:
 		var count := int(seg[2] * RATE)
 		for i in count:
@@ -157,6 +159,9 @@ func _synth(wave: String, segments: Array, volume := 0.6) -> AudioStreamWAV:
 			var value := 0.0
 			if wave == "noise":
 				value = randf_range(-1.0, 1.0)
+			elif wave == "rumble":
+				low += (randf_range(-1.0, 1.0) - low) * 0.04
+				value = clampf(low * 5.0, -1.0, 1.0)
 			elif seg[0] > 0:
 				match wave:
 					"square":

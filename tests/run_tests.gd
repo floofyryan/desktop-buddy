@@ -336,12 +336,15 @@ func test_weather() -> void:
 				for region in regions:
 					var w: String = scenery.weather(region, h + 1.0, {year = 2026, month = month, day = day})
 					kinds[w] = true
-					check(w in ["clear", "rain", "snow", "heat"], "weather %s is a kind of weather" % w)
+					check(w in ["clear", "rain", "storm", "snow", "heat"], "weather %s is a kind of weather" % w)
+					if w == "storm":
+						check(region in scenery.MONSOON and month in [7, 8, 9] and h + 1.0 >= 13.0,
+								"storms only on monsoon afternoons in the Southwest (%s %d %d)" % [region, month, h])
 					if w == "snow":
 						check(month in [11, 12, 1, 2, 3] and region != "desert", "snow only in winter, not in the desert (%s %d)" % [region, month])
 					if w == "heat":
 						check(region in scenery.HOT_REGIONS and month in [5, 6, 7, 8, 9], "heat only in a hot summer (%s %d)" % [region, month])
-	check(kinds.size() == 4, "every kind of weather happens sometime (%s)" % [kinds.keys()])
+	check(kinds.size() == 5, "every kind of weather happens sometime (%s)" % [kinds.keys()])
 	check(scenery.season(1) == "winter" and scenery.season(4) == "spring" and scenery.season(7) == "summer"
 			and scenery.season(10) == "autumn", "the seasons")
 	for prop in scenery.SEASONAL:

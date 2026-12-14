@@ -57,6 +57,7 @@ const PROPS := {
 	"shack": preload("res://art/scenery/shack.png"),
 	"traps": preload("res://art/scenery/traps.png"),
 	"sign_us1": preload("res://art/scenery/sign_us1.png"),
+	"wildflowers": preload("res://art/scenery/wildflowers.png"),
 }
 
 ## Which props grow where, with how often each turns up. "sign" is the road
@@ -139,6 +140,7 @@ const FOGGY := {delta = [[0.0, 0.0], [4.0, 0.0], [6.5, 0.8], [9.0, 0.3], [10.5, 
 		northwoods = [[0.0, 0.0], [5.0, 0.0], [7.0, 0.5], [9.0, 0.0], [24.0, 0.0]],
 		forest = [[0.0, 0.5], [5.0, 0.6], [7.0, 1.0], [10.0, 0.6], [12.0, 0.0], [19.0, 0.0], [22.0, 0.5], [24.0, 0.5]],
 		pacific = [[0.0, 0.0], [5.0, 0.0], [7.0, 0.8], [10.0, 0.4], [11.5, 0.0], [24.0, 0.0]],
+		canyon = [[0.0, 0.0], [5.0, 0.2], [7.0, 0.8], [9.0, 0.5], [11.0, 0.0], [24.0, 0.0]],
 		seacoast = [[0.0, 0.3], [4.0, 0.5], [6.5, 1.0], [9.0, 0.6], [11.0, 0.0], [18.0, 0.0], [21.0, 0.2], [24.0, 0.3]],
 		blueridge = [[0.0, 0.2], [5.0, 0.4], [7.0, 0.9], [9.5, 0.5], [11.5, 0.0], [18.0, 0.0], [21.0, 0.3], [24.0, 0.2]]}
 
@@ -151,6 +153,22 @@ const RAINY := {forest = 0.45, pacific = 0.25, newengland = 0.25, delta = 0.25, 
 const SNOWY := {northwoods = 0.7, newengland = 0.55, rockies = 0.7, badlands = 0.4, plains = 0.35, prairie = 0.3,
 		forest = 0.15, blueridge = 0.35, trace = 0.08, redrock = 0.2, canyon = 0.45, seacoast = 0.5}
 const WINTER := {12: 1.0, 1: 1.0, 2: 0.9, 11: 0.4, 3: 0.5}
+## Regions whose fog only comes in some months: the clouds that fill the
+## Grand Canyon below the rim on cold winter mornings.
+const FOG_MONTHS := {canyon = [11, 12, 1, 2, 3]}
+## The Southwest's summer monsoon: thunderstorms build on July, August and
+## September afternoons, with lightning over the mesas.
+const MONSOON := ["desert", "redrock", "canyon"]
+const MONSOON_MONTHS := [7, 8, 9]
+const MONSOON_CHANCE := 0.35
+const MONSOON_HOURS := [13.0, 19.0]
+## After the spring rains the desert flowers: some of the props by the road
+## are wildflowers from March to May.
+const BLOOM_MONTHS := [3, 4, 5]
+const BLOOM_CHANCE := 3  ## one ground prop in this many
+const LIGHTNING := Color(0.95, 0.95, 1.0)
+const STRIKE_EVERY := 9.0  ## seconds, give or take
+const THUNDER_EVERY := 3  ## one strike in this many is close enough to hear
 const HOT_REGIONS := ["desert", "everglades", "keys", "redrock"]
 ## Trees that change with the seasons (art/scenery/<name>_<season>.png).
 const SEASONAL := ["tree", "birch", "maple"]
@@ -184,6 +202,8 @@ var _dark := 0.0  ## 0 in the day, 1 at night
 var _canvas: CanvasItem
 var _sign := "sign66"
 var _time := 0.0
+var _month := 1
+var _thunder_beat := -1
 
 
 ## The local time in hours (14.5 is half past two in the afternoon).
@@ -299,7 +319,8 @@ func _art(name: String) -> Texture2D:
 	return _loaded[name]
 
 
-## The weather in `region` now: "clear", "rain", "snow" or "heat". The
+## The weather in `region` now: "clear", "rain", "storm" (rain with
+## lightning), "snow" or "heat". The
 ## DESKTOP_BUDDY_WEATHER environment variable forces one.
 static func weather(region: String, at_hour: float, date := date_now()) -> String:
 	var forced := OS.get_environment("DESKTOP_BUDDY_WEATHER")
@@ -314,6 +335,9 @@ static func weather(region: String, at_hour: float, date := date_now()) -> Strin
 	var rain: float = RAINY.get(region, 0.0) * (1.0 - winter * 0.4)
 	if roll < snow + rain:
 		return "rain"
+	if region in MONSOON and date.month in MONSOON_MONTHS and at_hour >= MONSOON_HOURS[0] \
+			and at_hour <= MONSOON_HOURS[1] and roll < snow + rain + MONSOON_CHANCE:
+		return "storm"
 	if region in HOT_REGIONS and date.month in [5, 6, 7, 8, 9] and at_hour >= 11.0 and at_hour <= 18.0:
 		return "heat"
 	return "clear"
@@ -325,6 +349,7 @@ func set_region(region: String) -> void:
 	var date := date_now()
 	_season = "summer" if region in EVERGREEN else season(date.month)
 	_holiday = holiday(date)
+	_month = date.month
 	_weather = weather(region, hour(), date) if GameState.settings.get("weather", true) else "clear"
 
 
@@ -357,9 +382,14 @@ func draw(canvas: CanvasItem, buddy: Buddy, region: String, floor_y: float, sign
 	_floor_y = floor_y
 	if _weather == "rain":
 		_tint *= Color(0.8, 0.84, 0.92)  # overcast
+	elif _weather == "storm":
+		_tint *= Color(0.66, 0.68, 0.8)  # thunderheads
+		_tint = _tint.lerp(LIGHTNING, 0.55 * _lightning())  # lit up by the flash
 	elif _weather == "snow":
 		_tint *= Color(0.9, 0.93, 1.0)
-	if _holiday == "fourth" and _dark > 0.5 and _weather != "rain":
+	if _weather == "storm":
+		_draw_bolt(floor_y, width)
+	if _holiday == "fourth" and _dark > 0.5 and _weather not in ["rain", "storm"]:
 		_draw_fireworks(floor_y, width)
 	var bridges := region == "keys" and not afloat
 	if bridges:
@@ -377,7 +407,7 @@ func draw(canvas: CanvasItem, buddy: Buddy, region: String, floor_y: float, sign
 		_draw_shimmer(floor_y, left, width, region)
 	if _dark > 0.5 and _weather == "clear" and region in ["plains", "prairie", "forest", "northwoods", "delta", "newengland", "blueridge", "trace", "everglades"]:
 		_draw_fireflies(buddy, floor_y, left, width)
-	if FOGGY.has(region):
+	if FOGGY.has(region) and (not FOG_MONTHS.has(region) or _month in FOG_MONTHS[region]):
 		var fog: float = _along(FOGGY[region], now)
 		if fog > 0.0:
 			_draw_fog(buddy, floor_y, left, width, fog)
@@ -410,6 +440,8 @@ func _draw_props(buddy: Buddy, region: String, floor_y: float, left: float, widt
 				break
 		if _holiday != "" and name_is_ground(prop) and (roll / 31) % HOLIDAY_CHANCE == 0:
 			prop = HOLIDAY_PROPS[_holiday]
+		elif region in MONSOON and _month in BLOOM_MONTHS and name_is_ground(prop) and (roll / 53) % BLOOM_CHANCE == 0:
+			prop = "wildflowers"
 		var texture := _art(prop + _season_suffix(prop))
 		var size := texture.get_size() / Buddy.ART_RES
 		var x := slot * SLOT + float((roll / 7) % 6) - left
@@ -695,16 +727,16 @@ func _draw_shimmer(floor_y: float, left: float, width: float, region := "desert"
 ## Rain or snow falling in front of everything, over the whole window.
 ## Drawn on the buddy (in window art pixels), after the vehicle.
 func draw_front(canvas: CanvasItem, buddy: Buddy) -> void:
-	if _weather != "rain" and _weather != "snow":
+	if _weather not in ["rain", "storm", "snow"]:
 		return
 	var width := Buddy.ART_SIZE.x
 	var bottom := minf(buddy.floor_y() - 2.5, Buddy.ART_SIZE.y)
 	var t := buddy.anim_time
 	var light := daylight(hour())
-	var count := int(width * bottom / (55.0 if _weather == "rain" else 40.0))
+	var count := int(width * bottom / ({rain = 55.0, storm = 30.0}.get(_weather, 40.0)))
 	for k in count:
 		var seed := float(_hash(k, _weather) % 10000)
-		if _weather == "rain":
+		if _weather != "snow":
 			var fall := 85.0 + fmod(seed, 25.0)
 			var y := fposmod(seed * 0.37 + t * fall, bottom + 12.0) - 8.0
 			var x := fposmod(seed * 1.31 - t * 14.0 - _shown_drift * 0.3 + y * 0.18, width)
@@ -719,3 +751,38 @@ func draw_front(canvas: CanvasItem, buddy: Buddy) -> void:
 			var size := 1.0 if int(seed) % 3 else 0.5
 			canvas.draw_rect(Rect2(snappedf(x, 0.5), snappedf(y, 0.5), size, size),
 					Color(SNOWFLAKE * light, _fade(x, width)))
+
+
+## How bright the lightning is now, 0 to 1: a strike every few seconds, each
+## a quick double flash.
+func _lightning() -> float:
+	var beat := floori(_time / STRIKE_EVERY)
+	var into := _time - beat * STRIKE_EVERY - float(_hash(beat, "bolt") % 500) / 100.0
+	if into < 0.0 or into > 0.45:
+		return 0.0
+	return 1.0 if into < 0.08 or (into > 0.18 and into < 0.24) else maxf(0.0, 0.4 - into)
+
+
+## A fork of lightning far off behind the props, while it flashes. (The
+## window is see-through, so rather than flashing the whole window, the flash
+## lights up the scenery.)
+func _draw_bolt(floor_y: float, width: float) -> void:
+	var flash := _lightning()
+	if flash <= 0.0:
+		return
+	var beat := floori(_time / STRIKE_EVERY)
+	if beat != _thunder_beat:
+		_thunder_beat = beat
+		if _hash(beat, "thunder") % THUNDER_EVERY == 0:
+			Sfx.play("thunder")
+	var x := 10.0 + float(_hash(beat, "where") % maxi(1, int(width - 20.0)))
+	var y := maxf(0.0, floor_y - 60.0)
+	var points := PackedVector2Array([Vector2(x, y)])
+	var k := 0
+	while y < floor_y - 6.0:
+		k += 1
+		y += 3.0 + float(_hash(beat * 17 + k, "zig") % 4)
+		x += float(_hash(beat * 31 + k, "zag") % 5) - 2.0
+		points.append(Vector2(x, minf(y, floor_y - 6.0)))
+	_canvas.draw_polyline(points, Color(LIGHTNING, 0.9 * flash), 0.5)
+

@@ -442,7 +442,8 @@ func test_states() -> void:
 	state.free()
 	# Canyon country adds Nevada and Utah, and its stops climb into the parks.
 	var southwest := Route.find_trip("southwest")
-	check(southwest.id == "southwest" and southwest.stops[-1].id == "grand_canyon", "canyon country ends at the Grand Canyon")
+	check(southwest.id == "southwest" and southwest.stops[-1].id == "hoover_dam" and Route.find("sw_kingman").roads[0][0] == "Historic 66",
+			"canyon country loops back on old 66 to Hoover Dam")
 	check("NV" in Route.all_states() and "UT" in Route.all_states(), "Nevada and Utah on the map")
 	var parks := ["zion", "bryce", "capitol_reef", "arches", "monument_valley", "grand_canyon"]
 	check(southwest.stops.filter(func(stop): return stop.id in parks).size() == parks.size(), "every park is a stop")

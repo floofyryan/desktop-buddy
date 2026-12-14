@@ -13,7 +13,10 @@ def boxes(trip):
         for p,q in zip(pts,pts[1:]):
             out.append((min(p[0],q[0])-M,max(p[0],q[0])+M,min(p[1],q[1])-M,max(p[1],q[1])+M))
     return out
-ALL={t['id']:boxes(t) for t in trips}
+# Extra areas a trip's road may need that its current points don't reach,
+# [west, east, south, north]: old Route 66's loop north through Peach Springs.
+EXTRA = {'route66': [(-113.95, -112.75, 35.05, 35.75)]}
+ALL={t['id']:boxes(t) + EXTRA.get(t['id'], []) for t in trips}
 def hits(rg, bxs):
     _,_,_,x0,x1,y0,y1=rg
     return any(not(x1<b[0] or x0>b[1] or y1<b[2] or y0>b[3]) for b in bxs)

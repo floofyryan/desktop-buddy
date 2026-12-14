@@ -5,7 +5,7 @@ class_name Route
 ## then I-90 from Boston all the way back across to Seattle, and then down
 ## the Blue Ridge Parkway and the Natchez Trace from Virginia to Natchez, and
 ## then along the Gulf Coast from New Orleans to Key West, and then through
-## canyon country from Las Vegas to the Grand Canyon.
+## canyon country from Las Vegas round to the Grand Canyon and Hoover Dam.
 ##
 ## Distance is measured in feet. Every key you type moves you along by the
 ## stride of the best vehicle you've unlocked (Catalog.VEHICLES, `feet`): a
@@ -113,25 +113,27 @@ const ROUTE_66 := [
 	{id = "williams", name = "Williams", state = "AZ", miles = 1757, lat = 35.25, lon = -112.19,
 		region = "desert", sight = "The gateway to the Grand Canyon", via = [[35.193, -111.731], [35.247, -111.846], [35.257, -111.927]], roads = [["Historic 66", 0.5]],
 		rewards = ["decal_number", "paint_silver"]},
-	{id = "kingman", name = "Kingman", state = "AZ", miles = 1871, lat = 35.188, lon = -114.051,
-		region = "desert", sight = "Wild burros on the old road", via = [[35.22, -112.282], [35.221, -112.543], [35.331, -112.888], [35.286, -113.118], [35.189, -113.316],
-			[35.19, -113.441], [35.159, -113.558], [35.159, -113.699], [35.217, -113.999]], roads = [["Historic 66", 0.19], ["I-40", 0.49], ["I-40", 0.82]],
+	{id = "kingman", name = "Kingman", state = "AZ", miles = 1886, lat = 35.188, lon = -114.051,
+		region = "desert", sight = "Wild burros on the old road", via = [[35.224, -112.242], [35.215, -112.357], [35.229, -112.582], [35.294, -112.737], [35.34, -112.951],
+			[35.382, -112.987], [35.525, -113.213], [35.554, -113.375], [35.451, -113.632], [35.362, -113.688],
+			[35.415, -113.82]],
+		roads = [["Historic 66", 0.5]],
 		rewards = ["suit_knight", "extra_scarf"]},
-	{id = "needles", name = "Needles", state = "CA", miles = 1939, lat = 34.848, lon = -114.614,
+	{id = "needles", name = "Needles", state = "CA", miles = 1954, lat = 34.848, lon = -114.614,
 		region = "desert", sight = "Welcome to California!", via = [[35.135, -114.101], [35.027, -114.279], [35.044, -114.392], [35.022, -114.383], [34.985, -114.425],
 			[34.954, -114.41], [34.794, -114.481], [34.718, -114.478], [34.719, -114.531], [34.77, -114.595],
 			[34.794, -114.609], [34.832, -114.595]], roads = [["Historic 66", 0.5]],
 		rewards = ["paint_black", "hat_helmet"]},
-	{id = "barstow", name = "Barstow", state = "CA", miles = 2088, lat = 34.899, lon = -117.02,
+	{id = "barstow", name = "Barstow", state = "CA", miles = 2103, lat = 34.899, lon = -117.02,
 		region = "desert", sight = "Across the Mojave Desert", via = [[34.891, -114.696], [34.879, -114.755], [34.922, -114.777], [34.942, -114.824], [34.919, -114.926],
 			[34.919, -115.07], [34.813, -115.19], [34.803, -115.371], [34.733, -115.562], [34.717, -115.744],
 			[34.737, -115.882], [34.716, -116.045], [34.735, -116.305], [34.782, -116.412], [34.865, -116.937]], roads = [["Historic 66", 0.5]],
 		rewards = ["engine_3"]},
-	{id = "san_bernardino", name = "San Bernardino", state = "CA", miles = 2164, lat = 34.11, lon = -117.314,
+	{id = "san_bernardino", name = "San Bernardino", state = "CA", miles = 2179, lat = 34.11, lon = -117.314,
 		region = "coast", sight = "Palm trees ahead", via = [[34.877, -117.11], [34.747, -117.321], [34.608, -117.342], [34.536, -117.293], [34.348, -117.442],
 			[34.335, -117.482], [34.291, -117.453], [34.258, -117.466], [34.192, -117.369], [34.136, -117.314]], roads = [["Historic 66", 0.5]],
 		rewards = ["hat_crown", "suit_hawaii"]},
-	{id = "santa_monica", name = "Santa Monica", state = "CA", miles = 2239, lat = 34.018, lon = -118.49, major = true,
+	{id = "santa_monica", name = "Santa Monica", state = "CA", miles = 2254, lat = 34.018, lon = -118.49, major = true,
 		region = "coast", sight = "The end of the trail, on the pier", via = [[34.107, -117.746], [34.129, -117.832], [34.146, -118.148], [34.12, -118.147], [34.063, -118.246],
 			[34.092, -118.28], [34.091, -118.374]], roads = [["Historic 66", 0.5]],
 		rewards = ["dragon"]},
@@ -698,9 +700,10 @@ const GULF_COAST := [
 		rewards = ["paint_gator"]},
 ]
 
-## Canyon country: from Las Vegas up into Utah's red rock, through Zion,
-## Bryce Canyon, Capitol Reef and Arches, down past the buttes of Monument
-## Valley, and across the Navajo Nation to the rim of the Grand Canyon.
+## Canyon country: a loop from Las Vegas up into Utah's red rock, through
+## Zion, Bryce Canyon, Capitol Reef and Arches, down past the buttes of
+## Monument Valley, across the Navajo Nation to the rim of the Grand Canyon,
+## and back along old Route 66 to Hoover Dam, just outside Las Vegas.
 const SOUTHWEST := [
 	{id = "las_vegas", name = "Las Vegas", state = "NV", miles = 0, lat = 36.178, lon = -115.15, major = true,
 		region = "desert", sight = "Neon signs blinking all along the Strip", rewards = []},
@@ -771,6 +774,19 @@ const SOUTHWEST := [
 	{id = "grand_canyon", name = "Grand Canyon", state = "AZ", miles = 824, lat = 36.043, lon = -112.12, major = true,
 		region = "canyon", sight = "A mile deep, glowing red in the setting sun", via = [[35.968, -111.972], [36.012, -112.065], [36.046, -112.085]], roads = [["AZ 64", 0.5]],
 		rewards = ["paint_rimrock", "decal_milkyway"]},
+	{id = "sw_williams", name = "Williams", state = "AZ", miles = 881, lat = 35.25, lon = -112.19,
+		region = "canyon", sight = "A steam train back from the canyon, under the pines", via = [[35.711, -112.131], [35.477, -112.178], [35.345, -112.166], [35.294, -112.141], [35.259, -112.152]], roads = [["AZ 64", 0.48]],
+		rewards = ["paint_ponderosa"]},
+	{id = "sw_seligman", name = "Seligman", state = "AZ", miles = 923, lat = 35.327, lon = -112.877,
+		region = "desert", sight = "Back on old Route 66, past the soda fountains", via = [[35.22, -112.282], [35.221, -112.543]], roads = [["Historic 66", 0.5]],
+		rewards = ["paint_mother_road"]},
+	{id = "sw_kingman", name = "Kingman", state = "AZ", miles = 1010, lat = 35.188, lon = -114.051,
+		region = "desert", sight = "Milkshakes at a chrome diner", via = [[35.346, -112.962], [35.382, -112.987], [35.525, -113.214], [35.554, -113.378], [35.451, -113.632],
+			[35.362, -113.688], [35.415, -113.82]], roads = [["Historic 66", 0.5]],
+		rewards = ["paint_diner"]},
+	{id = "hoover_dam", name = "Hoover Dam", state = "NV", miles = 1079, lat = 36.006, lon = -114.726, major = true,
+		region = "desert", sight = "A wall of concrete holding back Lake Mead, a short hop from Las Vegas", via = [[35.242, -114.147], [35.679, -114.465], [35.784, -114.52], [35.863, -114.602], [35.95, -114.648]], roads = [["US 93", 0.51]],
+		rewards = ["paint_lakemead"]},
 ]
 
 ## The trips, in their usual order. `bounds` are the map's edges in
@@ -794,8 +810,8 @@ const TRIPS := [
 		bounds = [-91.0, -79.2, 31.4, 24.0], lon_scale = 0.88,
 		seas = [["Gulf of Mexico", [27.4, -85.6]], ["ATLANTIC\nOCEAN", [28.2, -79.6]], ["Straits of Florida", [24.2, -80.6]]],
 		stops = GULF_COAST},
-	{id = "southwest", name = "Canyon Country", from = "Las Vegas", to = "the Grand Canyon", shield = "12", sign = "sign12",
-		bounds = [-116.4, -108.4, 39.6, 35.3], lon_scale = 0.8, seas = [], stops = SOUTHWEST},
+	{id = "southwest", name = "Canyon Country", from = "Las Vegas", to = "Hoover Dam", shield = "12", sign = "sign12",
+		bounds = [-116.4, -108.4, 39.6, 34.7], lon_scale = 0.8, seas = [], stops = SOUTHWEST},
 ]
 
 ## State names as the map has them, for each stop's state.

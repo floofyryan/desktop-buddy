@@ -212,6 +212,10 @@ const PAINTS := [
 	{id = "paint_monument", name = "Monument Red", color = "a8462e"},
 	{id = "paint_dusk", name = "Canyon Dusk", color = "8a6fa8"},
 	{id = "paint_rimrock", name = "Rim Rock", color = "c9a77c"},
+	{id = "paint_ponderosa", name = "Ponderosa", color = "4a6b45"},
+	{id = "paint_mother_road", name = "Mother Road", color = "7d8fa8"},
+	{id = "paint_diner", name = "Diner Mint", color = "9fe0c8"},
+	{id = "paint_lakemead", name = "Lake Mead Blue", color = "3d7fb5"},
 	{id = "paint_rainbow", name = "Rainbow", color = "rainbow"},
 ]
 
@@ -278,7 +282,7 @@ const ACHIEVEMENTS := [
 	{id = "trip_4", name = "Coast to Coast", desc = "Drive all of I-90, Boston to Seattle", stat = "drove_i90", goal = 1, feet = 75000},
 	{id = "trip_5", name = "Down the Trace", desc = "Drive the Blue Ridge Parkway and the Natchez Trace, Front Royal to Natchez", stat = "drove_blueridge", goal = 1, feet = 50000},
 	{id = "trip_6", name = "Southernmost", desc = "Drive the Gulf Coast and the Overseas Highway, New Orleans to Key West", stat = "drove_gulf", goal = 1, feet = 50000},
-	{id = "trip_7", name = "Rim of the Canyon", desc = "Drive through canyon country, Las Vegas to the Grand Canyon", stat = "drove_southwest", goal = 1, feet = 50000},
+	{id = "trip_7", name = "Rim of the Canyon", desc = "Drive the canyon country loop, Las Vegas round by the Grand Canyon to Hoover Dam", stat = "drove_southwest", goal = 1, feet = 50000},
 	{id = "all_trips", name = "See the USA", desc = "Finish every trip at least once", stat = "trips_seen", goal = -1, item = "hat_stars"},
 	{id = "states_5", name = "State Line", desc = "Pass a stop in 5 different states", stat = "states", goal = 5, feet = 5000},
 	{id = "states_10", name = "State Hopper", desc = "Pass a stop in 10 different states", stat = "states", goal = 10, item = "decal_stickers"},

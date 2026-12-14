@@ -35,7 +35,7 @@ The game starts the key counter automatically. The Garage shows whether it's con
 
 ## The road trip
 
-The trip starts on Route 66: about 2,240 miles through 24 real towns, then on up the Pacific coast, down the Mississippi, coast to coast on I-90, down the Blue Ridge and the Natchez Trace, along the Gulf Coast to Key West, and through canyon country from Las Vegas to the Grand Canyon (below). The best vehicle you've unlocked sets how far each key takes you (whichever one you're riding), and engine upgrades multiply it (x1.4, x1.9, then x2.5), so the trip speeds up as you go: about 15,000 keys to reach the skateboard in Cicero, about 50,000 to get the car in Joliet, and about 570,000 for the whole of Route 66. At 10,000 keys a day, that's under two months. On later laps, the dragon with the Rocket Engine goes 125 ft per key.
+The trip starts on Route 66: about 2,255 miles through 24 real towns, then on up the Pacific coast, down the Mississippi, coast to coast on I-90, down the Blue Ridge and the Natchez Trace, along the Gulf Coast to Key West, and round canyon country from Las Vegas by the Grand Canyon to Hoover Dam (below). The best vehicle you've unlocked sets how far each key takes you (whichever one you're riding), and engine upgrades multiply it (x1.4, x1.9, then x2.5), so the trip speeds up as you go: about 15,000 keys to reach the skateboard in Cicero, about 50,000 to get the car in Joliet, and about 570,000 for the whole of Route 66. At 10,000 keys a day, that's under two months. On later laps, the dragon with the Rocket Engine goes 125 ft per key.
 
 | Vehicle | Feet per key (before engine upgrades) |
 | --- | --- |
@@ -77,11 +77,11 @@ The trip starts on Route 66: about 2,240 miles through 24 real towns, then on up
 | Winslow, AZ | 1,665 | Flying Saucer (Meteor Crater!) |
 | Flagstaff, AZ | 1,724 | Tuxedo, Space Suit |
 | Williams, AZ | 1,757 | Lucky Number 7, Silver paint |
-| Kingman, AZ | 1,871 | Knight Armour, Scarf |
-| Needles, CA | 1,939 | Midnight paint, Racing Helmet |
-| Barstow, CA | 2,088 | Rocket Engine |
-| San Bernardino, CA | 2,164 | Crown |
-| Santa Monica, CA | 2,239 | Dragon, and the end of the trail |
+| Kingman, AZ | 1,886 | Knight Armour, Scarf |
+| Needles, CA | 1,954 | Midnight paint, Racing Helmet |
+| Barstow, CA | 2,103 | Rocket Engine |
+| San Bernardino, CA | 2,179 | Crown |
+| Santa Monica, CA | 2,254 | Dragon, and the end of the trail |
 
 **Trip log:** the Garage's **Stats** tab keeps a log of the last 14 days of the trip: how many miles you went each day, from where to where, and the stops you passed.
 
@@ -89,7 +89,7 @@ The trip starts on Route 66: about 2,240 miles through 24 real towns, then on up
 
 **Year in review:** the **Stats** tab also has a card for the year: keys typed, miles on the road, towns passed, trips finished, postcards collected, your longest streak, your best day and your favourite ride (the vehicle that went furthest), a bar for each month (the busiest in gold) and your buddy in their outfit. Pick an earlier year from the menu (months are kept for two years), and **Save image** to keep it as a PNG next to your postcards. **Save as postcard** makes a version for sharing: the year written on the back of a postcard of the last big stop you reached that year, with "Greetings from the road!" and your buddy on the stamp.
 
-**Postcards:** each of the big stops gives you a pixel-art postcard, 37 in all: on Route 66, the skyline on the lake in Chicago, the Gateway Arch, a windmill and an oil pump in the wheat, Cadillac Ranch, balloons over the Sandias, snowy peaks over the pines, and the pier at sunset; up the coast, Bixby Creek Bridge, the Golden Gate in the fog, the redwoods, Haystack Rock and Seattle under Mount Rainier; down the river, stepping stones at the Mississippi's source, the Stone Arch Bridge in Minneapolis, Tom Sawyer's fence in Hannibal, Beale Street at night and the balconies of the French Quarter; on I-90, a tall ship in Boston Harbor, Niagara Falls, the Corn Palace, Mount Rushmore and a fly fisher under Montana's big sky; on the Blue Ridge and the Trace, Skyline Drive, Mabry Mill, Asheville, Nashville and Natchez; on the Gulf Coast, New Orleans, Pensacola, the Everglades, Miami and Key West; in canyon country, the Strip at night, Zion Canyon, Delicate Arch at sunset, the buttes of Monument Valley and the Grand Canyon. They're kept in the Garage's **Postcards** tab, with the day you got each one. Click one to see it twice as big, with a note from your buddy on the back, and **Save image** to keep it as a PNG in your Pictures folder (under *Desktop Buddy*).
+**Postcards:** each of the big stops gives you a pixel-art postcard, 38 in all: on Route 66, the skyline on the lake in Chicago, the Gateway Arch, a windmill and an oil pump in the wheat, Cadillac Ranch, balloons over the Sandias, snowy peaks over the pines, and the pier at sunset; up the coast, Bixby Creek Bridge, the Golden Gate in the fog, the redwoods, Haystack Rock and Seattle under Mount Rainier; down the river, stepping stones at the Mississippi's source, the Stone Arch Bridge in Minneapolis, Tom Sawyer's fence in Hannibal, Beale Street at night and the balconies of the French Quarter; on I-90, a tall ship in Boston Harbor, Niagara Falls, the Corn Palace, Mount Rushmore and a fly fisher under Montana's big sky; on the Blue Ridge and the Trace, Skyline Drive, Mabry Mill, Asheville, Nashville and Natchez; on the Gulf Coast, New Orleans, Pensacola, the Everglades, Miami and Key West; in canyon country, the Strip at night, Zion Canyon, Delicate Arch at sunset, the buttes of Monument Valley, the Grand Canyon and Hoover Dam. They're kept in the Garage's **Postcards** tab, with the day you got each one. Click one to see it twice as big, with a note from your buddy on the back, and **Save image** to keep it as a PNG in your Pictures folder (under *Desktop Buddy*).
 
 **The Pacific Coast Highway:** after Santa Monica, the trip carries on north up the coast for about 1,390 miles to Seattle, along Highway 1 and US 101 through Big Sur, San Francisco, the redwoods and the Oregon coast. It has its own map (the Garage switches to it, drawn with the road following the coast), its own roadside scenery (lighthouses, then fir forest and ferns) and roadside adventures (sea otters, banana slugs, whales), and its own rewards: 4 hats, 2 outfits, 3 extras, 3 car decals and 10 paint colours.
 
@@ -233,7 +233,7 @@ The trip starts on Route 66: about 2,240 miles through 24 real towns, then on up
 | Bahia Honda, FL | 1,121 | — |
 | Key West, FL | 1,157 | Gator paint |
 
-**Canyon Country:** the seventh trip, about 825 miles from Las Vegas to the Grand Canyon through the national parks of the Southwest. It climbs into Utah to Zion, over to Bryce Canyon and along Scenic Byway 12 through the Grand Staircase to Capitol Reef, across the desert to Arches and Moab, south past the buttes of Monument Valley and across the Navajo Nation to the Grand Canyon's South Rim. It has its own scenery (red rock with arches, hoodoos and mesas among junipers and sagebrush, with heat shimmer and dust devils in summer and the odd dusting of snow in winter; pines along the canyon rim), roadside adventures (bighorn sheep, frybread, slickrock, flash floods, starry nights, condors, mule trains), white Utah beehive route signs by the road, five postcards (the Strip at night, Zion Canyon, Delicate Arch at sunset, Monument Valley and the Grand Canyon), and its own rewards: an **Off-Roader** that bounces along kicking up red dust (double-click to hop a rock), 2 hats, 2 outfits, 2 extras, 3 car decals and 10 paint colours.
+**Canyon Country:** the seventh trip, a loop of about 1,080 miles from Las Vegas through the national parks of the Southwest and back to Hoover Dam, just outside Las Vegas. It climbs into Utah to Zion, over to Bryce Canyon and along Scenic Byway 12 through the Grand Staircase to Capitol Reef, across the desert to Arches and Moab, south past the buttes of Monument Valley and across the Navajo Nation to the Grand Canyon's South Rim, then back down to Williams and home along old Route 66 through Seligman and Kingman to the dam. It has its own scenery (red rock with arches, hoodoos and mesas among junipers and sagebrush, with heat shimmer and dust devils in summer and the odd dusting of snow in winter; pines along the canyon rim), roadside adventures (bighorn sheep, frybread, slickrock, flash floods, starry nights, condors, mule trains), white Utah beehive route signs by the road, six postcards (the Strip at night, Zion Canyon, Delicate Arch at sunset, Monument Valley, the Grand Canyon and Hoover Dam), and its own rewards: an **Off-Roader** that bounces along kicking up red dust (double-click to hop a rock), 2 hats, 2 outfits, 2 extras, 3 car decals and 14 paint colours.
 
 | Stop | Mile | Unlocks |
 | --- | --- | --- |
@@ -257,8 +257,12 @@ The trip starts on Route 66: about 2,240 miles through 24 real towns, then on up
 | Cameron, AZ | 769 | Bolo Tie |
 | Desert View, AZ | 802 | Canyon Dusk paint |
 | Grand Canyon, AZ | 824 | Rim Rock paint, Dark Sky decal |
+| Williams, AZ | 881 | Ponderosa paint |
+| Seligman, AZ | 923 | Mother Road paint |
+| Kingman, AZ | 1,010 | Diner Mint paint |
+| Hoover Dam, NV | 1,079 | Lake Mead Blue paint |
 
-**Choosing your next trip:** at the end of a trip the next one starts by itself, from its own beginning, and you keep everything. Usually that's the next one in the list (after the Grand Canyon, Route 66 again from Chicago), but the **Trip** tab's **Next trip** cards let you pick any trip to do next, including the one you're on: each shows the trip's road on a little map of the country, how long it is, how many of its rewards you've collected and how many times you've driven it. Each finished trip is counted in **Stats**. Miles are approximate. To change the trips or add another, edit `scripts/route.gd` (`TRIPS`).
+**Choosing your next trip:** at the end of a trip the next one starts by itself, from its own beginning, and you keep everything. Usually that's the next one in the list (after Hoover Dam, Route 66 again from Chicago), but the **Trip** tab's **Next trip** cards let you pick any trip to do next, including the one you're on: each shows the trip's road on a little map of the country, how long it is, how many of its rewards you've collected and how many times you've driven it. Each finished trip is counted in **Stats**. Miles are approximate. To change the trips or add another, edit `scripts/route.gd` (`TRIPS`).
 
 **Vehicles:** each one moves differently. On Foot walks along the taskbar; the Skateboard rolls along it and ollies; the Bicycle pedals along and rings its bell; the Little Car drives along it; the Sailboat sails its own little sea; the Surfboard rides its own wave, throwing spray; the Paddle Steamer churns along its own little river with its wheel turning and smoke puffing from its stacks; the Prop Plane takes off, flies laps, does loops and lands; the Magic Carpet glides and swoops trailing sparkles; the Airboat skims its own little swamp, its caged fan whirring; the Off-Roader bounces along on big knobbly tyres, kicking up red dust; the Hot Air Balloon drifts slowly on the breeze, swaying gently, floats over to visit your mouse and fires its burner now and then, lighting the envelope from inside (double-click to fire it yourself); the Snowmobile zips along the taskbar throwing up snow; the Flying Saucer hovers anywhere and visits your mouse cursor; the Dragon flaps around and breathes fire.
 

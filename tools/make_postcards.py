@@ -1090,6 +1090,28 @@ def grand_canyon():
     return sp
 
 
+def hoover_dam():
+    """Hoover Dam: a great curved wall of concrete between canyon walls, Lake Mead behind."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["4f97e0", "6eabe6", "93c4ee", "c8def0"], 0, 30)
+    water(sp, 24, 32, ["2f6fa8", "4e8fc4", "bfe0f2"], seed=320)
+    for i, side in enumerate((s.poly([(-1, 10), (14, 14), (30, 26), (40, 50), (38, H + 1), (-1, H + 1)]),
+                              s.poly([(W + 1, 8), (114, 14), (98, 26), (90, 50), (92, H + 1), (W + 1, H + 1)]))):
+        sp.fill(side, "rust", mode="vcyl", radius=8, texture=0.4, clump=2, seed=321 + i)
+    dam = s.poly([(30, 30), (98, 30), (92, 72), (64, 76), (36, 72)])
+    sp.fill(dam, "cream", mode="flat", texture=0.15, seed=323)
+    for x in range(36, 94, 6):
+        sp.put(dam & s.rect(x, 33, x + 0.8, 74), RAMPS["cream"][1])
+    sp.fill(s.rect(28, 27, 100, 31), "steel", mode="flat")
+    for x in (46, 58, 70, 82):
+        sp.fill(s.rect(x, 20, x + 5, 28), "cream", mode="vcyl")
+        sp.fill(s.rect(x - 0.5, 19, x + 5.5, 21), "steel", mode="flat")
+    sp.fill(s.rect(36, 72, 92, H + 1), "cyan", mode="flat", outline=False, bias=-0.2)
+    sp.put(s.rect(54, 74, 74, 75), "ffffff", alpha=0.6)
+    return sp
+
+
 POSTCARDS = {
     "chicago": chicago, "st_louis": st_louis, "okc": oklahoma_city, "amarillo": amarillo,
     "albuquerque": albuquerque, "flagstaff": flagstaff, "santa_monica": santa_monica,
@@ -1100,7 +1122,7 @@ POSTCARDS = {
     "trace_nashville": trace_nashville, "trace_natchez": trace_natchez, "gulf_nola": gulf_nola, "pensacola": pensacola,
     "everglades": everglades, "miami": miami, "key_west": key_west,
     "las_vegas": las_vegas, "zion": zion, "arches": arches, "monument_valley": monument_valley,
-    "grand_canyon": grand_canyon,
+    "grand_canyon": grand_canyon, "hoover_dam": hoover_dam,
 }
 
 

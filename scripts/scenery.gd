@@ -109,6 +109,9 @@ const RAIN := Color(0.72, 0.8, 0.95)
 const SNOWFLAKE := Color(0.97, 0.98, 1.0)
 const SHIMMER := Color(1.0, 0.97, 0.86)
 const DUST := Color(0.86, 0.72, 0.52)
+const BANK_GRASS := Color("5f9e4e")
+const BANK_EARTH := Color("7a5a3f")
+const BANK_STONE := Color("a39a8c")
 
 var _weather := "clear"
 var _season := "summer"
@@ -229,7 +232,8 @@ func update(delta: float) -> void:
 ## Draws in window art pixels on `canvas`, a layer behind the buddy without
 ## its paint shader, so the light can tint everything. floor_y is where the
 ## taskbar is.
-func draw(canvas: CanvasItem, buddy: Buddy, region: String, floor_y: float, sign := "sign66") -> void:
+## On water (`afloat`), a grassy riverbank takes the road's place.
+func draw(canvas: CanvasItem, buddy: Buddy, region: String, floor_y: float, sign := "sign66", afloat := false) -> void:
 	if floor_y - 3.0 >= Buddy.ART_SIZE.y:
 		return  # The road is below the window.
 	var width := Buddy.ART_SIZE.x
@@ -247,8 +251,11 @@ func draw(canvas: CanvasItem, buddy: Buddy, region: String, floor_y: float, sign
 	elif _weather == "snow":
 		_tint *= Color(0.9, 0.93, 1.0)
 	_draw_props(buddy, region, floor_y, left, width)
-	_draw_road(buddy, floor_y, left, width)
-	if _weather == "snow":
+	if afloat:
+		_draw_bank(floor_y, left, width)
+	else:
+		_draw_road(buddy, floor_y, left, width)
+	if _weather == "snow" and not afloat:
 		_draw_snow_cover(floor_y, width)
 	elif _weather == "heat" and _dark < 0.5:
 		_draw_shimmer(floor_y, left, width)
@@ -342,6 +349,24 @@ func _draw_fog(buddy: Buddy, floor_y: float, left: float, width: float, amount: 
 		var height := 6.0 + 5.0 * bank
 		_canvas.draw_rect(Rect2(x, floor_y - height, 1.0, height - 1.0), Color(color, alpha * 0.6))
 		_canvas.draw_rect(Rect2(x, floor_y - height * 0.5, 1.0, height * 0.5 - 1.0), Color(color, alpha * 0.5))
+
+
+## The far bank of the river: grass along the top, then earth.
+func _draw_bank(floor_y: float, left: float, width: float) -> void:
+	var px := 1.0 / Buddy.ART_RES
+	var top := floor_y - 3.0
+	for i in int(width * Buddy.ART_RES):
+		var x := i * px
+		var alpha := _fade(x, width)
+		if alpha <= 0.0:
+			continue
+		var tuft := _hash(floori((left + x) * Buddy.ART_RES), "bank")
+		var grass := SNOWFLAKE if _weather == "snow" else BANK_GRASS
+		_canvas.draw_rect(Rect2(x, top - (px if tuft % 4 == 0 else 0.0), px, px * 2), _lit(grass, alpha))
+		_canvas.draw_rect(Rect2(x, top + px * 2, px, px * 3), _lit(BANK_EARTH, alpha))
+		if tuft % 7 == 0:
+			_canvas.draw_rect(Rect2(x, top + px * 3, px, px), _lit(BANK_STONE, alpha))
+		_canvas.draw_rect(Rect2(x, top + px * 5, px, px), _lit(BANK_EARTH.darkened(0.35), alpha))
 
 
 func _draw_road(buddy: Buddy, floor_y: float, left: float, width: float) -> void:

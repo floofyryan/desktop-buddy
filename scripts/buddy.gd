@@ -679,9 +679,9 @@ func _draw() -> void:
 
 func _draw_scenery() -> void:
 	_scenery.set_region(GameState.current_stop().region)
-	if vehicle.info.id != "boat":  # the boat brings its own sea
-		_scenery_layer.draw_set_transform_matrix(Transform2D(0.0, Vector2(SCALE, SCALE), 0.0, Vector2.ZERO))
-		_scenery.draw(_scenery_layer, self, GameState.current_stop().region, floor_y(), GameState.trip().sign)
+	_scenery_layer.draw_set_transform_matrix(Transform2D(0.0, Vector2(SCALE, SCALE), 0.0, Vector2.ZERO))
+	_scenery.draw(_scenery_layer, self, GameState.current_stop().region, floor_y(), GameState.trip().sign,
+			vehicle.afloat)
 	_draw_headlight()
 
 

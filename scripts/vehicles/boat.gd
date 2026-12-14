@@ -21,6 +21,7 @@ func setup() -> void:
 	pivot = Vector2(24, 40)
 	exhaust = Vector2(9, 42)
 	speed = 55.0
+	afloat = true
 
 
 func chatter() -> Array:

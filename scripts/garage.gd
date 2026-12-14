@@ -50,6 +50,11 @@ var _swatches: Array = []  # {button, key, index}
 var _blush_toggle: CheckButton
 var _big_map: Window
 var _postcards: Array = []  # {view, stop, note}
+var _card_window: Window
+var _big_card: Postcard
+var _card_note: Label
+var _card_saved: Label
+var _card_show: Button
 var _postcard_count: Label
 var _log_rows: Array = []  # {box, title, detail}, newest day first
 var _log_empty: Label
@@ -657,6 +662,7 @@ func _build_postcards_tab(list: VBoxContainer) -> void:
 		grid.add_child(holder)
 		var view := Postcard.new()
 		view.stop = stop
+		view.opened.connect(_open_postcard.bind(stop))
 		holder.add_child(view)
 		var note := _dim_label("")
 		note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -678,8 +684,108 @@ func _refresh_postcards() -> void:
 			card.note.text = Route.label(card.stop)
 		else:
 			card.note.text = "%s · collected %s" % [Route.label(card.stop), _date_text(day)]
-	_postcard_count.text = "%d of %d postcards. Reach each big stop on the trip to get its postcard." % [
+	_postcard_count.text = "%d of %d postcards. Reach each big stop on the trip to get its postcard; click one to see it big." % [
 			GameState.postcards.size(), _postcards.size()]
+
+
+## A postcard at twice the size in its own window, with what the buddy wrote
+## on the back and a button to save it as a picture.
+func _open_postcard(stop: Dictionary) -> void:
+	if _card_window == null:
+		_card_window = Window.new()
+		_card_window.theme = theme
+		_card_window.close_requested.connect(_card_window.hide)
+		_card_window.wrap_controls = true  # grows to fit the "Saved as" line
+		var background := Panel.new()
+		background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		_card_window.add_child(background)
+		var margin := MarginContainer.new()
+		margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		for side in ["left", "right", "top", "bottom"]:
+			margin.add_theme_constant_override("margin_" + side, 16)
+		_card_window.add_child(margin)
+		var column := VBoxContainer.new()
+		column.add_theme_constant_override("separation", 10)
+		margin.add_child(column)
+		_big_card = Postcard.new()
+		_big_card.big = 2.0
+		_big_card.collected = true
+		_big_card.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		column.add_child(_big_card)
+		_card_note = Label.new()
+		_card_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_card_note.custom_minimum_size.x = 400
+		column.add_child(_card_note)
+		var buttons := HBoxContainer.new()
+		buttons.add_theme_constant_override("separation", 10)
+		column.add_child(buttons)
+		var save := Button.new()
+		save.text = "Save image"
+		save.pressed.connect(_save_postcard)
+		buttons.add_child(save)
+		_card_show = Button.new()
+		_card_show.text = "Show in folder"
+		buttons.add_child(_card_show)
+		var gap := Control.new()
+		gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		buttons.add_child(gap)
+		var close := Button.new()
+		close.text = "Close"
+		close.pressed.connect(func(): _card_window.hide())
+		buttons.add_child(close)
+		_card_saved = _dim_label("")
+		_card_saved.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_card_saved.custom_minimum_size.x = 400
+		column.add_child(_card_saved)
+		add_child(_card_window)
+	_big_card.stop = stop
+	_big_card.load_art()
+	_big_card.queue_redraw()
+	_card_window.title = "Postcard from %s" % Route.label(stop)
+	var day: String = GameState.postcards.get(stop.id, "")
+	var where := "Mile %s of %s." % [with_commas(stop.miles), Route.trip_of(stop).name]
+	_card_note.text = "%s\n\n%s%s" % [_postcard_message(stop), "Collected %s · " % _date_text(day) if day else "", where]
+	_card_saved.text = ""
+	_card_show.visible = false
+	var base := Vector2i(Vector2(_big_card.custom_minimum_size) + Vector2(32, 190))
+	UiTheme.fit_window(_card_window, base, base)
+	_card_window.show()
+	_card_window.move_to_center()
+	_card_window.grab_focus()
+	Sfx.play("postcard")
+
+
+## What the buddy wrote on the back of the card.
+func _postcard_message(stop: Dictionary) -> String:
+	var trip := Route.trip_of(stop)
+	if Route.feet_at(stop) == 0:
+		return "Dear you, we're off! %s starts right here. %s." % [trip.name, stop.get("sight", "What a view")]
+	if Route.is_trip_end(stop):
+		return "Dear you, we made it all the way along %s! %s. Love, your buddy" % [trip.name, stop.get("sight", "")]
+	return "Dear you, greetings from %s! %s. Wish you were here. Love, your buddy" % [stop.name, stop.get("sight", "")]
+
+
+## Saves the big postcard as a PNG in Pictures/Desktop Buddy (or the save
+## folder if there's no Pictures folder), at the size it's shown.
+func _save_postcard() -> void:
+	await RenderingServer.frame_post_draw
+	var shot := _card_window.get_texture().get_image()
+	var area := Rect2i(_card_window.get_final_transform() * _big_card.get_global_rect())
+	area = area.intersection(Rect2i(Vector2i.ZERO, shot.get_size()))
+	var card := shot.get_region(area)
+	var folder := OS.get_system_dir(OS.SYSTEM_DIR_PICTURES)
+	folder = folder.path_join("Desktop Buddy") if folder else ProjectSettings.globalize_path("user://postcards")
+	DirAccess.make_dir_recursive_absolute(folder)
+	var path := folder.path_join("Postcard from %s.png" % _big_card.stop.name)
+	if card.save_png(path) == OK:
+		_card_saved.text = "Saved as %s" % path
+		_card_show.visible = true
+		for connection in _card_show.pressed.get_connections():
+			_card_show.pressed.disconnect(connection.callable)
+		_card_show.pressed.connect(func(): OS.shell_show_in_file_manager(path))
+		Sfx.play("paper")
+	else:
+		_card_saved.text = "Couldn't save it to %s, sorry." % folder
 
 
 ## "2026-12-14" -> "Dec 14" (with the year if it isn't this year).
@@ -1160,6 +1266,8 @@ static func with_commas(n: int) -> String:
 ## tools/make_postcards.py) at 2x in a white border, with "Greetings from" and
 ## a stamp. Not collected yet: a faded, blank card.
 class Postcard extends Control:
+	## Clicked, when it's been collected.
+	signal opened
 	const ART := Vector2(128, 80)
 	const ZOOM := 2
 	const BORDER := 7.0
@@ -1168,17 +1276,31 @@ class Postcard extends Control:
 	const INK := Color("3b2f4a")
 	var stop := {}
 	var collected := false
+	## How much bigger than usual to draw it.
+	var big := 1.0
 	var _art: Texture2D
 
 	func _ready() -> void:
 		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		custom_minimum_size = ART * ZOOM + Vector2(BORDER * 2, BORDER + CAPTION)
-		var path := "res://art/postcards/%s.png" % stop.id
-		if ResourceLoader.exists(path):
-			_art = load(path)
+		custom_minimum_size = (ART * ZOOM + Vector2(BORDER * 2, BORDER + CAPTION)) * big
+		load_art()
+
+	func load_art() -> void:
+		var path := "res://art/postcards/%s.png" % stop.get("id", "")
+		_art = load(path) if ResourceLoader.exists(path) else null
+
+	func _gui_input(event: InputEvent) -> void:
+		if collected and event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+			opened.emit()
+			accept_event()
+
+	func _notification(what: int) -> void:
+		if what == NOTIFICATION_MOUSE_ENTER or what == NOTIFICATION_DRAW:
+			mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if collected and big == 1.0 else Control.CURSOR_ARROW
 
 	func _draw() -> void:
-		var card := Rect2(Vector2.ZERO, custom_minimum_size)
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2(big, big))
+		var card := Rect2(Vector2.ZERO, custom_minimum_size / big)
 		var tilt := Vector2(3, 3)
 		draw_rect(Rect2(card.position + tilt, card.size), Color(0, 0, 0, 0.25))
 		draw_rect(card, PAPER if collected else PAPER.darkened(0.55))

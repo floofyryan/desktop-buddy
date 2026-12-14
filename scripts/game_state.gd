@@ -566,6 +566,7 @@ func save_game() -> void:
 		feet = feet,
 		trip_id = trip_id,
 		trip_at = trip_at,
+		trip_miles = trip().stops.map(func(stop): return stop.miles),
 		next_trip_id = next_trip_id,
 		trips_done = trips_done,
 		feet_today = feet_today,
@@ -631,7 +632,16 @@ func _read_save(path: String) -> Dictionary:
 func _load_trip(data: Dictionary) -> void:
 	if data.has("trip_id"):
 		trip_id = Route.find_trip(str(data.trip_id)).id
-		trip_at = clampi(int(data.get("trip_at", 0)), 0, Route.trip_feet(trip()) - 1)
+		# Put you at the same place between the same two stops if their
+		# miles have changed since the save was made.
+		var old_miles = data.get("trip_miles", Route.MILES_BEFORE_ROADS.get(trip_id, []))
+		var current: Array = trip().stops.map(func(stop): return stop.miles)
+		if old_miles is Array:
+			old_miles = old_miles.map(func(miles): return int(miles))
+		if old_miles is Array and not old_miles.is_empty() and old_miles != current:
+			trip_at = Route.remap_feet(trip(), int(data.get("trip_at", 0)), old_miles)
+		else:
+			trip_at = clampi(int(data.get("trip_at", 0)), 0, Route.trip_feet(trip()) - 1)
 		next_trip_id = str(data.get("next_trip_id", ""))
 		var done = data.get("trips_done", {})
 		if done is Dictionary:

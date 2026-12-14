@@ -20,7 +20,7 @@ func _initialize() -> void:
 	_game_state = load("res://scripts/game_state.gd")
 	for test in [
 		"test_stops_between", "test_after_wraps", "test_add_feet_passes_stops", "test_trip_end_starts_next",
-		"test_choose_next_trip", "test_long_jump_over_trips", "test_migrate_old_save", "test_save_round_trip",
+		"test_choose_next_trip", "test_long_jump_over_trips", "test_migrate_old_save", "test_remap_after_miles_change", "test_save_round_trip",
 		"test_backup_recovery", "test_rewards_from_earlier_stops", "test_daily_goal_once_a_day",
 		"test_roadside_event", "test_every_trip_is_sound", "test_weather", "test_holidays", "test_year_review",
 		"test_see_the_usa_needs_every_trip", "test_garage_filter", "test_travel_map",
@@ -57,14 +57,15 @@ func ids(stops: Array) -> Array:
 
 func test_stops_between() -> void:
 	var route66 := Route.find_trip("route66")
-	var passed := ids(Route.stops_between(route66, 0, 300 * MILE))
+	var sl := Route.feet_at(Route.find("st_louis"))
+	var passed := ids(Route.stops_between(route66, 0, sl))
 	check(passed.front() == "cicero", "the first stop after the start is Cicero, got %s" % passed.front())
-	check(passed.back() == "st_louis", "St. Louis at exactly mile 300 counts, got %s" % passed.back())
+	check(passed.back() == "st_louis", "St. Louis at exactly its mile counts, got %s" % passed.back())
 	check(not "chicago" in passed, "the start isn't reached by driving")
-	check(Route.stops_between(route66, 300 * MILE, 300 * MILE).is_empty(), "no distance, no stops")
-	check(ids(Route.stops_between(route66, 299 * MILE, 301 * MILE)) == ["st_louis"], "just St. Louis")
-	check(Route.next_stop(route66, 300 * MILE).id == "rolla", "after St. Louis comes Rolla")
-	check(Route.current_stop(route66, 300 * MILE).id == "st_louis", "at St. Louis")
+	check(Route.stops_between(route66, sl, sl).is_empty(), "no distance, no stops")
+	check(ids(Route.stops_between(route66, sl - MILE, sl + MILE)) == ["st_louis"], "just St. Louis")
+	check(Route.next_stop(route66, sl).id == "rolla", "after St. Louis comes Rolla")
+	check(Route.current_stop(route66, sl).id == "st_louis", "at St. Louis")
 
 
 func test_after_wraps() -> void:
@@ -175,6 +176,27 @@ func test_migrate_old_save() -> void:
 	state._load_trip({feet = state.feet})
 	check(state.trip_id == "route66" and state.trip_at == 100 * MILE, "third time on Route 66")
 	check(state.trips_done == {"route66": 2, "pacific": 2}, "each twice: %s" % [state.trips_done])
+	state.free()
+
+
+func test_remap_after_miles_change() -> void:
+	var route66 := Route.find_trip("route66")
+	var old: Array = Route.MILES_BEFORE_ROADS.route66
+	check(old.size() == route66.stops.size(), "an old mile for every stop")
+	# Halfway between Rolla and Springfield, MO in the old miles stays halfway.
+	var rolla: int = route66.stops.find(Route.find("rolla"))
+	var at: int = (old[rolla] + old[rolla + 1]) * MILE / 2
+	var now := Route.remap_feet(route66, at, old)
+	var expect := (Route.feet_at(route66.stops[rolla]) + Route.feet_at(route66.stops[rolla + 1])) / 2
+	check(absi(now - expect) <= 1, "halfway stays halfway: %d vs %d" % [now, expect])
+	check(Route.remap_feet(route66, 0, old) == 0, "the start stays the start")
+	# An old save (no trip_miles) is moved; a new one isn't.
+	var state := fresh()
+	state._load_trip({trip_id = "route66", trip_at = at})
+	check(state.trip_at == now, "an old save is moved: %d" % state.trip_at)
+	var miles: Array = route66.stops.map(func(stop): return float(stop.miles))
+	state._load_trip({trip_id = "route66", trip_at = 12345, trip_miles = miles})
+	check(state.trip_at == 12345, "a save with today's miles stays put: %d" % state.trip_at)
 	state.free()
 
 
@@ -380,9 +402,10 @@ func test_travel_map() -> void:
 	var whole: PackedVector2Array = travel.driven_line(route66, Route.trip_feet(route66))
 	check(whole[0] == start and whole[-1] == Vector2(route66.stops[-1].lon, route66.stops[-1].lat), "the whole road")
 	check(travel.driven_line(route66, 0).size() == 1, "nothing driven yet: just the start")
-	var st_louis: PackedVector2Array = travel.driven_line(route66, 300 * MILE)
-	check(st_louis[-1].distance_to(Vector2(-90.2, 38.63)) < 0.1, "300 miles in ends at St. Louis: %s" % st_louis[-1])
-	var halfway: PackedVector2Array = travel.driven_line(route66, 310 * MILE)
+	var sl := Route.feet_at(Route.find("st_louis"))
+	var st_louis: PackedVector2Array = travel.driven_line(route66, sl)
+	check(st_louis[-1].distance_to(Vector2(-90.2, 38.63)) < 0.1, "St. Louis's mile ends at St. Louis: %s" % st_louis[-1])
+	var halfway: PackedVector2Array = travel.driven_line(route66, sl + 10 * MILE)
 	check(halfway.size() > st_louis.size() and halfway[-1].x < st_louis[-1].x, "a bit past St. Louis, heading west")
 
 

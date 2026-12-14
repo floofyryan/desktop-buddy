@@ -35,7 +35,7 @@ The game starts the key counter automatically. The Garage shows whether it's con
 
 ## The road trip
 
-The trip starts on Route 66: about 2,175 miles through 24 real towns, then on up the Pacific coast, down the Mississippi, coast to coast on I-90, down the Blue Ridge and the Natchez Trace, and along the Gulf Coast to Key West (below). The best vehicle you've unlocked sets how far each key takes you (whichever one you're riding), and engine upgrades multiply it (x1.4, x1.9, then x2.5), so the trip speeds up as you go: about 15,000 keys to reach the skateboard in Cicero, about 55,000 to get the car in Joliet, and about 550,000 for the whole of Route 66. At 10,000 keys a day, that's under two months. On later laps, the dragon with the Rocket Engine goes 125 ft per key.
+The trip starts on Route 66: about 2,240 miles through 24 real towns, then on up the Pacific coast, down the Mississippi, coast to coast on I-90, down the Blue Ridge and the Natchez Trace, and along the Gulf Coast to Key West (below). The best vehicle you've unlocked sets how far each key takes you (whichever one you're riding), and engine upgrades multiply it (x1.4, x1.9, then x2.5), so the trip speeds up as you go: about 15,000 keys to reach the skateboard in Cicero, about 50,000 to get the car in Joliet, and about 570,000 for the whole of Route 66. At 10,000 keys a day, that's under two months. On later laps, the dragon with the Rocket Engine goes 125 ft per key.
 
 | Vehicle | Feet per key (before engine upgrades) |
 | --- | --- |
@@ -58,29 +58,29 @@ The trip starts on Route 66: about 2,175 miles through 24 real towns, then on up
 | Stop | Mile | Unlocks |
 | --- | --- | --- |
 | Cicero, IL | 7 | Skateboard |
-| Willowbrook, IL | 22 | Bicycle |
-| Joliet, IL | 45 | Little Car |
-| Pontiac, IL | 100 | Red Cap |
-| Springfield, IL | 200 | Top Hat, Ocean Blue paint |
-| St. Louis, MO | 300 | Sailboat |
-| Rolla, MO | 405 | Racing Suit |
-| Springfield, MO | 515 | Tuned Engine, Lime Green paint |
-| Joplin, MO | 585 | Beanie |
-| Tulsa, OK | 695 | Sunglasses, Racing Stripe |
-| Oklahoma City, OK | 800 | Prop Plane |
-| Amarillo, TX | 1,060 | Taxi Yellow paint, Aviator Jacket |
-| Tucumcari, NM | 1,170 | Bubblegum paint, Aviator Goggles |
-| Albuquerque, NM | 1,345 | Magic Carpet |
-| Gallup, NM | 1,485 | Pirate Hat, Turbo Engine |
-| Holbrook, AZ | 1,580 | Wizard Hat |
-| Winslow, AZ | 1,610 | Flying Saucer (Meteor Crater!) |
-| Flagstaff, AZ | 1,670 | Tuxedo, Space Suit |
-| Williams, AZ | 1,700 | Lucky Number 7, Silver paint |
-| Kingman, AZ | 1,820 | Knight Armour, Scarf |
-| Needles, CA | 1,880 | Midnight paint, Racing Helmet |
-| Barstow, CA | 2,025 | Rocket Engine |
-| San Bernardino, CA | 2,100 | Crown |
-| Santa Monica, CA | 2,175 | Dragon, and the end of the trail |
+| Willowbrook, IL | 19 | Bicycle |
+| Joliet, IL | 39 | Little Car |
+| Pontiac, IL | 96 | Red Cap |
+| Springfield, IL | 193 | Top Hat, Ocean Blue paint |
+| St. Louis, MO | 295 | Sailboat |
+| Rolla, MO | 410 | Racing Suit |
+| Springfield, MO | 525 | Tuned Engine, Lime Green paint |
+| Joplin, MO | 604 | Beanie |
+| Tulsa, OK | 730 | Sunglasses, Racing Stripe |
+| Oklahoma City, OK | 847 | Prop Plane |
+| Amarillo, TX | 1,111 | Taxi Yellow paint, Aviator Jacket |
+| Tucumcari, NM | 1,224 | Bubblegum paint, Aviator Goggles |
+| Albuquerque, NM | 1,399 | Magic Carpet |
+| Gallup, NM | 1,536 | Pirate Hat, Turbo Engine |
+| Holbrook, AZ | 1,632 | Wizard Hat |
+| Winslow, AZ | 1,665 | Flying Saucer (Meteor Crater!) |
+| Flagstaff, AZ | 1,724 | Tuxedo, Space Suit |
+| Williams, AZ | 1,757 | Lucky Number 7, Silver paint |
+| Kingman, AZ | 1,871 | Knight Armour, Scarf |
+| Needles, CA | 1,939 | Midnight paint, Racing Helmet |
+| Barstow, CA | 2,088 | Rocket Engine |
+| San Bernardino, CA | 2,164 | Crown |
+| Santa Monica, CA | 2,239 | Dragon, and the end of the trail |
 
 **Trip log:** the Garage's **Stats** tab keeps a log of the last 14 days of the trip: how many miles you went each day, from where to where, and the stops you passed.
 
@@ -90,147 +90,147 @@ The trip starts on Route 66: about 2,175 miles through 24 real towns, then on up
 
 **Postcards:** each of the big stops gives you a pixel-art postcard, 32 in all: on Route 66, the skyline on the lake in Chicago, the Gateway Arch, a windmill and an oil pump in the wheat, Cadillac Ranch, balloons over the Sandias, snowy peaks over the pines, and the pier at sunset; up the coast, Bixby Creek Bridge, the Golden Gate in the fog, the redwoods, Haystack Rock and Seattle under Mount Rainier; down the river, stepping stones at the Mississippi's source, the Stone Arch Bridge in Minneapolis, Tom Sawyer's fence in Hannibal, Beale Street at night and the balconies of the French Quarter; on I-90, a tall ship in Boston Harbor, Niagara Falls, the Corn Palace, Mount Rushmore and a fly fisher under Montana's big sky; on the Blue Ridge and the Trace, Skyline Drive, Mabry Mill, Asheville, Nashville and Natchez; on the Gulf Coast, New Orleans, Pensacola, the Everglades, Miami and Key West. They're kept in the Garage's **Postcards** tab, with the day you got each one. Click one to see it twice as big, with a note from your buddy on the back, and **Save image** to keep it as a PNG in your Pictures folder (under *Desktop Buddy*).
 
-**The Pacific Coast Highway:** after Santa Monica, the trip carries on north up the coast for about 1,400 miles to Seattle, along Highway 1 and US 101 through Big Sur, San Francisco, the redwoods and the Oregon coast. It has its own map (the Garage switches to it, drawn with the road following the coast), its own roadside scenery (lighthouses, then fir forest and ferns) and roadside adventures (sea otters, banana slugs, whales), and its own rewards: 4 hats, 2 outfits, 3 extras, 3 car decals and 10 paint colours.
+**The Pacific Coast Highway:** after Santa Monica, the trip carries on north up the coast for about 1,390 miles to Seattle, along Highway 1 and US 101 through Big Sur, San Francisco, the redwoods and the Oregon coast. It has its own map (the Garage switches to it, drawn with the road following the coast), its own roadside scenery (lighthouses, then fir forest and ferns) and roadside adventures (sea otters, banana slugs, whales), and its own rewards: 4 hats, 2 outfits, 3 extras, 3 car decals and 10 paint colours.
 
 | Stop | Mile | Unlocks |
 | --- | --- | --- |
-| Malibu, CA | 20 | Sunset Orange paint |
-| Santa Barbara, CA | 95 | Sun Visor |
+| Malibu, CA | 17 | Sunset Orange paint |
+| Santa Barbara, CA | 85 | Sun Visor |
 | San Luis Obispo, CA | 190 | Big Wave decal |
-| San Simeon, CA | 235 | Seafoam paint |
-| Big Sur, CA | 300 | Flower Lei |
-| Monterey, CA | 330 | Sailor Cap |
-| Santa Cruz, CA | 375 | Surfboard, Boardwalk Blue paint |
-| San Francisco, CA | 450 | Golden Gate paint |
-| Bodega Bay, CA | 515 | Raincoat |
-| Mendocino, CA | 610 | Harbor Fog paint |
-| Leggett, CA | 665 | Ranger Hat |
-| Eureka, CA | 760 | Redwood paint, Snowy Peaks decal |
-| Crescent City, CA | 845 | Tide Pool paint |
-| Brookings, OR | 870 | Camera |
+| San Simeon, CA | 231 | Seafoam paint |
+| Big Sur, CA | 296 | Flower Lei |
+| Monterey, CA | 325 | Sailor Cap |
+| Santa Cruz, CA | 367 | Surfboard, Boardwalk Blue paint |
+| San Francisco, CA | 447 | Golden Gate paint |
+| Bodega Bay, CA | 518 | Raincoat |
+| Mendocino, CA | 616 | Harbor Fog paint |
+| Leggett, CA | 669 | Ranger Hat |
+| Eureka, CA | 759 | Redwood paint, Snowy Peaks decal |
+| Crescent City, CA | 843 | Tide Pool paint |
+| Brookings, OR | 868 | Camera |
 | Coos Bay, OR | 975 | Sand Dune paint |
-| Florence, OR | 1,025 | Rain Hat |
-| Newport, OR | 1,075 | Deep Sea paint |
-| Cannon Beach, OR | 1,190 | Binoculars |
-| Astoria, OR | 1,220 | Evergreen paint |
-| Olympia, WA | 1,340 | Starfish decal |
-| Seattle, WA | 1,400 | Flannel Shirt |
+| Florence, OR | 1,024 | Rain Hat |
+| Newport, OR | 1,073 | Deep Sea paint |
+| Cannon Beach, OR | 1,182 | Binoculars |
+| Astoria, OR | 1,206 | Evergreen paint |
+| Olympia, WA | 1,326 | Starfish decal |
+| Seattle, WA | 1,387 | Flannel Shirt |
 
-**The Great River Road:** after Seattle comes the third trip, about 1,960 miles down the Mississippi from Lake Itasca in Minnesota, where you can walk across it on stepping stones, to Venice, Louisiana, the last town before the Gulf of Mexico. It has its own map, with the road following the river's own bends, scenery (birches and pines in the north woods, then bald cypress with Spanish moss and cotton fields in the delta, with fog on delta mornings), roadside adventures (loons, moose, barges, paddle steamers, crawfish boils), a green pilot's-wheel road sign, and its own rewards: a Paddle Steamer, 4 hats, 2 outfits, 2 extras, 3 car decals and 10 paint colours.
+**The Great River Road:** after Seattle comes the third trip, about 1,975 miles down the Mississippi from Lake Itasca in Minnesota, where you can walk across it on stepping stones, to Venice, Louisiana, the last town before the Gulf of Mexico. It has its own map, with the road following the river's own bends, scenery (birches and pines in the north woods, then bald cypress with Spanish moss and cotton fields in the delta, with fog on delta mornings), roadside adventures (loons, moose, barges, paddle steamers, crawfish boils), a green pilot's-wheel road sign, and its own rewards: a Paddle Steamer, 4 hats, 2 outfits, 2 extras, 3 car decals and 10 paint colours.
 
 | Stop | Mile | Unlocks |
 | --- | --- | --- |
 | Lake Itasca, MN | 0 | (a postcard) |
-| Bemidji, MN | 30 | Trapper Hat |
-| Grand Rapids, MN | 120 | Lake Blue paint |
-| Brainerd, MN | 200 | Fishing Rod |
-| Minneapolis, MN | 330 | Parka |
-| Red Wing, MN | 390 | Bluff Ochre paint |
-| La Crosse, WI | 500 | Brick Red paint |
-| Dubuque, IA | 620 | Paddle Wheel decal |
-| Davenport, IA | 700 | Straw Boater |
-| Burlington, IA | 780 | Muddy River paint |
-| Hannibal, MO | 880 | Paddle Steamer, Riverboat Captain hat |
-| St. Louis, MO | 990 | Steamboat White paint |
-| Cape Girardeau, MO | 1,110 | Mural Teal paint |
-| Cairo, IL | 1,160 | Ohio Green paint |
-| Memphis, TN | 1,330 | Blue Notes decal |
-| Clarksdale, MS | 1,410 | Fedora |
-| Greenville, MS | 1,530 | Delta Gold paint |
-| Vicksburg, MS | 1,620 | Magnolia Pink paint |
-| Natchez, MS | 1,700 | Bayou Green paint |
-| Baton Rouge, LA | 1,800 | Mardi Gras Beads |
-| New Orleans, LA | 1,890 | Bandleader Jacket |
-| Venice, LA | 1,960 | Fleur-de-lis decal |
+| Bemidji, MN | 31 | Trapper Hat |
+| Grand Rapids, MN | 132 | Lake Blue paint |
+| Brainerd, MN | 242 | Fishing Rod |
+| Minneapolis, MN | 380 | Parka |
+| Red Wing, MN | 446 | Bluff Ochre paint |
+| La Crosse, WI | 538 | Brick Red paint |
+| Dubuque, IA | 666 | Paddle Wheel decal |
+| Davenport, IA | 737 | Straw Boater |
+| Burlington, IA | 815 | Muddy River paint |
+| Hannibal, MO | 915 | Paddle Steamer, Riverboat Captain hat |
+| St. Louis, MO | 1,033 | Steamboat White paint |
+| Cape Girardeau, MO | 1,148 | Mural Teal paint |
+| Cairo, IL | 1,183 | Ohio Green paint |
+| Memphis, TN | 1,397 | Blue Notes decal |
+| Clarksdale, MS | 1,474 | Fedora |
+| Greenville, MS | 1,546 | Delta Gold paint |
+| Vicksburg, MS | 1,642 | Magnolia Pink paint |
+| Natchez, MS | 1,717 | Bayou Green paint |
+| Baton Rouge, LA | 1,809 | Mardi Gras Beads |
+| New Orleans, LA | 1,896 | Bandleader Jacket |
+| Venice, LA | 1,974 | Fleur-de-lis decal |
 
 **Interstate 90:** after the Gulf comes the fourth and longest trip, about 3,100 miles coast to coast from Boston Harbor to Seattle, on the road that runs the whole way. It goes through the Berkshires and upstate New York, past Niagara Falls and along Lake Erie, back through Chicago, across Wisconsin and the prairie, through the Badlands and the Black Hills, over the Rockies and the Cascades. Its map shows the whole width of the country, with Canada to the north. It has its own scenery (autumn maples, stone walls and white churches in New England, striped buttes in the Badlands, pines and rocks in the Rockies), roadside adventures (lobster rolls, cider and donuts, prairie dogs, fossils, mountain goats, hot springs), a blue Interstate sign, and its own rewards: a Snowmobile, 4 hats, 2 outfits, 2 extras, 4 car decals and 17 paint colours.
 
 | Stop | Mile | Unlocks |
 | --- | --- | --- |
 | Boston, MA | 0 | (a postcard) |
-| Worcester, MA | 47 | Tricorn Hat, Lobster decal |
-| Lee, MA | 125 | Autumn Leaf decal |
-| Albany, NY | 170 | Maple Red paint |
-| Syracuse, NY | 315 | Earmuffs |
-| Rochester, NY | 400 | Lake Effect paint |
-| Buffalo, NY | 460 | Falls Mist paint |
-| Erie, PA | 555 | Peacoat |
-| Cleveland, OH | 650 | Rust Belt paint |
-| Toledo, OH | 765 | Sea Glass paint |
-| South Bend, IN | 905 | Golden Dome paint |
-| Chicago, IL | 1,010 | Windy City paint |
-| Madison, WI | 1,160 | Cheddar paint |
-| Wisconsin Dells, WI | 1,210 | Propeller Beanie |
-| Fairmont, MN | 1,480 | Prairie Sky paint |
-| Sioux Falls, SD | 1,630 | Bison decal |
-| Mitchell, SD | 1,700 | Corn Husk paint |
-| Wall, SD | 1,945 | Badlands Pink paint |
-| Rapid City, SD | 1,975 | Granite paint |
-| Sheridan, WY | 2,165 | Denim Jacket |
-| Billings, MT | 2,295 | Canteen |
-| Bozeman, MT | 2,435 | Snowmobile, Big Sky paint |
-| Butte, MT | 2,520 | Miner's Helmet, Copper paint |
-| Missoula, MT | 2,640 | Lantern |
-| Coeur d'Alene, ID | 2,805 | Huckleberry paint |
-| Spokane, WA | 2,835 | Palouse Wheat paint |
-| Snoqualmie Pass, WA | 3,065 | Cascade Snow paint |
-| Seattle, WA | 3,115 | Compass Rose decal |
+| Worcester, MA | 40 | Tricorn Hat, Lobster decal |
+| Lee, MA | 124 | Autumn Leaf decal |
+| Albany, NY | 167 | Maple Red paint |
+| Syracuse, NY | 307 | Earmuffs |
+| Rochester, NY | 396 | Lake Effect paint |
+| Buffalo, NY | 469 | Falls Mist paint |
+| Erie, PA | 556 | Peacoat |
+| Cleveland, OH | 656 | Rust Belt paint |
+| Toledo, OH | 764 | Sea Glass paint |
+| South Bend, IN | 907 | Golden Dome paint |
+| Chicago, IL | 999 | Windy City paint |
+| Madison, WI | 1,141 | Cheddar paint |
+| Wisconsin Dells, WI | 1,192 | Propeller Beanie |
+| Fairmont, MN | 1,453 | Prairie Sky paint |
+| Sioux Falls, SD | 1,568 | Bison decal |
+| Mitchell, SD | 1,636 | Corn Husk paint |
+| Wall, SD | 1,856 | Badlands Pink paint |
+| Rapid City, SD | 1,909 | Granite paint |
+| Sheridan, WY | 2,150 | Denim Jacket |
+| Billings, MT | 2,279 | Canteen |
+| Bozeman, MT | 2,421 | Snowmobile, Big Sky paint |
+| Butte, MT | 2,504 | Miner's Helmet, Copper paint |
+| Missoula, MT | 2,622 | Lantern |
+| Coeur d'Alene, ID | 2,786 | Huckleberry paint |
+| Spokane, WA | 2,819 | Palouse Wheat paint |
+| Snoqualmie Pass, WA | 3,046 | Cascade Snow paint |
+| Seattle, WA | 3,097 | Compass Rose decal |
 
-**Blue Ridge and Natchez Trace:** the fifth trip, about 1,330 miles from Front Royal, Virginia, to Natchez on the Mississippi. It follows Skyline Drive through Shenandoah and the Blue Ridge Parkway along the mountain tops to the Great Smoky Mountains, crosses Tennessee to Nashville, then takes the Natchez Trace Parkway, an old trail through the woods, all the way down to the river. Its map covers the South from the Atlantic to the Gulf. It has its own scenery (maples, log cabins and stone walls on the ridges, with foggy mornings; quiet woods, fields and cypress on the Trace), roadside adventures (overlooks, bluegrass jams, black bears, apple butter, wild turkeys, hot chicken), a brown wooden Parkway sign, five postcards (an overlook on Skyline Drive, the water wheel at Mabry Mill, a chateau in Asheville at sunset, neon honky-tonks in Nashville and a columned mansion under mossy oaks in Natchez), and its own rewards: a Hot Air Balloon, 3 hats, 2 outfits, 2 extras, 3 car decals and 10 paint colours.
+**Blue Ridge and Natchez Trace:** the fifth trip, about 1,300 miles from Front Royal, Virginia, to Natchez on the Mississippi. It follows Skyline Drive through Shenandoah and the Blue Ridge Parkway along the mountain tops to the Great Smoky Mountains, crosses Tennessee to Nashville, then takes the Natchez Trace Parkway, an old trail through the woods, all the way down to the river. Its map covers the South from the Atlantic to the Gulf. It has its own scenery (maples, log cabins and stone walls on the ridges, with foggy mornings; quiet woods, fields and cypress on the Trace), roadside adventures (overlooks, bluegrass jams, black bears, apple butter, wild turkeys, hot chicken), a brown wooden Parkway sign, five postcards (an overlook on Skyline Drive, the water wheel at Mabry Mill, a chateau in Asheville at sunset, neon honky-tonks in Nashville and a columned mansion under mossy oaks in Natchez), and its own rewards: a Hot Air Balloon, 3 hats, 2 outfits, 2 extras, 3 car decals and 10 paint colours.
 
 | Stop | Mile | Unlocks |
 | --- | --- | --- |
 | Front Royal, VA | 0 | (a postcard) |
-| Luray, VA | 32 | Cavern Stone paint |
-| Big Meadows, VA | 52 | Hiking Fleece, Big Meadow paint |
-| Waynesboro, VA | 105 | Blue Ridge paint |
-| Peaks of Otter, VA | 190 | Straw Hat |
-| Roanoke, VA | 225 | Newsboy Cap |
-| Mabry Mill, VA | 280 | Mill Red paint |
-| Blowing Rock, NC | 400 | Banjo |
-| Grandfather Mountain, NC | 410 | Mountain Laurel paint |
-| Linville Falls, NC | 430 | — |
-| Mount Mitchell, NC | 465 | — |
-| Asheville, NC | 490 | Hot Air Balloon, Smoky Blue paint |
-| Mount Pisgah, NC | 515 | Moonshine paint |
-| Cherokee, NC | 575 | Spanish Moss paint |
-| Gatlinburg, TN | 610 | Fireflies decal |
-| Knoxville, TN | 650 | Walking Stick |
-| Nashville, TN | 830 | Rhinestone Suit, Guitar decal |
-| Franklin, TN | 850 | Honky-Tonk Pink paint |
-| Meriwether Lewis, TN | 905 | Coonskin Cap |
-| Tupelo, MS | 1,060 | Old Natchez paint |
-| French Camp, MS | 1,160 | — |
-| Jackson, MS | 1,240 | — |
-| Port Gibson, MS | 1,290 | — |
-| Natchez, MS | 1,330 | Dogwood decal |
+| Luray, VA | 38 | Cavern Stone paint |
+| Big Meadows, VA | 50 | Hiking Fleece, Big Meadow paint |
+| Waynesboro, VA | 104 | Blue Ridge paint |
+| Peaks of Otter, VA | 191 | Straw Hat |
+| Roanoke, VA | 224 | Newsboy Cap |
+| Mabry Mill, VA | 281 | Mill Red paint |
+| Blowing Rock, NC | 396 | Banjo |
+| Grandfather Mountain, NC | 408 | Mountain Laurel paint |
+| Linville Falls, NC | 423 | — |
+| Mount Mitchell, NC | 461 | — |
+| Asheville, NC | 493 | Hot Air Balloon, Smoky Blue paint |
+| Mount Pisgah, NC | 520 | Moonshine paint |
+| Cherokee, NC | 582 | Spanish Moss paint |
+| Gatlinburg, TN | 617 | Fireflies decal |
+| Knoxville, TN | 654 | Walking Stick |
+| Nashville, TN | 833 | Rhinestone Suit, Guitar decal |
+| Franklin, TN | 861 | Honky-Tonk Pink paint |
+| Meriwether Lewis, TN | 911 | Coonskin Cap |
+| Tupelo, MS | 1,035 | Old Natchez paint |
+| French Camp, MS | 1,117 | — |
+| Jackson, MS | 1,205 | — |
+| Port Gibson, MS | 1,259 | — |
+| Natchez, MS | 1,299 | Dogwood decal |
 
-**Gulf Coast and the Keys:** the sixth trip, about 1,145 miles from New Orleans to Key West. It runs along the beaches of Mississippi, Alabama and the Florida Panhandle, round the Big Bend and down Florida's Gulf coast past Tampa and Naples, across the Everglades to Miami, and then out over the sea on the Overseas Highway, Key to Key, to the southernmost point. Its map reaches down to Cuba. It has its own scenery, green all year (palms, live oaks and beach umbrellas on the coast; sawgrass, cypress, mangroves and flamingos in the Everglades; palms and mangroves on the Keys, with heat shimmer in summer; out on the Keys the road runs mostly on low bridges, with the sea behind a concrete wall, pelicans on old pilings and channel markers, and sandy beaches where it reaches an island), roadside adventures (pelicans, dolphins, fried shrimp, alligators, spoonbills, key lime pie, the Seven Mile Bridge), green Keys mile markers by the road, five postcards (a streetcar under the oaks in New Orleans, a lifeguard stand on Pensacola's white sand, an airboat in the Everglades, art deco hotels on Ocean Drive and the southernmost buoy at sunset), and its own rewards: an **Airboat** that skims its own little swamp with its big fan turning (double-click to spin round), 2 hats (including a Parrot that perches on your head), 2 outfits, 2 extras, 3 car decals and 10 paint colours.
+**Gulf Coast and the Keys:** the sixth trip, about 1,155 miles from New Orleans to Key West. It runs along the beaches of Mississippi, Alabama and the Florida Panhandle, round the Big Bend and down Florida's Gulf coast past Tampa and Naples, across the Everglades to Miami, and then out over the sea on the Overseas Highway, Key to Key, to the southernmost point. Its map reaches down to Cuba. It has its own scenery, green all year (palms, live oaks and beach umbrellas on the coast; sawgrass, cypress, mangroves and flamingos in the Everglades; palms and mangroves on the Keys, with heat shimmer in summer; out on the Keys the road runs mostly on low bridges, with the sea behind a concrete wall, pelicans on old pilings and channel markers, and sandy beaches where it reaches an island), roadside adventures (pelicans, dolphins, fried shrimp, alligators, spoonbills, key lime pie, the Seven Mile Bridge), green Keys mile markers by the road, five postcards (a streetcar under the oaks in New Orleans, a lifeguard stand on Pensacola's white sand, an airboat in the Everglades, art deco hotels on Ocean Drive and the southernmost buoy at sunset), and its own rewards: an **Airboat** that skims its own little swamp with its big fan turning (double-click to spin round), 2 hats (including a Parrot that perches on your head), 2 outfits, 2 extras, 3 car decals and 10 paint colours.
 
 | Stop | Mile | Unlocks |
 | --- | --- | --- |
 | New Orleans, LA | 0 | (a postcard) |
-| Bay St. Louis, MS | 55 | Gulf Green paint |
-| Biloxi, MS | 85 | Flamingo decal |
-| Mobile, AL | 145 | Panama Hat |
-| Gulf Shores, AL | 195 | White Sand paint |
-| Pensacola, FL | 235 | Lifeguard Top |
-| Destin, FL | 285 | Emerald Coast paint |
-| Panama City Beach, FL | 335 | Gulf Sunset decal |
-| Apalachicola, FL | 400 | Duck Float |
-| Cedar Key, FL | 560 | Mangrove paint |
-| Tampa, FL | 680 | Guayabera |
-| Sarasota, FL | 740 | Coral paint |
-| Fort Myers, FL | 815 | Parrot |
-| Naples, FL | 850 | Mango paint |
-| Everglades City, FL | 885 | Airboat |
-| Miami, FL | 970 | Art Deco Pink paint, Palm Tree decal |
-| Homestead, FL | 1,005 | Key Lime paint |
-| Key Largo, FL | 1,035 | Snorkel |
-| Islamorada, FL | 1,055 | — |
-| Marathon, FL | 1,090 | Seven Mile Blue paint |
-| Bahia Honda, FL | 1,105 | — |
-| Key West, FL | 1,145 | Gator paint |
+| Bay St. Louis, MS | 58 | Gulf Green paint |
+| Biloxi, MS | 86 | Flamingo decal |
+| Mobile, AL | 148 | Panama Hat |
+| Gulf Shores, AL | 197 | White Sand paint |
+| Pensacola, FL | 231 | Lifeguard Top |
+| Destin, FL | 278 | Emerald Coast paint |
+| Panama City Beach, FL | 324 | Gulf Sunset decal |
+| Apalachicola, FL | 393 | Duck Float |
+| Cedar Key, FL | 600 | Mangrove paint |
+| Tampa, FL | 729 | Guayabera |
+| Sarasota, FL | 787 | Coral paint |
+| Fort Myers, FL | 858 | Parrot |
+| Naples, FL | 894 | Mango paint |
+| Everglades City, FL | 925 | Airboat |
+| Miami, FL | 1,001 | Art Deco Pink paint, Palm Tree decal |
+| Homestead, FL | 1,030 | Key Lime paint |
+| Key Largo, FL | 1,059 | Snorkel |
+| Islamorada, FL | 1,076 | — |
+| Marathon, FL | 1,109 | Seven Mile Blue paint |
+| Bahia Honda, FL | 1,121 | — |
+| Key West, FL | 1,157 | Gator paint |
 
 **Choosing your next trip:** at the end of a trip the next one starts by itself, from its own beginning, and you keep everything. Usually that's the next one in the list (after Key West, Route 66 again from Chicago), but the **Trip** tab's **Next trip** cards let you pick any trip to do next, including the one you're on: each shows the trip's road on a little map of the country, how long it is, how many of its rewards you've collected and how many times you've driven it. Each finished trip is counted in **Stats**. Miles are approximate. To change the trips or add another, edit `scripts/route.gd` (`TRIPS`).
 

@@ -1954,8 +1954,8 @@ class TripCard extends Control:
 			for via in stop.get("via", []):
 				road.append(_at(via[1], via[0]))
 			road.append(_at(stop.lon, stop.lat))
-		draw_polyline(road, Color(UiTheme.OUTLINE, 0.6), 4.0, true)
-		draw_polyline(road, ROAD, 2.0, true)
+		TripMap.draw_round_line(self, road, Color(UiTheme.OUTLINE, 0.6), 4.0)
+		TripMap.draw_round_line(self, road, ROAD, 2.0)
 		draw_circle(road[0], 3.0, UiTheme.OUTLINE)
 		draw_circle(road[0], 2.0, Color.WHITE)
 		draw_circle(road[-1], 3.0, UiTheme.OUTLINE)
@@ -2127,8 +2127,8 @@ class TravelMap extends Control:
 				continue
 			var line := _road(driven_line(trip, at))
 			if line.size() >= 2:
-				draw_polyline(line, Color(UiTheme.OUTLINE, 0.6), 4.0, true)
-				draw_polyline(line, ROAD, 2.2, true)
+				TripMap.draw_round_line(self, line, Color(UiTheme.OUTLINE, 0.6), 4.0)
+				TripMap.draw_round_line(self, line, ROAD, 2.2)
 		# Postcards, north to south so the stamps overlap neatly.
 		var stamps := []
 		for id in GameState.postcards:

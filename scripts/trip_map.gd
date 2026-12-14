@@ -434,8 +434,8 @@ func _draw() -> void:
 	driven.append(here)
 	if driven.size() >= 2:
 		for line in Geometry2D.intersect_polyline_with_polygon(driven, _inset(clip, 3.0)):
-			draw_polyline(line, ROAD_OUTLINE, 6.0, true)
-			draw_polyline(line, ROAD, 3.0, true)
+			draw_round_line(self, line, ROAD_OUTLINE, 6.0)
+			draw_round_line(self, line, ROAD, 3.0)
 
 	var next := GameState.next_stop()
 	for i in _stops.size():
@@ -640,6 +640,15 @@ func _part_of(line: PackedVector2Array, t: float, open: bool) -> PackedVector2Ar
 		left -= length
 		part.append(line[j + 1])
 	return part
+
+
+## A thick line with round joins. (A thick draw_polyline mitres its
+## corners, which sticks out in spikes where a winding road bends sharply.)
+static func draw_round_line(canvas: CanvasItem, line: PackedVector2Array, color: Color, width: float) -> void:
+	for i in range(1, line.size()):
+		canvas.draw_line(line[i - 1], line[i], color, width, true)
+	for i in range(1, line.size() - 1):
+		canvas.draw_circle(line[i], width / 2.0, color, true, -1.0, true)
 
 
 func _draw_dashed(from: Vector2, to: Vector2, color: Color) -> void:

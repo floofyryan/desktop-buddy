@@ -9,3 +9,6 @@
 
 # Python
 __pycache__/
+
+# Road data cache for tools/road_routes
+road_cache/

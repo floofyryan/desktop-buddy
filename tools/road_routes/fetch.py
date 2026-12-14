@@ -1,0 +1,93 @@
+"""Fetches the bigger roads around every trip from Overture Maps (open data on
+AWS S3, read anonymously), keeping only what route_roads.py needs.
+
+The whole job, from the project folder (pip install pyarrow shapely):
+
+    godot --headless --path . --script res://tools/road_routes/dump_trips.gd
+    python3 tools/road_routes/fetch.py          # about 3 minutes, ~500 MB cache
+    python3 tools/road_routes/route_roads.py    # writes road_cache/vias_all.json
+    python3 tools/road_routes/write_vias.py road_cache/vias_all.json
+
+ROAD_CACHE sets the cache folder (default ./road_cache). Each trip's roads are
+picked in route_roads.py's PREFER table.
+"""
+import json
+import os
+import pickle
+import time
+from concurrent.futures import ThreadPoolExecutor, as_completed
+
+import pyarrow.fs as pafs
+import pyarrow.parquet as pq
+import shapely
+
+from corridors import ALL, hits
+
+S = os.environ.get('ROAD_CACHE', 'road_cache')
+RELEASE = 'overturemaps-us-west-2/release/2026-11-18.0/theme=transportation/type=segment/'
+fs = pafs.S3FileSystem(anonymous=True, region='us-west-2')
+
+
+def build_index():
+    """Every row group's bounding box, so only the ones near a trip are read."""
+    files = [f.path for f in fs.get_file_info(pafs.FileSelector(RELEASE))]
+
+    def meta(path):
+        with fs.open_input_file(path) as f:
+            md = pq.ParquetFile(f).metadata
+        columns = {md.schema.column(i).path: i for i in range(len(md.schema))}
+        groups = []
+        for r in range(md.num_row_groups):
+            rg = md.row_group(r)
+            stat = lambda name, which: getattr(rg.column(columns[name]).statistics, which)
+            groups.append([r, rg.num_rows, rg.total_byte_size, stat('bbox.xmin', 'min'), stat('bbox.xmax', 'max'),
+                           stat('bbox.ymin', 'min'), stat('bbox.ymax', 'max')])
+        return path, groups
+
+    with ThreadPoolExecutor(16) as ex:
+        return dict(ex.map(meta, files))
+
+
+if not os.path.exists(S + '/index.json'):
+    json.dump(build_index(), open(S + '/index.json', 'w'))
+idx=json.load(open(S+'/index.json'))
+allboxes=[b for bx in ALL.values() for b in bx]
+jobs=[(p,rg[0]) for p,rgs in idx.items() for rg in rgs if hits(rg,allboxes)]
+print(len(jobs),'row groups', flush=True)
+os.makedirs(S+'/rg',exist_ok=True)
+KEEP={'motorway','trunk','primary','secondary'}
+WORDS=('Parkway','Trace','Overseas','Skyline Drive')
+def job(p,r):
+    out=S+'/rg/%s_%d.pkl'%(os.path.basename(p)[:10],r)
+    if os.path.exists(out): return 0
+    for attempt in range(4):
+        try:
+            with fs.open_input_file(p) as f:
+                t=pq.ParquetFile(f).read_row_group(r, columns=['subtype','class','names','routes','connectors','geometry'])
+            break
+        except Exception as e:
+            if attempt==3: raise
+            time.sleep(2+attempt*3)
+    sub=t.column('subtype').to_pylist(); cls=t.column('class').to_pylist()
+    names=t.column('names').to_pylist(); routes=t.column('routes').to_pylist()
+    conns=t.column('connectors').to_pylist(); geom=t.column('geometry').to_pylist()
+    rows=[]
+    for i in range(len(sub)):
+        if sub[i]!='road': continue
+        name=(names[i] or {}).get('primary') or ''
+        refs0=routes[i] or []
+        tagged=any((r.get('network')=='US:US:Historic' and r.get('ref')=='66') or r.get('network')=='US:GRR' for r in refs0)
+        if cls[i] not in KEEP and not tagged and not any(w in name for w in WORDS): continue
+        g=shapely.from_wkb(geom[i])
+        coords=[(round(x,6),round(y,6)) for x,y in g.coords]
+        refs=[(r.get('network'),r.get('ref')) for r in (routes[i] or [])]
+        rows.append((cls[i],name,refs,[(c['connector_id'],c['at']) for c in (conns[i] or [])],coords))
+    pickle.dump(rows,open(out,'wb'))
+    return len(rows)
+done=0; t0=time.time()
+with ThreadPoolExecutor(12) as ex:
+    futs=[ex.submit(job,p,r) for p,r in jobs]
+    for f in as_completed(futs):
+        f.result(); done+=1
+        if done%50==0: print(done, round(time.time()-t0), flush=True)
+print('done', round(time.time()-t0))

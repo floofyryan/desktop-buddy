@@ -2393,6 +2393,35 @@ def mangrove():
     return sp
 
 
+def marker():
+    """A channel marker standing in the water: a green daymark on a piling."""
+    sp = prop(10, 26)
+    s = sp.s
+    sp.fill(s.rect(3.5, 7, 6.5, 26), "wood", mode="vcyl")
+    board = s.rect(0.5, 0.5, 9.5, 9.5)
+    sp.fill(board, "green", mode="flat")
+    sp.put(edge(board) & ~s.empty(), RAMPS["white"][4])
+    sp.px([(4, 3), (5, 3), (5, 4), (5, 5), (5, 6)], WHITE)
+    return sp
+
+
+def pelican():
+    """A brown pelican perched on top of an old piling."""
+    sp = prop(16, 26)
+    s = sp.s
+    sp.fill(s.rect(3, 14, 8, 26), "wood", mode="vcyl")
+    sp.put(s.rect(2.6, 13.4, 8.4, 14.6), RAMPS["wood"][3])
+    sp.fill(s.ellipse(5.5, 10.5, 4.6, 3.4) | s.poly([(0.5, 9), (3, 8.5), (3, 12)]), "brown", radius=2)
+    sp.put(s.poly([(3.5, 9), (8.5, 8.6), (6.5, 11)]), RAMPS["brown"][3])
+    sp.fill(s.line([(8.2, 9), (9.2, 4.5)], 1.6), "cream", mode="flat")
+    sp.fill(s.circle(9.6, 3.4, 2.2), "white", radius=1, bias=0.1)
+    sp.put(s.poly([(10.8, 2.8), (15.6, 6.4), (15.2, 7.4), (10.8, 5.2)]), RAMPS["orange"][3])
+    sp.put(s.poly([(10.8, 5.0), (15.2, 7.4), (12, 7.6)]), RAMPS["orange"][1])
+    sp.px([(9.5, 2.5)], OUTLINE)
+    sp.put(s.line([(4.5, 13.5), (4.5, 14)], 0.6) | s.line([(6.5, 13.5), (6.5, 14)], 0.6), RAMPS["orange"][1])
+    return sp
+
+
 def umbrella():
     """A striped beach umbrella in the sand."""
     sp = prop(22, 22)
@@ -2509,6 +2538,7 @@ SCENERY = {
     "maple": maple, "church": church, "stonewall": stonewall, "sign90": sign90,
     "sign_brp": sign_brp, "cabin": cabin, "snowman": snowman, "pumpkin": pumpkin, "flag": flag,
     "sign_mm": sign_mm, "mangrove": mangrove, "umbrella": umbrella, "flamingo": flamingo,
+    "marker": marker, "pelican": pelican,
 }
 
 

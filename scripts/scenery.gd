@@ -78,6 +78,21 @@ const REGIONS := {
 	"everglades": {grass = 4, cypress = 3, mangrove = 2, flamingo = 2, sign = 1},
 	"keys": {palm = 4, mangrove = 3, umbrella = 1, flamingo = 1, bush = 1, sign = 2},
 }
+## On the Keys the road mostly runs on low bridges between the islands, with
+## the sea on both sides: these stand in the water instead.
+const KEYS_WATER := {marker = 2, pelican = 2, mangrove = 1, sign = 1}
+const BRIDGE_SPAN := 150.0  ## art px of each bridge or island
+const BRIDGE_EMPTY_CHANCE := 0.55
+const SEA_HEIGHT := 7.0  ## art px of sea showing above the bridge
+const SHORE := 12.0  ## art px over which an island's beach slopes into the sea
+const SEA := Color("3f9fc4")
+const SEA_LIGHT := Color("7fd0e0")
+const SEA_DARK := Color("2d7aa0")
+const SEA_FOAM := Color("e8f8ff")
+const SAND := Color("e8d6a6")
+const SAND_DARK := Color("cdb680")
+const CONCRETE := Color("cfc9c0")
+const CONCRETE_DARK := Color("8f8a86")
 
 const SLOT := 11.0  ## art px between possible props
 const EMPTY_CHANCE := 0.2
@@ -330,11 +345,16 @@ func draw(canvas: CanvasItem, buddy: Buddy, region: String, floor_y: float, sign
 		_tint *= Color(0.9, 0.93, 1.0)
 	if _holiday == "fourth" and _dark > 0.5 and _weather != "rain":
 		_draw_fireworks(floor_y, width)
+	var bridges := region == "keys" and not afloat
+	if bridges:
+		_draw_sea(floor_y, left, width)
 	_draw_props(buddy, region, floor_y, left, width)
 	if afloat:
 		_draw_bank(floor_y, left, width)
 	else:
 		_draw_road(buddy, floor_y, left, width)
+	if bridges:
+		_draw_parapet(floor_y, left, width)
 	if _weather == "snow" and not afloat:
 		_draw_snow_cover(floor_y, width)
 	elif _weather == "heat" and _dark < 0.5:
@@ -353,13 +373,17 @@ func _lit(color: Color, alpha: float) -> Color:
 
 
 func _draw_props(buddy: Buddy, region: String, floor_y: float, left: float, width: float) -> void:
-	var weights: Dictionary = REGIONS.get(region, REGIONS.plains)
-	var total := 0
-	for name in weights:
-		total += weights[name]
 	for slot in range(floori((left - 30.0) / SLOT), floori((left + width) / SLOT) + 1):
+		var weights: Dictionary = REGIONS.get(region, REGIONS.plains)
+		var empty := EMPTY_CHANCE
+		if region == "keys" and is_bridge(slot * SLOT + SLOT / 2.0):
+			weights = KEYS_WATER
+			empty = BRIDGE_EMPTY_CHANCE
+		var total := 0
+		for name in weights:
+			total += weights[name]
 		var roll := _hash(slot, region)
-		if roll % 1000 < EMPTY_CHANCE * 1000:
+		if roll % 1000 < empty * 1000:
 			continue
 		var pick := (roll / 1000) % total
 		var prop := ""
@@ -539,6 +563,69 @@ func _draw_road(buddy: Buddy, floor_y: float, left: float, width: float) -> void
 			_canvas.draw_rect(Rect2(x, top + px * (3 + grit / 5 % 2), px, px), _lit(ASPHALT_LIGHT, alpha))
 		if grit % 3 == 0:
 			_canvas.draw_rect(Rect2(x, top - px, px, px), _lit(GRAVEL, alpha * 0.8))
+
+
+## Whether the road at world x (art px) is on a bridge over the sea rather
+## than on an island, on the Keys: about three stretches in four.
+static func is_bridge(world_x: float) -> bool:
+	return _hash(floori(world_x / BRIDGE_SPAN), "bridge") % 4 != 0
+
+
+## How far world x is from the nearest island, in art px (0 on an island).
+static func _to_island(world_x: float) -> float:
+	if not is_bridge(world_x):
+		return 0.0
+	var span := floorf(world_x / BRIDGE_SPAN)
+	var into := world_x - span * BRIDGE_SPAN
+	var back := INF if is_bridge((span - 1.0) * BRIDGE_SPAN) else into
+	var ahead := INF if is_bridge((span + 1.0) * BRIDGE_SPAN) else BRIDGE_SPAN - into
+	return minf(back, ahead)
+
+
+## The sea behind the bridges, with waves and glints drifting by, and each
+## island's beach sloping down into it.
+func _draw_sea(floor_y: float, left: float, width: float) -> void:
+	var px := 1.0 / Buddy.ART_RES
+	var road_top := floor_y - 3.0
+	for i in int(width * Buddy.ART_RES):
+		var x := i * px
+		var alpha := _fade(x, width)
+		if alpha <= 0.0:
+			continue
+		var world := left + x
+		var shore := _to_island(world)
+		if shore <= 0.0:
+			continue
+		var top := road_top - SEA_HEIGHT + snappedf(sin(world * 0.45 + _time * 2.0) * 0.5, px)
+		_canvas.draw_rect(Rect2(x, top, px, px), _lit(SEA_FOAM, alpha * 0.9))
+		_canvas.draw_rect(Rect2(x, top + px, px, px * 2), _lit(SEA_LIGHT, alpha))
+		_canvas.draw_rect(Rect2(x, top + px * 3, px, road_top - top - px * 3), _lit(SEA, alpha))
+		var glint := int(world * Buddy.ART_RES + _time * 5.0) % 29
+		if glint == 0:
+			_canvas.draw_rect(Rect2(x, top + px * 6, px * 2, px), _lit(SEA_LIGHT, alpha))
+		elif glint == 13:
+			_canvas.draw_rect(Rect2(x, top + px * 9, px * 3, px), _lit(SEA_DARK, alpha))
+		# The island's beach, sloping down into the sea.
+		if shore < SHORE:
+			var sand := snappedf((SEA_HEIGHT + 0.5) * (1.0 - shore / SHORE), px)
+			if sand > 0.0:
+				_canvas.draw_rect(Rect2(x, road_top - sand, px, sand), _lit(SAND, alpha))
+				_canvas.draw_rect(Rect2(x, road_top - sand, px, px), _lit(SAND_DARK, alpha))
+
+
+## A low concrete wall along the bridges, with the odd gap for the sea to show.
+func _draw_parapet(floor_y: float, left: float, width: float) -> void:
+	var px := 1.0 / Buddy.ART_RES
+	var top := floor_y - 3.0 - px * 3
+	for i in int(width * Buddy.ART_RES):
+		var x := i * px
+		var alpha := _fade(x, width)
+		var world := left + x
+		if alpha <= 0.0 or _to_island(world) < 2.0:
+			continue
+		var post := fposmod(world, 5.0) < 0.5
+		_canvas.draw_rect(Rect2(x, top, px, px), _lit(CONCRETE_DARK if post else CONCRETE, alpha))
+		_canvas.draw_rect(Rect2(x, top + px, px, px * 2), _lit(CONCRETE_DARK if post else CONCRETE.darkened(0.12), alpha))
 
 
 static func _fade(x: float, width: float) -> float:

@@ -346,6 +346,13 @@ func test_holidays() -> void:
 		check(scenery.HOLIDAY_CHATTER.has(holiday), "chatter for %s" % holiday)
 		var on_day: Array = {winter = [12, 20], halloween = [10, 20], fourth = [7, 4]}[holiday]
 		check(scenery.holiday_banner({year = 2026, month = on_day[0], day = on_day[1]}).size() == 2, "banner for %s" % holiday)
+	var bridges := 0
+	for span in 400:
+		if scenery.is_bridge(span * scenery.BRIDGE_SPAN + 1.0):
+			bridges += 1
+	check(bridges > 240 and bridges < 360, "most of the Keys road is bridges: %d of 400" % bridges)
+	for prop in scenery.KEYS_WATER:
+		check(prop == "sign" or ResourceLoader.exists("res://art/scenery/%s.png" % prop), "%s art" % prop)
 	check(not scenery.name_is_ground("sign66") and not scenery.name_is_ground("barn") and scenery.name_is_ground("tree"),
 			"holiday props replace trees, not signs or buildings")
 

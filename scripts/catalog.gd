@@ -32,6 +32,8 @@ const VEHICLES := [
 		desc = "Zips along the taskbar throwing up snow. Double-click to rev."},
 	{id = "spaceship", name = "Flying Saucer", feet = 35.0, script = "res://scripts/vehicles/spaceship.gd",
 		desc = "Hovers anywhere and visits your mouse. Double-click to warp."},
+	{id = "balloon", name = "Hot Air Balloon", feet = 22.0, script = "res://scripts/vehicles/balloon.gd",
+		desc = "Drifts on the breeze and floats over to visit your mouse. Double-click to fire the burner."},
 	{id = "dragon", name = "Dragon", feet = 50.0, script = "res://scripts/vehicles/dragon.gd",
 		desc = "Flaps around and breathes fire when you type fast."},
 ]
@@ -62,6 +64,9 @@ const HATS := [
 	{id = "hat_earmuffs", name = "Earmuffs", texture = "res://art/hat_earmuffs.png"},
 	{id = "hat_propeller", name = "Propeller Beanie", texture = "res://art/hat_propeller.png"},
 	{id = "hat_miner", name = "Miner's Helmet", texture = "res://art/hat_miner.png"},
+	{id = "hat_coonskin", name = "Coonskin Cap", texture = "res://art/hat_coonskin.png"},
+	{id = "hat_strawhat", name = "Straw Hat", texture = "res://art/hat_strawhat.png"},
+	{id = "hat_newsboy", name = "Newsboy Cap", texture = "res://art/hat_newsboy.png"},
 ]
 
 ## The default jumpsuit is part of the pilot sprite; the others are drawn over it.
@@ -88,6 +93,8 @@ const SUITS := [
 	{id = "suit_bandleader", name = "Bandleader Jacket", texture = "res://art/suit_bandleader.png"},
 	{id = "suit_peacoat", name = "Peacoat", texture = "res://art/suit_peacoat.png"},
 	{id = "suit_denim", name = "Denim Jacket", texture = "res://art/suit_denim.png"},
+	{id = "suit_fleece", name = "Hiking Fleece", texture = "res://art/suit_fleece.png"},
+	{id = "suit_rhinestone", name = "Rhinestone Suit", texture = "res://art/suit_rhinestone.png"},
 ]
 
 ## Accessories. "behind" ones are drawn behind the pilot.
@@ -106,6 +113,8 @@ const EXTRAS := [
 	{id = "extra_beads", name = "Mardi Gras Beads", texture = "res://art/extra_beads.png"},
 	{id = "extra_canteen", name = "Canteen", texture = "res://art/extra_canteen.png"},
 	{id = "extra_lantern", name = "Lantern", texture = "res://art/extra_lantern.png"},
+	{id = "extra_stick", name = "Walking Stick", texture = "res://art/extra_stick.png"},
+	{id = "extra_banjo", name = "Banjo", texture = "res://art/extra_banjo.png", behind = true},
 ]
 
 ## Paint applies to whichever vehicle you're using. "rainbow" cycles colours.
@@ -155,6 +164,16 @@ const PAINTS := [
 	{id = "paint_huckleberry", name = "Huckleberry", color = "5b3a8c"},
 	{id = "paint_wheat", name = "Palouse Wheat", color = "caa560"},
 	{id = "paint_cascade", name = "Cascade Snow", color = "dfe9f2"},
+	{id = "paint_blueridge", name = "Blue Ridge", color = "4f6fa8"},
+	{id = "paint_cavern", name = "Cavern Stone", color = "8c8378"},
+	{id = "paint_meadow", name = "Big Meadow", color = "7fae5a"},
+	{id = "paint_mill", name = "Mill Red", color = "9e3b2e"},
+	{id = "paint_laurel", name = "Mountain Laurel", color = "e7a9c4"},
+	{id = "paint_smoky", name = "Smoky Blue", color = "7f93b0"},
+	{id = "paint_moonshine", name = "Moonshine", color = "e9e2c0"},
+	{id = "paint_honkytonk", name = "Honky-Tonk Pink", color = "ff5fa2"},
+	{id = "paint_moss", name = "Spanish Moss", color = "6f8a4a"},
+	{id = "paint_antebellum", name = "Old Natchez", color = "f2ebe0"},
 	{id = "paint_rainbow", name = "Rainbow", color = "rainbow"},
 ]
 
@@ -174,6 +193,9 @@ const DECALS := [
 	{id = "decal_leaf", name = "Autumn Leaf", texture = "res://art/vehicles/decal_leaf.png"},
 	{id = "decal_bison", name = "Bison", texture = "res://art/vehicles/decal_bison.png"},
 	{id = "decal_compass", name = "Compass Rose", texture = "res://art/vehicles/decal_compass.png"},
+	{id = "decal_dogwood", name = "Dogwood", texture = "res://art/vehicles/decal_dogwood.png"},
+	{id = "decal_guitar", name = "Guitar", texture = "res://art/vehicles/decal_guitar.png"},
+	{id = "decal_firefly", name = "Fireflies", texture = "res://art/vehicles/decal_firefly.png"},
 ]
 
 ## Speeds up every vehicle and multiplies your feet per key, installed as soon
@@ -209,6 +231,7 @@ const ACHIEVEMENTS := [
 	{id = "trip_2", name = "Coast to the Sound", desc = "Drive the Pacific Coast Highway, Santa Monica to Seattle", stat = "drove_pacific", goal = 1, feet = 50000},
 	{id = "trip_3", name = "Old Man River", desc = "Drive the Great River Road, Lake Itasca to the Gulf", stat = "drove_river", goal = 1, feet = 50000},
 	{id = "trip_4", name = "Coast to Coast", desc = "Drive all of I-90, Boston to Seattle", stat = "drove_i90", goal = 1, feet = 75000},
+	{id = "trip_5", name = "Down the Trace", desc = "Drive the Blue Ridge Parkway and the Natchez Trace, Front Royal to Natchez", stat = "drove_blueridge", goal = 1, feet = 50000},
 	{id = "all_vehicles", name = "Full Garage", desc = "Own every vehicle", stat = "vehicles_owned", goal = -1, item = "suit_royal"},
 ]
 

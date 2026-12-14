@@ -9,13 +9,14 @@ extends RefCounted
 ##
 ## It follows your clock: pink at dawn, golden in the evening and blue at
 ## night, when barn lofts light up, lighthouses sweep their beams and
-## fireflies come out. Mornings in the redwoods and on the coast are foggy.
+## fireflies come out. Mornings in the redwoods, on the coast and on the Blue Ridge are foggy.
 ## Set DESKTOP_BUDDY_HOUR (e.g. 21.5) to see another time of day.
 
 const PROPS := {
 	"barn": preload("res://art/scenery/barn.png"),
 	"barrel_cactus": preload("res://art/scenery/barrel_cactus.png"),
 	"birch": preload("res://art/scenery/birch.png"),
+	"cabin": preload("res://art/scenery/cabin.png"),
 	"church": preload("res://art/scenery/church.png"),
 	"bush": preload("res://art/scenery/bush.png"),
 	"corn": preload("res://art/scenery/corn.png"),
@@ -38,6 +39,7 @@ const PROPS := {
 	"sign101": preload("res://art/scenery/sign101.png"),
 	"sign_grr": preload("res://art/scenery/sign_grr.png"),
 	"sign90": preload("res://art/scenery/sign90.png"),
+	"sign_brp": preload("res://art/scenery/sign_brp.png"),
 	"stonewall": preload("res://art/scenery/stonewall.png"),
 	"silo": preload("res://art/scenery/silo.png"),
 	"tree": preload("res://art/scenery/tree.png"),
@@ -62,6 +64,10 @@ const REGIONS := {
 	"newengland": {maple = 5, tree = 2, stonewall = 3, church = 1, barn = 1, pole = 1, sign = 1},
 	"badlands": {rock = 3, mesa = 3, grass = 4, fence = 1, pole = 1, sign = 1},
 	"rockies": {fir = 6, rock = 3, grass = 2, birch = 1, pole = 1, sign = 1},
+	# The Blue Ridge: hardwoods and log cabins on the ridges; then the Trace's
+	# quiet woods and fields, with cypress swamps down in Mississippi.
+	"blueridge": {maple = 4, tree = 2, fir = 2, birch = 1, stonewall = 2, cabin = 1, rock = 1, sign = 1},
+	"trace": {tree = 4, cypress = 2, fence = 2, grass = 2, barn = 1, cabin = 1, sign = 1},
 }
 
 const SLOT := 11.0  ## art px between possible props
@@ -86,21 +92,23 @@ const LAMP := Color(1.0, 0.86, 0.45)
 const FIREFLY := Color(0.85, 1.0, 0.45)
 const FOG := Color(0.9, 0.93, 0.97)
 ## Where props light up at night, in their art pixels.
-const WINDOWS := {barn = Rect2(8.75, 5.25, 2.5, 2.25), church = Rect2(3.0, 17.0, 1.5, 3.0)}
+const WINDOWS := {barn = Rect2(8.75, 5.25, 2.5, 2.25), church = Rect2(3.0, 17.0, 1.5, 3.0),
+		cabin = Rect2(3.5, 7.0, 2.0, 2.0)}
 const LAMPS := {lighthouse = Vector2(4.0, 4.5)}
 ## How foggy each region gets, by hour.
 const FOGGY := {delta = [[0.0, 0.0], [4.0, 0.0], [6.5, 0.8], [9.0, 0.3], [10.5, 0.0], [24.0, 0.0]],
 		northwoods = [[0.0, 0.0], [5.0, 0.0], [7.0, 0.5], [9.0, 0.0], [24.0, 0.0]],
 		forest = [[0.0, 0.5], [5.0, 0.6], [7.0, 1.0], [10.0, 0.6], [12.0, 0.0], [19.0, 0.0], [22.0, 0.5], [24.0, 0.5]],
-		pacific = [[0.0, 0.0], [5.0, 0.0], [7.0, 0.8], [10.0, 0.4], [11.5, 0.0], [24.0, 0.0]]}
+		pacific = [[0.0, 0.0], [5.0, 0.0], [7.0, 0.8], [10.0, 0.4], [11.5, 0.0], [24.0, 0.0]],
+		blueridge = [[0.0, 0.2], [5.0, 0.4], [7.0, 0.9], [9.5, 0.5], [11.5, 0.0], [18.0, 0.0], [21.0, 0.3], [24.0, 0.2]]}
 
 ## Weather, picked afresh every few hours from the region, the month and the
 ## time: how likely rain is in each region, how likely snow is there in the
 ## depths of winter, and where it gets hot enough for the air to shimmer.
 const RAINY := {forest = 0.45, pacific = 0.25, newengland = 0.25, delta = 0.25, northwoods = 0.2, plains = 0.12,
-		prairie = 0.08, coast = 0.06}
+		prairie = 0.08, coast = 0.06, blueridge = 0.3, trace = 0.2}
 const SNOWY := {northwoods = 0.7, newengland = 0.55, rockies = 0.7, badlands = 0.4, plains = 0.35, prairie = 0.3,
-		forest = 0.15}
+		forest = 0.15, blueridge = 0.35, trace = 0.08}
 const WINTER := {12: 1.0, 1: 1.0, 2: 0.9, 11: 0.4, 3: 0.5}
 const HOT_REGIONS := ["desert"]
 ## Trees that change with the seasons (art/scenery/<name>_<season>.png).
@@ -259,7 +267,7 @@ func draw(canvas: CanvasItem, buddy: Buddy, region: String, floor_y: float, sign
 		_draw_snow_cover(floor_y, width)
 	elif _weather == "heat" and _dark < 0.5:
 		_draw_shimmer(floor_y, left, width)
-	if _dark > 0.5 and _weather == "clear" and region in ["plains", "prairie", "forest", "northwoods", "delta", "newengland"]:
+	if _dark > 0.5 and _weather == "clear" and region in ["plains", "prairie", "forest", "northwoods", "delta", "newengland", "blueridge", "trace"]:
 		_draw_fireflies(buddy, floor_y, left, width)
 	if FOGGY.has(region):
 		var fog: float = _along(FOGGY[region], now)

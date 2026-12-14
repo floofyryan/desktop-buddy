@@ -20,6 +20,7 @@ const ENGINES := {
 	surfboard = {wave = "noise", rumble = true, volume = 0.18},
 	steamer = {wave = "noise", rumble = true, chug = 3, volume = 0.32},
 	snowmobile = {wave = "saw", hz = 85, chug = 22, volume = 0.26},
+	balloon = {wave = "noise", rumble = true, chug = 1, volume = 0.12},
 }
 const ENGINE_DB := -22.0
 
@@ -61,6 +62,7 @@ func _ready() -> void:
 		paper = _synth("noise", [[0, 0, 0.05], [0, 0, 0.12]], 0.25),
 		zoom_in = _synth("sine", [[520, 780, 0.06]], 0.3),
 		zoom_out = _synth("sine", [[780, 520, 0.06]], 0.3),
+		burner = _synth("noise", [[0, 0, 0.7]], 0.45),
 		giggle = _synth("sine", [[800, 1000, 0.06], [0, 0, 0.03], [900, 1150, 0.06], [0, 0, 0.03], [1000, 1300, 0.08]]),
 	}
 

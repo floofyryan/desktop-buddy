@@ -35,7 +35,7 @@ The game starts the key counter automatically. The Garage shows whether it's con
 
 ## The road trip
 
-The trip starts on Route 66: about 2,175 miles through 24 real towns, then on up the Pacific coast, down the Mississippi, and coast to coast on I-90 (below). The best vehicle you've unlocked sets how far each key takes you (whichever one you're riding), and engine upgrades multiply it (x1.4, x1.9, then x2.5), so the trip speeds up as you go: about 15,000 keys to reach the skateboard in Cicero, about 55,000 to get the car in Joliet, and about 550,000 for the whole of Route 66. At 10,000 keys a day, that's under two months. On later laps, the dragon with the Rocket Engine goes 125 ft per key.
+The trip starts on Route 66: about 2,175 miles through 24 real towns, then on up the Pacific coast, down the Mississippi, coast to coast on I-90, and down the Blue Ridge and the Natchez Trace (below). The best vehicle you've unlocked sets how far each key takes you (whichever one you're riding), and engine upgrades multiply it (x1.4, x1.9, then x2.5), so the trip speeds up as you go: about 15,000 keys to reach the skateboard in Cicero, about 55,000 to get the car in Joliet, and about 550,000 for the whole of Route 66. At 10,000 keys a day, that's under two months. On later laps, the dragon with the Rocket Engine goes 125 ft per key.
 
 | Vehicle | Feet per key (before engine upgrades) |
 | --- | --- |
@@ -47,6 +47,7 @@ The trip starts on Route 66: about 2,175 miles through 24 real towns, then on up
 | Surfboard | 15 |
 | Paddle Steamer | 18 |
 | Prop Plane | 20 |
+| Hot Air Balloon | 22 |
 | Magic Carpet | 25 |
 | Snowmobile | 30 |
 | Flying Saucer | 35 |
@@ -84,7 +85,7 @@ The trip starts on Route 66: about 2,175 miles through 24 real towns, then on up
 
 **Year in review:** the **Stats** tab also has a card for the year: keys typed, miles on the road, towns passed, trips finished, postcards collected, your longest streak, your best day and your favourite ride (the vehicle that went furthest), a bar for each month (the busiest in gold) and your buddy in their outfit. Pick an earlier year from the menu (months are kept for two years), and **Save image** to keep it as a PNG next to your postcards.
 
-**Postcards:** each of the big stops gives you a pixel-art postcard, 22 in all: on Route 66, the skyline on the lake in Chicago, the Gateway Arch, a windmill and an oil pump in the wheat, Cadillac Ranch, balloons over the Sandias, snowy peaks over the pines, and the pier at sunset; up the coast, Bixby Creek Bridge, the Golden Gate in the fog, the redwoods, Haystack Rock and Seattle under Mount Rainier; down the river, stepping stones at the Mississippi's source, the Stone Arch Bridge in Minneapolis, Tom Sawyer's fence in Hannibal, Beale Street at night and the balconies of the French Quarter; on I-90, a tall ship in Boston Harbor, Niagara Falls, the Corn Palace, Mount Rushmore and a fly fisher under Montana's big sky. They're kept in the Garage's **Postcards** tab, with the day you got each one. Click one to see it twice as big, with a note from your buddy on the back, and **Save image** to keep it as a PNG in your Pictures folder (under *Desktop Buddy*).
+**Postcards:** each of the big stops gives you a pixel-art postcard, 27 in all: on Route 66, the skyline on the lake in Chicago, the Gateway Arch, a windmill and an oil pump in the wheat, Cadillac Ranch, balloons over the Sandias, snowy peaks over the pines, and the pier at sunset; up the coast, Bixby Creek Bridge, the Golden Gate in the fog, the redwoods, Haystack Rock and Seattle under Mount Rainier; down the river, stepping stones at the Mississippi's source, the Stone Arch Bridge in Minneapolis, Tom Sawyer's fence in Hannibal, Beale Street at night and the balconies of the French Quarter; on I-90, a tall ship in Boston Harbor, Niagara Falls, the Corn Palace, Mount Rushmore and a fly fisher under Montana's big sky; on the Blue Ridge and the Trace, Skyline Drive, Mabry Mill, Asheville, Nashville and Natchez. They're kept in the Garage's **Postcards** tab, with the day you got each one. Click one to see it twice as big, with a note from your buddy on the back, and **Save image** to keep it as a PNG in your Pictures folder (under *Desktop Buddy*).
 
 **The Pacific Coast Highway:** after Santa Monica, the trip carries on north up the coast for about 1,400 miles to Seattle, along Highway 1 and US 101 through Big Sur, San Francisco, the redwoods and the Oregon coast. It has its own map (the Garage switches to it, drawn with the road following the coast), its own roadside scenery (lighthouses, then fir forest and ferns) and roadside adventures (sea otters, banana slugs, whales), and its own rewards: 4 hats, 2 outfits, 3 extras, 3 car decals and 10 paint colours.
 
@@ -172,9 +173,38 @@ The trip starts on Route 66: about 2,175 miles through 24 real towns, then on up
 | Snoqualmie Pass, WA | 3,065 | Cascade Snow paint |
 | Seattle, WA | 3,115 | Compass Rose decal |
 
-**Choosing your next trip:** at the end of a trip the next one starts by itself, from its own beginning, and you keep everything. Usually that's the next one in the list (after I-90 reaches Seattle, Route 66 again from Chicago), but the **Trip** tab's **After <town>:** menu lets you pick any trip to do next, including the one you're on. Each finished trip is counted in **Stats**. Miles are approximate. To change the trips or add another, edit `scripts/route.gd` (`TRIPS`).
+**Blue Ridge and Natchez Trace:** the fifth trip, about 1,330 miles from Front Royal, Virginia, to Natchez on the Mississippi. It follows Skyline Drive through Shenandoah and the Blue Ridge Parkway along the mountain tops to the Great Smoky Mountains, crosses Tennessee to Nashville, then takes the Natchez Trace Parkway, an old trail through the woods, all the way down to the river. Its map covers the South from the Atlantic to the Gulf. It has its own scenery (maples, log cabins and stone walls on the ridges, with foggy mornings; quiet woods, fields and cypress on the Trace), roadside adventures (overlooks, bluegrass jams, black bears, apple butter, wild turkeys, hot chicken), a brown wooden Parkway sign, five postcards (an overlook on Skyline Drive, the water wheel at Mabry Mill, a chateau in Asheville at sunset, neon honky-tonks in Nashville and a columned mansion under mossy oaks in Natchez), and its own rewards: a Hot Air Balloon, 3 hats, 2 outfits, 2 extras, 3 car decals and 10 paint colours.
 
-**Vehicles:** each one moves differently. On Foot walks along the taskbar; the Skateboard rolls along it and ollies; the Bicycle pedals along and rings its bell; the Little Car drives along it; the Sailboat sails its own little sea; the Surfboard rides its own wave, throwing spray; the Paddle Steamer churns along its own little river with its wheel turning and smoke puffing from its stacks; the Prop Plane takes off, flies laps, does loops and lands; the Magic Carpet glides and swoops trailing sparkles; the Snowmobile zips along the taskbar throwing up snow; the Flying Saucer hovers anywhere and visits your mouse cursor; the Dragon flaps around and breathes fire.
+| Stop | Mile | Unlocks |
+| --- | --- | --- |
+| Front Royal, VA | 0 | (a postcard) |
+| Luray, VA | 32 | Cavern Stone paint |
+| Big Meadows, VA | 52 | Hiking Fleece, Big Meadow paint |
+| Waynesboro, VA | 105 | Blue Ridge paint |
+| Peaks of Otter, VA | 190 | Straw Hat |
+| Roanoke, VA | 225 | Newsboy Cap |
+| Mabry Mill, VA | 280 | Mill Red paint |
+| Blowing Rock, NC | 400 | Banjo |
+| Grandfather Mountain, NC | 410 | Mountain Laurel paint |
+| Linville Falls, NC | 430 | — |
+| Mount Mitchell, NC | 465 | — |
+| Asheville, NC | 490 | Hot Air Balloon, Smoky Blue paint |
+| Mount Pisgah, NC | 515 | Moonshine paint |
+| Cherokee, NC | 575 | Spanish Moss paint |
+| Gatlinburg, TN | 610 | Fireflies decal |
+| Knoxville, TN | 650 | Walking Stick |
+| Nashville, TN | 830 | Rhinestone Suit, Guitar decal |
+| Franklin, TN | 850 | Honky-Tonk Pink paint |
+| Meriwether Lewis, TN | 905 | Coonskin Cap |
+| Tupelo, MS | 1,060 | Old Natchez paint |
+| French Camp, MS | 1,160 | — |
+| Jackson, MS | 1,240 | — |
+| Port Gibson, MS | 1,290 | — |
+| Natchez, MS | 1,330 | Dogwood decal |
+
+**Choosing your next trip:** at the end of a trip the next one starts by itself, from its own beginning, and you keep everything. Usually that's the next one in the list (after the Trace reaches Natchez, Route 66 again from Chicago), but the **Trip** tab's **After <town>:** menu lets you pick any trip to do next, including the one you're on. Each finished trip is counted in **Stats**. Miles are approximate. To change the trips or add another, edit `scripts/route.gd` (`TRIPS`).
+
+**Vehicles:** each one moves differently. On Foot walks along the taskbar; the Skateboard rolls along it and ollies; the Bicycle pedals along and rings its bell; the Little Car drives along it; the Sailboat sails its own little sea; the Surfboard rides its own wave, throwing spray; the Paddle Steamer churns along its own little river with its wheel turning and smoke puffing from its stacks; the Prop Plane takes off, flies laps, does loops and lands; the Magic Carpet glides and swoops trailing sparkles; the Hot Air Balloon drifts slowly on the breeze, floats over to visit your mouse and fires its burner now and then (double-click to fire it yourself); the Snowmobile zips along the taskbar throwing up snow; the Flying Saucer hovers anywhere and visits your mouse cursor; the Dragon flaps around and breathes fire.
 
 **Your character:** the Garage's **Style** tab is a dressing room: your buddy stays in view on the left while you pick their face, hair and outfit on the right. Hover over any hat, outfit or extra to try it on (even ones you haven't unlocked yet) and click to wear it. Hats, outfits and extras, and the paints and car decals in the **Vehicles** tab, are grouped by the trip they come from, each group with how many of it you've found (it turns green when you have them all). Face and hair options are all free: 9 skin tones, 14 hair colours, 12 hairstyles (short, buzz cut, spiky, mohawk, side part, curly, afro, bob, long, ponytail, space buns, bald), 6 kinds of eyes, 5 brows, 5 mouths, beards and mustaches, glasses and shades, and rosy cheeks. **Random face** rolls a new one. The tray icon and the map marker show your character too. Hats work with every hairstyle: most squash the hair down (an afro puffs out under the brim), while crowns and bows sit on top of it.
 
@@ -188,7 +218,7 @@ Some items are **achievement rewards** instead (Golden Helmet, Flower Crown, Cap
 - **Daily bonus:** +1,000 ft after your first 1,000 keys each day.
 - **Daily goal:** pick how many keys you'd like to type each day (1,000 to 20,000) in the Garage's **Stats** tab. The buddy cheers when you're halfway, and reaching it gives bonus feet worth a tenth of the goal's keys, plus 10% more for every day in a row you've met it (up to double). Met days turn green in the 14-day chart.
 - **Roadside adventures:** every few thousand keys something happens by the road: pie at a diner, a free fill-up, a hitchhiker who knows a shortcut, bison on the prairie, a roadrunner in the desert, oranges on the coast. Some give bonus feet; others (a tailwind, a long downhill) make your next few hundred keys go twice as far. They're listed in `scripts/roadside.gd`.
-- **Achievements:** 19 of them, for total keys, your best day, day streaks (500+ keys a day), daily-goal streaks, typing speed, petting and throwing your buddy, roadside adventures, collecting and finishing each trip. Some give bonus feet. See the Garage's **Awards** tab.
+- **Achievements:** 20 of them, for total keys, your best day, day streaks (500+ keys a day), daily-goal streaks, typing speed, petting and throwing your buddy, roadside adventures, collecting and finishing each trip. Some give bonus feet. See the Garage's **Awards** tab.
 - **Typing speed:** keep up 3+ keys a second for a few seconds to start **cruising**, or 6+ for **full throttle**. The buddy speeds up and its vehicle shoots boost flames (these don't add distance).
 
 The **Stats** tab shows keys today, best day, streak, miles driven and a 14-day chart.
@@ -202,7 +232,7 @@ Saves from before the road trip start you as far along the road as you've typed 
 - It remembers where it was on screen and comes back there next time.
 - It breathes, blinks, squashes when it lands and stretches when it jumps, and casts a soft shadow on the taskbar. Fire, sparkles and lights glow.
 - Retro sound effects are generated in code (no audio files). While you type, the vehicle you're riding hums quietly: a car's putter, a boat's put-put, a plane's buzz, a saucer's warble, a bike's ticking freewheel, a skateboard's rumble, a surfboard's rush of water, a steamer's chuff, a snowmobile's buzz; it goes up a little at full throttle and fades when you stop. Opening the big map rustles like paper, and zooming blips. Mute everything from the menu, or just the engines with **Engine sounds**.
-- The road follows your **clock**: pink at dawn, golden in the evening and blue at night, when barn lofts light up, lighthouses sweep their beams and fireflies blink over the fields. Mornings on the coast and in the redwoods are foggy. The trees follow the **seasons** too: blossom in April and May, red, orange and gold leaves from September to November (New England's maples blaze), and bare branches from December to March (preview with `DESKTOP_BUDDY_MONTH`, for example `10`). After dark the Little Car, Bicycle and Snowmobile light up the road ahead with their headlights, the Paddle Steamer's windows glow, and the Prop Plane flies with a green wing light and a blinking red beacon. (To preview another time, set `DESKTOP_BUDDY_HOUR`, for example to `21.5`.)
+- The road follows your **clock**: pink at dawn, golden in the evening and blue at night, when barn lofts light up, lighthouses sweep their beams and fireflies blink over the fields. Mornings on the coast, in the redwoods and on the Blue Ridge are foggy. The trees follow the **seasons** too: blossom in April and May, red, orange and gold leaves from September to November (New England's maples blaze), and bare branches from December to March (preview with `DESKTOP_BUDDY_MONTH`, for example `10`). After dark the Little Car, Bicycle and Snowmobile light up the road ahead with their headlights, the Paddle Steamer's windows glow, and the Prop Plane flies with a green wing light and a blinking red beacon. (To preview another time, set `DESKTOP_BUDDY_HOUR`, for example to `21.5`.)
 - The road has **weather**, picked every few hours from where you are and the time of year: rain on the Pacific Northwest coast, in the redwoods, New England and the delta (and now and then on the plains), snow from November to March up north and in the mountains, with snow lying on the verge, and heat shimmering over the desert road on summer afternoons, with the odd dust devil. Snow settles on the tops of trees, fences, barns and signs, and there are no fireflies in the rain or snow. Turn it off under **Settings**. (To preview it, set `DESKTOP_BUDDY_WEATHER` to `rain`, `snow`, `heat` or `clear`.)
 - On Windows it hides from the **taskbar and Alt-Tab** and has a **tray icon** instead.
 - On a **high-DPI screen** (Windows at 150% or 200%, a Retina Mac, a 4K monitor) the Garage and the big map scale up to match, in steps of 0.5, so text stays readable. If it picks the wrong size, choose one under **Size** in the Garage's **Settings** tab (or set the `DESKTOP_BUDDY_UI_SCALE` environment variable, for example to `1.5`, before starting it).

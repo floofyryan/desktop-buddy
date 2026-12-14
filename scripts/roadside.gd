@@ -47,6 +47,14 @@ const EVENTS := [
 	{id = "goats", kind = "feet", keys = 120, regions = ["rockies"], text = "Mountain goats on the cliffs!"},
 	{id = "hot_spring", kind = "feet", keys = 200, regions = ["rockies"], text = "A soak in a hot spring!"},
 	{id = "pass", kind = "boost", keys = 300, regions = ["rockies"], text = "Coasting down from the pass!"},
+	{id = "overlook", kind = "feet", keys = 150, regions = ["blueridge"], text = "Blue ridges fading away from an overlook!"},
+	{id = "bluegrass", kind = "feet", keys = 200, regions = ["blueridge"], text = "A bluegrass jam at a country store!"},
+	{id = "bear", kind = "feet", keys = 100, regions = ["blueridge"], text = "A black bear ambles across the road!"},
+	{id = "apple_butter", kind = "feet", keys = 150, regions = ["blueridge"], text = "Apple butter on warm biscuits!"},
+	{id = "ridge_coast", kind = "boost", keys = 250, regions = ["blueridge"], text = "Winding down the ridge with the windows open!"},
+	{id = "turkeys", kind = "feet", keys = 80, regions = ["trace"], text = "Wild turkeys strutting by the road!"},
+	{id = "no_trucks", kind = "boost", keys = 300, regions = ["trace"], text = "No trucks on the Trace, just open road!"},
+	{id = "hot_chicken", kind = "feet", keys = 200, regions = ["trace"], text = "Hot chicken and sweet tea!"},
 ]
 
 

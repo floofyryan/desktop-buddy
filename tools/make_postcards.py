@@ -679,13 +679,160 @@ def missoula():
     return sp
 
 
+def ridges(sp, top, colors, seed=0, step=10):
+    """Rows of rounded blue ridges, fading with distance: the Blue Ridge haze."""
+    s = sp.s
+    rng = np.random.RandomState(seed)
+    for i, color in enumerate(colors):
+        base = top + i * step
+        points = [(-1, H + 1)]
+        for x in range(-4, W + 12, 8):
+            points.append((x, base + rng.uniform(-4, 4) - 3 * math.sin((x + i * 30) / 22)))
+        points.append((W + 1, H + 1))
+        sp.put(s.poly(points), color)
+
+
+def front_royal():
+    """Skyline Drive at Mile 0: a stone overlook wall and ridge after blue ridge."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["9cc4e8", "b4d3ee", "cfe1f0", "e8eef2"], 0, 40)
+    cloud(sp, 96, 12, 0.9)
+    ridges(sp, 24, ["b5c7de", "98b0d2", "7a96c2", "5d7cae", "4a6a9c"], seed=170, step=8)
+    sp.fill(s.rect(-1, 60, W + 1, H + 1), "leaf", mode="flat", outline=False, texture=0.4, seed=171)
+    # The road curving along the ridge, and its low stone wall.
+    road = s.poly([(-1, 70), (60, 64), (W + 1, 66), (W + 1, 74), (60, 72), (-1, 78)])
+    sp.put(road, "6b6578")
+    wall = s.poly([(-1, 66), (60, 60), (W + 1, 62), (W + 1, 66), (60, 64), (-1, 70)])
+    sp.fill(wall, "steel", mode="flat", texture=0.6, clump=1.0, seed=172)
+    for i, x in enumerate((8, 22, 106, 120)):
+        sp.fill(s.circle(x, 58 - (i % 2) * 2, 6), "leaf" if i % 2 else "green", texture=0.4, seed=173 + i)
+    return sp
+
+
+def mabry_mill():
+    """The old mill: a weathered wooden mill and its water wheel by the pond."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["8fbfe6", "acd0ee", "cbe1f2", "e6eff4"], 0, 44)
+    cloud(sp, 24, 10, 1.0)
+    ridges(sp, 28, ["a9bfdc", "8ba8cf"], seed=180, step=6)
+    for i, x in enumerate(range(-4, 132, 10)):
+        sp.fill(s.circle(x, 42 + (i % 3) * 2, 7), "green" if i % 2 else "leaf", texture=0.4, seed=181 + i)
+    ground(sp, 46, "leaf", seed=182)
+    # The mill: plank walls, a tin roof and the flume carrying water to the wheel.
+    walls = s.rect(56, 34, 96, 58)
+    sp.fill(walls, "wood", mode="flat", texture=0.3, seed=183)
+    for x in range(58, 96, 3):
+        sp.put(walls & s.rect(x, 0, x + 0.6, H), RAMPS["wood"][1])
+    sp.fill(s.poly([(52, 36), (76, 24), (100, 36)]), "steel", mode="flat", texture=0.2, seed=184)
+    sp.fill(s.rect(80, 44, 86, 52), "glass", mode="flat")
+    sp.fill(s.rect(20, 30, 56, 33), "wood", mode="flat")
+    for x in (24, 36, 48):
+        sp.put(s.rect(x, 33, x + 1.2, 52), RAMPS["wood"][1])
+    wheel = s.circle(48, 48, 11) & ~s.circle(48, 48, 8.5)
+    sp.fill(wheel, "wood", mode="flat")
+    for k in range(8):
+        a = k * math.pi / 4
+        sp.put(s.line([(48, 48), (48 + 10 * math.cos(a), 48 + 10 * math.sin(a))], 1.0), RAMPS["wood"][1])
+    sp.put(s.rect(44, 33, 52, 38), "9fd0ee", alpha=0.8)
+    water(sp, 60, H, ["3f7a8a", "5b98a6", "bfe0e6"], seed=185)
+    return sp
+
+
+def asheville():
+    """Asheville: a grand old chateau with the mountains rolling away behind."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["f0b48a", "f4c99e", "f6dcb6", "f6ead0"], 0, 44)
+    sun(sp, 100, 22, 5)
+    ridges(sp, 30, ["b9a6c4", "9a8bb4", "7c74a2", "5f5e8e"], seed=190, step=7)
+    # The chateau: stone walls, steep blue-grey roofs and a tower.
+    sp.fill(s.rect(20, 44, 92, 64), "cream", mode="flat", texture=0.25, seed=191)
+    sp.fill(s.poly([(18, 45), (30, 34), (82, 34), (94, 45)]), "navy", mode="flat", texture=0.2, seed=192)
+    sp.fill(s.rect(40, 30, 50, 64), "cream", mode="vcyl")
+    sp.fill(s.poly([(38.5, 31), (45, 18), (51.5, 31)]), "navy", mode="vcyl")
+    for x in range(24, 90, 6):
+        sp.fill(s.rect(x, 48, x + 3, 53), "glass", mode="flat")
+        sp.fill(s.rect(x, 57, x + 3, 62), "glass", mode="flat")
+    for x in (30, 62, 76):
+        sp.fill(s.rect(x, 26, x + 3, 36), "steel", mode="flat")
+    # The lawn and the long road in.
+    ground(sp, 64, "leaf", seed=193)
+    sp.put(s.poly([(52, 64), (60, 64), (80, H + 1), (40, H + 1)]), "d9cfae")
+    for i, x in enumerate((6, 16, 104, 118)):
+        sp.fill(s.circle(x, 62, 7), "green", texture=0.4, seed=194 + i)
+    return sp
+
+
+def trace_nashville():
+    """Broadway at night: neon signs over the honky-tonks, and a guitar."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["1c1a3a", "2a2650", "3c3466", "5a4a7a"], 0, 40)
+    for x, y in ((10, 6), (30, 12), (70, 4), (118, 10), (96, 18)):
+        sp.px([(x, y)], "f4f0d8")
+    building(sp, 76, 6, 92, 60, "navy", seed=200, lit=0.3)
+    sp.fill(s.rect(80, 0, 84, 6) | s.rect(86, 0, 90, 6), "navy", mode="flat")
+    neon = ["ff5fa2", "5fe0ff", "ffd84a", "8aff7a", "ff8a3c"]
+    for i, (x0, top, x1) in enumerate([(-1, 28, 18), (18, 22, 38), (38, 30, 56), (56, 24, 76), (92, 26, 110),
+                                       (110, 30, W + 1)]):
+        sp.fill(s.rect(x0, top, x1, 66), "red" if i % 2 else "brown", mode="flat", texture=0.25, seed=201 + i)
+        for wx in range(int(x0) + 3, int(x1) - 3, 5):
+            sp.put(s.rect(wx, 52, wx + 3, 60), "ffd98a")
+        color = neon[i % len(neon)]
+        sign = s.rect(x0 + 3, top + 6, x1 - 3, top + 12, r=1)
+        sp.put(sign, OUTLINE)
+        sp.put(sign & ~edge(sign), color)
+        sp.put(sign & s.rect(0, top + 8.6, W, top + 9.4), "ffffff", alpha=0.7)
+    sp.fill(s.rect(-1, 66, W + 1, H + 1), "steel", mode="flat", outline=False, texture=0.2, seed=208)
+    # A big guitar out front.
+    body = s.circle(60, 72, 6) | s.circle(66, 68, 4.5)
+    sp.fill(body, "gold", mode="flat")
+    sp.put(s.circle(62, 71, 1.8), OUTLINE)
+    sp.fill(s.poly([(68, 64), (82, 50), (84, 52), (70, 66)]), "wood", mode="flat")
+    return sp
+
+
+def trace_natchez():
+    """Natchez: a white-columned mansion under live oaks hung with moss."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["8fc0e8", "aacfee", "c8e0f2", "e4eff4"], 0, 58)
+    cloud(sp, 96, 10, 1.0)
+    ground(sp, 58, "leaf", seed=210)
+    house = s.rect(34, 28, 94, 60)
+    sp.fill(house, "cream", mode="flat", texture=0.15, seed=211)
+    sp.fill(s.poly([(30, 30), (64, 16), (98, 30)]), "steel", mode="flat")
+    sp.fill(s.poly([(52, 30), (64, 22), (76, 30)]), "white", mode="flat")
+    for x in range(38, 94, 8):
+        sp.fill(s.rect(x, 30, x + 2.5, 60), "white", mode="vcyl")
+    for x in range(42, 90, 8):
+        sp.fill(s.rect(x, 36, x + 3, 42), "glass", mode="flat")
+        sp.fill(s.rect(x, 48, x + 3, 54), "glass", mode="flat")
+    sp.fill(s.rect(60, 50, 68, 60), "brown", mode="vcyl")
+    sp.put(s.poly([(56, 60), (72, 60), (78, H + 1), (50, H + 1)]), "e8dcc0")
+    # Live oaks on both sides, with Spanish moss hanging down.
+    for cx, seed in ((12, 212), (116, 214)):
+        sp.fill(s.rect(cx - 2, 40, cx + 2, 66), "brown", mode="vcyl")
+        crown = s.ellipse(cx, 30, 20, 12)
+        sp.fill(crown, "green", texture=0.45, clump=1.2, seed=seed)
+        rng = np.random.RandomState(seed)
+        for _ in range(10):
+            x = cx + rng.uniform(-16, 16)
+            y = 34 + rng.uniform(0, 6)
+            sp.put(s.rect(x, y, x + 1, y + rng.uniform(4, 9)), "a9b48a")
+    return sp
+
+
 POSTCARDS = {
     "chicago": chicago, "st_louis": st_louis, "okc": oklahoma_city, "amarillo": amarillo,
     "albuquerque": albuquerque, "flagstaff": flagstaff, "santa_monica": santa_monica,
     "big_sur": big_sur, "san_francisco": san_francisco, "eureka": eureka, "cannon_beach": cannon_beach,
     "seattle": seattle, "itasca": itasca, "minneapolis": minneapolis, "hannibal": hannibal, "memphis": memphis,
     "new_orleans": new_orleans, "boston": boston, "buffalo": buffalo, "mitchell": mitchell, "rapid_city": rapid_city,
-    "missoula": missoula,
+    "missoula": missoula, "front_royal": front_royal, "mabry_mill": mabry_mill, "asheville": asheville,
+    "trace_nashville": trace_nashville, "trace_natchez": trace_natchez,
 }
 
 

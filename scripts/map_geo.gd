@@ -2,7 +2,7 @@ class_name MapGeo
 ## What goes on the trip map (scripts/trip_map.gd) besides its shapes, which
 ## are in map_shapes.gd: where to write names, mountains, hills, desert,
 ## regions, sights and cities near the trips' roads (Route 66, the Pacific
-## Coast Highway, the Great River Road and I-90). Whatever's in view is drawn.
+## Coast Highway, the Great River Road, I-90 and the Blue Ridge and Natchez Trace). Whatever's in view is drawn.
 
 ## Where to write each state's name, [lat, lon] (inside the map's edges).
 const STATE_LABELS := {
@@ -17,6 +17,7 @@ const STATE_LABELS := {
 	OHIO = [40.3, -82.8], GEORGIA = [32.7, -83.4], "WEST VIRGINIA" = [38.7, -80.6],
 	"NEW YORK" = [42.9, -75.3], PENNSYLVANIA = [40.9, -77.6], MASSACHUSETTS = [42.5, -72.0], VERMONT = [44.0, -72.7],
 	"NEW HAMPSHIRE" = [43.6, -71.6], MAINE = [45.3, -69.3], CONNECTICUT = [41.6, -72.7], VIRGINIA = [37.6, -78.6],
+	"NORTH CAROLINA" = [35.55, -79.4], "SOUTH CAROLINA" = [33.9, -80.9], FLORIDA = [30.5, -83.6], MARYLAND = [39.45, -76.9],
 	Ontario = [48.5, -86.0], Manitoba = [51.0, -97.5], Saskatchewan = [51.5, -106.0], Alberta = [51.5, -114.5],
 	"British Columbia" = [51.3, -121.5],
 }
@@ -36,6 +37,8 @@ const RIVER_LABELS := [
 	["Klamath R.", [41.55, -123.5]], ["Willamette R.", [44.9, -123.05]], ["Ohio R.", [37.75, -87.6]],
 	["Tennessee R.", [35.2, -88.15]], ["Illinois R.", [40.5, -89.75]], ["Wabash R.", [39.2, -87.5]],
 	["Hudson R.", [41.9, -73.95]], ["Yellowstone R.", [46.3, -106.4]], ["St. Lawrence R.", [45.2, -74.6]],
+	["Cumberland R.", [36.45, -87.5]], ["Shenandoah R.", [38.75, -78.6]], ["James R.", [37.55, -77.9]],
+	["Pearl R.", [31.6, -89.95]], ["Tombigbee R.", [33.0, -88.45]],
 ]
 
 ## Mountain peaks [lat, lon], and some rolling hills.
@@ -46,8 +49,12 @@ const PEAKS := [
 	# The Cascades and the Olympics.
 	[46.85, -121.76], [46.2, -121.49], [46.19, -122.19], [45.37, -121.7], [44.67, -121.8], [44.1, -121.77],
 	[42.9, -122.1], [41.41, -122.19], [40.49, -121.5], [47.8, -123.7], [48.1, -121.1], [39.0, -120.2],
+	# The Blue Ridge and the Smokies.
+	[38.6, -78.35], [38.1, -78.85], [37.5, -79.6], [36.1, -81.8], [35.76, -82.27], [35.4, -82.8],
+	[35.56, -83.5], [35.75, -83.2],
 ]
-const HILLS := [[37.0, -92.6], [36.6, -93.5], [37.4, -91.6], [36.2, -92.2]]
+const HILLS := [[37.0, -92.6], [36.6, -93.5], [37.4, -91.6], [36.2, -92.2],
+	[37.0, -80.6], [36.5, -81.2], [38.4, -79.4], [35.9, -84.9], [35.3, -85.5]]
 ## Desert shrubs and cacti.
 const DESERT := [
 	[34.9, -116.1], [35.3, -115.4], [34.6, -115.2], [35.6, -116.6], [34.2, -114.9], [33.8, -113.4],
@@ -68,6 +75,8 @@ const PLACES := [
 	["Berkshires", [42.45, -73.2]], ["Adirondacks", [44.1, -74.3]], ["Finger Lakes", [42.6, -76.9]],
 	["Black Hills", [43.9, -103.75]], ["Badlands", [43.75, -102.3]], ["Bighorn Mts.", [44.6, -107.4]],
 	["Bitterroot Range", [46.4, -114.6]], ["Appalachians", [40.6, -78.6]],
+	["Blue Ridge", [37.0, -80.95]], ["Shenandoah Valley", [38.55, -79.05]], ["Great Smoky Mts.", [35.35, -83.05]],
+	["Natchez Trace", [33.2, -88.95]], ["Cumberland Plateau", [35.6, -85.3]], ["Piedmont", [36.2, -79.8]],
 ]
 ## Sights near the road, marked with a star: name, [lat, lon], what it is.
 const LANDMARKS := [
@@ -118,6 +127,11 @@ const LANDMARKS := [
 	["Devils Tower", [44.59, -104.72], "A huge column of rock rising out of the plains of Wyoming, America's first national monument."],
 	["Little Bighorn", [45.57, -107.43], "The battlefield where the Lakota and Cheyenne defeated Custer's cavalry in 1876."],
 	["Walden Pond", [42.44, -71.34], "The pond where Henry David Thoreau lived in a little cabin and wrote Walden."],
+	["Natural Bridge", [37.63, -79.54], "A 215-foot arch of limestone carved by a creek, with a road running over the top."],
+	["Clingmans Dome", [35.56, -83.5], "The highest point in the Smokies, with a spiral ramp up to a tower above the clouds."],
+	["Cumberland Gap", [36.6, -83.67], "The pass through the mountains that Daniel Boone and the early settlers took west."],
+	["Vicksburg", [32.34, -90.85], "A Civil War battlefield on the bluffs, where a siege won control of the river."],
+	["Emerald Mound", [31.64, -91.25], "A huge flat-topped earth mound built about 800 years ago, just off the Trace."],
 ]
 ## Cities off the route, for bearings: name, [lat, lon].
 const CITIES := [
@@ -147,4 +161,12 @@ const CITIES := [
 	["Eugene", [44.05, -123.09]], ["Salem", [44.94, -123.04]], ["Boise", [43.62, -116.2]], ["Reno", [39.53, -119.81]],
 	["Spokane", [47.66, -117.43]], ["Redding", [40.59, -122.39]], ["Medford", [42.33, -122.87]],
 	["Bend", [44.06, -121.31]], ["Yakima", [46.6, -120.51]], ["Tacoma", [47.25, -122.44]],
+	["Washington", [38.9, -77.04]], ["Richmond", [37.54, -77.44]], ["Charlottesville", [38.03, -78.48]],
+	["Lynchburg", [37.41, -79.14]], ["Greensboro", [36.07, -79.79]], ["Charlotte", [35.23, -80.84]],
+	["Raleigh", [35.78, -78.64]], ["Atlanta", [33.75, -84.39]], ["Chattanooga", [35.05, -85.31]],
+	["Birmingham", [33.52, -86.8]], ["Huntsville", [34.73, -86.59]], ["Columbia", [34.0, -81.03]],
+	["Greenville", [34.85, -82.4]], ["Bristol", [36.6, -82.19]], ["Lexington", [38.04, -84.5]],
+	["Louisville", [38.25, -85.76]], ["Montgomery", [32.38, -86.3]], ["Hattiesburg", [31.33, -89.29]],
+	["Meridian", [32.36, -88.7]], ["Baton Rouge", [30.45, -91.19]], ["New Orleans", [29.95, -90.07]],
+	["Norfolk", [36.85, -76.29]], ["Baltimore", [39.29, -76.61]],
 ]

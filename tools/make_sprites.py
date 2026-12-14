@@ -684,7 +684,39 @@ def hat_miner(sp):
     sp.px([(27, 11)], WHITE)
 
 
+# Blue Ridge and the Natchez Trace.
+
+def hat_coonskin(sp):
+    s = sp.s
+    sp.fill(s.ellipse(16.5, 14, 10.8, 9.5) & s.above(14.5), "brown", texture=0.45, clump=1.5, seed=61)
+    sp.fill(s.rect(6, 12.5, 27, 15.5, r=1.2), "brown", mode="hcyl", texture=0.4, seed=62)
+    tail = s.poly([(6.5, 13), (10, 13), (8.8, 25), (5.2, 25)])
+    sp.fill(tail, "wood", mode="vcyl", texture=0.3, seed=63)
+    for y in (16.5, 19.5, 22.5):
+        sp.put(tail & s.rect(0, y, 40, y + 1.3) & ~edge(tail), RAMPS["brown"][0])
+
+
+def hat_strawhat(sp):
+    s = sp.s
+    sp.fill(s.ellipse(16.5, 11, 7.5, 5.5) & s.above(13), "gold", texture=0.4, seed=64)
+    sp.fill(s.ellipse(16.5, 13.8, 15.5, 2.6), "gold", bias=0.05, texture=0.45, seed=65)
+    sp.fill(s.rect(9.2, 10.4, 23.8, 12.4), "red", mode="hcyl", outline=False)
+    sp.px([(12, 7), (13, 6.5), (20, 14), (8, 14)], RAMPS["gold"][4])
+
+
+def hat_newsboy(sp):
+    s = sp.s
+    crown = s.ellipse(15.5, 13, 10.5, 4.6) & s.above(14.6)
+    sp.fill(crown, "brown", texture=0.55, clump=1.0, seed=66)
+    sp.fill(s.ellipse(24.5, 14.4, 5, 1.4), "brown", bias=-0.2, texture=0.3, seed=67)
+    sp.put(crown & s.line([(9, 12.5), (15.5, 9.2), (22, 12.5)]), RAMPS["brown"][1])
+    sp.fill(s.circle(15.5, 8.9, 1.0), "brown", radius=1, bias=0.2)
+
+
 HATS = {
+    "hat_coonskin": hat_coonskin,
+    "hat_strawhat": hat_strawhat,
+    "hat_newsboy": hat_newsboy,
     "hat_tricorn": hat_tricorn,
     "hat_earmuffs": hat_earmuffs,
     "hat_propeller": hat_propeller,
@@ -896,7 +928,27 @@ def denim_details(sp, s):
     sp.px([(17, y) for y in range(31, 38)], RAMPS["gold"][2])
 
 
+def rhinestone_details(sp, s):
+    for x, y in [(12, 30), (14, 33), (12, 36), (20, 30), (22, 33), (20, 36), (17, 29), (16, 35)]:
+        sp.px([(x, y)], RAMPS["cyan"][4])
+        sp.px([(x + 1, y + 1)], RAMPS["gold"][3])
+    sp.fill(s.ellipse(16.7, 28.4, 7, 2), "pink", radius=1.5)
+
+
+def rhinestone_after(sp, s, torso, arm):
+    for x in range(21, 26, 2):
+        sp.put(s.rect(x, 35, x + 0.8, 37.5), RAMPS["gold"][3])
+
+
+def fleece_details(sp, s):
+    sp.fill(s.ellipse(16.7, 28.4, 6, 2.2), "green", radius=1.5, bias=0.25)
+    sp.px([(17, y) for y in range(29, 38)], RAMPS["steel"][3])
+    sp.fill(s.rect(19, 31, 22.5, 33.5), "green", mode="flat", bias=-0.25)
+
+
 SUITS = {
+    "suit_rhinestone": lambda sp: suit(sp, "white", details=rhinestone_details, after=rhinestone_after),
+    "suit_fleece": lambda sp: suit(sp, "leaf", details=fleece_details),
     "suit_peacoat": lambda sp: suit(sp, "navy", details=peacoat_details),
     "suit_denim": lambda sp: suit(sp, "blue", details=denim_details),
     "suit_parka": lambda sp: suit(sp, "orange", details=parka_details),
@@ -1033,7 +1085,27 @@ def extra_lantern(sp):
     sp.px([(23, 40)], WHITE)
 
 
+def extra_banjo(sp):
+    s = sp.s
+    # Slung on the back: the neck over the shoulder, the drum by the hip.
+    sp.put(s.line([(8, 34), (2, 10)], width=1.6), RAMPS["wood"][1])
+    sp.fill(s.rect(0.5, 7, 3.5, 11, r=0.8), "wood", mode="flat")
+    sp.fill(s.circle(8.5, 35, 4.6), "steel", radius=2)
+    sp.fill(s.circle(8.5, 35, 3.6), "cream", radius=2, outline=False)
+    sp.px([(8, 35), (9, 35)], RAMPS["brown"][1])
+
+
+def extra_stick(sp):
+    s = sp.s
+    stick = s.line([(25.5, 26), (27.5, 44)], width=1.8)
+    sp.fill(stick, "wood", mode="flat")
+    sp.fill(s.circle(25.4, 25.6, 1.5), "wood", radius=1, bias=0.2)
+    sp.put(stick & s.rect(0, 31, 40, 32.5), RAMPS["red"][2])
+
+
 EXTRAS = {
+    "extra_banjo": extra_banjo,
+    "extra_stick": extra_stick,
     "extra_canteen": extra_canteen,
     "extra_lantern": extra_lantern,
     "extra_rod": extra_rod,
@@ -1193,6 +1265,23 @@ def decal(kind):
         star = s.poly([(25, 20.6), (26, 25), (30.4, 26), (26, 27), (25, 31.4), (24, 27), (19.6, 26), (24, 25)])
         sp.fill((ring | star) & side, "white", mode="flat")
         sp.put(s.poly([(25, 20.6), (26, 25), (24, 25)]) & side, RAMPS["red"][2])
+    elif kind == "guitar":
+        body = s.circle(24, 27, 3.3) | s.circle(28, 27, 2.5)
+        sp.fill(body & side, "gold", mode="flat")
+        sp.put(s.circle(25.5, 27, 1) & side, RAMPS["brown"][0])
+        sp.fill(s.rect(30, 26.4, 40, 27.6) & side, "wood", mode="flat")
+        sp.fill(s.rect(39.5, 25.6, 42, 28.4, r=0.5) & side, "wood", mode="flat")
+    elif kind == "firefly":
+        for x, y in [(22, 25), (28, 28.5), (35, 24.5), (41, 28), (47, 25.5)]:
+            sp.put(s.circle(x, y, 1.9) & side, RAMPS["gold"][4], alpha=0.45)
+            sp.put(s.circle(x, y, 0.9) & side, "f4ff9a")
+    elif kind == "dogwood":
+        for cx in (26, 38):
+            for dx, dy in [(0, -2.2), (2.2, 0), (0, 2.2), (-2.2, 0)]:
+                petal = s.ellipse(cx + dx, 27 + dy, 1.6, 1.6)
+                sp.fill(petal & side, "white", mode="flat")
+                sp.put(s.circle(cx + dx * 1.45, 27 + dy * 1.45, 0.6) & side, RAMPS["pink"][2])
+            sp.put(s.circle(cx, 27, 0.9) & side, RAMPS["gold"][3])
     elif kind == "mountain":
         peaks = s.poly([(30, 31), (38, 22.5), (42, 26.5), (48, 21), (58, 31)]) & side
         sp.fill(peaks, "white", mode="flat")
@@ -1402,6 +1491,38 @@ def snowmobile(tread):
     sp.fill(screen, "glass", mode="vcyl", outline=False)
     sp.put(edge(screen), RAMPS["black"][3])
     sp.put(s.line([(42, 17), (40, 11)]), WHITE)
+    return sp
+
+
+# The hot air balloon: a striped envelope with its ropes (behind the pilot)
+# and a wicker basket the pilot stands in (in front).
+BALLOON_W, BALLOON_H = 48, 80
+
+
+def balloon_back():
+    sp = Sprite(BALLOON_W, BALLOON_H)
+    s = sp.s
+    envelope = s.ellipse(24, 18, 21, 18) | s.poly([(6, 26), (42, 26), (31, 40), (17, 40)])
+    sp.fill(envelope, "paint", radius=12)
+    for x0 in (10, 22, 34):
+        stripe = envelope & s.poly([(x0 - 2, 0), (x0 + 2, 0), (x0 + 1 - (x0 - 24) * 0.25, 40), (x0 - 1 - (x0 - 24) * 0.25, 40)])
+        sp.fill(stripe, "white", mode="vcyl", outline_against=s.empty())
+    sp.fill(s.rect(17, 39, 31, 42, r=0.8), "wood", mode="hcyl")
+    for a, b in [((17.5, 42), (13.5, 63)), ((30.5, 42), (34.5, 63)), ((22, 42), (20, 63)), ((26, 42), (28, 63))]:
+        sp.put(s.line([a, b], 0.8), RAMPS["brown"][1])
+    return sp
+
+
+def balloon_front():
+    sp = Sprite(BALLOON_W, BALLOON_H)
+    s = sp.s
+    basket = s.rect(13, 62, 35, 79.5, r=1.5)
+    sp.fill(basket, "wood", mode="vcyl", texture=0.3, seed=99)
+    for y in range(64, 79, 3):
+        sp.put(basket & s.rect(0, y, 48, y + 0.7) & ~edge(basket), RAMPS["wood"][1])
+    for x in range(16, 34, 4):
+        sp.put(basket & s.rect(x, 62, x + 0.7, 80) & ~edge(basket), RAMPS["wood"][3])
+    sp.fill(s.rect(12, 61, 36, 63.5, r=1), "brown", mode="hcyl")
     return sp
 
 
@@ -2074,6 +2195,36 @@ def sign90():
     return sp
 
 
+def sign_brp():
+    """A brown wooden Blue Ridge Parkway sign with carved letters."""
+    sp = prop(22, 18)
+    s = sp.s
+    for x in (3, 17):
+        sp.fill(s.rect(x, 8, x + 2, 18), "wood", mode="vcyl")
+    board = s.rect(0.5, 1, 21.5, 10, r=1)
+    sp.fill(board, "brown", mode="flat", texture=0.25, seed=95)
+    sp.put(edge(board) & ~s.empty(), RAMPS["brown"][0])
+    for y, xs in ((3.5, range(2, 20, 2)), (6.5, range(4, 18, 2))):
+        sp.px([(x, int(y)) for x in xs], RAMPS["cream"][3])
+    return sp
+
+
+def cabin():
+    """A log cabin with a stone chimney, like the old mills and homesteads on the Parkway."""
+    sp = prop(30, 24)
+    s = sp.s
+    ground_shadow(sp, 15, 13)
+    walls = s.rect(3, 11, 25, 24)
+    sp.fill(walls, "wood", mode="flat", texture=0.2, seed=96)
+    for y in range(12, 24, 2):
+        sp.put(walls & s.rect(0, y, 40, y + 0.6), RAMPS["wood"][1])
+    sp.fill(s.poly([(0.5, 12), (14, 3), (27.5, 12)]), "brown", mode="flat", texture=0.3, seed=97)
+    sp.fill(s.rect(23, 2, 28, 24), "steel", mode="flat", texture=0.5, clump=1.2, seed=98)
+    sp.fill(s.rect(7, 14, 11, 18), "glass", mode="flat")
+    sp.fill(s.rect(15, 15, 19.5, 24), "brown", mode="vcyl")
+    return sp
+
+
 SNOW = rgba("f4f8ff")
 SNOW_SHADE = rgba("c9dcf2")
 
@@ -2107,6 +2258,7 @@ SCENERY = {
     "sign101": sign101, "fir": fir, "fern": fern, "lighthouse": lighthouse,
     "birch": birch, "cypress": cypress, "cotton": cotton, "sign_grr": sign_grr,
     "maple": maple, "church": church, "stonewall": stonewall, "sign90": sign90,
+    "sign_brp": sign_brp, "cabin": cabin,
 }
 
 
@@ -2129,7 +2281,7 @@ def main():
     vehicle("car", "back", [car_back()])
     vehicle("car", "front", [car(0.0), car(math.pi / 4)])
     for kind in ("stripes", "number", "flames", "wave", "star", "mountain", "paddle", "notes", "fleur", "lobster", "leaf",
-                 "bison", "compass"):
+                 "bison", "compass", "guitar", "firefly", "dogwood"):
         decal(kind).save_flat(os.path.join(VEHICLES, "decal_%s.png" % kind))
     vehicle("boat", "back", [boat_back()])
     vehicle("boat", "front", [boat_front()])
@@ -2141,6 +2293,8 @@ def main():
     vehicle("plane", "front", [plane(0), plane(1)])
     vehicle("carpet", "front", [carpet(i * 2 * math.pi / CARPET_FRAMES) for i in range(CARPET_FRAMES)])
     vehicle("spaceship", "front", [spaceship(0), spaceship(1)])
+    vehicle("balloon", "back", [balloon_back()])
+    vehicle("balloon", "front", [balloon_front()])
     vehicle("dragon", "back", [dragon_wing(WING_UP), dragon_wing(WING_LEVEL)])
     vehicle("dragon", "front", [dragon_body()])
 

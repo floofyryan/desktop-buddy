@@ -2,7 +2,8 @@ class_name Route
 ## The road trips: first Route 66, from Chicago to the Santa Monica Pier, then
 ## the Pacific Coast Highway, from Santa Monica up the coast to Seattle, then
 ## the Great River Road down the Mississippi, from its source to the Gulf, and
-## then I-90 from Boston all the way back across to Seattle.
+## then I-90 from Boston all the way back across to Seattle, and then down
+## the Blue Ridge Parkway and the Natchez Trace from Virginia to Natchez.
 ##
 ## Distance is measured in feet. Every key you type moves you along by the
 ## stride of the best vehicle you've unlocked (Catalog.VEHICLES, `feet`): a
@@ -256,6 +257,60 @@ const COAST_TO_COAST := [
 		region = "forest", sight = "The end of I-90, coast to coast", via = [[47.53, -121.84]], rewards = ["decal_compass"]},
 ]
 
+## Down the Blue Ridge: Skyline Drive and the Blue Ridge Parkway along the
+## mountain tops to the Smokies, then west to Nashville and down the Natchez
+## Trace Parkway to the Mississippi.
+const BLUE_RIDGE := [
+	{id = "front_royal", name = "Front Royal", state = "VA", miles = 0, lat = 38.92, lon = -78.19, major = true,
+		region = "blueridge", sight = "Mile 0 of Skyline Drive", rewards = []},
+	{id = "luray", name = "Luray", state = "VA", miles = 32, lat = 38.67, lon = -78.46,
+		region = "blueridge", sight = "Stalactites in Luray Caverns", via = [[38.80, -78.27]], rewards = ["paint_cavern"]},
+	{id = "big_meadows", name = "Big Meadows", state = "VA", miles = 52, lat = 38.52, lon = -78.44,
+		region = "blueridge", sight = "Deer grazing in the meadow at dusk", rewards = ["suit_fleece", "paint_meadow"]},
+	{id = "waynesboro", name = "Waynesboro", state = "VA", miles = 105, lat = 38.07, lon = -78.89,
+		region = "blueridge", sight = "Onto the Blue Ridge Parkway at milepost 0", via = [[38.30, -78.67]], rewards = ["paint_blueridge"]},
+	{id = "peaks_of_otter", name = "Peaks of Otter", state = "VA", miles = 190, lat = 37.44, lon = -79.61,
+		region = "blueridge", sight = "A lodge by the lake under Sharp Top", via = [[37.85, -79.10], [37.60, -79.40]], rewards = ["hat_strawhat"]},
+	{id = "roanoke", name = "Roanoke", state = "VA", miles = 225, lat = 37.27, lon = -79.94,
+		region = "blueridge", sight = "A giant neon star on Mill Mountain", rewards = ["hat_newsboy"]},
+	{id = "mabry_mill", name = "Mabry Mill", state = "VA", miles = 280, lat = 36.75, lon = -80.40, major = true,
+		region = "blueridge", sight = "A water wheel turning at the old mill", via = [[37.02, -80.17]], rewards = ["paint_mill"]},
+	{id = "blowing_rock", name = "Blowing Rock", state = "NC", miles = 400, lat = 36.13, lon = -81.68,
+		region = "blueridge", sight = "The wind blows the snow back up the cliff", via = [[36.55, -80.90], [36.40, -81.20]], rewards = ["extra_banjo"]},
+	{id = "grandfather", name = "Grandfather Mountain", state = "NC", miles = 410, lat = 36.10, lon = -81.81,
+		region = "blueridge", sight = "The Linn Cove Viaduct hugs the mountain", rewards = ["paint_laurel"]},
+	{id = "linville", name = "Linville Falls", state = "NC", miles = 430, lat = 35.95, lon = -81.93,
+		region = "blueridge", sight = "A waterfall down a deep gorge", rewards = []},
+	{id = "mount_mitchell", name = "Mount Mitchell", state = "NC", miles = 465, lat = 35.76, lon = -82.27,
+		region = "blueridge", sight = "The highest peak east of the Mississippi", rewards = []},
+	{id = "asheville", name = "Asheville", state = "NC", miles = 490, lat = 35.60, lon = -82.55, major = true,
+		region = "blueridge", sight = "A grand old estate and street musicians", via = [[35.70, -82.40]], rewards = ["balloon", "paint_smoky"]},
+	{id = "pisgah", name = "Mount Pisgah", state = "NC", miles = 515, lat = 35.40, lon = -82.75,
+		region = "blueridge", sight = "Looking Glass Rock shines in the rain", rewards = ["paint_moonshine"]},
+	{id = "cherokee", name = "Cherokee", state = "NC", miles = 575, lat = 35.48, lon = -83.31,
+		region = "blueridge", sight = "The end of the Parkway, at milepost 469", via = [[35.30, -82.95], [35.42, -83.15]], rewards = ["paint_moss"]},
+	{id = "gatlinburg", name = "Gatlinburg", state = "TN", miles = 610, lat = 35.71, lon = -83.51,
+		region = "blueridge", sight = "Over the Great Smoky Mountains at Newfound Gap", via = [[35.61, -83.42]], rewards = ["decal_firefly"]},
+	{id = "knoxville", name = "Knoxville", state = "TN", miles = 650, lat = 35.96, lon = -83.92,
+		region = "trace", sight = "A gold-glass ball from the World's Fair", rewards = ["extra_stick"]},
+	{id = "trace_nashville", name = "Nashville", state = "TN", miles = 830, lat = 36.16, lon = -86.78, major = true,
+		region = "trace", sight = "Neon honky-tonks on Broadway", via = [[36.05, -84.80], [36.10, -85.60]], rewards = ["suit_rhinestone", "decal_guitar"]},
+	{id = "franklin", name = "Franklin", state = "TN", miles = 850, lat = 35.93, lon = -86.87,
+		region = "trace", sight = "The northern end of the Natchez Trace", rewards = ["paint_honkytonk"]},
+	{id = "meriwether_lewis", name = "Meriwether Lewis", state = "TN", miles = 905, lat = 35.52, lon = -87.46,
+		region = "trace", sight = "A quiet grave on the old Trace", via = [[35.78, -87.15]], rewards = ["hat_coonskin"]},
+	{id = "tupelo", name = "Tupelo", state = "MS", miles = 1060, lat = 34.26, lon = -88.70,
+		region = "trace", sight = "A little two-room birthplace of a king", via = [[35.10, -87.95], [34.70, -88.25]], rewards = ["paint_antebellum"]},
+	{id = "french_camp", name = "French Camp", state = "MS", miles = 1160, lat = 33.29, lon = -89.39,
+		region = "trace", sight = "Sorghum molasses at an old stand", via = [[33.80, -89.00]], rewards = []},
+	{id = "trace_jackson", name = "Jackson", state = "MS", miles = 1240, lat = 32.30, lon = -90.18,
+		region = "trace", sight = "Cypress swamp boardwalk by the Trace", via = [[32.75, -89.85]], rewards = []},
+	{id = "port_gibson", name = "Port Gibson", state = "MS", miles = 1290, lat = 31.96, lon = -90.98,
+		region = "trace", sight = "Walking down the Sunken Trace, worn deep by feet", via = [[32.15, -90.55]], rewards = []},
+	{id = "trace_natchez", name = "Natchez", state = "MS", miles = 1330, lat = 31.56, lon = -91.40, major = true,
+		region = "trace", sight = "The end of the Trace, high on the bluffs", rewards = ["decal_dogwood"]},
+]
+
 ## The trips, in their usual order. `bounds` are the map's edges in
 ## degrees [west, east, north, south]; `lon_scale` is how much narrower a
 ## degree of longitude is than one of latitude there; `shield` is the road
@@ -270,6 +325,9 @@ const TRIPS := [
 	{id = "i90", name = "Interstate 90", from = "Boston", to = "Seattle", shield = "90", sign = "sign90",
 		bounds = [-125.8, -68.6, 51.5, 38.0], lon_scale = 0.72,
 		seas = [["ATLANTIC\nOCEAN", [41.0, -69.4]], ["PACIFIC\nOCEAN", [46.4, -125.2]]], stops = COAST_TO_COAST},
+	{id = "blueridge", name = "Blue Ridge and Natchez Trace", from = "Front Royal", to = "Natchez", shield = "BRP", sign = "sign_brp",
+		bounds = [-92.2, -76.2, 39.6, 29.6], lon_scale = 0.82,
+		seas = [["ATLANTIC\nOCEAN", [34.4, -76.9]], ["Gulf of Mexico", [29.9, -87.6]]], stops = BLUE_RIDGE},
 ]
 
 ## State names as the map has them, for each stop's state.
@@ -278,6 +336,7 @@ const STATE_NAMES := {
 	AZ = "ARIZONA", CA = "CALIFORNIA", OR = "OREGON", WA = "WASHINGTON", MN = "MINNESOTA", WI = "WISCONSIN",
 	IA = "IOWA", TN = "TENNESSEE", MS = "MISSISSIPPI", LA = "LOUISIANA", MA = "MASSACHUSETTS", NY = "NEW YORK",
 	PA = "PENNSYLVANIA", OH = "OHIO", IN = "INDIANA", SD = "SOUTH DAKOTA", WY = "WYOMING", MT = "MONTANA", ID = "IDAHO",
+	VA = "VIRGINIA", NC = "NORTH CAROLINA",
 }
 
 

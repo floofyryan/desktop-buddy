@@ -148,7 +148,9 @@ func _open_big_map() -> void:
 		for side in ["left", "right", "top", "bottom"]:
 			margin.add_theme_constant_override("margin_" + side, 10)
 		_big_map.add_child(margin)
-		margin.add_child(TripMap.new())
+		var map := TripMap.new()
+		map.zoomable = true
+		margin.add_child(map)
 		add_child(_big_map)
 	var screen := DisplayServer.screen_get_usable_rect(DisplayServer.window_get_current_screen(get_window_id()))
 	var width := mini(int(screen.size.x * 0.9), 1800)

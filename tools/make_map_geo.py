@@ -4,8 +4,8 @@ and rivers, from Natural Earth's public-domain map data
 
 Usage: python3 tools/make_map_geo.py [folder with the .geojson files]
 Without a folder the files are downloaded. The shapes are cut to the area
-around Route 66 and simplified to about a kilometre, which is finer than the
-map ever draws.
+around Route 66 and simplified to about a kilometre, fine enough for the big
+map zoomed all the way in.
 """
 
 import json
@@ -35,7 +35,7 @@ RIVERS = {
     "Des Moines": 1, "Snake": 1, "Sacramento": 1, "San Joaquin": 1, "Tennessee": 1, "White": 1,
     "Humboldt": 1, "Grand": 1, "Kaskaskia": 1, "Cumberland": 1, "Trinity": 1,
 }
-TOLERANCE = 0.025  # degrees
+TOLERANCE = 0.012  # degrees
 
 
 def load(folder, key):
@@ -213,7 +213,8 @@ def main():
     lakes = []
     for feature in load(folder, "lakes")["features"]:
         props = feature["properties"]
-        if (props.get("scalerank") or 99) > 6 or not props.get("name"):
+        rank = props.get("scalerank")
+        if rank is None or rank > 6 or not props.get("name"):
             continue
         for ring in rings(feature["geometry"]):
             if area(ring) < 0.01:

@@ -46,6 +46,16 @@ var _buddy_box := Rect2()
 var _k := 1.0
 var _area := Vector2.ZERO
 var _shape_cache := {}
+var _base_cache := {}
+
+## Whether the map can be zoomed and dragged around (the big map window).
+@export var zoomable := false
+const MAX_ZOOM := 6.0
+## How far the map is zoomed in, and how far it's moved, in map units.
+var _zoom := 1.0
+var _pan := Vector2.ZERO
+var _dragging := false
+var _zoom_buttons: HBoxContainer
 ## Boxes already used this frame: placed labels and things they mustn't cover.
 var _taken: Array[Rect2] = []
 ## Little boxes along the road, which map labels keep off.
@@ -54,6 +64,78 @@ var _road_boxes: Array[Rect2] = []
 
 func _ready() -> void:
 	add_child(_head)
+	clip_contents = true
+	if zoomable:
+		mouse_default_cursor_shape = Control.CURSOR_DRAG
+		_zoom_buttons = HBoxContainer.new()
+		for button in [["+", "Zoom in", 1.5], ["−", "Zoom out", 1.0 / 1.5], ["Reset", "Show the whole trip", 0.0]]:
+			var b := Button.new()
+			b.text = button[0]
+			b.tooltip_text = button[1]
+			b.custom_minimum_size = Vector2(34, 30)
+			b.focus_mode = Control.FOCUS_NONE
+			var factor: float = button[2]
+			b.pressed.connect(func():
+				if factor == 0.0:
+					reset_view()
+				else:
+					zoom_by(factor, _area / 2.0))
+			_zoom_buttons.add_child(b)
+		add_child(_zoom_buttons)
+
+
+## Back to the whole trip.
+func reset_view() -> void:
+	_zoom = 1.0
+	_pan = Vector2.ZERO
+	queue_redraw()
+
+
+## Zooms by `factor`, keeping the map point under `at` (map units) still.
+func zoom_by(factor: float, at: Vector2) -> void:
+	var zoom := clampf(_zoom * factor, 1.0, MAX_ZOOM)
+	_pan = at - (at - _pan) * (zoom / _zoom)
+	_zoom = zoom
+	_clamp_view()
+	queue_redraw()
+
+
+func _gui_input(event: InputEvent) -> void:
+	if not zoomable:
+		return
+	if event is InputEventMouseButton:
+		var at: Vector2 = event.position / _k
+		if event.pressed and event.button_index == MOUSE_BUTTON_WHEEL_UP:
+			zoom_by(1.2, at)
+		elif event.pressed and event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+			zoom_by(1.0 / 1.2, at)
+		elif event.button_index == MOUSE_BUTTON_LEFT:
+			if event.double_click:
+				zoom_by(2.0, at)
+			_dragging = event.pressed
+		else:
+			return
+		accept_event()
+	elif event is InputEventMouseMotion and _dragging:
+		_pan += event.relative / _k
+		_clamp_view()
+		queue_redraw()
+		accept_event()
+	elif event is InputEventMagnifyGesture:
+		zoom_by(event.factor, event.position / _k)
+		accept_event()
+	elif event is InputEventPanGesture:
+		_pan -= event.delta * 8.0 / _k
+		_clamp_view()
+		queue_redraw()
+		accept_event()
+
+
+## Keeps the zoomed map covering everything the whole-trip view shows.
+func _clamp_view() -> void:
+	var whole := Rect2(_base(NORTH, WEST), Vector2.ZERO).expand(_base(SOUTH, EAST))
+	_pan.x = clampf(_pan.x, whole.end.x * (1.0 - _zoom), whole.position.x * (1.0 - _zoom))
+	_pan.y = clampf(_pan.y, whole.end.y * (1.0 - _zoom), whole.position.y * (1.0 - _zoom))
 
 
 func _process(_delta: float) -> void:
@@ -68,7 +150,10 @@ func _draw() -> void:
 	# Not quite in step with the map's size, so a big map has room for more.
 	_k = clampf(1.0 + (minf(size.x / 600.0, size.y / 290.0) * 0.8 - 1.0) * 0.65, 1.0, 3.0)
 	_area = size / _k
+	_clamp_view()
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2(_k, _k))
+	if _zoom_buttons:
+		_zoom_buttons.position = Vector2(size.x - _zoom_buttons.size.x - 14 * _k, 14 * _k)
 	var paper := StyleBoxFlat.new()
 	paper.bg_color = PAPER
 	paper.border_color = PAPER_EDGE
@@ -80,6 +165,9 @@ func _draw() -> void:
 	_road_boxes.clear()
 	_taken.append(Rect2(10, 8, 330, 42))  # the title
 	_taken.append(Rect2(_area.x - 46, _area.y - 52, 40, 46))  # the compass
+	if zoomable:
+		_taken.append(Rect2(10, _area.y - 24, 280, 18))  # the hint
+		_taken.append(Rect2(_area.x - (_zoom_buttons.size.x / _k) - 20, 8, _zoom_buttons.size.x / _k + 12, 34))  # the zoom buttons
 	_draw_geography(font)
 
 	var feet := Route.lap_feet(GameState.feet)
@@ -89,6 +177,7 @@ func _draw() -> void:
 	var here := _position_of(feet)
 
 	# The road: dashed where you're still to go, solid red where you've been.
+	var clip := _paper_clip()
 	for i in points.size() - 1:
 		_draw_dashed(points[i], points[i + 1], Color(INK, 0.55))
 	var driven := PackedVector2Array()
@@ -97,14 +186,17 @@ func _draw() -> void:
 			driven.append(points[i])
 	driven.append(here)
 	if driven.size() >= 2:
-		draw_polyline(driven, ROAD_OUTLINE, 6.0, true)
-		draw_polyline(driven, ROAD, 3.0, true)
+		for line in Geometry2D.intersect_polyline_with_polygon(driven, _inset(clip, 3.0)):
+			draw_polyline(line, ROAD_OUTLINE, 6.0, true)
+			draw_polyline(line, ROAD, 3.0, true)
 
 	var next := Route.next_stop(GameState.feet)
 	for i in Route.STOPS.size():
 		var stop: Dictionary = Route.STOPS[i]
 		var visited := Route.feet_at(stop) <= feet
 		var r := 5.0 if stop.get("major", false) else 3.5
+		if not _inside(points[i], r + 2.0):
+			continue
 		draw_circle(points[i], r + 1.5, INK, true, -1.0, true)
 		draw_circle(points[i], r, VISITED if visited else PAPER, true, -1.0, true)
 		_taken.append(Rect2(points[i] - Vector2(r + 2, r + 2), Vector2(r + 2, r + 2) * 2.0))
@@ -112,19 +204,24 @@ func _draw() -> void:
 	# Route 66 shields along the road, like a real road map.
 	for i in range(1, points.size() - 1, 4):
 		var mid := points[i].lerp(points[i + 1], 0.5)
-		if points[i].distance_to(points[i + 1]) > 28.0:
+		if points[i].distance_to(points[i + 1]) > 28.0 and _inside(mid, 10.0):
 			_draw_shield(mid - Vector2(7, 8), 0.5)
 			_taken.append(Rect2(mid - Vector2(8, 9), Vector2(17, 18)))
 
 	# You are here.
 	var pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() / 250.0)
-	draw_arc(here, 10.0 + pulse * 4.0, 0, TAU, 48, Color(ROAD, 0.7 - pulse * 0.5), 2.0, true)
+	_head.visible = _inside(here, 8.0)
+	if _head.visible:
+		draw_arc(here, 10.0 + pulse * 4.0, 0, TAU, 48, Color(ROAD, 0.7 - pulse * 0.5), 2.0, true)
 	# The buddy is pixel art, so it's only ever scaled by whole steps.
 	var head_scale := maxf(1.0, roundf(_k))
 	_head.scale = Vector2(head_scale, head_scale)
 	_head.position = (here - Vector2(16, 30) * head_scale / _k) * _k
 	_buddy_box = Rect2(here - Vector2(16, 30) * head_scale / _k, Vector2(32, 36) * head_scale / _k)
-	_taken.append(_buddy_box)
+	if _head.visible:
+		_taken.append(_buddy_box)
+	else:
+		_buddy_box = Rect2()
 
 	# Labels, most important first; each takes the first free spot around
 	# its place, and the less important ones are left out if there's none.
@@ -132,7 +229,8 @@ func _draw() -> void:
 		var length := points[i].distance_to(points[i + 1])
 		for step in ceili(length / 6.0) + 1:
 			var at := points[i].lerp(points[i + 1], minf(step * 6.0 / maxf(length, 0.01), 1.0))
-			_road_boxes.append(Rect2(at - Vector2(3, 3), Vector2(6, 6)))
+			if _inside(at, -4.0):
+				_road_boxes.append(Rect2(at - Vector2(3, 3), Vector2(6, 6)))
 	var sights := _reserve_sights()
 	var stop_order: Array = [next]
 	for stop in Route.STOPS:
@@ -140,6 +238,8 @@ func _draw() -> void:
 			stop_order.append(stop)
 	for stop in stop_order:
 		var at := _place(stop.lat, stop.lon)
+		if not _inside(at, 0.0):
+			continue
 		var color := ROAD_OUTLINE if stop.id == next.id else INK
 		_place_label(font, stop.name, 12, color, _around(font, stop.name, 12, at, 9.0), false, true, true)
 	_label_sights(font, sights)
@@ -158,11 +258,29 @@ func _draw() -> void:
 	var lap := Route.lap(GameState.feet)
 	if lap > 1:
 		_text(font, Vector2(52, 52), "Lap %d" % lap, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(INK, 0.7))
+	if zoomable:
+		_text(font, Vector2(14, _area.y - 12), "Scroll or double-click to zoom · drag to move around",
+				HORIZONTAL_ALIGNMENT_LEFT, -1, 9, PAPER, 3)
+		_text(font, Vector2(14, _area.y - 12), "Scroll or double-click to zoom · drag to move around",
+				HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color(INK, 0.6))
 	_draw_compass(Vector2(_area.x - 26, _area.y - 30))
 
 
-## Map position for a latitude and longitude, keeping the map's proportions.
+## Map position for a latitude and longitude, zoomed and moved.
 func _place(lat: float, lon: float) -> Vector2:
+	return _base(lat, lon) * _zoom + _pan
+
+
+## Whether a point is on the paper, at least `pad` in from its edge.
+func _inside(at: Vector2, pad: float) -> bool:
+	if _area.x < 40.0 or _area.y < 40.0:
+		return false
+	return Rect2(Vector2(6, 6), _area - Vector2(12, 12)).grow(-pad).has_point(at)
+
+
+## Map position for a latitude and longitude with the whole trip in view,
+## keeping the map's proportions.
+func _base(lat: float, lon: float) -> Vector2:
 	var area := _area - MARGIN * 2.0 - Vector2(0, 30)
 	var world := Vector2((EAST - WEST) * LON_SCALE, NORTH - SOUTH)
 	var zoom := minf(area.x / world.x, area.y / world.y)
@@ -187,7 +305,8 @@ func _draw_dashed(from: Vector2, to: Vector2, color: Color) -> void:
 	var dash := 5.0
 	var d := 0.0
 	while d < length:
-		draw_line(from.lerp(to, d / length), from.lerp(to, minf(d + dash, length) / length), color, 2.0, true)
+		if _inside(from.lerp(to, d / length), 3.0) and _inside(from.lerp(to, minf(d + dash, length) / length), 3.0):
+			draw_line(from.lerp(to, d / length), from.lerp(to, minf(d + dash, length) / length), color, 2.0, true)
 		d += dash * 2.0
 
 
@@ -233,6 +352,8 @@ func _draw_geography(font: Font) -> void:
 	# Relief: mountains, hills and desert plants.
 	for peak in MapGeo.PEAKS:
 		var at := _place(peak[0], peak[1])
+		if not _inside(at, 7.0):
+			continue
 		draw_colored_polygon(PackedVector2Array([at + Vector2(-6, 3), at + Vector2(0, -5), at + Vector2(6, 3)]),
 				RELIEF.lerp(PAPER, 0.45))
 		draw_colored_polygon(PackedVector2Array([at + Vector2(-2, -2), at + Vector2(0, -5), at + Vector2(2, -2)]),
@@ -241,11 +362,15 @@ func _draw_geography(font: Font) -> void:
 		_taken.append(Rect2(at - Vector2(6, 5), Vector2(12, 8)))
 	for hill in MapGeo.HILLS:
 		var at := _place(hill[0], hill[1])
+		if not _inside(at, 12.0):
+			continue
 		draw_arc(at, 5.0, PI, TAU, 12, RELIEF, 1.0, true)
 		draw_arc(at + Vector2(7, 2), 4.0, PI, TAU, 12, RELIEF, 1.0, true)
 		_taken.append(Rect2(at - Vector2(5, 5), Vector2(16, 7)))
 	for spot in MapGeo.DESERT:
 		var at := _place(spot[0], spot[1])
+		if not _inside(at, 6.0):
+			continue
 		draw_line(at + Vector2(0, -5), at + Vector2(0, 3), CACTUS, 2.0, true)
 		draw_polyline(PackedVector2Array([at + Vector2(-3, -3), at + Vector2(-3, -1), at + Vector2(0, -1)]), CACTUS, 1.5, true)
 		draw_polyline(PackedVector2Array([at + Vector2(3, -4), at + Vector2(3, -2), at + Vector2(0, -2)]), CACTUS, 1.5, true)
@@ -286,7 +411,7 @@ func _draw_geography_labels(font: Font) -> void:
 		if not MapGeo.STATE_LABELS.has(state.name):
 			continue
 		if state.get("route", false):
-			_map_label(font, state.name, 11, Color(INK, 0.45), MapGeo.STATE_LABELS[state.name])
+			_map_label(font, state.name, 11, Color(INK, 0.45), _state_label_spot(state.name))
 		else:
 			neighbours.append(state.name)
 	_map_label(font, "PACIFIC\nOCEAN", 9, WATER_TEXT, MapGeo.PACIFIC_LABEL)
@@ -307,7 +432,26 @@ func _draw_geography_labels(font: Font) -> void:
 			draw_circle(at, 2.5, Color(INK, 0.5), true, -1.0, true)
 			_taken.append(dot)
 	for name in neighbours:
-		_map_label(font, name, 10, Color(INK, 0.28), MapGeo.STATE_LABELS[name])
+		_map_label(font, name, 10, Color(INK, 0.28), _state_label_spot(name))
+
+
+## Where to name a state: its usual spot, or, zoomed in with that spot out
+## of view, the middle of the part of the state that's showing.
+func _state_label_spot(name: String) -> Array:
+	var spot: Array = MapGeo.STATE_LABELS[name]
+	if _zoom == 1.0 or _inside(_place(spot[0], spot[1]), 20.0):
+		return spot
+	for i in MapShapes.STATES.size():
+		if MapShapes.STATES[i].name == name:
+			var pieces: Array = _shapes().states[i][1]
+			if pieces.is_empty():
+				return spot
+			var bounds := Rect2(pieces[0][0], Vector2.ZERO)
+			for piece in pieces:
+				for p in piece:
+					bounds = bounds.expand(p)
+			return [bounds.get_center()]
+	return spot
 
 
 ## A little five-pointed star for a sight.
@@ -323,8 +467,9 @@ func _draw_star(at: Vector2, radius: float) -> void:
 
 ## A name for an area at [lat, lon]: there if there's room, or moved out
 ## a little further at a time until it finds some.
+## `where` can also be [a map position] already worked out.
 func _map_label(font: Font, text: String, font_size: int, color: Color, where: Array) -> void:
-	var at := _place(where[0], where[1])
+	var at: Vector2 = where[0] if where.size() == 1 else _place(where[0], where[1])
 	var spots := [at]
 	for radius in [10.0, 20.0, 30.0, 42.0]:
 		for i in 8:
@@ -444,38 +589,77 @@ func _fine(width: float) -> float:
 ## The map's shapes, worked out from MapShapes for the map's current size and
 ## kept until it changes: everything clipped to the paper, ready to draw.
 func _shapes() -> Dictionary:
-	if _shape_cache.get("area") == _area:
+	var view := [_area, _zoom, _pan]
+	if _shape_cache.get("view") == view:
 		return _shape_cache
+	var base := _base_shapes()
+	var move := Transform2D(0.0, Vector2(_zoom, _zoom), 0.0, _pan)
 	var clip := _paper_clip()
 	var edge := _inset(clip, 1.0)
+	var seen := Rect2(Vector2.ZERO, _area)
+	var cache := {view = view, sea = [], land = [], states = [], lakes = [], borders = [], coasts = [], rivers = []}
+	# Only what's in view is clipped: each shape carries its bounds.
+	var shown := func(shape: Array) -> bool: return (move * shape[1]).intersects(seen)
+	for shape in base.sea + base.land:
+		if shown.call(shape):
+			cache["sea" if shape[2] == "sea" else "land"].append_array(
+					_drawable(Geometry2D.intersect_polygons(move * shape[0], clip)))
+	for state in base.states:
+		var pieces := []
+		for shape in state[1]:
+			if shown.call(shape):
+				var outline: PackedVector2Array = move * shape[0]
+				pieces.append_array(_drawable(Geometry2D.intersect_polygons(outline, clip)))
+				cache.borders.append_array(Geometry2D.intersect_polyline_with_polygon(_closed(outline), clip))
+		cache.states.append([state[0], pieces])
+	for shape in base.lakes:
+		if shown.call(shape):
+			var outline: PackedVector2Array = move * shape[0]
+			cache.lakes.append_array(_drawable(Geometry2D.intersect_polygons(outline, clip)))
+			cache.coasts.append_array(Geometry2D.intersect_polyline_with_polygon(_closed(outline), edge))
+	for shape in base.coasts:
+		if shown.call(shape):
+			cache.coasts.append_array(Geometry2D.intersect_polyline_with_polygon(move * shape[0], edge))
+	for shape in base.rivers:
+		if shown.call(shape):
+			for line in Geometry2D.intersect_polyline_with_polygon(move * shape[0], clip):
+				cache.rivers.append([shape[2], line])
+	# Big rivers first, so the small ones don't draw over them.
+	cache.rivers.sort_custom(func(a, b): return a[0] < b[0])
+	_shape_cache = cache
+	return cache
+
+
+## Every shape placed for the whole-trip view at the map's size, with its
+## bounds: [points, bounds, extra]. Kept until the map's size changes.
+func _base_shapes() -> Dictionary:
+	if _base_cache.get("area") == _area:
+		return _base_cache
+	var shape := func(points: Array, extra) -> Array:
+		var placed := PackedVector2Array()
+		for p in points:
+			placed.append(_base(p[1], p[0]))
+		var bounds := Rect2(placed[0], Vector2.ZERO)
+		for p in placed:
+			bounds = bounds.expand(p)
+		return [placed, bounds, extra]
 	var box: Array = MapShapes.BOX
-	var cache := {area = _area, sea = [], land = [], states = [], lakes = [], borders = [], coasts = [], rivers = []}
-	cache.sea = _drawable(Geometry2D.intersect_polygons(_to_map([[box[0], box[1]], [box[2], box[1]], [box[2], box[3]],
-			[box[0], box[3]]]), clip))
+	var cache := {area = _area, sea = [shape.call([[box[0], box[1]], [box[2], box[1]], [box[2], box[3]],
+			[box[0], box[3]]], "sea")], land = [], states = [], lakes = [], coasts = [], rivers = []}
 	for ring in MapShapes.LAND:
-		cache.land.append_array(_drawable(Geometry2D.intersect_polygons(_to_map(ring), clip)))
+		cache.land.append(shape.call(ring, "land"))
 	for state in MapShapes.STATES:
 		var color: Color = LAND_TINTS[state.tint]
 		if not state.route:
 			color = color.lerp(NEIGHBOUR_LAND, 0.45)
-		var pieces := []
-		for part in state.parts:
-			var outline := _to_map(part)
-			pieces.append_array(_drawable(Geometry2D.intersect_polygons(outline, clip)))
-			cache.borders.append_array(Geometry2D.intersect_polyline_with_polygon(_closed(outline), clip))
-		cache.states.append([color, pieces])
+		cache.states.append([color, state.parts.map(func(part): return shape.call(part, null))])
 	for lake in MapShapes.LAKES:
-		var outline := _to_map(lake.points)
-		cache.lakes.append_array(_drawable(Geometry2D.intersect_polygons(outline, clip)))
-		cache.coasts.append_array(Geometry2D.intersect_polyline_with_polygon(_closed(outline), edge))
+		cache.lakes.append(shape.call(lake.points, null))
 	for coast in MapShapes.COASTS:
-		cache.coasts.append_array(Geometry2D.intersect_polyline_with_polygon(_to_map(coast), edge))
+		cache.coasts.append(shape.call(coast, null))
 	for river in MapShapes.RIVERS:
-		for line in Geometry2D.intersect_polyline_with_polygon(_to_map(river.points), clip):
-			cache.rivers.append([river.width, line])
-	# Big rivers first, so the small ones don't draw over them.
-	cache.rivers.sort_custom(func(a, b): return a[0] < b[0])
-	_shape_cache = cache
+		cache.rivers.append(shape.call(river.points, river.width))
+	_base_cache = cache
 	return cache
 
 
@@ -483,13 +667,6 @@ func _shapes() -> Dictionary:
 ## edge can't be, and are dropped.
 func _drawable(pieces: Array) -> Array:
 	return pieces.filter(func(piece): return piece.size() >= 3 and not Geometry2D.triangulate_polygon(piece).is_empty())
-
-
-func _to_map(points: Array) -> PackedVector2Array:
-	var out := PackedVector2Array()
-	for p in points:
-		out.append(_place(p[1], p[0]))
-	return out
 
 
 func _closed(points: PackedVector2Array) -> PackedVector2Array:

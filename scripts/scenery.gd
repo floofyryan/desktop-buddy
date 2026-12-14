@@ -6,6 +6,11 @@ extends RefCounted
 ## The road is fixed to the screen, so it stays put as the buddy drives
 ## along it, and it also drifts past a little with every key typed. Only the
 ## part behind the buddy's window is visible, fading out at the sides.
+##
+## It follows your clock: pink at dawn, golden in the evening and blue at
+## night, when barn lofts light up, lighthouses sweep their beams and
+## fireflies come out. Mornings in the redwoods and on the coast are foggy.
+## Set DESKTOP_BUDDY_HOUR (e.g. 21.5) to see another time of day.
 
 const PROPS := {
 	"barn": preload("res://art/scenery/barn.png"),
@@ -55,8 +60,57 @@ const LINE := Color("f7cf4a")
 const ASPHALT_LIGHT := Color("5d5670")
 const GRAVEL := Color("b3a7bf")
 
+const NIGHT := Color(0.42, 0.46, 0.72)
+## How the scenery is tinted through the day: [hour, tint].
+const DAYLIGHT := [
+	[0.0, NIGHT], [5.0, NIGHT], [6.5, Color(1.0, 0.8, 0.82)], [8.0, Color.WHITE],
+	[17.5, Color.WHITE], [19.0, Color(1.0, 0.8, 0.6)], [20.5, Color(0.6, 0.56, 0.8)], [22.0, NIGHT], [24.0, NIGHT],
+]
+const LAMP := Color(1.0, 0.86, 0.45)
+const FIREFLY := Color(0.85, 1.0, 0.45)
+const FOG := Color(0.9, 0.93, 0.97)
+## Where props light up at night, in their art pixels.
+const WINDOWS := {barn = Rect2(8.75, 5.25, 2.5, 2.25)}
+const LAMPS := {lighthouse = Vector2(4.0, 4.5)}
+## How foggy each region gets, by hour.
+const FOGGY := {forest = [[0.0, 0.5], [5.0, 0.6], [7.0, 1.0], [10.0, 0.6], [12.0, 0.0], [19.0, 0.0], [22.0, 0.5], [24.0, 0.5]],
+		pacific = [[0.0, 0.0], [5.0, 0.0], [7.0, 0.8], [10.0, 0.4], [11.5, 0.0], [24.0, 0.0]]}
+
 var _drift := 0.0
 var _shown_drift := 0.0
+var _tint := Color.WHITE
+var _dark := 0.0  ## 0 in the day, 1 at night
+var _canvas: CanvasItem
+var _time := 0.0
+
+
+## The local time in hours (14.5 is half past two in the afternoon).
+static func hour() -> float:
+	var forced := OS.get_environment("DESKTOP_BUDDY_HOUR")
+	if forced:
+		return fposmod(forced.to_float(), 24.0)
+	var now := Time.get_time_dict_from_system()
+	return now.hour + now.minute / 60.0
+
+
+## The tint for an hour of the day.
+static func daylight(at_hour: float) -> Color:
+	return _along(DAYLIGHT, at_hour)
+
+
+## How dark it is, 0 (day) to 1 (night).
+static func darkness(at_hour: float) -> float:
+	return clampf((1.0 - daylight(at_hour).g) / (1.0 - NIGHT.g), 0.0, 1.0)
+
+
+## Looks up a value in a list of [hour, value] pairs, blending between them.
+static func _along(table: Array, at_hour: float):
+	for i in range(1, table.size()):
+		if at_hour <= table[i][0]:
+			var a: Array = table[i - 1]
+			var b: Array = table[i]
+			return lerp(a[1], b[1], (at_hour - a[0]) / (b[0] - a[0]))
+	return table[-1][1]
 
 
 ## Typing moves the scenery past, the opposite way to where the buddy faces.
@@ -69,14 +123,32 @@ func update(delta: float) -> void:
 	_shown_drift = lerpf(_shown_drift, _drift, minf(1.0, delta * 4.0))
 
 
-## Draws in window art pixels. floor_y is where the taskbar is.
-func draw(buddy: Buddy, region: String, floor_y: float) -> void:
+## Draws in window art pixels on `canvas`, a layer behind the buddy without
+## its paint shader, so the light can tint everything. floor_y is where the
+## taskbar is.
+func draw(canvas: CanvasItem, buddy: Buddy, region: String, floor_y: float) -> void:
 	if floor_y - 3.0 >= Buddy.ART_SIZE.y:
 		return  # The road is below the window.
 	var width := Buddy.ART_SIZE.x
+	_canvas = canvas
+	_time = buddy.anim_time
 	var left := buddy.pos.x / Buddy.SCALE + _shown_drift  # world x of the window's left edge
+	var now := hour()
+	_tint = daylight(now)
+	_dark = darkness(now)
 	_draw_props(buddy, region, floor_y, left, width)
 	_draw_road(buddy, floor_y, left, width)
+	if _dark > 0.5 and region in ["plains", "prairie", "forest"]:
+		_draw_fireflies(buddy, floor_y, left, width)
+	if FOGGY.has(region):
+		var fog: float = _along(FOGGY[region], now)
+		if fog > 0.0:
+			_draw_fog(buddy, floor_y, left, width, fog)
+
+
+## The prop colour `color` in the current light.
+func _lit(color: Color, alpha: float) -> Color:
+	return Color(color.r * _tint.r, color.g * _tint.g, color.b * _tint.b, alpha)
 
 
 func _draw_props(buddy: Buddy, region: String, floor_y: float, left: float, width: float) -> void:
@@ -101,7 +173,58 @@ func _draw_props(buddy: Buddy, region: String, floor_y: float, left: float, widt
 		if alpha <= 0.0:
 			continue
 		var at := Vector2(snappedf(x, 0.5), floor_y - 2.5 - size.y)
-		buddy.draw_art(texture, at, Color(1, 1, 1, alpha))
+		_canvas.draw_texture_rect(texture, Rect2(at, size), false, _lit(Color.WHITE, alpha))
+		if _dark > 0.3:
+			var prop: String = PROPS.find_key(texture)
+			if WINDOWS.has(prop):
+				var window: Rect2 = WINDOWS[prop]
+				_canvas.draw_rect(Rect2(at + window.position, window.size), Color(LAMP, alpha * _dark))
+			if LAMPS.has(prop):
+				_draw_beam(buddy, at + LAMPS[prop], alpha * _dark, slot)
+
+
+## A lighthouse's lamp and its beam sweeping round: long when it points
+## along the road, short when it points at you or away.
+func _draw_beam(buddy: Buddy, lamp: Vector2, alpha: float, slot: int) -> void:
+	var angle := _time * 1.3 + slot
+	var reach := cos(angle) * 36.0
+	var spread := 2.0 + absf(sin(angle)) * 2.0
+	if absf(reach) > 3.0:
+		_canvas.draw_colored_polygon(PackedVector2Array([lamp + Vector2(0, -0.8), lamp + Vector2(reach, -spread),
+				lamp + Vector2(reach, spread), lamp + Vector2(0, 0.8)]), Color(LAMP, 0.28 * alpha))
+	_canvas.draw_circle(lamp, 2.2, Color(LAMP, 0.35 * alpha))
+	_canvas.draw_rect(Rect2(lamp - Vector2(1.5, 1.0), Vector2(3.0, 2.0)), Color(LAMP, alpha))
+
+
+## Fireflies blinking over the fields, fixed to the scenery like the props.
+func _draw_fireflies(buddy: Buddy, floor_y: float, left: float, width: float) -> void:
+	var t := _time
+	for slot in range(floori(left / 7.0), floori((left + width) / 7.0) + 1):
+		var roll := _hash(slot, "firefly")
+		if roll % 3:
+			continue
+		var x := slot * 7.0 + (roll / 3) % 7 - left + sin(t * 0.7 + slot) * 1.5
+		var y := floor_y - 5.0 - (roll / 21) % 12 + sin(t * 1.1 + slot * 2.0) * 1.0
+		var glow := clampf(sin(t * 2.0 + slot * 1.7) * 2.0 - 0.6, 0.0, 1.0) * _fade(x, width) * (_dark - 0.5) * 2.0
+		if glow > 0.0:
+			_canvas.draw_rect(Rect2(snappedf(x, 0.5), snappedf(y, 0.5), 0.5, 0.5), Color(FIREFLY, glow))
+			_canvas.draw_circle(Vector2(x + 0.25, y + 0.25), 1.2, Color(FIREFLY, glow * 0.25))
+
+
+## Banks of fog drifting slowly across the road, thicker near the ground.
+func _draw_fog(buddy: Buddy, floor_y: float, left: float, width: float, amount: float) -> void:
+	var t := _time
+	var color := _lit(FOG, 1.0)
+	for i in int(width):
+		var x := float(i)
+		var world := left + x + t * 1.5
+		var bank := 0.5 + 0.5 * sin(world * 0.09) * sin(world * 0.031 + 1.0)
+		var alpha := amount * bank * _fade(x, width) * 0.55
+		if alpha < 0.03:
+			continue
+		var height := 6.0 + 5.0 * bank
+		_canvas.draw_rect(Rect2(x, floor_y - height, 1.0, height - 1.0), Color(color, alpha * 0.6))
+		_canvas.draw_rect(Rect2(x, floor_y - height * 0.5, 1.0, height * 0.5 - 1.0), Color(color, alpha * 0.5))
 
 
 func _draw_road(buddy: Buddy, floor_y: float, left: float, width: float) -> void:
@@ -113,17 +236,17 @@ func _draw_road(buddy: Buddy, floor_y: float, left: float, width: float) -> void
 		var alpha := _fade(x, width)
 		if alpha <= 0.0:
 			continue
-		buddy.draw_rect(Rect2(x, top, px, px), Color(ROAD_EDGE, alpha))
-		buddy.draw_rect(Rect2(x, top + px, px, px * 4), Color(ASPHALT, alpha))
+		_canvas.draw_rect(Rect2(x, top, px, px), _lit(ROAD_EDGE, alpha))
+		_canvas.draw_rect(Rect2(x, top + px, px, px * 4), _lit(ASPHALT, alpha))
 		if fposmod(x + phase, 6.0) < 3.0:
-			buddy.draw_rect(Rect2(x, top + px * 2.0, px, px), Color(LINE, alpha))
-		buddy.draw_rect(Rect2(x, top + px * 5, px, px), Color(ASPHALT_DARK, alpha))
+			_canvas.draw_rect(Rect2(x, top + px * 2.0, px, px), _lit(LINE, alpha))
+		_canvas.draw_rect(Rect2(x, top + px * 5, px, px), _lit(ASPHALT_DARK, alpha))
 		# Grit in the asphalt and gravel on the shoulder, fixed to the road.
 		var grit := _hash(floori((left + x) * Buddy.ART_RES), "grit")
 		if grit % 5 == 0:
-			buddy.draw_rect(Rect2(x, top + px * (3 + grit / 5 % 2), px, px), Color(ASPHALT_LIGHT, alpha))
+			_canvas.draw_rect(Rect2(x, top + px * (3 + grit / 5 % 2), px, px), _lit(ASPHALT_LIGHT, alpha))
 		if grit % 3 == 0:
-			buddy.draw_rect(Rect2(x, top - px, px, px), Color(GRAVEL, alpha * 0.8))
+			_canvas.draw_rect(Rect2(x, top - px, px, px), _lit(GRAVEL, alpha * 0.8))
 
 
 static func _fade(x: float, width: float) -> float:

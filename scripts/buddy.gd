@@ -106,6 +106,8 @@ var _particles: Array = []
 var _odometer_time := 0.0
 var _odometer_bump := 0.0
 var _scenery := Scenery.new()
+## The road and roadside, drawn behind the buddy without the paint shader.
+var _scenery_layer := Node2D.new()
 var _almost_there := ""  ## the stop we've said we're almost at
 var _speech := ""
 var _speech_time := 0.0
@@ -125,6 +127,9 @@ func _ready() -> void:
 	get_viewport().transparent_bg = true
 	material = ShaderMaterial.new()
 	material.shader = PAINT_SHADER
+	_scenery_layer.show_behind_parent = true
+	_scenery_layer.draw.connect(_draw_scenery)
+	add_child(_scenery_layer)
 	_glow.fill = GradientTexture2D.FILL_RADIAL
 	_glow.fill_from = Vector2(0.5, 0.5)
 	_glow.fill_to = Vector2(0.5, 0.0)
@@ -232,6 +237,7 @@ func _process(delta: float) -> void:
 	_update_passthrough()
 	_update_tray(delta)
 	queue_redraw()
+	_scenery_layer.queue_redraw()
 
 
 func _input(event: InputEvent) -> void:
@@ -625,8 +631,6 @@ func _update_tray(delta: float) -> void:
 func _draw() -> void:
 	var to_window := Transform2D(0.0, Vector2(SCALE, SCALE), 0.0, Vector2.ZERO)
 	draw_set_transform_matrix(to_window)
-	if vehicle.info.id != "boat":  # the boat brings its own sea
-		_scenery.draw(self, GameState.current_stop().region, floor_y())
 	_draw_shadow()
 	_draw_particles(false)
 
@@ -639,6 +643,13 @@ func _draw() -> void:
 	_draw_text_particles()
 	_draw_odometer()
 	_draw_speech()
+
+
+func _draw_scenery() -> void:
+	if vehicle.info.id == "boat":  # the boat brings its own sea
+		return
+	_scenery_layer.draw_set_transform_matrix(Transform2D(0.0, Vector2(SCALE, SCALE), 0.0, Vector2.ZERO))
+	_scenery.draw(_scenery_layer, self, GameState.current_stop().region, floor_y())
 
 
 ## Draws an image from art/ at `at` (art px), at the art pixel scale.

@@ -1,4 +1,5 @@
-"""Builds scripts/map_shapes.gd, the trip map's state outlines, coast, lakes
+"""Builds data/map_shapes.json (read by scripts/map_shapes.gd), the trip map's
+state outlines, coast, lakes
 and rivers, from Natural Earth's public-domain map data
 (https://www.naturalearthdata.com, via github.com/nvkelso/natural-earth-vector).
 
@@ -8,8 +9,11 @@ around the trips and simplified to about a kilometre, fine enough for the big
 map zoomed all the way in.
 """
 
+import base64
 import json
+import math
 import os
+import struct
 import sys
 import urllib.request
 
@@ -34,7 +38,7 @@ PARK_KINDS = {
     "National Monument and Preserve": "N.M.", "National Preserve": "Preserve", "National Recreation Area": "N.R.A.",
 }
 PARK_SHORTHAND = [" NM & PRES", " N PRES", " NRA", " NM"]
-OUT = os.path.join(os.path.dirname(__file__), "..", "scripts", "map_shapes.gd")
+OUT = os.path.join(os.path.dirname(__file__), "..", "data", "map_shapes.json")
 
 # Everything the map could show, with room to spare: [west, south, east, north].
 BOX = (-126.0, 23.0, -64.0, 56.0)
@@ -202,6 +206,37 @@ def colour(states):
         state["tint"] = next((t for t in range(4) if t not in taken), 0)
 
 
+# The Florida Keys, too small for the 1:50m data: each a strip along its
+# middle line, (lon, lat) points, and how wide it is in degrees.
+KEYS = [
+    ([(-80.25, 25.33), (-80.36, 25.17), (-80.45, 25.08), (-80.53, 25.02)], 0.06),  # Key Largo
+    ([(-80.56, 24.99), (-80.64, 24.92), (-80.72, 24.87)], 0.045),  # Islamorada
+    ([(-80.78, 24.85), (-80.86, 24.80)], 0.035),  # Long Key
+    ([(-80.98, 24.75), (-81.06, 24.72), (-81.14, 24.70)], 0.05),  # Marathon
+    ([(-81.24, 24.67), (-81.27, 24.655)], 0.035),  # Bahia Honda
+    ([(-81.33, 24.70), (-81.37, 24.64)], 0.07),  # Big Pine Key
+    ([(-81.44, 24.65), (-81.52, 24.64), (-81.58, 24.62)], 0.05),  # Cudjoe and Sugarloaf
+    ([(-81.70, 24.57), (-81.76, 24.56), (-81.81, 24.55)], 0.06),  # Key West
+]
+
+
+def key_strips():
+    """Outlines for the Keys: each middle line thickened into a rounded strip."""
+    strips = []
+    for line, width in KEYS:
+        left, right = [], []
+        for i, (x, y) in enumerate(line):
+            a = line[max(0, i - 1)]
+            b = line[min(len(line) - 1, i + 1)]
+            dx, dy = b[0] - a[0], b[1] - a[1]
+            length = math.hypot(dx, dy) or 1.0
+            nx, ny = -dy / length * width / 2, dx / length * width / 2
+            left.append((round(x + nx, 3), round(y + ny, 3)))
+            right.append((round(x - nx, 3), round(y - ny, 3)))
+        strips.append(left + right[::-1])
+    return strips
+
+
 def keys(ring):
     """Whether a little island is one of the Florida Keys, which the Overseas
     Highway hops along, so they're kept however small."""
@@ -238,6 +273,8 @@ def main():
             if len(cut) >= 3:
                 land.append(cut)
 
+    land.extend(key_strips())
+
     coasts = []
     for feature in load(folder, "coast")["features"]:
         for line in lines(feature["geometry"]):
@@ -245,6 +282,7 @@ def main():
                 run = tidy(simplify(run, TOLERANCE))
                 if len(run) >= 2:
                     coasts.append(run)
+    coasts.extend(strip + [strip[0]] for strip in key_strips())
 
     lakes = []
     for feature in load(folder, "lakes")["features"]:
@@ -318,51 +356,26 @@ def main():
         if props.get("featurecla") == "mountain" and inside((lon, lat)):
             summits.append((props["name"], lat, lon, round((props.get("elevation") or 0) * 3.28084)))
 
-    out = [
-        "class_name MapShapes",
-        "## The trip map's state outlines, coast, lakes and rivers, from Natural",
-        "## Earth's public-domain map data. Made by tools/make_map_geo.py: don't",
-        "## edit by hand. Lines and outlines are PackedFloat32Arrays of longitude,",
-        "## latitude, longitude, latitude, ... (static vars, not consts: Godot 4.4 can't",
-        "## make a constant of a packed array).",
-        "",
-        "## name, tint (0-3, so neighbours differ), whether Route 66 passes through,",
-        "## whether it's in the US, and its outlines.",
-        "static var STATES := [",
-    ]
-    for s in sorted(states, key=lambda s: s["name"]):
-        out.append('\t{name = "%s", tint = %d, route = %s, us = %s, parts = %s},' % (
-            s["name"].upper() if s["us"] else s["name"], s["tint"], str(s["name"] in ROUTE_STATES).lower(),
-            str(s["us"]).lower(), "[" + ", ".join(pts(part) for part in s["parts"]) + "]"))
-    out += ["]", "", "## The area these shapes cover, [west, south, east, north]: sea, apart from the land.",
-            "const BOX := %s" % gd(list(BOX)), "", "## Land, including what's beyond the US.", "static var LAND := ["]
-    for ring in land:
-        out.append("\t%s," % pts(ring))
-    out += ["]", "", "## The sea's edge.", "static var COASTS := ["]
-    for c in coasts:
-        out.append("\t%s," % pts(c))
-    out += ["]", "", "## Lakes: name and outline.", "static var LAKES := ["]
-    for lake in lakes:
-        out.append('\t{name = "%s", points = %s},' % (lake["name"], pts(lake["points"])))
-    out += ["]", "", "## Rivers: name, how thick to draw it, and its course.", "static var RIVERS := ["]
-    for river in rivers:
-        out.append('\t{name = "%s", width = %s, points = %s},' % (river["name"], gd(float(river["width"])),
-                                                                  pts(river["points"])))
-    out += ["]", "", "## Interstates: number and course.", "static var HIGHWAYS := ["]
-    for road in highways:
-        out.append('\t{name = "%s", points = %s},' % (road["name"], pts(road["points"])))
-    out += ["]", "", "## National parks and monuments: short name and outline.", "static var PARKS := ["]
-    for park in parks:
-        out.append('\t{name = "%s", points = %s},' % (park["name"], pts(park["points"])))
-    out += ["]", "", "## Towns and cities, biggest first: name, [lat, lon], population.", "const TOWNS := ["]
-    for town in towns:
-        out.append('\t["%s", %s, %d],' % (town[0], gd([round(town[1], 2), round(town[2], 2)]), town[3]))
-    out += ["]", "", "## Named mountains: name, [lat, lon], height in feet.", "const SUMMITS := ["]
-    for peak in summits:
-        out.append('\t["%s", %s, %d],' % (peak[0], gd([round(peak[1], 2), round(peak[2], 2)]), peak[3]))
-    out += ["]", ""]
+    # The shapes go in a JSON file, each outline packed as base64 32-bit
+    # floats: Godot reads that far faster than it compiles the same numbers
+    # written out as a script. scripts/map_shapes.gd loads it.
+    blob = lambda points: base64.b64encode(struct.pack("<%df" % (2 * len(points)), *[v for p in points for v in p])).decode()
+    data = {
+        "box": list(BOX),
+        "states": [{"name": s["name"].upper() if s["us"] else s["name"], "tint": s["tint"],
+                    "route": s["name"] in ROUTE_STATES, "us": s["us"], "parts": [blob(part) for part in s["parts"]]}
+                   for s in sorted(states, key=lambda s: s["name"])],
+        "land": [blob(ring) for ring in land],
+        "coasts": [blob(c) for c in coasts],
+        "lakes": [{"name": l["name"], "points": blob(l["points"])} for l in lakes],
+        "rivers": [{"name": r["name"], "width": float(r["width"]), "points": blob(r["points"])} for r in rivers],
+        "highways": [{"name": r["name"], "points": blob(r["points"])} for r in highways],
+        "parks": [{"name": p["name"], "points": blob(p["points"])} for p in parks],
+        "towns": [[t[0], [round(t[1], 2), round(t[2], 2)], t[3]] for t in towns],
+        "summits": [[p[0], [round(p[1], 2), round(p[2], 2)], p[3]] for p in summits],
+    }
     with open(OUT, "w") as f:
-        f.write("\n".join(out))
+        json.dump(data, f, separators=(",", ":"))
     points = sum(len(r) for r in land) + sum(len(p) for s in states for p in s["parts"]) + sum(len(c) for c in coasts) + \
         sum(len(l["points"]) for l in lakes) + sum(len(r["points"]) for r in rivers)
     points += sum(len(r["points"]) for r in highways) + sum(len(p["points"]) for p in parks)

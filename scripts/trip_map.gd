@@ -25,6 +25,9 @@ var LON_SCALE := 0.8
 var _trip := {}
 var _stops: Array = []
 var _route_states := {}
+var _road_points: Array[Vector2] = []  ## the road's stops and via points, [lon, lat]
+## Zoomed in this far, sights, regions and cities far from the road are named too.
+const ALL_NAMES_FROM := 2.0
 const MARGIN := Vector2(28, 30)
 
 ## Old road-map colours: each state a slightly different paper tint (the
@@ -529,14 +532,32 @@ func _set_trip(trip: Dictionary) -> void:
 	SOUTH = trip.bounds[3]
 	LON_SCALE = trip.lon_scale
 	_route_states.clear()
+	_road_points.clear()
 	for stop in _stops:
 		_route_states[Route.STATE_NAMES.get(stop.state, "")] = true
+		for via in stop.get("via", []):
+			_road_points.append(Vector2(via[1], via[0]))
+		_road_points.append(Vector2(stop.lon, stop.lat))
 	_base_cache = {}
 	_shape_cache = {}
 	_zoom = 1.0
 	_pan = Vector2.ZERO
 	if _card:
 		_card.hide()
+
+
+## Whether something at `where` ([lat, lon]) is worth naming at this zoom:
+## zoomed out, only what's within `reach` degrees of the trip's road, so
+## the sights, regions and cities of the other trips don't crowd it; zoomed
+## in, everything in view.
+func _relevant(where: Array, reach: float) -> bool:
+	if _zoom >= ALL_NAMES_FROM:
+		return true
+	var at := Vector2(where[1], where[0])
+	for point in _road_points:
+		if Vector2((at.x - point.x) * LON_SCALE, at.y - point.y).length() <= reach:
+			return true
+	return false
 
 
 ## Map position for a latitude and longitude, zoomed and moved.
@@ -726,6 +747,8 @@ func _draw_geography(font: Font) -> void:
 func _reserve_sights() -> Array:
 	var kept := []
 	for sight in MapGeo.LANDMARKS:
+		if not _relevant(sight[1], 2.5):
+			continue
 		var at := _place(sight[1][0], sight[1][1])
 		for nudge in [Vector2.ZERO, Vector2(6, 0), Vector2(-6, 0), Vector2(0, 6), Vector2(0, -6)]:
 			var mark := Rect2(at + nudge - Vector2(5, 5), Vector2(10, 10))
@@ -777,7 +800,8 @@ func _draw_geography_labels(font: Font) -> void:
 	if _zoom >= RIVER_NAMES_FROM:
 		_label_rivers(font, shapes.rivers)
 	for place in MapGeo.PLACES:
-		_map_label(font, place[0], 9, RELIEF.darkened(0.3), place[1], [8.0, 16.0])
+		if _relevant(place[1], 3.0):
+			_map_label(font, place[0], 9, RELIEF.darkened(0.3), place[1], [8.0, 16.0])
 	if _zoom >= SUMMITS_FROM:
 		for summit in MapShapes.SUMMITS:
 			_label_summit(font, summit)
@@ -793,6 +817,8 @@ func _draw_geography_labels(font: Font) -> void:
 ## Cities near the road, for bearings; each only if its name fits next to it.
 func _label_cities(font: Font) -> void:
 	for city in MapGeo.CITIES:
+		if not _relevant(city[1], 3.0):
+			continue
 		var at := _place(city[1][0], city[1][1])
 		var dot := Rect2(at - Vector2(3, 3), Vector2(6, 6))
 		if not _fits(dot, true):

@@ -351,15 +351,15 @@ const GULF_COAST := [
 	{id = "homestead", name = "Homestead", state = "FL", miles = 1005, lat = 25.47, lon = -80.48,
 		region = "everglades", sight = "Fruit stands and the last stop before the Keys", rewards = ["paint_keylime"]},
 	{id = "key_largo", name = "Key Largo", state = "FL", miles = 1035, lat = 25.09, lon = -80.44,
-		region = "keys", sight = "Snorkelling over a coral reef", via = [[25.25, -80.40]], rewards = ["extra_snorkel"]},
+		region = "keys", sight = "Snorkelling over a coral reef", via = [[25.40, -80.43], [25.30, -80.27], [25.17, -80.36]], rewards = ["extra_snorkel"]},
 	{id = "islamorada", name = "Islamorada", state = "FL", miles = 1055, lat = 24.92, lon = -80.63,
-		region = "keys", sight = "Tarpon jumping at the dock", rewards = []},
+		region = "keys", sight = "Tarpon jumping at the dock", via = [[25.02, -80.53]], rewards = []},
 	{id = "marathon", name = "Marathon", state = "FL", miles = 1090, lat = 24.71, lon = -81.09,
-		region = "keys", sight = "The Seven Mile Bridge, out over the open sea", rewards = ["paint_sevenmile"]},
+		region = "keys", sight = "The Seven Mile Bridge, out over the open sea", via = [[24.87, -80.72], [24.80, -80.86], [24.75, -80.98]], rewards = ["paint_sevenmile"]},
 	{id = "bahia_honda", name = "Bahia Honda", state = "FL", miles = 1105, lat = 24.66, lon = -81.27,
-		region = "keys", sight = "An old railroad bridge with a gap in the middle", rewards = []},
+		region = "keys", sight = "An old railroad bridge with a gap in the middle", via = [[24.70, -81.14]], rewards = []},
 	{id = "key_west", name = "Key West", state = "FL", miles = 1145, lat = 24.56, lon = -81.78, major = true,
-		region = "keys", sight = "The southernmost point: 90 miles to Cuba", via = [[24.60, -81.55]], rewards = ["paint_gator"]},
+		region = "keys", sight = "The southernmost point: 90 miles to Cuba", via = [[24.67, -81.36], [24.645, -81.50], [24.62, -81.58], [24.57, -81.70]], rewards = ["paint_gator"]},
 ]
 
 ## The trips, in their usual order. `bounds` are the map's edges in

@@ -43,36 +43,36 @@ func _ready() -> void:
 		_players.append(player)
 
 	# Each sound is a list of [start Hz, end Hz, seconds] segments; 0 Hz is a rest.
+	# They're made the first time they're played (making them all at once
+	# slowed start-up down), as are the engine loops.
 	_sounds = {
-		jump = _synth("square", [[300, 700, 0.14]]),
-		land = _synth("noise", [[0, 0, 0.06]], 0.35),
-		honk = _synth("square", [[440, 430, 0.09], [0, 0, 0.05], [440, 430, 0.14]]),
-		bell = _synth("sine", [[1760, 1760, 0.06], [0, 0, 0.04], [1760, 1700, 0.3]], 0.5),
-		horn = _synth("saw", [[150, 145, 0.5]], 0.5),
-		engine = _synth("saw", [[70, 140, 0.35]], 0.4),
-		zap = _synth("square", [[1400, 180, 0.25]], 0.5),
-		roar = _synth("noise", [[0, 0, 0.5]], 0.5),
-		whee = _synth("sine", [[400, 950, 0.3]]),
-		coin = _synth("square", [[988, 988, 0.07], [1319, 1319, 0.18]], 0.5),
-		unlock = _synth("square", [[523, 523, 0.08], [659, 659, 0.08], [784, 784, 0.08], [1047, 1047, 0.25]], 0.5),
-		achievement = _synth("square", [[392, 392, 0.1], [523, 523, 0.1], [659, 659, 0.1], [784, 784, 0.1], [1047, 1047, 0.35]], 0.5),
-		yawn = _synth("sine", [[500, 220, 0.6]]),
-		pick = _synth("sine", [[660, 990, 0.06]], 0.35),
-		nope = _synth("square", [[220, 170, 0.1]], 0.25),
-		postcard = _synth("sine", [[784, 784, 0.08], [988, 988, 0.08], [1175, 1175, 0.08], [1568, 1568, 0.3]], 0.45),
-		paper = _synth("noise", [[0, 0, 0.05], [0, 0, 0.12]], 0.25),
-		zoom_in = _synth("sine", [[520, 780, 0.06]], 0.3),
-		zoom_out = _synth("sine", [[780, 520, 0.06]], 0.3),
-		burner = _synth("noise", [[0, 0, 0.7]], 0.45),
-		giggle = _synth("sine", [[800, 1000, 0.06], [0, 0, 0.03], [900, 1150, 0.06], [0, 0, 0.03], [1000, 1300, 0.08]]),
+		jump = func(): return _synth("square", [[300, 700, 0.14]]),
+		land = func(): return _synth("noise", [[0, 0, 0.06]], 0.35),
+		honk = func(): return _synth("square", [[440, 430, 0.09], [0, 0, 0.05], [440, 430, 0.14]]),
+		bell = func(): return _synth("sine", [[1760, 1760, 0.06], [0, 0, 0.04], [1760, 1700, 0.3]], 0.5),
+		horn = func(): return _synth("saw", [[150, 145, 0.5]], 0.5),
+		engine = func(): return _synth("saw", [[70, 140, 0.35]], 0.4),
+		zap = func(): return _synth("square", [[1400, 180, 0.25]], 0.5),
+		roar = func(): return _synth("noise", [[0, 0, 0.5]], 0.5),
+		whee = func(): return _synth("sine", [[400, 950, 0.3]]),
+		coin = func(): return _synth("square", [[988, 988, 0.07], [1319, 1319, 0.18]], 0.5),
+		unlock = func(): return _synth("square", [[523, 523, 0.08], [659, 659, 0.08], [784, 784, 0.08], [1047, 1047, 0.25]], 0.5),
+		achievement = func(): return _synth("square", [[392, 392, 0.1], [523, 523, 0.1], [659, 659, 0.1], [784, 784, 0.1], [1047, 1047, 0.35]], 0.5),
+		yawn = func(): return _synth("sine", [[500, 220, 0.6]]),
+		pick = func(): return _synth("sine", [[660, 990, 0.06]], 0.35),
+		nope = func(): return _synth("square", [[220, 170, 0.1]], 0.25),
+		postcard = func(): return _synth("sine", [[784, 784, 0.08], [988, 988, 0.08], [1175, 1175, 0.08], [1568, 1568, 0.3]], 0.45),
+		paper = func(): return _synth("noise", [[0, 0, 0.05], [0, 0, 0.12]], 0.25),
+		zoom_in = func(): return _synth("sine", [[520, 780, 0.06]], 0.3),
+		zoom_out = func(): return _synth("sine", [[780, 520, 0.06]], 0.3),
+		burner = func(): return _synth("noise", [[0, 0, 0.7]], 0.45),
+		giggle = func(): return _synth("sine", [[800, 1000, 0.06], [0, 0, 0.03], [900, 1150, 0.06], [0, 0, 0.03], [1000, 1300, 0.08]]),
 	}
 
 
 	_engine_player = AudioStreamPlayer.new()
 	_engine_player.volume_db = -80.0
 	add_child(_engine_player)
-	for id in ENGINES:
-		_engines[id] = _engine_loop(ENGINES[id])
 
 
 func _process(delta: float) -> void:
@@ -95,6 +95,8 @@ func set_engine(vehicle_id: String, level: float, pitch := 1.0) -> void:
 		_engine_id = vehicle_id
 		_engine_player.stop()
 		_engine_level = 0.0
+	if ENGINES.has(vehicle_id) and not _engines.has(vehicle_id):
+		_engines[vehicle_id] = _engine_loop(ENGINES[vehicle_id])
 	_engine_target = level if _engines.has(vehicle_id) else 0.0
 	_engine_player.pitch_scale = pitch
 
@@ -102,6 +104,8 @@ func set_engine(vehicle_id: String, level: float, pitch := 1.0) -> void:
 func play(sound: String) -> void:
 	if GameState.settings.muted or not _sounds.has(sound):
 		return
+	if _sounds[sound] is Callable:
+		_sounds[sound] = _sounds[sound].call()
 	var player := _players[_next]
 	_next = (_next + 1) % VOICES
 	player.stream = _sounds[sound]

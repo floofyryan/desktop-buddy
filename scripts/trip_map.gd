@@ -708,7 +708,7 @@ static func road_sign_text(road: String) -> String:
 	if road.contains("66"):
 		return "66"
 	var words := road.split(" ")
-	if words.size() == 2 and words[1].is_valid_int():
+	if words.size() == 2 and _is_route_number(words[1]):
 		return words[1]
 	return "".join(Array(words).map(func(word: String): return word.left(1)))
 
@@ -721,9 +721,14 @@ static func road_sign_kind(road: String) -> String:
 	if road.begins_with("US ") and road.trim_prefix("US ").is_valid_int():
 		return "us"
 	var words := road.split(" ")
-	if words.size() == 2 and words[0].length() == 2 and words[0] == words[0].to_upper() and words[1].is_valid_int():
+	if words.size() == 2 and words[0].length() == 2 and words[0] == words[0].to_upper() and _is_route_number(words[1]):
 		return "state"
 	return "name"
+
+
+## A route's number, maybe with a letter after it, as in MA 1A.
+static func _is_route_number(text: String) -> bool:
+	return text.is_valid_int() or (text.length() > 1 and text.left(-1).is_valid_int() and text.right(1) == text.right(1).to_upper())
 
 
 func _road_sign_box(font: Font, road: String, at: Vector2) -> Rect2:

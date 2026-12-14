@@ -417,8 +417,24 @@ func test_travel_map() -> void:
 
 func test_road_signs() -> void:
 	var map := load("res://scripts/trip_map.gd")
+	# The sticker book in the Postcards tab: every road once, with its trips.
+	var book: Array = Route.all_roads()
+	var names := book.map(func(entry): return entry.road)
+	var unique := {}
+	for name in names:
+		unique[name] = true
+	check(unique.size() == names.size() and book.size() == Catalog.goal_of(Catalog.ACHIEVEMENTS.filter(func(ach): return ach.id == "roads_all")[0]),
+			"every road once in the sticker book (%d)" % book.size())
+	check(names[0] == Route.road_marks(Route.TRIPS[0])[0][1] and book.all(func(entry): return not entry.trips.is_empty()),
+			"in the order you meet them, each with its trips")
+	var state := fresh()
+	check(state.roads_driven_set().is_empty(), "no road signs at the start")
+	state.add_feet(Route.feet_at(Route.TRIPS[0].stops[2]))
+	check(state.roads_driven_set().has(names[0]) and state.roads_driven_set().size() == state.roads_driven(), "the first road's sign once you're on it")
+	state.free()
 	for case in [["I-15", "15", "interstate"], ["US 89", "89", "us"], ["UT 12", "12", "state"], ["CA 1", "1", "state"],
-			["Historic 66", "66", "name"], ["Blue Ridge Parkway", "BRP", "name"], ["Great River Road", "GRR", "name"]]:
+			["Historic 66", "66", "name"], ["Blue Ridge Parkway", "BRP", "name"], ["Great River Road", "GRR", "name"],
+			["MA 1A", "1A", "state"], ["Park Loop Road", "PLR", "name"]]:
 		check(map.road_sign_text(case[0]) == case[1] and map.road_sign_kind(case[0]) == case[2],
 				"%s: %s on a %s sign, got %s %s" % [case[0], case[1], case[2], map.road_sign_text(case[0]), map.road_sign_kind(case[0])])
 	# Every leg knows its roads, each a little way along it.

@@ -1015,6 +1015,22 @@ static func town_marks() -> Dictionary:
 	return _town_marks
 
 
+## Every road the trips take, in the order you'd first meet them going
+## through the trips in turn: [{road, trips: [trip, ...]}, ...].
+static func all_roads() -> Array:
+	var roads := []
+	var index := {}
+	for trip in TRIPS:
+		for mark in road_marks(trip):
+			if not index.has(mark[1]):
+				index[mark[1]] = roads.size()
+				roads.append({road = mark[1], trips = []})
+			var entry: Dictionary = roads[index[mark[1]]]
+			if not entry.trips.has(trip):
+				entry.trips.append(trip)
+	return roads
+
+
 ## How many different things are named in `marks` across every trip.
 static func distinct_marks(marks_by_trip: Dictionary) -> int:
 	var seen := {}

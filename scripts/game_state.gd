@@ -457,22 +457,27 @@ func states_seen() -> Dictionary:
 ## How many different numbered (or named) roads you've driven on: every road
 ## of the trips you've finished, and the ones you've reached on this one.
 func roads_driven() -> int:
-	return _count_passed("roads", func(trip): return Route.road_marks(trip))
+	return roads_driven_set().size()
+
+
+## The roads you've driven on, as road name -> true.
+func roads_driven_set() -> Dictionary:
+	return _passed("roads", func(trip): return Route.road_marks(trip))
 
 
 ## How many of the towns along the roads (data/route_town_marks.json) you've
 ## passed, on the trips you've finished and so far on this one.
 func towns_passed() -> int:
-	return _count_passed("towns", func(trip): return Route.town_marks().get(trip.id, []))
+	return _passed("towns", func(trip): return Route.town_marks().get(trip.id, [])).size()
 
 
 var _passed_cache := {}
 
 
-## Counts the different things in `marks_of` (a trip -> [[feet, thing], ...]
-## in order) passed so far. Remembered until you pass another one, as it's
-## asked after every key.
-func _count_passed(kind: String, marks_of: Callable) -> int:
+## The different things in `marks_of` (a trip -> [[feet, thing], ...] in
+## order) passed so far, as thing -> true. Remembered until you pass another
+## one, as it's asked after every key.
+func _passed(kind: String, marks_of: Callable) -> Dictionary:
 	var done := Route.TRIPS.filter(func(each): return trips_done.get(each.id, 0) > 0 and each.id != trip_id)
 	var marks: Array = marks_of.call(trip())
 	var reached := marks.bsearch_custom([trip_at, null], func(x, y): return x[0] <= y[0])
@@ -488,8 +493,8 @@ func _count_passed(kind: String, marks_of: Callable) -> int:
 	var upto: int = marks.size() if trips_done.get(trip_id, 0) > 0 else reached
 	for i in upto:
 		seen[marks[i][1]] = true
-	_passed_cache[kind] = [key, seen.size()]
-	return seen.size()
+	_passed_cache[kind] = [key, seen]
+	return seen
 
 
 func trips_completed() -> int:

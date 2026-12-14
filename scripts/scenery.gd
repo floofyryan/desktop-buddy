@@ -1,7 +1,7 @@
 class_name Scenery
 extends RefCounted
 ## The road trip's roadside: a strip of road along the taskbar and props
-## (trees, barns, cacti, palms...) that fit the part of Route 66 you're on.
+## (trees, barns, cacti, palms...) that fit the part of the trip you're on.
 ##
 ## The road is fixed to the screen, so it stays put as the buddy drives
 ## along it, and it also drifts past a little with every key typed. Only the
@@ -13,8 +13,11 @@ const PROPS := {
 	"bush": preload("res://art/scenery/bush.png"),
 	"corn": preload("res://art/scenery/corn.png"),
 	"fence": preload("res://art/scenery/fence.png"),
+	"fern": preload("res://art/scenery/fern.png"),
+	"fir": preload("res://art/scenery/fir.png"),
 	"grass": preload("res://art/scenery/grass.png"),
 	"hay": preload("res://art/scenery/hay.png"),
+	"lighthouse": preload("res://art/scenery/lighthouse.png"),
 	"mesa": preload("res://art/scenery/mesa.png"),
 	"palm": preload("res://art/scenery/palm.png"),
 	"pole": preload("res://art/scenery/pole.png"),
@@ -22,6 +25,7 @@ const PROPS := {
 	"rock": preload("res://art/scenery/rock.png"),
 	"saguaro": preload("res://art/scenery/saguaro.png"),
 	"sign66": preload("res://art/scenery/sign66.png"),
+	"sign101": preload("res://art/scenery/sign101.png"),
 	"silo": preload("res://art/scenery/silo.png"),
 	"tree": preload("res://art/scenery/tree.png"),
 	"tumbleweed": preload("res://art/scenery/tumbleweed.png"),
@@ -34,6 +38,9 @@ const REGIONS := {
 	"prairie": {windmill = 2, grass = 4, pumpjack = 1, fence = 2, hay = 1, pole = 2, sign66 = 1},
 	"desert": {saguaro = 3, barrel_cactus = 3, rock = 3, mesa = 1, tumbleweed = 2, pole = 1, sign66 = 1},
 	"coast": {palm = 4, bush = 3, pole = 1, sign66 = 1},
+	# The Pacific Coast Highway: palms and lighthouses, then fir forest up north.
+	"pacific": {palm = 3, bush = 3, rock = 2, lighthouse = 1, pole = 1, sign101 = 1},
+	"forest": {fir = 6, fern = 3, rock = 1, lighthouse = 1, pole = 1, sign101 = 1},
 }
 
 const SLOT := 11.0  ## art px between possible props

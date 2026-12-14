@@ -576,8 +576,44 @@ def hat_bow(sp):
     sp.fill(s.circle(23, 8.2, 1.6), "pink", mode="flat", bias=0.2)
 
 
+def hat_visor(sp):
+    s = sp.s
+    # Just a band and a long bill: the hair shows through on top.
+    sp.fill(s.rect(7, 11.5, 25.5, 15, r=1.5), "white", mode="hcyl")
+    sp.fill(s.ellipse(27, 15, 6.5, 1.8), "cyan", bias=-0.2)
+    sp.px([(10, 13), (11, 13)], RAMPS["cyan"][3])
+
+
+def hat_sailor(sp):
+    s = sp.s
+    sp.fill(s.ellipse(16.5, 11.5, 11, 4.5) | s.rect(7, 11, 26, 15, r=1), "white")
+    sp.fill(s.rect(7, 12.5, 26, 15), "navy", mode="hcyl", outline=False)
+    sp.fill(s.ellipse(26, 15.6, 5, 1.6), "black", bias=-0.2)
+    sp.fill(s.circle(16.5, 10, 1.8), "gold", radius=1)
+
+
+def hat_ranger(sp):
+    s = sp.s
+    crown = s.poly([(10, 13.5), (11, 6), (14, 4), (16.5, 6), (19, 4), (22, 6), (23, 13.5)])
+    sp.fill(crown, "wood", radius=3)
+    sp.fill(s.rect(10, 10.5, 23, 13), "brown", mode="hcyl", outline=False)
+    sp.fill(s.ellipse(16.5, 14, 15, 2.2), "wood", bias=0.05)
+
+
+def hat_fisher(sp):
+    s = sp.s
+    sp.fill(s.ellipse(16.5, 14, 11, 9.5) & s.above(14.5), "gold")
+    brim = s.poly([(3, 15), (8, 12.5), (25, 12.5), (31, 17), (29, 19.5), (24, 16), (9, 16)])
+    sp.fill(brim, "gold", bias=0.1)
+    sp.px([(12, 8), (13, 7)], RAMPS["gold"][4])
+
+
 HATS = {
     "hat_cowboy": hat_cowboy,
+    "hat_visor": hat_visor,
+    "hat_sailor": hat_sailor,
+    "hat_ranger": hat_ranger,
+    "hat_fisher": hat_fisher,
     "hat_bucket": hat_bucket,
     "hat_bow": hat_bow,
     "hat_cap": hat_cap,
@@ -718,7 +754,32 @@ def hawaii_after(sp, s, torso, arm):
     sp.px([(22, 31)], RAMPS["white"][4])
 
 
+def raincoat_details(sp, s):
+    sp.fill(s.ellipse(16.7, 28.6, 8.2, 2.6), "gold", radius=2, bias=0.15)
+    sp.px([(17, y) for y in range(31, 38)], RAMPS["gold"][1])
+    for y in (32, 35):
+        sp.px([(15, y), (19, y)], RAMPS["brown"][1])
+    sp.fill(s.rect(11, 34.5, 14.5, 36.5), "gold", mode="flat", bias=-0.2)
+
+
+def flannel_details(sp, s):
+    shirt = s.rect(10, 28, 23.5, 38, r=3)
+    for x in range(11, 24, 4):
+        sp.put(shirt & s.rect(x, 28, x + 1.5, 38) & ~edge(shirt), RAMPS["black"][2])
+    for y in range(30, 38, 4):
+        sp.put(shirt & s.rect(10, y, 24, y + 1.2) & ~edge(shirt), RAMPS["black"][2])
+    sp.fill(s.poly([(13, 28), (16.6, 28.5), (15.5, 31)]) | s.poly([(17.4, 28.5), (21, 28), (18.5, 31)]),
+            "red", mode="flat", bias=0.2)
+
+
+def flannel_after(sp, s, torso, arm):
+    for y in (31, 34):
+        sp.put(arm & s.rect(20, y, 26, y + 1) & ~edge(arm), RAMPS["black"][2])
+
+
 SUITS = {
+    "suit_raincoat": lambda sp: suit(sp, "gold", details=raincoat_details),
+    "suit_flannel": lambda sp: suit(sp, "red", details=flannel_details, after=flannel_after),
     "suit_hoodie": lambda sp: suit(sp, "paint", details=hoodie_details),
     "suit_sweater": lambda sp: suit(sp, "paint", after=sweater_after),
     "suit_overalls": lambda sp: suit(sp, "white", details=overalls_details),
@@ -789,7 +850,35 @@ def extra_bowtie(sp):
     sp.fill(s.circle(17, 29.8, 1.3), "red", mode="flat", bias=0.2)
 
 
+def extra_lei(sp):
+    s = sp.s
+    for i, x in enumerate(range(10, 25, 2)):
+        y = 29.3 + 1.6 * math.sin((x - 10) / 14 * math.pi)
+        color = ["pink", "gold", "white", "orange"][i % 4]
+        sp.fill(s.circle(x + 0.5, y, 1.5), color, radius=1, bias=0.15)
+
+
+def extra_camera(sp):
+    s = sp.s
+    sp.put(s.line([(12, 28.5), (15.5, 32)]) | s.line([(21.5, 28.5), (19.5, 32)]), RAMPS["black"][2])
+    sp.fill(s.rect(13.5, 31.5, 21.5, 36, r=1), "black", mode="hcyl")
+    sp.fill(s.circle(17.5, 33.8, 1.8), "steel", radius=1)
+    sp.px([(17, 33)], RAMPS["cyan"][4])
+    sp.px([(20, 32)], RAMPS["red"][3])
+
+
+def extra_binoculars(sp):
+    s = sp.s
+    sp.put(s.line([(12, 28.5), (15, 32)]) | s.line([(21.5, 28.5), (20, 32)]), RAMPS["brown"][1])
+    for x in (15.5, 19.5):
+        sp.fill(s.rect(x - 1.8, 31.5, x + 1.8, 36.5, r=1), "green", mode="vcyl")
+        sp.fill(s.rect(x - 1.5, 35.5, x + 1.5, 37, r=0.5), "black", mode="flat")
+
+
 EXTRAS = {
+    "extra_lei": extra_lei,
+    "extra_camera": extra_camera,
+    "extra_binoculars": extra_binoculars,
     "extra_backpack": extra_backpack,
     "extra_bowtie": extra_bowtie,
     "extra_shades": extra_shades,
@@ -889,6 +978,20 @@ def decal(kind):
         sp.fill(flames, "orange", mode="flat")
         inner = s.poly([(62, 24), (52, 24), (46, 26), (51, 27), (44, 29), (62, 28.5)]) & side
         sp.fill(inner, "gold", mode="flat", outline=False)
+    elif kind == "wave":
+        crest = s.empty()
+        for x in range(30, 62, 8):
+            crest |= s.circle(x, 28, 3.2) & ~s.circle(x + 1.6, 26.8, 2.2)
+        sp.fill((crest | s.rect(28, 28.5, 64, 30.5)) & side, "white", mode="flat")
+        sp.put(s.rect(28, 29.5, 64, 30.5) & side, RAMPS["cyan"][3])
+    elif kind == "star":
+        points = [(25 + (4.8 if i % 2 == 0 else 2.0) * math.cos(-math.pi / 2 + i * math.pi / 5),
+                   26 + (4.8 if i % 2 == 0 else 2.0) * math.sin(-math.pi / 2 + i * math.pi / 5)) for i in range(10)]
+        sp.fill(s.poly(points), "white", radius=2)
+    elif kind == "mountain":
+        peaks = s.poly([(30, 31), (38, 22.5), (42, 26.5), (48, 21), (58, 31)]) & side
+        sp.fill(peaks, "white", mode="flat")
+        sp.put(s.poly([(30, 31), (38, 25), (42, 28.5), (48, 24), (58, 31)]) & side, RAMPS["steel"][2])
     return sp
 
 
@@ -1470,6 +1573,59 @@ def sign66():
     return sp
 
 
+def sign101():
+    """A US 101 shield on a post, for the Pacific coast."""
+    sp = prop(18, 28)
+    s = sp.s
+    sp.fill(s.rect(8, 12, 10.5, 28), "wood", mode="vcyl")
+    shield = s.poly([(1, 1), (5, 0), (9, 1.5), (13, 0), (17, 1), (17, 8), (13, 12), (9, 14), (5, 12), (1, 8)])
+    sp.fill(shield, "white", mode="flat")
+    one = [(1, 0), (0, 1), (1, 1), (1, 2), (1, 3), (0, 4), (1, 4), (2, 4)]
+    zero = [(0, 0), (1, 0), (2, 0), (0, 1), (2, 1), (0, 2), (2, 2), (0, 3), (2, 3), (0, 4), (1, 4), (2, 4)]
+    sp.px([(3 + x, 4 + y) for x, y in one] + [(7 + x, 4 + y) for x, y in zero] + [(12 + x, 4 + y) for x, y in one],
+          OUTLINE)
+    return sp
+
+
+def fir():
+    """A tall Douglas fir, for the Pacific Northwest."""
+    sp = prop(22, 48)
+    s = sp.s
+    sp.fill(s.rect(9.5, 38, 12.5, 48), "wood", mode="vcyl")
+    tree = s.empty()
+    for i in range(5):
+        top = 1 + i * 7.5
+        width = 4 + i * 2
+        tree |= s.poly([(11, top), (11 + width, top + 11), (11 - width, top + 11)])
+    sp.fill(tree, "green", mode="vcyl", texture=0.35, clump=1.5, seed=7, radius=4)
+    ground_shadow(sp, 11, 7)
+    return sp
+
+
+def fern():
+    sp = prop(16, 9)
+    s = sp.s
+    for tip in [(1, 3), (4, 0.5), (8, 0), (12, 0.5), (15, 3)]:
+        sp.fill(s.line([(8, 9), tip], width=1.6), "leaf", mode="flat")
+    sp.px([(3, 4), (6, 2), (10, 2), (13, 4)], RAMPS["leaf"][3])
+    return sp
+
+
+def lighthouse():
+    sp = prop(16, 44)
+    s = sp.s
+    tower = s.poly([(4, 44), (5.5, 12), (10.5, 12), (12, 44)])
+    sp.fill(tower, "white", mode="vcyl")
+    for y0 in (16, 26, 36):
+        sp.fill(tower & s.rect(0, y0, 16, y0 + 4), "red", mode="vcyl", outline=False)
+    sp.fill(s.rect(4.5, 6, 11.5, 12), "glass", mode="vcyl")
+    sp.px([(7, 8), (8, 8)], RAMPS["gold"][4])
+    sp.fill(s.poly([(3.5, 6.5), (8, 1), (12.5, 6.5)]), "red")
+    sp.fill(s.rect(3, 11.5, 13, 13.5), "black", mode="hcyl")
+    ground_shadow(sp, 8, 6)
+    return sp
+
+
 def pole():
     sp = prop(14, 42)
     s = sp.s
@@ -1484,6 +1640,7 @@ SCENERY = {
     "windmill": windmill, "grass": grass, "pumpjack": pumpjack,
     "saguaro": saguaro, "barrel_cactus": barrel_cactus, "rock": rock, "mesa": mesa, "tumbleweed": tumbleweed,
     "palm": palm, "bush": bush, "sign66": sign66, "pole": pole,
+    "sign101": sign101, "fir": fir, "fern": fern, "lighthouse": lighthouse,
 }
 
 
@@ -1502,7 +1659,7 @@ def main():
     vehicle("bike", "front", [bike_front(0), bike_front(1)])
     vehicle("car", "back", [car_back()])
     vehicle("car", "front", [car(0.0), car(math.pi / 4)])
-    for kind in ("stripes", "number", "flames"):
+    for kind in ("stripes", "number", "flames", "wave", "star", "mountain"):
         decal(kind).save_flat(os.path.join(VEHICLES, "decal_%s.png" % kind))
     vehicle("boat", "back", [boat_back()])
     vehicle("boat", "front", [boat_front()])

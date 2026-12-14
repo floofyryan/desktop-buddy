@@ -44,6 +44,10 @@ const HATS := [
 	{id = "hat_crown", name = "Crown", texture = "res://art/hat_crown.png", perch = true},
 	{id = "hat_gold", name = "Golden Helmet", texture = "res://art/hat_gold.png"},
 	{id = "hat_flowers", name = "Flower Crown", texture = "res://art/hat_flowers.png", perch = true},
+	{id = "hat_visor", name = "Sun Visor", texture = "res://art/hat_visor.png", perch = true},
+	{id = "hat_sailor", name = "Sailor Cap", texture = "res://art/hat_sailor.png"},
+	{id = "hat_ranger", name = "Ranger Hat", texture = "res://art/hat_ranger.png"},
+	{id = "hat_fisher", name = "Rain Hat", texture = "res://art/hat_fisher.png"},
 ]
 
 ## The default jumpsuit is part of the pilot sprite; the others are drawn over it.
@@ -64,6 +68,8 @@ const SUITS := [
 	{id = "suit_knight", name = "Knight Armour", texture = "res://art/suit_knight.png"},
 	{id = "suit_astro", name = "Space Suit", texture = "res://art/suit_astro.png"},
 	{id = "suit_royal", name = "Royal Robe", texture = "res://art/suit_royal.png"},
+	{id = "suit_raincoat", name = "Raincoat", texture = "res://art/suit_raincoat.png"},
+	{id = "suit_flannel", name = "Flannel Shirt", texture = "res://art/suit_flannel.png"},
 ]
 
 ## Accessories. "behind" ones are drawn behind the pilot.
@@ -75,6 +81,9 @@ const EXTRAS := [
 	{id = "extra_scarf", name = "Scarf", texture = "res://art/extra_scarf.png"},
 	{id = "extra_goggles", name = "Aviator Goggles", texture = "res://art/extra_goggles.png"},
 	{id = "extra_cape", name = "Cape", texture = "res://art/extra_cape.png", behind = true},
+	{id = "extra_lei", name = "Flower Lei", texture = "res://art/extra_lei.png"},
+	{id = "extra_camera", name = "Camera", texture = "res://art/extra_camera.png"},
+	{id = "extra_binoculars", name = "Binoculars", texture = "res://art/extra_binoculars.png"},
 ]
 
 ## Paint applies to whichever vehicle you're using. "rainbow" cycles colours.
@@ -87,6 +96,16 @@ const PAINTS := [
 	{id = "paint_silver", name = "Silver", color = "b8bcc8"},
 	{id = "paint_black", name = "Midnight", color = "3a3a4a"},
 	{id = "paint_gold", name = "Solid Gold", color = "e8b923"},
+	{id = "paint_sunset", name = "Sunset Orange", color = "f28a3c"},
+	{id = "paint_seafoam", name = "Seafoam", color = "8fd9bf"},
+	{id = "paint_boardwalk", name = "Boardwalk Blue", color = "4fb3d9"},
+	{id = "paint_golden_gate", name = "Golden Gate", color = "e8492a"},
+	{id = "paint_fog", name = "Harbor Fog", color = "8f9fb0"},
+	{id = "paint_redwood", name = "Redwood", color = "93412b"},
+	{id = "paint_tidepool", name = "Tide Pool", color = "2a9d8f"},
+	{id = "paint_dune", name = "Sand Dune", color = "dcbf86"},
+	{id = "paint_deep", name = "Deep Sea", color = "24508a"},
+	{id = "paint_evergreen", name = "Evergreen", color = "2f6b3a"},
 	{id = "paint_rainbow", name = "Rainbow", color = "rainbow"},
 ]
 
@@ -96,6 +115,9 @@ const DECALS := [
 	{id = "decal_stripes", name = "Racing Stripe", texture = "res://art/vehicles/decal_stripes.png"},
 	{id = "decal_number", name = "Lucky Number 7", texture = "res://art/vehicles/decal_number.png"},
 	{id = "decal_flames", name = "Hot Flames", texture = "res://art/vehicles/decal_flames.png"},
+	{id = "decal_wave", name = "Big Wave", texture = "res://art/vehicles/decal_wave.png"},
+	{id = "decal_star", name = "Starfish", texture = "res://art/vehicles/decal_star.png"},
+	{id = "decal_mountain", name = "Snowy Peaks", texture = "res://art/vehicles/decal_mountain.png"},
 ]
 
 ## Speeds up every vehicle and multiplies your feet per key, installed as soon
@@ -127,6 +149,7 @@ const ACHIEVEMENTS := [
 	{id = "roadside_25", name = "Roadside Regular", desc = "Have 25 roadside adventures", stat = "roadside", goal = 25, feet = 5000},
 	{id = "items_15", name = "Collector", desc = "Unlock 15 items", stat = "items_owned", goal = 15, feet = 10000},
 	{id = "trip_1", name = "End of the Trail", desc = "Drive all of Route 66, Chicago to Santa Monica", stat = "trips", goal = 1, feet = 25000},
+	{id = "trip_2", name = "Coast to the Sound", desc = "Drive the Pacific Coast Highway, Santa Monica to Seattle", stat = "trips", goal = 2, feet = 50000},
 	{id = "all_vehicles", name = "Full Garage", desc = "Own every vehicle", stat = "vehicles_owned", goal = -1, item = "suit_royal"},
 ]
 

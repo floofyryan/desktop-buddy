@@ -1,17 +1,18 @@
 class_name MapGeo
 ## What goes on the trip map (scripts/trip_map.gd) besides its shapes, which
 ## are in map_shapes.gd: where to write names, mountains, hills, desert,
-## regions, sights and cities near Route 66.
+## regions, sights and cities near the trips' roads (Route 66 and the
+## Pacific Coast Highway). Whatever's in view is drawn.
 
 ## Where to write each state's name, [lat, lon] (inside the map's edges).
 const STATE_LABELS := {
 	CALIFORNIA = [36.0, -117.2], NEVADA = [38.3, -116.8], ARIZONA = [33.7, -111.4], UTAH = [39.5, -111.6],
 	COLORADO = [38.9, -105.6], "NEW MEXICO" = [33.8, -104.9], TEXAS = [34.4, -101.6], OKLAHOMA = [35.0, -97.4],
 	KANSAS = [38.5, -98.4], NEBRASKA = [41.5, -99.5], IOWA = [41.9, -93.4], MISSOURI = [38.2, -92.6],
-	ARKANSAS = [35.5, -91.8], ILLINOIS = [40.1, -89.0],
+	ARKANSAS = [35.5, -91.8], ILLINOIS = [40.1, -89.0], OREGON = [43.9, -120.6], WASHINGTON = [47.4, -120.4],
+	IDAHO = [44.2, -114.8], MONTANA = [46.9, -111.5], WYOMING = [43.0, -107.5],
 }
 
-const PACIFIC_LABEL := [33.55, -119.45]
 const LAKE_LABEL := [42.75, -87.15]
 ## Smaller lakes' names: text, [lat, lon].
 const LAKE_LABELS := [["Great Salt\nLake", [41.2, -112.5]], ["Lake Mead", [36.3, -114.45]]]
@@ -21,6 +22,8 @@ const RIVER_LABELS := [
 	["Mississippi R.", [33.9, -90.0]], ["Missouri R.", [39.75, -92.5]], ["Rio Grande", [33.9, -107.55]],
 	["Colorado R.", [37.7, -109.7]], ["Arkansas R.", [37.8, -99.0]], ["Canadian R.", [35.75, -99.8]],
 	["Pecos R.", [34.2, -104.1]], ["Red R.", [34.2, -97.5]], ["Platte R.", [40.75, -99.2]], ["Gila R.", [33.1, -110.5]],
+	["Columbia R.", [45.75, -120.6]], ["Snake R.", [43.0, -114.6]], ["Sacramento R.", [39.4, -122.05]],
+	["Klamath R.", [41.55, -123.5]], ["Willamette R.", [44.9, -123.05]],
 ]
 
 ## Mountain peaks [lat, lon], and some rolling hills.
@@ -28,6 +31,9 @@ const PEAKS := [
 	[39.6, -105.8], [39.0, -106.2], [38.4, -105.5], [37.7, -105.5], [37.0, -105.3], [36.4, -105.6],
 	[35.8, -105.7], [37.6, -107.4], [38.3, -107.6], [35.35, -111.68], [34.2, -116.9], [34.3, -117.7],
 	[37.4, -118.6], [36.6, -118.3], [38.2, -119.4], [40.6, -111.6], [39.6, -111.7], [33.9, -109.6],
+	# The Cascades and the Olympics.
+	[46.85, -121.76], [46.2, -121.49], [46.19, -122.19], [45.37, -121.7], [44.67, -121.8], [44.1, -121.77],
+	[42.9, -122.1], [41.41, -122.19], [40.49, -121.5], [47.8, -123.7], [48.1, -121.1], [39.0, -120.2],
 ]
 const HILLS := [[37.0, -92.6], [36.6, -93.5], [37.4, -91.6], [36.2, -92.2]]
 ## Desert shrubs and cacti.
@@ -42,6 +48,9 @@ const PLACES := [
 	["Sierra Nevada", [37.75, -118.6]], ["Mojave Desert", [35.35, -116.1]], ["Painted Desert", [35.75, -110.2]],
 	["Llano Estacado", [34.0, -102.6]], ["Flint Hills", [38.4, -96.5]], ["Ouachita Mts.", [34.65, -94.2]],
 	["Death Valley", [36.4, -117.0]], ["Sandhills", [42.0, -101.0]],
+	["Cascade Range", [44.6, -121.25]], ["Coast Ranges", [40.3, -123.2]], ["Central Valley", [37.4, -120.6]],
+	["Olympic Mts.", [47.75, -123.55]], ["Great Basin", [40.0, -117.2]], ["Snake River Plain", [43.2, -113.3]],
+	["Willamette Valley", [44.5, -122.9]],
 ]
 ## Sights near the road, marked with a star: name, [lat, lon], what it is.
 const LANDMARKS := [
@@ -68,6 +77,23 @@ const LANDMARKS := [
 	["Taos Pueblo", [36.44, -105.54], "Adobe homes lived in for over 1,000 years, below the Sangre de Cristo Mountains."],
 	["Sedona", [34.87, -111.76], "A town ringed by red rock buttes, south of Flagstaff."],
 	["Four Corners", [36.999, -109.045], "The one spot where four states meet: Arizona, New Mexico, Colorado and Utah."],
+	# Along the Pacific coast.
+	["Golden Gate Bridge", [37.82, -122.48], "The orange suspension bridge over the mouth of San Francisco Bay, opened in 1937."],
+	["Hearst Castle", [35.69, -121.17], "A hilltop mansion above San Simeon, with an outdoor pool lined in marble."],
+	["Bixby Creek Bridge", [36.37, -121.9], "A concrete arch bridge high over a canyon on the Big Sur coast, built in 1932."],
+	["Point Reyes", [38.0, -122.98], "A windswept headland with a lighthouse, elk and miles of empty beaches."],
+	["Yosemite", [37.75, -119.59], "Granite cliffs and giant waterfalls in the Sierra Nevada, like El Capitan and Half Dome."],
+	["Lake Tahoe", [39.1, -120.03], "A deep, clear mountain lake on the California–Nevada line."],
+	["Avenue of the Giants", [40.3, -123.9], "A road through groves of coast redwoods, the tallest trees in the world."],
+	["Crater Lake", [42.94, -122.1], "The deepest lake in the United States, filling the crater of a collapsed volcano."],
+	["Oregon Dunes", [43.7, -124.13], "Some of the biggest coastal sand dunes in North America, up to 500 feet high."],
+	["Haystack Rock", [45.88, -123.97], "A 235-foot sea stack off Cannon Beach where tufted puffins nest in summer."],
+	["Mount St. Helens", [46.2, -122.19], "A volcano that blew its top in 1980; you can see into the crater."],
+	["Mount Rainier", [46.85, -121.76], "A glacier-covered volcano, 14,410 ft high, that looks over Seattle on clear days."],
+	["Space Needle", [47.62, -122.35], "A 605-foot tower built for the 1962 World's Fair, with a view of the Sound."],
+	["Olympic N.P.", [47.8, -123.6], "Rainforest, glaciers and wild beaches on the Olympic Peninsula."],
+	["Columbia Gorge", [45.7, -121.9], "A river canyon through the Cascades, with dozens of waterfalls."],
+	["Monterey Bay Aquarium", [36.62, -121.9], "A huge aquarium on Cannery Row, with a kelp forest you can watch through glass."],
 ]
 ## Cities off the route, for bearings: name, [lat, lon].
 const CITIES := [
@@ -81,4 +107,9 @@ const CITIES := [
 	["Dodge City", [37.75, -100.02]], ["Pueblo", [38.25, -104.61]], ["St. George", [37.1, -113.58]],
 	["Prescott", [34.54, -112.47]], ["Palm Springs", [33.83, -116.55]], ["Durango", [37.27, -107.88]],
 	["Evansville", [37.97, -87.57]],
+	["Los Angeles", [34.05, -118.24]], ["San Diego", [32.72, -117.16]], ["Sacramento", [38.58, -121.49]],
+	["San Jose", [37.34, -121.89]], ["Fresno", [36.74, -119.79]], ["Portland", [45.52, -122.68]],
+	["Eugene", [44.05, -123.09]], ["Salem", [44.94, -123.04]], ["Boise", [43.62, -116.2]], ["Reno", [39.53, -119.81]],
+	["Spokane", [47.66, -117.43]], ["Redding", [40.59, -122.39]], ["Medford", [42.33, -122.87]],
+	["Bend", [44.06, -121.31]], ["Yakima", [46.6, -120.51]], ["Tacoma", [47.25, -122.44]],
 ]

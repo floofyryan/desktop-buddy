@@ -34,7 +34,11 @@ var _paint_try = null  # the paint id being hovered, or null
 var _decal_try = null  # the decal item being hovered, or null
 var _engine_rows: Array = []  # {button, level}
 var _achievement_rows: Array = []  # {achievement, status, progress}
-var _stop_rows: Array = []  # {stop, status, bar}
+var _stop_rows: Array = []  # {stop, status, bar}, for the trip you're on
+var _stops_list: VBoxContainer
+var _stops_heading: Label
+var _stops_trip := ""  # which trip's stops are listed
+var _small_map: TripMap
 var _paint_previews: Array[ShaderMaterial] = []  # tinted with the equipped paint
 var _look_rows := {}  # part -> Label showing the chosen option
 var _swatches: Array = []  # {button, key, index}
@@ -147,7 +151,6 @@ func _build_ui() -> void:
 func _open_big_map() -> void:
 	if _big_map == null:
 		_big_map = Window.new()
-		_big_map.title = "Route 66 map"
 		_big_map.theme = theme
 		_big_map.min_size = Vector2i(640, 340)
 		_big_map.close_requested.connect(_big_map.hide)
@@ -163,9 +166,14 @@ func _open_big_map() -> void:
 		map.zoomable = true
 		margin.add_child(map)
 		add_child(_big_map)
+	_big_map.title = "%s map" % Route.trip(GameState.feet).name
 	var screen := DisplayServer.screen_get_usable_rect(DisplayServer.window_get_current_screen(get_window_id()))
 	var width := mini(int(screen.size.x * 0.9), 1800)
-	_big_map.size = Vector2i(width, mini(int(width * 0.5), int(screen.size.y * 0.9)))
+	var height := mini(int(width * 0.5), int(screen.size.y * 0.9))
+	if Route.map_aspect(Route.trip(GameState.feet)) < 1.2:
+		height = int(screen.size.y * 0.9)
+		width = mini(width, int(height * 1.25))
+	_big_map.size = Vector2i(width, height)
 	_big_map.show()
 	_big_map.move_to_center()
 	_big_map.grab_focus()
@@ -173,6 +181,7 @@ func _open_big_map() -> void:
 
 func _build_trip_tab(list: VBoxContainer) -> void:
 	var map := TripMap.new()
+	_small_map = map
 	map.custom_minimum_size = Vector2(0, 280)
 	map.tooltip_text = "Click for a bigger map"
 	map.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
@@ -186,7 +195,24 @@ func _build_trip_tab(list: VBoxContainer) -> void:
 	bigger.pressed.connect(_open_big_map)
 	list.add_child(bigger)
 	_add_heading(list, "Stops")
-	for stop in Route.STOPS:
+	_stops_heading = list.get_child(list.get_child_count() - 1)
+	_stops_list = VBoxContainer.new()
+	list.add_child(_stops_list)
+	_build_stop_rows()
+
+
+## Lists the stops of the trip you're on, with what each unlocks.
+func _build_stop_rows() -> void:
+	var trip := Route.trip(GameState.feet)
+	_stops_trip = trip.id
+	# A tall trip (up the coast) gets a taller map.
+	_small_map.custom_minimum_size.y = 280 if Route.map_aspect(trip) > 1.2 else 480
+	_stops_heading.text = "Stops on %s, %s to %s" % [trip.name, trip.from, trip.to]
+	for child in _stops_list.get_children():
+		child.queue_free()
+	_stop_rows.clear()
+	var list := _stops_list
+	for stop in trip.stops:
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 12)
 		list.add_child(row)
@@ -595,7 +621,7 @@ func _build_postcards_tab(list: VBoxContainer) -> void:
 	grid.add_theme_constant_override("v_separation", 14)
 	grid.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	list.add_child(grid)
-	for stop in Route.STOPS:
+	for stop in Route.TRIPS.reduce(func(all, trip): return all + trip.stops, []):
 		if not stop.get("major", false):
 			continue
 		var holder := VBoxContainer.new()
@@ -606,6 +632,8 @@ func _build_postcards_tab(list: VBoxContainer) -> void:
 		holder.add_child(view)
 		var note := _dim_label("")
 		note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		note.custom_minimum_size.x = Postcard.ART.x * Postcard.ZOOM + Postcard.BORDER * 2
 		holder.add_child(note)
 		_postcards.append({view = view, stop = stop, note = note})
 
@@ -616,7 +644,8 @@ func _refresh_postcards() -> void:
 		card.view.collected = day != "null"
 		card.view.queue_redraw()
 		if not card.view.collected:
-			card.note.text = "Reach %s (mile %s)" % [card.stop.name, with_commas(card.stop.miles)]
+			card.note.text = "Reach %s · mile %s of %s" % [card.stop.name, with_commas(card.stop.miles),
+					Route.trip_of(card.stop).name]
 		elif day == "":
 			card.note.text = Route.label(card.stop)
 		else:
@@ -746,9 +775,9 @@ func _refresh_log() -> void:
 		if not entry.stops.is_empty():
 			var names := []
 			for id in entry.stops:
-				for stop in Route.STOPS:
-					if stop.id == id:
-						names.append(stop.name)
+				var stop := Route.find(id)
+				if not stop.is_empty():
+					names.append(stop.name)
 			text += " · Stopped in " + ", ".join(names)
 		row.detail.text = text
 
@@ -883,12 +912,14 @@ func _update_paint_previews() -> void:
 func _refresh() -> void:
 	if _trip_label == null:
 		return
+	if Route.trip(GameState.feet).id != _stops_trip:
+		_build_stop_rows()
 	var feet := Route.lap_feet(GameState.feet)
 	var next := Route.next_stop(GameState.feet)
 	_trip_label.text = "%s ft travelled" % with_commas(GameState.feet)
 	var feet_left: int = Route.feet_at(next) - feet
 	var summary := "Mile %s of %s · Next stop: %s in %s ft · Today: %s ft" % [miles_text(feet),
-			with_commas(Route.total_miles()), Route.label(next), with_commas(feet_left),
+			with_commas(Route.total_miles(GameState.feet)), Route.label(next), with_commas(feet_left),
 			with_commas(GameState.today_feet())]
 	if GameState.combo_tier > 0:
 		summary += " · %s!" % GameState.COMBO_NAMES[GameState.combo_tier]
@@ -902,14 +933,16 @@ func _refresh() -> void:
 	elif KeyCounter.connected:
 		var best := GameState.best_vehicle()
 		var how := "on foot" if best.id == "feet" else "with the %s" % best.name.to_lower()
-		_status_label.text = "Every key you type, anywhere, moves you %s ft along Route 66 (%s). Unlock faster rides to go farther per key." % [stride_text(), how]
+		_status_label.text = "Every key you type, anywhere, moves you %s ft along %s (%s). Unlock faster rides to go farther per key." % [stride_text(),
+				Route.trip(GameState.feet).name, how]
 	else:
 		_status_label.text = "Key counter isn't connected, so typing won't move you along. See README.md."
 
 	for row in _stop_rows:
 		var at: int = Route.feet_at(row.stop)
-		var index := Route.STOPS.find(row.stop)
-		var from: int = Route.feet_at(Route.STOPS[maxi(index - 1, 0)])
+		var stops := Route.stops(GameState.feet)
+		var index := stops.find(row.stop)
+		var from: int = Route.feet_at(stops[maxi(index - 1, 0)])
 		var visited := at <= feet or (index == 0)
 		row.bar.visible = row.stop.id == next.id
 		row.bar.value = 100.0 * (feet - from) / maxf(1.0, at - from)
@@ -1054,7 +1087,9 @@ class Postcard extends Control:
 			var stamp := Rect2(Vector2(photo.end.x - 22, photo.end.y + 5), Vector2(20, 22))
 			draw_rect(stamp, Color("e8d9b8"))
 			draw_rect(stamp.grow(-2), Color("c95a3b"))
-			draw_string(font, stamp.position + Vector2(0, 16), "66", HORIZONTAL_ALIGNMENT_CENTER, stamp.size.x, 12, PAPER)
+			var number: String = Route.trip_of(stop).shield
+			draw_string(font, stamp.position + Vector2(0, 15), number, HORIZONTAL_ALIGNMENT_CENTER, stamp.size.x,
+					12 if number.length() <= 2 else 9, PAPER)
 		else:
 			draw_rect(photo, Color(0, 0, 0, 0.3))
 			draw_string(font, Vector2(photo.position.x, photo.get_center().y + 8), "?", HORIZONTAL_ALIGNMENT_CENTER,

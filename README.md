@@ -35,7 +35,7 @@ The game starts the key counter automatically. The Garage shows whether it's con
 
 ## The road trip
 
-The trip follows Route 66 for about 2,175 miles through 24 real towns. The best vehicle you've unlocked sets how far each key takes you (whichever one you're riding), and engine upgrades multiply it (x1.4, x1.9, then x2.5), so the trip speeds up as you go: about 15,000 keys to reach the skateboard in Cicero, about 55,000 to get the car in Joliet, and about 550,000 for the whole first lap. At 10,000 keys a day, that's under two months. On later laps, the dragon with the Rocket Engine goes 125 ft per key.
+The trip starts on Route 66: about 2,175 miles through 24 real towns, then on up the Pacific coast (below). The best vehicle you've unlocked sets how far each key takes you (whichever one you're riding), and engine upgrades multiply it (x1.4, x1.9, then x2.5), so the trip speeds up as you go: about 15,000 keys to reach the skateboard in Cicero, about 55,000 to get the car in Joliet, and about 550,000 for the whole of Route 66. At 10,000 keys a day, that's under two months. On later laps, the dragon with the Rocket Engine goes 125 ft per key.
 
 | Vehicle | Feet per key (before engine upgrades) |
 | --- | --- |
@@ -79,15 +79,41 @@ The trip follows Route 66 for about 2,175 miles through 24 real towns. The best 
 
 **Trip log:** the Garage's **Stats** tab keeps a log of the last 14 days of the trip: how many miles you went each day, from where to where, and the stops you passed.
 
-**Postcards:** each of the trip's big stops (Chicago, St. Louis, Oklahoma City, Amarillo, Albuquerque, Flagstaff and Santa Monica) gives you a pixel-art postcard: the skyline on the lake, the Gateway Arch, a windmill and an oil pump in the wheat, Cadillac Ranch, balloons over the Sandias, snowy peaks over the pines, and the pier at sunset. They're kept in the Garage's **Postcards** tab, with the day you got each one.
+**Postcards:** each of the big stops gives you a pixel-art postcard, 12 in all: on Route 66, the skyline on the lake in Chicago, the Gateway Arch, a windmill and an oil pump in the wheat, Cadillac Ranch, balloons over the Sandias, snowy peaks over the pines, and the pier at sunset; up the coast, Bixby Creek Bridge, the Golden Gate in the fog, the redwoods, Haystack Rock and Seattle under Mount Rainier. They're kept in the Garage's **Postcards** tab, with the day you got each one.
 
-After Santa Monica you start another lap from Chicago and keep everything. Miles are approximate. To change the route, edit `scripts/route.gd`.
+**The Pacific Coast Highway:** after Santa Monica, the trip carries on north up the coast for about 1,400 miles to Seattle, along Highway 1 and US 101 through Big Sur, San Francisco, the redwoods and the Oregon coast. It has its own map (the Garage switches to it, drawn with the road following the coast), its own roadside scenery (lighthouses, then fir forest and ferns) and roadside adventures (sea otters, banana slugs, whales), and its own rewards: 4 hats, 2 outfits, 3 extras, 3 car decals and 10 paint colours.
+
+| Stop | Mile | Unlocks |
+| --- | --- | --- |
+| Malibu, CA | 20 | Sunset Orange paint |
+| Santa Barbara, CA | 95 | Sun Visor |
+| San Luis Obispo, CA | 190 | Big Wave decal |
+| San Simeon, CA | 235 | Seafoam paint |
+| Big Sur, CA | 300 | Flower Lei |
+| Monterey, CA | 330 | Sailor Cap |
+| Santa Cruz, CA | 375 | Boardwalk Blue paint |
+| San Francisco, CA | 450 | Golden Gate paint |
+| Bodega Bay, CA | 515 | Raincoat |
+| Mendocino, CA | 610 | Harbor Fog paint |
+| Leggett, CA | 665 | Ranger Hat |
+| Eureka, CA | 760 | Redwood paint, Snowy Peaks decal |
+| Crescent City, CA | 845 | Tide Pool paint |
+| Brookings, OR | 870 | Camera |
+| Coos Bay, OR | 975 | Sand Dune paint |
+| Florence, OR | 1,025 | Rain Hat |
+| Newport, OR | 1,075 | Deep Sea paint |
+| Cannon Beach, OR | 1,190 | Binoculars |
+| Astoria, OR | 1,220 | Evergreen paint |
+| Olympia, WA | 1,340 | Starfish decal |
+| Seattle, WA | 1,400 | Flannel Shirt |
+
+After Seattle you start another lap from Chicago and keep everything. Miles are approximate. To change the trips or add another, edit `scripts/route.gd` (`TRIPS`).
 
 **Vehicles:** each one moves differently. On Foot walks along the taskbar; the Skateboard rolls along it and ollies; the Bicycle pedals along and rings its bell; the Little Car drives along it; the Sailboat sails its own little sea; the Prop Plane takes off, flies laps, does loops and lands; the Magic Carpet glides and swoops trailing sparkles; the Flying Saucer hovers anywhere and visits your mouse cursor; the Dragon flaps around and breathes fire.
 
 **Your character:** the Garage's **Style** tab is a dressing room: your buddy stays in view on the left while you pick their face, hair and outfit on the right. Hover over any hat, outfit or extra to try it on (even ones you haven't unlocked yet) and click to wear it. Face and hair options are all free: 9 skin tones, 14 hair colours, 12 hairstyles (short, buzz cut, spiky, mohawk, side part, curly, afro, bob, long, ponytail, space buns, bald), 6 kinds of eyes, 5 brows, 5 mouths, beards and mustaches, glasses and shades, and rosy cheeks. **Random face** rolls a new one. The tray icon and the map marker show your character too. Hats work with every hairstyle: most squash the hair down (an afro puffs out under the brim), while crowns and bows sit on top of it.
 
-**Outfits:** 12 hats, 13 sets of clothes and 6 extras. Free to start with: the Safari Hat, Hair Bow, Bow Tie, Backpack, and a Hoodie, Striped Sweater, Overalls, Dress and Varsity Jacket that come in any of 14 colours (picked in the **Style** tab). The Cowboy Hat, Cowboy Vest and Hawaiian Shirt are picked up along the way. **Paint:** 9 colours for every vehicle, picked from swatches in the **Vehicles** tab (hover to see one on the car). **Car decals:** 3. **Engine:** 3 upgrades that speed up every vehicle and multiply your feet per key, up to x2.5.
+**Outfits:** 16 hats, 15 sets of clothes and 9 extras. Free to start with: the Safari Hat, Hair Bow, Bow Tie, Backpack, and a Hoodie, Striped Sweater, Overalls, Dress and Varsity Jacket that come in any of 14 colours (picked in the **Style** tab). The Cowboy Hat, Cowboy Vest and Hawaiian Shirt are picked up along the way. **Paint:** 19 colours for every vehicle, picked from swatches in the **Vehicles** tab (hover to see one on the car). **Car decals:** 6. **Engine:** 3 upgrades that speed up every vehicle and multiply your feet per key, up to x2.5.
 
 Some items are **achievement rewards** instead (Golden Helmet, Flower Crown, Cape, Royal Robe, Solid Gold and Rainbow paint, Hot Flames decal).
 
@@ -97,7 +123,7 @@ Some items are **achievement rewards** instead (Golden Helmet, Flower Crown, Cap
 - **Daily bonus:** +1,000 ft after your first 1,000 keys each day.
 - **Daily goal:** pick how many keys you'd like to type each day (1,000 to 20,000) in the Garage's **Stats** tab. The buddy cheers when you're halfway, and reaching it gives bonus feet worth a tenth of the goal's keys, plus 10% more for every day in a row you've met it (up to double). Met days turn green in the 14-day chart.
 - **Roadside adventures:** every few thousand keys something happens by the road: pie at a diner, a free fill-up, a hitchhiker who knows a shortcut, bison on the prairie, a roadrunner in the desert, oranges on the coast. Some give bonus feet; others (a tailwind, a long downhill) make your next few hundred keys go twice as far. They're listed in `scripts/roadside.gd`.
-- **Achievements:** 16 of them, for total keys, your best day, day streaks (500+ keys a day), daily-goal streaks, typing speed, petting and throwing your buddy, roadside adventures, collecting and finishing the trip. Some give bonus feet. See the Garage's **Achievements** tab.
+- **Achievements:** 17 of them, for total keys, your best day, day streaks (500+ keys a day), daily-goal streaks, typing speed, petting and throwing your buddy, roadside adventures, collecting and finishing each trip. Some give bonus feet. See the Garage's **Achievements** tab.
 - **Typing speed:** keep up 3+ keys a second for a few seconds to start **cruising**, or 6+ for **full throttle**. The buddy speeds up and its vehicle shoots boost flames (these don't add distance).
 
 The **Stats** tab shows keys today, best day, streak, miles driven and a 14-day chart.

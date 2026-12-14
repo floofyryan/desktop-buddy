@@ -88,8 +88,9 @@ var _keys_to_event := Roadside.next_gap()
 func _ready() -> void:
 	load_game()
 	# The first postcard comes with the start of the trip.
-	if not postcards.has(Route.STOPS[0].id):
-		postcards[Route.STOPS[0].id] = today()
+	var start: Dictionary = Route.TRIPS[0].stops[0]
+	if not postcards.has(start.id):
+		postcards[start.id] = today()
 	KeyCounter.keys_typed.connect(add_keys)
 	_check_achievements()
 
@@ -282,7 +283,7 @@ func _roadside_event() -> void:
 
 
 func trips_completed() -> int:
-	return feet / Route.total_feet()
+	return Route.trips_completed(feet)
 
 
 func today_feet() -> int:
@@ -522,8 +523,10 @@ func load_game() -> void:
 		feet_today = 0
 	# Collect rewards from stops already passed that weren't there when they
 	# went by (e.g. stops added in an update).
-	for stop in Route.STOPS:
-		if trips_completed() > 0 or Route.feet_at(stop) <= Route.lap_feet(feet):
+	for trip in Route.TRIPS:
+		for stop in trip.stops:
+			if not Route.passed(feet, stop):
+				continue
 			for id in stop.rewards:
 				owned[id] = true
 			if stop.get("major", false) and not postcards.has(stop.id):

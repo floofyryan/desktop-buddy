@@ -13,7 +13,7 @@ import os
 
 import numpy as np
 
-from make_sprites import mesa, palm, pumpjack, saguaro, sign66, windmill
+from make_sprites import fern, fir, lighthouse, palm, pumpjack, saguaro, sign66, sign101, windmill
 from spritekit import OUTLINE, RAMPS, Sprite, edge
 
 W, H = 128, 80
@@ -265,9 +265,142 @@ def santa_monica():
     return sp
 
 
+# --- The Pacific Coast Highway ----------------------------------------------------
+
+def big_sur():
+    sp = card()
+    s = sp.s
+    sky(sp, ["86bde6", "a6d0ee", "c8e2f2", "e8f1f2"], 0, 44)
+    cloud(sp, 100, 10, 1.0)
+    water(sp, 44, H, ["2b6c9c", "3f86b8", "c9e6f2"], seed=21)
+    # Green cliffs on both sides of the canyon.
+    left = s.poly([(-1, 30), (14, 28), (30, 34), (38, 46), (36, H + 1), (-1, H + 1)])
+    right = s.poly([(84, 46), (92, 32), (108, 26), (129, 24), (129, H + 1), (82, H + 1)])
+    sp.fill(left | right, "leaf", mode="flat", texture=0.45, seed=22)
+    sp.fill((left | right) & s.below(42), "brown", mode="flat", texture=0.4, seed=23, outline=False)
+    # Surf at the cliffs' feet.
+    sp.put(s.rect(30, 66, 90, 68) & ~(left | right), "ffffff")
+    # Bixby Creek Bridge: a deck on columns over a big concrete arch.
+    deck_y = 32
+    sp.fill(s.rect(10, deck_y, 118, deck_y + 3), "cream", mode="hcyl")
+    arch = [(36 + i, deck_y + 4 + 26 * (1 - math.sin(i / 56 * math.pi))) for i in range(0, 57)]
+    sp.put(s.line(arch, width=3.0), RAMPS["cream"][2])
+    sp.put(s.line(arch, width=1.0), RAMPS["cream"][3])
+    for x in range(14, 116, 7):
+        under = deck_y + 4 + (26 * (1 - math.sin((x - 36) / 56 * math.pi)) if 36 <= x <= 92 else 30)
+        sp.put(s.rect(x, deck_y + 3, x + 1.6, min(under, 62)), RAMPS["cream"][1])
+    stamp(sp, sign101(), 118, deck_y)
+    return sp
+
+
+def san_francisco():
+    sp = card()
+    s = sp.s
+    sky(sp, ["9db4cc", "b8c8d8", "d3dce4", "e6e9ec"], 0, 50)
+    # Hills over the water, the city on the far side.
+    for i, x in enumerate(range(96, 128, 5)):
+        building(sp, x, 44 - (i % 3) * 3, x + 4, 52, "white", windows="9db4cc", seed=40 + i, lit=0.3)
+    water(sp, 50, H, ["2e5f86", "45789f", "b8d4e6"], seed=25)
+    orange = "e8492a"
+    deck = 40
+    # The towers, the cables and the deck.
+    for tx in (24, 78):
+        sp.fill(s.rect(tx - 3, 6, tx - 1, deck + 22) | s.rect(tx + 1, 6, tx + 3, deck + 22), "red", mode="vcyl")
+        for y in (10, 20, 30):
+            sp.put(s.rect(tx - 3, y, tx + 3, y + 1.5), RAMPS["red"][1])
+    cable = [(x, 8 + 0.0105 * (x - 51) ** 2) if 24 <= x <= 78 else (x, 8 + abs(x - (24 if x < 24 else 78)) * 1.0)
+             for x in range(-2, 131)]
+    sp.put(s.line(cable, width=1.2), orange)
+    for x in range(2, 128, 4):
+        top = [p[1] for p in cable if p[0] == x][0]
+        if top < deck:
+            sp.put(s.rect(x, top, x + 0.7, deck), RAMPS["red"][3])
+    sp.fill(s.rect(-1, deck, W + 1, deck + 3), "red", mode="hcyl")
+    # Fog rolling in under the deck.
+    for cx in (10, 40, 70, 100):
+        cloud(sp, cx, deck + 9, 1.6, "f2f4f6", "dde3ea")
+    return sp
+
+
+def eureka():
+    sp = card()
+    s = sp.s
+    sky(sp, ["9fc4b2", "c2dcc6", "e0ecd4"], 0, H)
+    # Sunbeams through the trees.
+    for x0 in (40, 66, 92):
+        sp.put(s.poly([(x0, 0), (x0 + 10, 0), (x0 - 4, H), (x0 - 16, H)]), "fff6c8", alpha=0.35)
+    # Giant redwood trunks, the nearest widest.
+    for x, w, ramp in ((6, 8, "brown"), (30, 14, "brown"), (70, 10, "brown"), (100, 20, "brown"), (52, 5, "wood"),
+                       (88, 4, "wood")):
+        trunk = s.poly([(x, -1), (x + w, -1), (x + w + w * 0.15, H + 1), (x - w * 0.15, H + 1)])
+        sp.fill(trunk, ramp, mode="vcyl", texture=0.55, clump=0.8, seed=x)
+    sp.fill(s.rect(-1, 68, W + 1, H + 1), "leaf", mode="flat", outline=False, texture=0.4, seed=26)
+    for x in (16, 46, 62, 84, 120):
+        stamp(sp, fern(), x, 74)
+    # The road between the trees.
+    sp.fill(s.poly([(48, H + 1), (58, 66), (64, 66), (82, H + 1)]), "steel", mode="flat")
+    sp.put(s.line([(63, 72), (64.5, 80)]), RAMPS["gold"][3])
+    return sp
+
+
+def cannon_beach():
+    sp = card()
+    s = sp.s
+    sky(sp, ["c7cfdc", "e2c9c2", "f4d2b0", "f9e3c0"], 0, 48)
+    sun(sp, 28, 42, 6, "fff3d6", "f9cf9c")
+    water(sp, 46, 60, ["5a7c99", "7a9ab4", "f4d9b8"], seed=27)
+    # Wet sand that mirrors the sky, then dry sand.
+    sp.fill(s.rect(-1, 60, W + 1, H + 1), "cream", mode="flat", outline=False, texture=0.35, seed=28)
+    sp.put(s.rect(-1, 60, W + 1, 63), "e7d7c0")
+    # Haystack Rock and the needles beside it.
+    rock = s.poly([(62, 64), (66, 40), (72, 26), (80, 22), (88, 30), (94, 44), (98, 64)])
+    sp.fill(rock, "black", mode="flat", texture=0.4, seed=29)
+    sp.fill(rock & s.above(32), "leaf", mode="flat", outline=False, texture=0.5, seed=30)
+    sp.fill(s.poly([(102, 62), (104, 50), (107, 47), (110, 62)]), "black", mode="flat")
+    sp.put(s.ellipse(80, 64.5, 22, 1.6), RAMPS["black"][1], alpha=0.35)
+    # Puffins flying home to the rock, with orange beaks.
+    for x, y in ((44, 18), (53, 12), (60, 20)):
+        sp.put(s.line([(x - 3, y - 1.5), (x, y)]) | s.line([(x, y), (x + 3, y - 1.5)]), RAMPS["black"][1])
+        sp.px([(x, y)], RAMPS["black"][0])
+        sp.px([(x + 1, y)], RAMPS["orange"][3])
+    stamp(sp, fir(), 10, 62)
+    stamp(sp, fir(), 120, 64)
+    return sp
+
+
+def seattle():
+    sp = card()
+    s = sp.s
+    sky(sp, ["7fb2de", "9cc5e6", "bcd8ee", "dceaf2"], 0, 52)
+    # Mount Rainier, snowy, far away.
+    mountain = s.poly([(52, 50), (76, 22), (84, 20), (90, 24), (118, 50)])
+    sp.fill(mountain, "steel", mode="flat", outline=False)
+    sp.put(mountain & s.above(34), "f4f8ff")
+    # The skyline.
+    for i, (x0, top, x1) in enumerate([(4, 38, 12), (12, 32, 20), (21, 28, 28), (29, 36, 37), (90, 34, 98),
+                                       (99, 30, 106), (107, 38, 116), (116, 42, 126)]):
+        building(sp, x0, top, x1, 58, "navy" if i % 2 else "steel", seed=50 + i, lit=0.25)
+    # The Space Needle.
+    sp.fill(s.poly([(50, 58), (54, 26), (56, 26), (60, 58)]) & ~s.poly([(53.5, 58), (55, 32), (56.5, 58)]),
+            "white", mode="flat")
+    sp.fill(s.ellipse(55, 23, 9, 2.6), "white", mode="hcyl")
+    sp.fill(s.rect(50, 20, 60, 23, r=1), "gold", mode="hcyl")
+    sp.put(s.rect(54.5, 8, 55.5, 20), OUTLINE)
+    sp.fill(s.ellipse(55, 32, 3.5, 1), "white", mode="flat")
+    water(sp, 58, H, ["2e5878", "416f92", "b8d2e4"], seed=31)
+    # A ferry crossing the Sound.
+    sp.fill(s.rect(70, 64, 100, 69, r=1), "white", mode="flat")
+    sp.fill(s.rect(76, 60, 94, 64), "white", mode="flat")
+    sp.put(s.rect(70, 67, 100, 68), RAMPS["green"][2])
+    sp.fill(s.rect(83, 56, 86, 60), "green", mode="flat")
+    return sp
+
+
 POSTCARDS = {
     "chicago": chicago, "st_louis": st_louis, "okc": oklahoma_city, "amarillo": amarillo,
     "albuquerque": albuquerque, "flagstaff": flagstaff, "santa_monica": santa_monica,
+    "big_sur": big_sur, "san_francisco": san_francisco, "eureka": eureka, "cannon_beach": cannon_beach,
+    "seattle": seattle,
 }
 
 

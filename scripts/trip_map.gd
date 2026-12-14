@@ -15,12 +15,16 @@ const ROAD_OUTLINE := Color("4b1431")
 const VISITED := Color("f7cf4a")
 
 ## The map's edges, in degrees, and how much narrower a degree of longitude
-## is than one of latitude around here (cos 37°).
-const WEST := -119.6
-const EAST := -86.8
-const NORTH := 42.4
-const SOUTH := 33.4
-const LON_SCALE := 0.8
+## is than one of latitude there: from the trip you're on (Route.TRIPS).
+var WEST := -119.6
+var EAST := -86.8
+var NORTH := 42.4
+var SOUTH := 33.4
+var LON_SCALE := 0.8
+## The trip on show, its stops, and the states they're in.
+var _trip := {}
+var _stops: Array = []
+var _route_states := {}
 const MARGIN := Vector2(28, 30)
 
 ## Old road-map colours: each state a slightly different paper tint (the
@@ -317,6 +321,8 @@ func _draw() -> void:
 	# Everything below is laid out for a map about 600 wide; a bigger map is
 	# drawn scaled up, with text drawn at its real size so it stays crisp.
 	# Not quite in step with the map's size, so a big map has room for more.
+	if Route.trip(GameState.feet).id != _trip.get("id"):
+		_set_trip(Route.trip(GameState.feet))
 	_k = clampf(1.0 + (minf(size.x / 600.0, size.y / 290.0) * 0.8 - 1.0) * 0.65, 1.0, 3.0)
 	_area = size / _k
 	if _following:
@@ -337,7 +343,7 @@ func _draw() -> void:
 	_road_boxes.clear()
 	_hotspots.clear()
 	_labelled.clear()
-	_taken.append(Rect2(10, 8, 330, 42))  # the title
+	_taken.append(Rect2(10, 8, _title_width(font, "%s · %s to %s" % [_trip.name, _trip.from, _trip.to]), 42))  # the title
 	_taken.append(Rect2(_area.x - 46, _area.y - 52, 40, 46))  # the compass
 	if zoomable:
 		_taken.append(Rect2(10, _area.y - 24, 280, 18))  # the hint
@@ -346,18 +352,24 @@ func _draw() -> void:
 
 	var feet := Route.lap_feet(GameState.feet)
 	var points := PackedVector2Array()
-	for stop in Route.STOPS:
+	for stop in _stops:
 		points.append(_place(stop.lat, stop.lon))
 	var here := _position_of(feet)
 
 	# The road: dashed where you're still to go, solid red where you've been.
 	var clip := _paper_clip()
+	var segments := []
 	for i in points.size() - 1:
-		_draw_dashed(points[i], points[i + 1], Color(INK, 0.55))
+		segments.append(_segment(i))
+		for j in segments[i].size() - 1:
+			_draw_dashed(segments[i][j], segments[i][j + 1], Color(INK, 0.55))
 	var driven := PackedVector2Array()
-	for i in Route.STOPS.size():
-		if Route.feet_at(Route.STOPS[i]) <= feet:
-			driven.append(points[i])
+	for i in segments.size():
+		if Route.feet_at(_stops[i + 1]) <= feet:
+			driven.append_array(segments[i].slice(0, -1))
+		else:
+			driven.append_array(_part_of(segments[i], _fraction(i, feet), true))
+			break
 	driven.append(here)
 	if driven.size() >= 2:
 		for line in Geometry2D.intersect_polyline_with_polygon(driven, _inset(clip, 3.0)):
@@ -365,8 +377,8 @@ func _draw() -> void:
 			draw_polyline(line, ROAD, 3.0, true)
 
 	var next := Route.next_stop(GameState.feet)
-	for i in Route.STOPS.size():
-		var stop: Dictionary = Route.STOPS[i]
+	for i in _stops.size():
+		var stop: Dictionary = _stops[i]
 		var visited := Route.feet_at(stop) <= feet
 		var r := 5.0 if stop.get("major", false) else 3.5
 		if not _inside(points[i], r + 2.0):
@@ -376,9 +388,9 @@ func _draw() -> void:
 		draw_circle(points[i], r, VISITED if visited else PAPER, true, -1.0, true)
 		_taken.append(Rect2(points[i] - Vector2(r + 2, r + 2), Vector2(r + 2, r + 2) * 2.0))
 
-	# Route 66 shields along the road, like a real road map.
+	# Road signs along the road, like a real road map.
 	for i in range(1, points.size() - 1, 4):
-		var mid := points[i].lerp(points[i + 1], 0.5)
+		var mid := _point_along(segments[i], 0.5)
 		if points[i].distance_to(points[i + 1]) > 28.0 and _inside(mid, 10.0):
 			_draw_shield(mid - Vector2(7, 8), 0.5)
 			_taken.append(Rect2(mid - Vector2(8, 9), Vector2(17, 18)))
@@ -400,20 +412,23 @@ func _draw() -> void:
 
 	# Labels, most important first; each takes the first free spot around
 	# its place, and the less important ones are left out if there's none.
-	for i in points.size() - 1:
-		var length := points[i].distance_to(points[i + 1])
-		for step in ceili(length / 6.0) + 1:
-			var at := points[i].lerp(points[i + 1], minf(step * 6.0 / maxf(length, 0.01), 1.0))
-			if _inside(at, -4.0):
-				_road_boxes.append(Rect2(at - Vector2(3, 3), Vector2(6, 6)))
+	for segment in segments:
+		for j in segment.size() - 1:
+			var a: Vector2 = segment[j]
+			var b: Vector2 = segment[j + 1]
+			var length := a.distance_to(b)
+			for step in ceili(length / 6.0) + 1:
+				var at := a.lerp(b, minf(step * 6.0 / maxf(length, 0.01), 1.0))
+				if _inside(at, -4.0):
+					_road_boxes.append(Rect2(at - Vector2(3, 3), Vector2(6, 6)))
 	var sights := _reserve_sights()
 	var stop_order: Array = [next]
-	for stop in Route.STOPS:
-		if stop.get("major", false) and stop.id != next.id:
+	for stop in _stops:
+		if (stop.get("major", false) or stop == _stops[0]) and stop.id != next.id:
 			stop_order.append(stop)
 	var minor_stops := []
 	if _zoom >= STOP_NAMES_FROM:
-		minor_stops = Route.STOPS.filter(func(stop): return not stop.get("major", false) and stop.id != next.id)
+		minor_stops = _stops.filter(func(stop): return not stop.get("major", false) and stop != _stops[0] and stop.id != next.id)
 	for stop in stop_order:
 		var at := _place(stop.lat, stop.lon)
 		if not _inside(at, 0.0):
@@ -433,9 +448,9 @@ func _draw() -> void:
 	title_box.border_color = PAPER_EDGE
 	title_box.set_border_width_all(2)
 	title_box.set_corner_radius_all(6)
-	draw_style_box(title_box, Rect2(10, 8, 330 if Route.lap(GameState.feet) <= 1 else 330, 42))
+	var title := "%s · %s to %s" % [_trip.name, _trip.from, _trip.to]
+	draw_style_box(title_box, Rect2(10, 8, _title_width(font, title), 42))
 	_draw_shield(Vector2(16, 14))
-	var title := "%s · Chicago to Santa Monica" % Route.NAME
 	_text(font, Vector2(52, 34), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, INK)
 	var lap := Route.lap(GameState.feet)
 	if lap > 1:
@@ -447,6 +462,26 @@ func _draw() -> void:
 				HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color(INK, 0.6))
 	_draw_compass(Vector2(_area.x - 26, _area.y - 30))
 	_place_card()
+
+
+## Shows another trip: its part of the map, seen whole.
+func _set_trip(trip: Dictionary) -> void:
+	_trip = trip
+	_stops = trip.stops
+	WEST = trip.bounds[0]
+	EAST = trip.bounds[1]
+	NORTH = trip.bounds[2]
+	SOUTH = trip.bounds[3]
+	LON_SCALE = trip.lon_scale
+	_route_states.clear()
+	for stop in _stops:
+		_route_states[Route.STATE_NAMES.get(stop.state, "")] = true
+	_base_cache = {}
+	_shape_cache = {}
+	_zoom = 1.0
+	_pan = Vector2.ZERO
+	if _card:
+		_card.hide()
 
 
 ## Map position for a latitude and longitude, zoomed and moved.
@@ -471,16 +506,53 @@ func _base(lat: float, lon: float) -> Vector2:
 	return offset + Vector2((lon - WEST) * LON_SCALE, NORTH - lat) * zoom
 
 
-## Where `feet` into the lap is, between the stops either side of it.
+## Where `feet` into the trip is, along the road between the stops either
+## side of it.
 func _position_of(feet: int) -> Vector2:
-	var stops := Route.STOPS
-	for i in stops.size() - 1:
-		var a: int = Route.feet_at(stops[i])
-		var b: int = Route.feet_at(stops[i + 1])
-		if feet < b:
-			var t := float(feet - a) / float(b - a)
-			return _place(stops[i].lat, stops[i].lon).lerp(_place(stops[i + 1].lat, stops[i + 1].lon), t)
-	return _place(stops[-1].lat, stops[-1].lon)
+	for i in _stops.size() - 1:
+		if feet < Route.feet_at(_stops[i + 1]):
+			return _point_along(_segment(i), _fraction(i, feet))
+	return _place(_stops[-1].lat, _stops[-1].lon)
+
+
+## How far `feet` is from stop i to stop i + 1, from 0 to 1.
+func _fraction(i: int, feet: int) -> float:
+	var a := Route.feet_at(_stops[i])
+	var b := Route.feet_at(_stops[i + 1])
+	return clampf(float(feet - a) / maxf(1.0, b - a), 0.0, 1.0)
+
+
+## The road from stop i to stop i + 1, through its `via` points.
+func _segment(i: int) -> PackedVector2Array:
+	var line := PackedVector2Array([_place(_stops[i].lat, _stops[i].lon)])
+	for p in _stops[i + 1].get("via", []):
+		line.append(_place(p[0], p[1]))
+	line.append(_place(_stops[i + 1].lat, _stops[i + 1].lon))
+	return line
+
+
+## The point `t` (0 to 1) of the way along a line.
+func _point_along(line: PackedVector2Array, t: float) -> Vector2:
+	var part := _part_of(line, t, false)
+	return part[-1]
+
+
+## The first `t` of a line; without its end point if `open`.
+func _part_of(line: PackedVector2Array, t: float, open: bool) -> PackedVector2Array:
+	var total := 0.0
+	for j in line.size() - 1:
+		total += line[j].distance_to(line[j + 1])
+	var left := total * t
+	var part := PackedVector2Array([line[0]])
+	for j in line.size() - 1:
+		var length := line[j].distance_to(line[j + 1])
+		if left <= length:
+			if not open:
+				part.append(line[j].lerp(line[j + 1], left / maxf(length, 0.0001)))
+			return part
+		left -= length
+		part.append(line[j + 1])
+	return part
 
 
 func _draw_dashed(from: Vector2, to: Vector2, color: Color) -> void:
@@ -493,7 +565,11 @@ func _draw_dashed(from: Vector2, to: Vector2, color: Color) -> void:
 		d += dash * 2.0
 
 
-## A little Route 66 shield.
+func _title_width(font: Font, title: String) -> float:
+	return _text_size(font, title, 16).x + 56.0
+
+
+## A little road sign with the trip's number (a Route 66 shield).
 func _draw_shield(at: Vector2, scale := 1.0) -> void:
 	var shape := PackedVector2Array()
 	for p in [Vector2(0, 2), Vector2(8, 0), Vector2(15, 3), Vector2(22, 0), Vector2(30, 2), Vector2(30, 18),
@@ -504,8 +580,10 @@ func _draw_shield(at: Vector2, scale := 1.0) -> void:
 	draw_polyline(shape, INK, 2.0 * scale if scale >= 1.0 else 1.0, true)
 	if scale >= 1.0:
 		draw_rect(Rect2(at + Vector2(3, 5), Vector2(24, 4)), INK)
-	_text(get_theme_default_font(), at + Vector2(0, 26) * scale, "66", HORIZONTAL_ALIGNMENT_CENTER, 30 * scale,
-			int(15 * scale) + (2 if scale < 1.0 else 0), INK)
+	var number: String = _trip.get("shield", "66")
+	var font_size := int((15 if number.length() <= 2 else 11) * scale) + (2 if scale < 1.0 else 0)
+	_text(get_theme_default_font(), at + Vector2(0, 26 if number.length() <= 2 else 24) * scale, number,
+			HORIZONTAL_ALIGNMENT_CENTER, 30 * scale, font_size, INK)
 
 
 # --- Geography ------------------------------------------------------------------
@@ -606,11 +684,11 @@ func _draw_geography_labels(font: Font) -> void:
 	for state in MapShapes.STATES:
 		if not MapGeo.STATE_LABELS.has(state.name):
 			continue
-		if state.get("route", false):
+		if _route_states.has(state.name):
 			_map_label(font, state.name, 11, Color(INK, 0.45), _state_label_spot(state.name))
 		else:
 			neighbours.append(state.name)
-	_map_label(font, "PACIFIC\nOCEAN", 9, WATER_TEXT, MapGeo.PACIFIC_LABEL)
+	_map_label(font, "PACIFIC\nOCEAN", 9, WATER_TEXT, _trip.pacific)
 	_map_label(font, "Lake\nMichigan", 9, WATER_TEXT, MapGeo.LAKE_LABEL)
 	for lake in MapGeo.LAKE_LABELS:
 		_map_label(font, lake[0], 8, WATER_TEXT, lake[1])
@@ -723,7 +801,7 @@ func _label_towns(font: Font) -> void:
 	if smallest == INF:
 		return
 	var named := {}
-	for stop in Route.STOPS:
+	for stop in _stops:
 		named[stop.name] = true
 	for city in MapGeo.CITIES:
 		named[city[0]] = true
@@ -1001,13 +1079,14 @@ func _base_shapes() -> Dictionary:
 			bounds = bounds.expand(p)
 		return [placed, bounds, extra]
 	var box: Array = MapShapes.BOX
-	var cache := {area = _area, sea = [shape.call([[box[0], box[1]], [box[2], box[1]], [box[2], box[3]],
-			[box[0], box[3]]], "sea")], land = [], states = [], lakes = [], coasts = [], rivers = []}
+	# The sea runs on west of the map data, out into the Pacific.
+	var cache := {area = _area, sea = [shape.call([[-180.0, box[1]], [box[2], box[1]], [box[2], box[3]],
+			[-180.0, box[3]]], "sea")], land = [], states = [], lakes = [], coasts = [], rivers = []}
 	for ring in MapShapes.LAND:
 		cache.land.append(shape.call(ring, "land"))
 	for state in MapShapes.STATES:
 		var color: Color = LAND_TINTS[state.tint]
-		if not state.route:
+		if not _route_states.has(state.name):
 			color = color.lerp(NEIGHBOUR_LAND, 0.45)
 		cache.states.append([color, state.parts.map(func(part): return shape.call(part, null))])
 	for lake in MapShapes.LAKES:

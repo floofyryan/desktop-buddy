@@ -98,3 +98,30 @@ static func _tab(color: Color) -> StyleBoxFlat:
 	box.content_margin_left = 14
 	box.content_margin_right = 14
 	return box
+
+
+## How much to scale up windows (the Garage and the big map) on a high-DPI
+## screen, e.g. 1.5 at Windows' 150% or 2 on a Retina Mac: from the screen's
+## scale or, where that's always 1 (Windows, Linux), its DPI. In steps of 0.5.
+## Set the DESKTOP_BUDDY_UI_SCALE environment variable (e.g. 1.5) to choose.
+static func ui_scale(screen: int) -> float:
+	var forced := OS.get_environment("DESKTOP_BUDDY_UI_SCALE").to_float()
+	if forced > 0.0:
+		return clampf(forced, 0.5, 4.0)
+	var scale := DisplayServer.screen_get_scale(screen)
+	if scale <= 1.0:
+		var dpi := DisplayServer.screen_get_dpi(screen)
+		scale = dpi / 96.0 if dpi > 0 else 1.0
+	return clampf(snappedf(scale, 0.5), 1.0, 3.0)
+
+
+## Scales a window's contents for its screen; `base` is its size at 1x. The
+## window is kept to fit on the screen.
+static func fit_window(window: Window, base: Vector2i, base_min: Vector2i) -> void:
+	var screen := window.current_screen
+	var scale := ui_scale(screen)
+	var usable := DisplayServer.screen_get_usable_rect(screen).size
+	window.content_scale_factor = scale
+	window.min_size = Vector2i((Vector2(base_min) * scale).min(Vector2(usable) * 0.9))
+	window.size = Vector2i((Vector2(base) * scale).min(Vector2(usable) * 0.95))
+

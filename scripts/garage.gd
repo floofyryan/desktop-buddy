@@ -15,6 +15,9 @@ const DRESSING_ZOOM := 5
 const OUTFIT_SLOTS := ["hat", "suit", "extra"]
 const PAINT_SHADER := preload("res://scripts/paint.gdshader")
 const DONE_COLOR := UiTheme.GREEN
+## The window's size at 1x; it's scaled up on high-DPI screens.
+const BASE_SIZE := Vector2i(640, 680)
+const BASE_MIN_SIZE := Vector2i(420, 420)
 ## How many days the trip log in the Stats tab shows.
 const LOG_DAYS := 14
 
@@ -57,8 +60,8 @@ var _goal_note: Label
 func _init() -> void:
 	title = "Garage"
 	theme = UiTheme.make()
-	size = Vector2i(640, 680)
-	min_size = Vector2i(420, 420)
+	size = BASE_SIZE
+	min_size = BASE_MIN_SIZE
 	visible = false
 	close_requested.connect(hide)
 
@@ -82,6 +85,8 @@ func _process(_delta: float) -> void:
 
 func open() -> void:
 	_refresh()
+	if not visible:
+		UiTheme.fit_window(self, BASE_SIZE, BASE_MIN_SIZE)
 	show()
 	move_to_center()
 	grab_focus()
@@ -168,11 +173,15 @@ func _open_big_map() -> void:
 		add_child(_big_map)
 	_big_map.title = "%s map" % Route.trip(GameState.feet).name
 	var screen := DisplayServer.screen_get_usable_rect(DisplayServer.window_get_current_screen(get_window_id()))
-	var width := mini(int(screen.size.x * 0.9), 1800)
+	var scale := UiTheme.ui_scale(DisplayServer.window_get_current_screen(get_window_id()))
+	var width := mini(int(screen.size.x * 0.9), int(1800 * scale))
 	var height := mini(int(width * 0.5), int(screen.size.y * 0.9))
 	if Route.map_aspect(Route.trip(GameState.feet)) < 1.2:
 		height = int(screen.size.y * 0.9)
 		width = mini(width, int(height * 1.25))
+	# On a high-DPI screen the same share of the screen, with its contents scaled.
+	_big_map.content_scale_factor = scale
+	_big_map.min_size = Vector2i(Vector2(640, 340) * scale)
 	_big_map.size = Vector2i(width, height)
 	_big_map.show()
 	Sfx.play("paper")

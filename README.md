@@ -138,6 +138,7 @@ Saves from before the road trip start you as far along the road as you've typed 
 - It breathes, blinks, squashes when it lands and stretches when it jumps, and casts a soft shadow on the taskbar. Fire, sparkles and lights glow.
 - Retro sound effects are generated in code (no audio files). While you type, the vehicle you're riding hums quietly: a car's putter, a boat's put-put, a plane's buzz, a saucer's warble, a bike's ticking freewheel, a skateboard's rumble; it goes up a little at full throttle and fades when you stop. Opening the big map rustles like paper, and zooming blips. Mute everything from the menu, or just the engines with **Engine sounds**.
 - On Windows it hides from the **taskbar and Alt-Tab** and has a **tray icon** instead.
+- On a **high-DPI screen** (Windows at 150% or 200%, a Retina Mac, a 4K monitor) the Garage and the big map scale up to match, in steps of 0.5, so text stays readable. If it picks the wrong size, set the `DESKTOP_BUDDY_UI_SCALE` environment variable (for example to `1.5`) before starting it.
 
 ## How typing is counted
 

@@ -28,6 +28,7 @@ var _stats_labels := {}
 var _chart: DayChart
 ## Everything that needs refreshing when the trip or the loadout change.
 var _tiles: Array = []  # {tile, slot, item, status, art, hover}: clickable item cards
+var _group_labels: Array = []  # {label, title, items}: "Route 66 · 3 of 5 unlocked"
 var _choices: Array = []  # {button, slot, item}: paint swatches and decal buttons
 var _dressing: PilotPreview  # the big preview in the Style tab
 var _try_label: Label
@@ -327,15 +328,55 @@ func _build_style_tab(tabs: TabContainer) -> void:
 	list.add_child(_blush_toggle)
 
 	_add_heading(list, "Hats")
-	list.add_child(_outfit_grid("hat", Catalog.HATS))
+	_add_outfit_groups(list, "hat", Catalog.HATS)
 	_add_heading(list, "Clothes")
 	var hint := _dim_label("\"Any colour\" clothes come in the colour picked here:")
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	list.add_child(hint)
 	list.add_child(_swatch_grid("clothes", Look.CLOTHES_COLORS, 7))
-	list.add_child(_outfit_grid("suit", Catalog.SUITS))
+	_add_outfit_groups(list, "suit", Catalog.SUITS)
 	_add_heading(list, "Extras")
-	list.add_child(_outfit_grid("extra", Catalog.EXTRAS))
+	_add_outfit_groups(list, "extra", Catalog.EXTRAS)
+
+
+## Items grouped by where they come from: [title, items], first what you
+## start with and achievement rewards, then each trip's, in trip order.
+## Groups with nothing in them are left out.
+static func _groups(items: Array) -> Array:
+	var groups := [["To start with, and awards", []]]
+	for trip in Route.TRIPS:
+		groups.append([trip.name, []])
+	for item in items:
+		var index := 0
+		var stop := Route.stop_for(item.id)
+		if not stop.is_empty():
+			var trip_id: String = Route.trip_of(stop).id
+			for i in Route.TRIPS.size():
+				if Route.TRIPS[i].id == trip_id:
+					index = i + 1
+		groups[index][1].append(item)
+	return groups.filter(func(group): return not group[1].is_empty())
+
+
+## A small heading for a group of items, with how many are unlocked.
+func _group_label(list: Control, title: String, items: Array) -> void:
+	var label := Label.new()
+	label.add_theme_font_size_override("font_size", 15)
+	list.add_child(label)
+	_group_labels.append({label = label, title = title, items = items})
+
+
+func _refresh_groups() -> void:
+	for group in _group_labels:
+		var owned: int = group.items.filter(func(item): return GameState.owns(item.id)).size()
+		group.label.text = "%s · %d of %d" % [group.title, owned, group.items.size()]
+		group.label.add_theme_color_override("font_color", DONE_COLOR if owned == group.items.size() else UiTheme.TEXT)
+
+
+func _add_outfit_groups(list: VBoxContainer, slot: String, items: Array) -> void:
+	for group in _groups(items):
+		_group_label(list, group[0], group[1])
+		list.add_child(_outfit_grid(slot, group[1]))
 
 
 func _outfit_grid(slot: String, items: Array) -> GridContainer:
@@ -550,31 +591,36 @@ func _build_vehicle_tab(list: VBoxContainer) -> void:
 	side.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	side.add_theme_constant_override("separation", 6)
 	row.add_child(side)
-	side.add_child(_dim_label("Paint (every vehicle)"))
-	var swatches := _grid(5)
-	swatches.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	side.add_child(swatches)
-	for item in Catalog.PAINTS:
-		var button := Button.new()
-		button.custom_minimum_size = Vector2(36, 36)
-		if item.color == "rainbow":
-			button.icon = _rainbow_icon()
-			button.expand_icon = true
-		_add_choice(button, "paint", item)
-		swatches.add_child(button)
-	side.add_child(_dim_label("Car decals"))
-	var decals := HFlowContainer.new()
-	decals.add_theme_constant_override("h_separation", 6)
-	decals.add_theme_constant_override("v_separation", 6)
-	side.add_child(decals)
-	for item in Catalog.DECALS:
-		var button := Button.new()
-		button.text = item.name
-		_add_choice(button, "decal", item)
-		decals.add_child(button)
 	_choice_label = _dim_label("")
 	_choice_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	side.add_child(_choice_label)
+	side.add_child(_dim_label("Paint (every vehicle)"))
+	for group in _groups(Catalog.PAINTS):
+		_group_label(side, group[0], group[1])
+		var swatches := HFlowContainer.new()
+		swatches.add_theme_constant_override("h_separation", 5)
+		swatches.add_theme_constant_override("v_separation", 5)
+		side.add_child(swatches)
+		for item in group[1]:
+			var button := Button.new()
+			button.custom_minimum_size = Vector2(36, 36)
+			if item.color == "rainbow":
+				button.icon = _rainbow_icon()
+				button.expand_icon = true
+			_add_choice(button, "paint", item)
+			swatches.add_child(button)
+	side.add_child(_dim_label("Car decals"))
+	for group in _groups(Catalog.DECALS):
+		_group_label(side, group[0], group[1])
+		var decals := HFlowContainer.new()
+		decals.add_theme_constant_override("h_separation", 6)
+		decals.add_theme_constant_override("v_separation", 6)
+		side.add_child(decals)
+		for item in group[1]:
+			var button := Button.new()
+			button.text = item.name
+			_add_choice(button, "decal", item)
+			decals.add_child(button)
 
 	_add_heading(list, "Engine (speeds up every vehicle and multiplies feet per key)")
 	for level in range(1, Catalog.ENGINE_LEVELS.size()):
@@ -1170,6 +1216,7 @@ func _refresh() -> void:
 
 	for row in _tiles:
 		_style_tile(row)
+	_refresh_groups()
 	_refresh_choices()
 	for row in _engine_rows:
 		_refresh_engine_button(row.button, row.level)

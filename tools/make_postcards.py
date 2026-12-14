@@ -959,6 +959,137 @@ def key_west():
     return sp
 
 
+def las_vegas():
+    """The Strip at night: neon signs and a starburst against the desert hills."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["1a1740", "2b2160", "4a2c7a", "7a3f8a"], 0, 64)
+    for x, y in ((10, 6), (30, 12), (58, 5), (88, 9), (120, 14), (70, 16)):
+        sp.px([(x, y)], "ffffff")
+    sp.fill(s.poly([(-1, 46), (20, 36), (40, 42), (70, 34), (98, 41), (W + 1, 36), (W + 1, 64), (-1, 64)]),
+            "purple", mode="flat", outline=False, bias=-0.3)
+    towers = [(4, 24, 18), (20, 14, 34), (38, 28, 50), (80, 20, 96), (100, 10, 114), (116, 26, W + 1)]
+    for i, (x0, top, x1) in enumerate(towers):
+        building(sp, x0, top, x1, 64, ramp="navy", windows=["ffe9a0", "ffb0e0", "a0f0ff"][i % 3], seed=270 + i, lit=0.5)
+    # A big neon sign on a pole, with a starburst on top.
+    sp.fill(s.rect(63, 40, 65, 64), "steel", mode="vcyl")
+    board = s.rect(52, 26, 76, 40, r=3)
+    sp.fill(board, "pink", mode="flat")
+    sp.put(edge(board) & ~s.empty(), "ffd0f0")
+    for x in range(55, 74, 3):
+        sp.px([(x, 28), (x + 1, 37)], "fff06a")
+    sp.put(s.rect(56, 31, 72, 32.5), "5fe0ff")
+    sp.put(s.rect(58, 34, 70, 35), "ffffff")
+    for a in range(8):
+        ang = a * math.pi / 4
+        sp.put(s.line([(64, 20), (64 + math.cos(ang) * 5, 20 + math.sin(ang) * 5)], 0.7), "fff06a")
+    sp.put(s.circle(64, 20, 1.6), "ffffff")
+    sp.fill(s.rect(-1, 64, W + 1, H + 1), "black", mode="flat", outline=False)
+    for x in range(2, W, 10):
+        sp.put(s.rect(x, 71, x + 5, 72), "fff06a", alpha=0.8)
+    for x, c in ((20, "ff5050"), (34, "ff5050"), (90, "ffffff"), (104, "ffffff")):
+        sp.put(s.rect(x, 66, x + 4, 67), c, alpha=0.9)
+    return sp
+
+
+def zion():
+    """Zion Canyon: red and cream cliffs towering over the green river valley."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["4f97e0", "6eabe6", "9cc8ee", "cfe3f2"], 0, 40)
+    cloud(sp, 64, 10, 0.8)
+    left = s.poly([(-1, 4), (10, 2), (22, 8), (30, 20), (38, 44), (44, 62), (-1, 62)])
+    right = s.poly([(W + 1, 0), (112, 4), (100, 14), (92, 30), (84, 46), (80, 62), (W + 1, 62)])
+    back = s.poly([(30, 62), (40, 34), (46, 26), (50, 24), (74, 24), (80, 28), (86, 36), (92, 62)])
+    sp.put(back, "d99a82")
+    sp.put(back & s.above(29), "ecc7a8")
+    for y in (38, 48):
+        sp.put(back & s.rect(-1, y, W + 1, y + 0.8), "c98670")
+    for i, cliff in enumerate((left, right)):
+        sp.fill(cliff, "orange", mode="vcyl", radius=10, texture=0.4, clump=2, seed=281 + i)
+        sp.put(cliff & s.above(16) & ~edge(cliff), RAMPS["cream"][3])
+        sp.put(cliff & s.rect(-1, 16, W + 1, 19) & ~edge(cliff), RAMPS["cream"][2])
+        for y in (26, 36, 46):
+            sp.put(cliff & s.rect(-1, y, W + 1, y + 0.8) & ~edge(cliff), RAMPS["orange"][1])
+    sp.fill(s.rect(-1, 62, W + 1, H + 1), "leaf", mode="flat", outline=False, texture=0.4, seed=284)
+    river = s.poly([(50, 62), (60, 62), (66, 70), (60, H + 1), (40, H + 1), (52, 70)])
+    sp.put(river, "6fb3cc")
+    sp.put(river & s.above(64), "9fd0e0")
+    for x, y, r in ((20, 66, 5), (34, 72, 6), (86, 68, 5), (104, 74, 7)):
+        sp.fill(s.ellipse(x, y, r, r * 0.8), "green", texture=0.4, seed=285 + x)
+    return sp
+
+
+def arches():
+    """Delicate Arch at sunset, with snowy mountains far away through it."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["5b7fcf", "8c9ad8", "e8a7a0", "f6c58c"], 0, 52)
+    sp.fill(s.poly([(-1, 52), (20, 44), (34, 46), (52, 40), (70, 45), (90, 42), (W + 1, 47), (W + 1, 54), (-1, 54)]),
+            "purple", mode="flat", outline=False, bias=-0.1)
+    sp.put(s.poly([(48, 42), (52, 40), (57, 42), (52, 42.5)]) | s.poly([(86, 43), (90, 42), (95, 44)]), "ffffff")
+    sp.fill(s.rect(-1, 54, W + 1, H + 1), "orange", mode="flat", outline=False, texture=0.4, clump=2, seed=290)
+    sp.fill(s.poly([(-1, 64), (30, 60), (60, 66), (W + 1, 62), (W + 1, H + 1), (-1, H + 1)]), "rust", mode="flat",
+            outline=False, texture=0.4, seed=291)
+    # The arch: two legs, the left one thinner, and a lumpy span.
+    arch = s.ellipse(64, 46, 22, 30) & ~s.ellipse(64, 50, 16, 26) & s.above(64)
+    arch |= s.poly([(44, 64), (46, 50), (50, 50), (52, 64)]) | s.poly([(78, 64), (79, 48), (84, 48), (88, 64)])
+    sp.fill(arch, "rust", mode="vcyl", radius=6, texture=0.35, clump=1.5, seed=292)
+    sp.put(arch & s.rect(0, 16, W, 19) & ~edge(arch), RAMPS["rust"][4])
+    sp.fill(s.ellipse(64, 66, 30, 3), "rust", mode="flat", outline=False, bias=-0.25)
+    return sp
+
+
+def monument_valley():
+    """Buttes and mesas rising from red sand, with the road running straight at them."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["3f86d8", "5f9de0", "8dbbe8", "c6dcec"], 0, 50)
+    cloud(sp, 30, 12, 0.7)
+    cloud(sp, 104, 18, 0.6)
+    sp.fill(s.rect(-1, 50, W + 1, H + 1), "rust", mode="flat", outline=False, texture=0.35, clump=2, seed=300)
+    shapes = [s.poly([(6, 51), (10, 36), (12, 22), (30, 22), (31, 36), (36, 51)]),
+              s.poly([(40, 51), (44, 38), (45, 18), (52, 18), (53, 30), (58, 30), (59, 38), (64, 51)]),
+              s.poly([(52, 30), (53, 26), (55, 26), (56, 30)]),
+              s.poly([(88, 51), (92, 40), (93, 26), (104, 26), (105, 40), (110, 51)]),
+              s.poly([(110, 51), (114, 34), (120, 34), (124, 51)])]
+    for i, rock in enumerate(shapes):
+        sp.fill(rock, "rust", mode="vcyl", radius=5, texture=0.35, clump=1.5, seed=301 + i, bias=0.05)
+    sp.fill(s.poly([(56, H + 1), (63, 50), (65, 50), (80, H + 1)]), "black", mode="flat", outline=False, bias=0.2)
+    for y in range(54, H, 6):
+        t = (y - 50) / 30
+        sp.put(s.rect(64 - 0.4 - t * 0.6, y, 64 + 0.4 + t * 0.6, y + 1 + t * 2), "fff06a")
+    rng = np.random.RandomState(306)
+    for _ in range(14):
+        x, y = rng.randint(0, W), rng.randint(56, H - 2)
+        if not (50 < x < 82):
+            sp.put(s.ellipse(x, y, 2, 1.4), RAMPS["sage"][2])
+    return sp
+
+
+def grand_canyon():
+    """The Grand Canyon: layer after layer of red rock fading away, the river far below."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["4a8ad8", "6aa0e0", "9ec0e8", "d8e4ec"], 0, 30)
+    ridges = [(26, "c99a8a", 0.0), (34, "c8826a", 1.0), (42, "b8684e", 2.0), (52, "a5503a", 3.0), (62, "8c3d30", 4.0)]
+    for i, (y, color, phase) in enumerate(ridges):
+        pts = [(-1, H + 1)]
+        for x in range(-1, W + 3, 4):
+            step = (x // 12) % 2
+            pts.append((x, y + math.sin(x * 0.11 + phase) * 3 + step * 2))
+        pts.append((W + 1, H + 1))
+        sp.put(s.poly(pts), color)
+        sp.put(s.line(pts[1:-1], 0.6), RAMPS["cream"][3], alpha=0.5)
+    river = s.line([(40, 74), (56, 71), (70, 73), (90, 70)], 1.2)
+    sp.put(river, "5ea08e")
+    sp.fill(s.poly([(-1, 60), (18, 58), (30, 66), (36, H + 1), (-1, H + 1)]), "brown", mode="flat", outline=False,
+            texture=0.3, seed=310)
+    for x, base, h in ((8, 60, 22), (20, 61, 16)):
+        pine(sp, x, base, h, seed=311 + x)
+    return sp
+
+
 POSTCARDS = {
     "chicago": chicago, "st_louis": st_louis, "okc": oklahoma_city, "amarillo": amarillo,
     "albuquerque": albuquerque, "flagstaff": flagstaff, "santa_monica": santa_monica,
@@ -968,6 +1099,8 @@ POSTCARDS = {
     "missoula": missoula, "front_royal": front_royal, "mabry_mill": mabry_mill, "asheville": asheville,
     "trace_nashville": trace_nashville, "trace_natchez": trace_natchez, "gulf_nola": gulf_nola, "pensacola": pensacola,
     "everglades": everglades, "miami": miami, "key_west": key_west,
+    "las_vegas": las_vegas, "zion": zion, "arches": arches, "monument_valley": monument_valley,
+    "grand_canyon": grand_canyon,
 }
 
 

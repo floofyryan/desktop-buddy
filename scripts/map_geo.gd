@@ -2,7 +2,8 @@ class_name MapGeo
 ## What goes on the trip map (scripts/trip_map.gd) besides its shapes, which
 ## are in map_shapes.gd: where to write names, mountains, hills, desert,
 ## regions, sights and cities near the trips' roads (Route 66, the Pacific
-## Coast Highway, the Great River Road, I-90 and the Blue Ridge and Natchez Trace, and the Gulf Coast). Whatever's in view is drawn.
+## Coast Highway, the Great River Road, I-90 and the Blue Ridge and Natchez Trace, the Gulf Coast and canyon
+## country). Whatever's in view is drawn.
 
 ## Where to write each state's name, [lat, lon] (inside the map's edges).
 const STATE_LABELS := {
@@ -27,7 +28,7 @@ const LAKE_LABEL := [42.75, -87.15]
 const LAKE_LABELS := [["Great Salt\nLake", [41.2, -112.5]], ["Lake Mead", [36.3, -114.45]],
 	["Lake\nSuperior", [47.6, -87.6]], ["Upper Red\nLake", [48.25, -94.75]], ["Lake Erie", [42.2, -81.2]],
 	["Lake\nOntario", [43.65, -77.9]], ["Lake\nHuron", [44.8, -82.2]], ["Lake\nWinnipeg", [52.4, -97.8]],
-	["Lake\nOkeechobee", [26.95, -80.83]]]
+	["Lake\nOkeechobee", [26.95, -80.83]], ["Lake Powell", [37.25, -110.95]]]
 
 ## Rivers' names and where to write them, [lat, lon].
 const RIVER_LABELS := [
@@ -79,7 +80,9 @@ const PLACES := [
 	["Bitterroot Range", [46.4, -114.6]], ["Appalachians", [40.6, -78.6]],
 	["Blue Ridge", [37.0, -80.95]], ["Shenandoah Valley", [38.55, -79.05]], ["Great Smoky Mts.", [35.35, -83.05]],
 	["Natchez Trace", [33.2, -88.95]], ["Everglades", [25.95, -80.75]], ["Florida Keys", [24.95, -81.1]],
-	["Florida Panhandle", [30.75, -85.9]], ["Big Bend", [29.85, -83.75]], ["Cumberland Plateau", [35.6, -85.3]], ["Piedmont", [36.2, -79.8]],
+	["Florida Panhandle", [30.75, -85.9]],
+	["Grand Staircase", [37.35, -111.95]], ["Navajo Nation", [36.4, -109.8]], ["San Rafael Swell", [38.85, -110.75]],
+	["Kaibab Plateau", [36.6, -112.25]], ["Big Bend", [29.85, -83.75]], ["Cumberland Plateau", [35.6, -85.3]], ["Piedmont", [36.2, -79.8]],
 ]
 ## Sights near the road, marked with a star: name, [lat, lon], what it is.
 const LANDMARKS := [
@@ -139,6 +142,11 @@ const LANDMARKS := [
 	["Seven Mile Bridge", [24.7, -81.15], "A bridge almost seven miles long, across open sea between two Keys."],
 	["Dry Tortugas", [24.63, -82.87], "A huge brick fort on a tiny island, 70 miles out to sea past Key West."],
 	["St. Augustine", [29.9, -81.31], "The oldest city in the US founded by Europeans, with a stone fort from 1695."],
+	["Delicate Arch", [38.744, -109.499], "A lone arch of red rock on the edge of a sandstone bowl, the symbol of Utah."],
+	["Horseshoe Bend", [36.88, -111.51], "The Colorado River loops right round a tower of rock, 1,000 feet below the rim."],
+	["Goblin Valley", [38.57, -110.71], "A valley full of knobbly rock goblins, carved by wind and rain."],
+	["Natural Bridges", [37.6, -110.0], "Three huge bridges of stone, cut by streams through a canyon's walls."],
+	["Valley of Fire", [36.43, -114.51], "Red sandstone that seems to burn in the sun, with ancient rock art."],
 	["Weeki Wachee Springs", [28.52, -82.57], "A clear blue spring where mermaid shows have run since 1947."],
 ]
 ## Cities off the route, for bearings: name, [lat, lon].
@@ -181,4 +189,6 @@ const CITIES := [
 	["Gainesville", [29.65, -82.32]], ["Daytona Beach", [29.21, -81.02]], ["West Palm Beach", [26.71, -80.05]],
 	["Fort Lauderdale", [26.12, -80.14]], ["Lakeland", [28.04, -81.95]], ["Ocala", [29.19, -82.14]],
 	["Savannah", [32.08, -81.09]], ["Dothan", [31.22, -85.39]],
+	["Page", [36.91, -111.46]], ["Kanab", [37.05, -112.53]], ["Cedar City", [37.68, -113.06]],
+	["Richfield", [38.77, -112.08]], ["Cortez", [37.35, -108.59]], ["Mesquite", [36.8, -114.07]],
 ]

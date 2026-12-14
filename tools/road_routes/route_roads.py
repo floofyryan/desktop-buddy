@@ -27,6 +27,8 @@ PREFER = {
     'blueridge': [('name', 'Skyline Drive', (-78.9, -78.0, 37.9, 38.95)), ('name', 'Blue Ridge Parkway'), ('name', 'Natchez Trace Parkway'),
                   US(441), I(40)],
     'gulf': [US(90), US(98), US(19), US(41), US(1), ('name', 'Overseas Highway'), I(275), ('US:AL', '182'), ('US:FL', '292')],
+    'southwest': [I(15), ('US:UT', '9'), US(89), ('US:UT', '12'), ('US:UT', '24'), I(70), US(191), US(163), US(160),
+                  ('US:AZ', '64')],
 }
 # Legs that need a hint: (trip, to-stop) -> extra preferences for that leg only.
 LEG_PREFER = {}

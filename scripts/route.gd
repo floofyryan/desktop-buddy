@@ -4,7 +4,8 @@ class_name Route
 ## the Great River Road down the Mississippi, from its source to the Gulf, and
 ## then I-90 from Boston all the way back across to Seattle, and then down
 ## the Blue Ridge Parkway and the Natchez Trace from Virginia to Natchez, and
-## then along the Gulf Coast from New Orleans to Key West.
+## then along the Gulf Coast from New Orleans to Key West, and then through
+## canyon country from Las Vegas to the Grand Canyon.
 ##
 ## Distance is measured in feet. Every key you type moves you along by the
 ## stride of the best vehicle you've unlocked (Catalog.VEHICLES, `feet`): a
@@ -560,6 +561,62 @@ const GULF_COAST := [
 		region = "keys", sight = "The southernmost point: 90 miles to Cuba", via = [[24.648, -81.329], [24.669, -81.345], [24.666, -81.5]], rewards = ["paint_gator"]},
 ]
 
+## Canyon country: from Las Vegas up into Utah's red rock, through Zion,
+## Bryce Canyon, Capitol Reef and Arches, down past the buttes of Monument
+## Valley, and across the Navajo Nation to the rim of the Grand Canyon.
+const SOUTHWEST := [
+	{id = "las_vegas", name = "Las Vegas", state = "NV", miles = 0, lat = 36.178, lon = -115.15, major = true,
+		region = "desert", sight = "Neon signs blinking all along the Strip", rewards = []},
+	{id = "st_george", name = "St. George", state = "UT", miles = 117, lat = 37.094, lon = -113.569,
+		region = "redrock", sight = "Red cliffs rising over the town", via = [[36.264, -115.072], [36.329, -114.925], [36.468, -114.828], [36.581, -114.656], [36.663, -114.571],
+			[36.671, -114.521], [36.743, -114.424], [36.761, -114.363], [36.779, -114.262], [36.765, -114.171],
+			[36.831, -114.008], [36.917, -113.876], [36.915, -113.836], [36.955, -113.796], [36.99, -113.628]], rewards = ["paint_slickrock"]},
+	{id = "zion", name = "Zion", state = "UT", miles = 158, lat = 37.192, lon = -112.994, major = true,
+		region = "redrock", sight = "Sandstone cliffs towering over the Virgin River", via = [[37.168, -113.454], [37.177, -113.285], [37.227, -113.256], [37.161, -113.053], [37.161, -113.018]], rewards = ["hat_sunhat", "paint_zion"]},
+	{id = "bryce", name = "Bryce Canyon", state = "UT", miles = 240, lat = 37.692, lon = -112.152,
+		region = "redrock", sight = "An amphitheatre full of orange hoodoos", via = [[37.218, -112.976], [37.216, -112.919], [37.262, -112.789], [37.221, -112.712], [37.223, -112.681],
+			[37.307, -112.599], [37.373, -112.595], [37.425, -112.539], [37.612, -112.467], [37.678, -112.401],
+			[37.75, -112.377], [37.745, -112.302]], rewards = ["paint_hoodoo"]},
+	{id = "escalante", name = "Escalante", state = "UT", miles = 286, lat = 37.77, lon = -111.6,
+		region = "redrock", sight = "Slot canyons in the Grand Staircase", via = [[37.684, -112.115], [37.651, -112.082], [37.57, -112.056], [37.559, -112.019], [37.563, -111.992],
+			[37.602, -111.967], [37.592, -111.929], [37.624, -111.853], [37.726, -111.774], [37.772, -111.658]], rewards = ["decal_lizard"]},
+	{id = "boulder", name = "Boulder", state = "UT", miles = 313, lat = 37.91, lon = -111.424,
+		region = "redrock", sight = "Along the Hogback, with a drop on both sides of the road", via = [[37.727, -111.527], [37.749, -111.49], [37.743, -111.447], [37.805, -111.401], [37.881, -111.457]], rewards = ["paint_sage"]},
+	{id = "capitol_reef", name = "Capitol Reef", state = "UT", miles = 359, lat = 38.292, lon = -111.261,
+		region = "redrock", sight = "Apple orchards under the Waterpocket Fold", via = [[37.994, -111.43], [38.014, -111.359], [38.054, -111.325], [38.092, -111.346], [38.119, -111.326],
+			[38.188, -111.353], [38.222, -111.343], [38.24, -111.376], [38.27, -111.376], [38.299, -111.402],
+			[38.326, -111.358]], rewards = ["paint_orchard"]},
+	{id = "hanksville", name = "Hanksville", state = "UT", miles = 396, lat = 38.374, lon = -110.71,
+		region = "redrock", sight = "Rocks like goblins in Goblin Valley", via = [[38.268, -111.077], [38.283, -111.049], [38.333, -111.029], [38.366, -110.91]], rewards = ["extra_map"]},
+	{id = "green_river_ut", name = "Green River", state = "UT", miles = 452, lat = 38.991, lon = -110.177,
+		region = "redrock", sight = "Melon stands by the river", via = [[38.435, -110.69], [38.67, -110.542], [38.872, -110.36], [38.92, -110.375]], rewards = ["paint_juniper"]},
+	{id = "arches", name = "Arches", state = "UT", miles = 500, lat = 38.611, lon = -109.609, major = true,
+		region = "redrock", sight = "Delicate Arch glowing at sunset", via = [[38.926, -110.001], [38.942, -109.817], [38.869, -109.81], [38.742, -109.736], [38.635, -109.662]], rewards = ["decal_arch"]},
+	{id = "moab", name = "Moab", state = "UT", miles = 505, lat = 38.57, lon = -109.551,
+		region = "redrock", sight = "Four-by-fours crawling over the slickrock", via = [[38.606, -109.58]], rewards = ["offroad"]},
+	{id = "monticello", name = "Monticello", state = "UT", miles = 559, lat = 37.87, lon = -109.343,
+		region = "redrock", sight = "Snow on the Abajo Mountains", via = [[38.441, -109.43], [38.382, -109.456], [38.325, -109.427], [38.281, -109.372], [38.182, -109.382],
+			[38.052, -109.342], [37.968, -109.357]], rewards = ["suit_ranger"]},
+	{id = "bluff", name = "Bluff", state = "UT", miles = 605, lat = 37.283, lon = -109.552,
+		region = "redrock", sight = "Cottonwoods along the San Juan River", via = [[37.792, -109.341], [37.758, -109.397], [37.666, -109.433], [37.625, -109.478], [37.516, -109.494],
+			[37.446, -109.467]], rewards = ["paint_turquoise"]},
+	{id = "mexican_hat", name = "Mexican Hat", state = "UT", miles = 629, lat = 37.149, lon = -109.86,
+		region = "redrock", sight = "A rock balanced like a big sombrero", via = [[37.26, -109.672], [37.285, -109.696], [37.236, -109.813], [37.198, -109.864]], rewards = []},
+	{id = "monument_valley", name = "Monument Valley", state = "UT", miles = 649, lat = 37.01, lon = -110.171, major = true,
+		region = "redrock", sight = "Buttes and mesas rising out of the sand", rewards = ["hat_bandana", "paint_monument"]},
+	{id = "kayenta", name = "Kayenta", state = "AZ", miles = 672, lat = 36.726, lon = -110.255,
+		region = "redrock", sight = "Navajo Nation country, wide and quiet", via = [[36.854, -110.271], [36.82, -110.235], [36.752, -110.226]], rewards = ["suit_poncho"]},
+	{id = "tuba_city", name = "Tuba City", state = "AZ", miles = 745, lat = 36.119, lon = -111.229,
+		region = "redrock", sight = "Dinosaur tracks pressed in the rock", via = [[36.708, -110.247], [36.694, -110.362], [36.662, -110.418], [36.613, -110.471], [36.572, -110.479],
+			[36.477, -110.654], [36.392, -110.879], [36.327, -110.928], [36.271, -111.015], [36.167, -111.092]], rewards = []},
+	{id = "cameron", name = "Cameron", state = "AZ", miles = 769, lat = 35.871, lon = -111.413,
+		region = "redrock", sight = "A trading post by the Little Colorado gorge", via = [[36.076, -111.392]], rewards = ["extra_bolo"]},
+	{id = "desert_view", name = "Desert View", state = "AZ", miles = 802, lat = 36.039, lon = -111.83,
+		region = "canyon", sight = "A stone watchtower on the canyon's rim", via = [[35.855, -111.425], [35.859, -111.478], [35.919, -111.57], [35.939, -111.664], [35.924, -111.759]], rewards = ["paint_dusk"]},
+	{id = "grand_canyon", name = "Grand Canyon", state = "AZ", miles = 824, lat = 36.043, lon = -112.12, major = true,
+		region = "canyon", sight = "A mile deep, glowing red in the setting sun", via = [[35.968, -111.972], [36.012, -112.065], [36.046, -112.085]], rewards = ["paint_rimrock", "decal_milkyway"]},
+]
+
 ## The trips, in their usual order. `bounds` are the map's edges in
 ## degrees [west, east, north, south]; `lon_scale` is how much narrower a
 ## degree of longitude is than one of latitude there; `shield` is the road
@@ -581,6 +638,8 @@ const TRIPS := [
 		bounds = [-91.0, -79.2, 31.4, 24.0], lon_scale = 0.88,
 		seas = [["Gulf of Mexico", [27.4, -85.6]], ["ATLANTIC\nOCEAN", [28.2, -79.6]], ["Straits of Florida", [24.2, -80.6]]],
 		stops = GULF_COAST},
+	{id = "southwest", name = "Canyon Country", from = "Las Vegas", to = "the Grand Canyon", shield = "12", sign = "sign12",
+		bounds = [-116.4, -108.4, 39.6, 35.3], lon_scale = 0.8, seas = [], stops = SOUTHWEST},
 ]
 
 ## State names as the map has them, for each stop's state.
@@ -590,11 +649,11 @@ const STATE_NAMES := {
 	IA = "IOWA", TN = "TENNESSEE", MS = "MISSISSIPPI", LA = "LOUISIANA", MA = "MASSACHUSETTS", NY = "NEW YORK",
 	PA = "PENNSYLVANIA", OH = "OHIO", IN = "INDIANA", SD = "SOUTH DAKOTA", WY = "WYOMING", MT = "MONTANA", ID = "IDAHO",
 	VA = "VIRGINIA", NC = "NORTH CAROLINA", AL = "ALABAMA", FL = "FLORIDA",
+	NV = "NEVADA", UT = "UTAH",
 }
 
 
 
-## A trip by its id (the first trip if there's no such trip).
 ## Each trip's stop miles before they were measured along the real roads
 ## (December 2026). Saves from then only kept feet into the trip; this puts
 ## them at the same place between the same two stops. Newer saves keep their
@@ -640,6 +699,7 @@ static func all_states() -> Array:
 	return states.keys()
 
 
+## A trip by its id (the first trip if there's no such trip).
 static func find_trip(id: String) -> Dictionary:
 	for trip in TRIPS:
 		if trip.id == id:

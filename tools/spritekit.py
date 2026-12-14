@@ -375,6 +375,8 @@ RAMPS = {
     "cyan": ["1d3a5c", "3a7fb0", "6cc0e6", "9fe2f7", "e0fbff"],
     "glass": ["2a4e74cc", "7fc8ecb0", "a8e4f8a0", "d0f4ffb0", "ffffffe0"],
     "rubber": ["0f0d1a", "1f1c2e", "2d2a40", "3d3956", "54506f"],
+    "sage": ["2f3a33", "56664f", "7d8a6e", "a3ad8e", "c9cfb0"],
+    "rust": ["4a1a1f", "8c3328", "b8502f", "d9774a", "f2a676"],
 }
 
 OUTLINE = "2a1d36"

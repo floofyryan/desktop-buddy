@@ -422,6 +422,13 @@ func test_states() -> void:
 	check(state.states_seen().size() == 7 and state.achievements.has("states_5"), "Route 66 done: %d states" % state.states_seen().size())
 	check(not state.owns("decal_stickers") or state.states_seen().size() >= 10, "stickers only at 10 states")
 	state.free()
+	# Canyon country adds Nevada and Utah, and its stops climb into the parks.
+	var southwest := Route.find_trip("southwest")
+	check(southwest.id == "southwest" and southwest.stops[-1].id == "grand_canyon", "canyon country ends at the Grand Canyon")
+	check("NV" in Route.all_states() and "UT" in Route.all_states(), "Nevada and Utah on the map")
+	var parks := ["zion", "bryce", "capitol_reef", "arches", "monument_valley", "grand_canyon"]
+	check(southwest.stops.filter(func(stop): return stop.id in parks).size() == parks.size(), "every park is a stop")
+	check(Route.find("moab").rewards.has("offroad") and Catalog.find_any("offroad").feet > 0, "the off-roader at Moab")
 
 
 func test_year_review() -> void:

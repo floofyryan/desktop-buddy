@@ -755,8 +755,12 @@ func _draw_geography(font: Font) -> void:
 ## names go around it. A star can shift a little off a mountain or cactus.
 func _reserve_sights() -> Array:
 	var kept := []
+	var stop_names := {}
+	for stop in _stops:
+		stop_names[stop.name] = true
 	for sight in MapGeo.LANDMARKS:
-		if not _relevant(sight[1], 2.5):
+		# A sight that's one of the trip's own stops is already on the map.
+		if not _relevant(sight[1], 2.5) or stop_names.has(sight[0]):
 			continue
 		var at := _place(sight[1][0], sight[1][1])
 		for nudge in [Vector2.ZERO, Vector2(6, 0), Vector2(-6, 0), Vector2(0, 6), Vector2(0, -6)]:

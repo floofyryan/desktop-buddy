@@ -49,6 +49,11 @@ const PROPS := {
 	"tree": preload("res://art/scenery/tree.png"),
 	"tumbleweed": preload("res://art/scenery/tumbleweed.png"),
 	"windmill": preload("res://art/scenery/windmill.png"),
+	"arch": preload("res://art/scenery/arch.png"),
+	"hoodoo": preload("res://art/scenery/hoodoo.png"),
+	"juniper": preload("res://art/scenery/juniper.png"),
+	"sage": preload("res://art/scenery/sage.png"),
+	"sign12": preload("res://art/scenery/sign12.png"),
 }
 
 ## Which props grow where, with how often each turns up. "sign" is the road
@@ -76,6 +81,10 @@ const REGIONS := {
 	# flamingos in the Everglades; palms and mangroves out on the Keys.
 	"gulf": {palm = 4, tree = 2, umbrella = 2, bush = 2, lighthouse = 1, pole = 1, sign = 1},
 	"everglades": {grass = 4, cypress = 3, mangrove = 2, flamingo = 2, sign = 1},
+	# Canyon country: red rock, arches and hoodoos among junipers and sagebrush;
+	# pines along the Grand Canyon's rim.
+	"redrock": {juniper = 3, sage = 3, rock = 3, mesa = 2, hoodoo = 2, arch = 1, pole = 1, sign = 1},
+	"canyon": {fir = 4, juniper = 3, sage = 2, rock = 2, sign = 1},
 	"keys": {palm = 4, mangrove = 3, umbrella = 1, flamingo = 1, bush = 1, sign = 2},
 }
 ## On the Keys the road mostly runs on low bridges between the islands, with
@@ -131,11 +140,11 @@ const FOGGY := {delta = [[0.0, 0.0], [4.0, 0.0], [6.5, 0.8], [9.0, 0.3], [10.5, 
 ## depths of winter, and where it gets hot enough for the air to shimmer.
 const RAINY := {forest = 0.45, pacific = 0.25, newengland = 0.25, delta = 0.25, northwoods = 0.2, plains = 0.12,
 		prairie = 0.08, coast = 0.06, blueridge = 0.3, trace = 0.2, gulf = 0.15,
-		everglades = 0.3, keys = 0.12}
+		everglades = 0.3, keys = 0.12, redrock = 0.06, canyon = 0.12}
 const SNOWY := {northwoods = 0.7, newengland = 0.55, rockies = 0.7, badlands = 0.4, plains = 0.35, prairie = 0.3,
-		forest = 0.15, blueridge = 0.35, trace = 0.08}
+		forest = 0.15, blueridge = 0.35, trace = 0.08, redrock = 0.2, canyon = 0.45}
 const WINTER := {12: 1.0, 1: 1.0, 2: 0.9, 11: 0.4, 3: 0.5}
-const HOT_REGIONS := ["desert", "everglades", "keys"]
+const HOT_REGIONS := ["desert", "everglades", "keys", "redrock"]
 ## Trees that change with the seasons (art/scenery/<name>_<season>.png).
 const SEASONAL := ["tree", "birch", "maple"]
 ## Where it's warm all year, the trees stay green.
@@ -663,7 +672,7 @@ func _draw_shimmer(floor_y: float, left: float, width: float, region := "desert"
 			if alpha > 0.01:
 				_canvas.draw_rect(Rect2(x, y + snappedf(wave * 0.5, 0.5), 1.0, 0.5), Color(SHIMMER, alpha))
 	# A dust devil wandering across now and then, a thin spinning column of sand.
-	if region != "desert":
+	if region not in ["desert", "redrock"]:
 		return
 	var travel := fposmod(t * 4.0 + 20.0, width + 150.0) - 20.0
 	if travel < width + 20.0:

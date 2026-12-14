@@ -23,7 +23,7 @@ func _initialize() -> void:
 		"test_choose_next_trip", "test_long_jump_over_trips", "test_migrate_old_save", "test_remap_after_miles_change", "test_save_round_trip",
 		"test_backup_recovery", "test_rewards_from_earlier_stops", "test_daily_goal_once_a_day",
 		"test_roadside_event", "test_every_trip_is_sound", "test_weather", "test_holidays", "test_year_review",
-		"test_see_the_usa_needs_every_trip", "test_garage_filter", "test_travel_map", "test_states", "test_road_signs", "test_stop_card", "test_journal",
+		"test_see_the_usa_needs_every_trip", "test_garage_filter", "test_travel_map", "test_states", "test_road_signs", "test_stop_card", "test_journal", "test_roads_and_towns",
 	]:
 		_test = test
 		call(test)
@@ -533,3 +533,22 @@ func test_journal() -> void:
 	check(journal.as_text(again.trip_log, again.history).contains(journal.title(day)), "the journal as text")
 	state.free()
 	again.free()
+
+
+func test_roads_and_towns() -> void:
+	var state := fresh()
+	check(state.roads_driven() == 0 and state.towns_passed() <= 3, "no roads yet, and only the towns where you start")
+	state.trip_id = "southwest"
+	state.add_feet(Route.feet_at(Route.find("bryce")))
+	# Las Vegas to Bryce Canyon: I-15, UT 9, US 89 and UT 12.
+	check(state.roads_driven() == 4, "four roads to Bryce Canyon (%d)" % state.roads_driven())
+	var towns: int = state.towns_passed()
+	check(towns > 5, "towns passed on the way to Bryce (%d)" % towns)
+	state.add_feet(Route.feet_at(Route.find("escalante")) - state.trip_at)
+	check(state.roads_driven() == 4 and state.towns_passed() >= towns, "no new road on UT 12, and towns keep adding up")
+	state.trips_done = {route66 = 1}
+	state.add_feet(1)
+	check(state.roads_driven() > 4 and state.towns_passed() > towns + 100, "a finished trip's roads and towns count in full")
+	var total := Catalog.goal_of(Catalog.ACHIEVEMENTS.filter(func(ach): return ach.id == "roads_all")[0])
+	check(total > 40, "every numbered road on the map (%d)" % total)
+	state.free()

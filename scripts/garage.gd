@@ -2175,9 +2175,9 @@ class TravelMap extends Control:
 		draw_style_box(card, Rect2(Vector2.ZERO, CARD_SIZE))
 		draw_string(bold, Vector2(16, 32), "My road trips", HORIZONTAL_ALIGNMENT_LEFT, -1, 22, UiTheme.GOLD)
 		var seen: int = Route.TRIPS.filter(func(t): return GameState.trips_done.get(t.id, 0) > 0).size()
-		var summary := "%s miles · %d of %d trips driven · %d states · %d postcards" % [
+		var summary := "%s miles · %d of %d trips · %d states · %d roads · %s towns · %d postcards" % [
 				Fmt.with_commas(GameState.feet / Route.FEET_PER_MILE), seen, Route.TRIPS.size(), GameState.states_seen().size(),
-				GameState.postcards.size()]
+				GameState.roads_driven(), Fmt.with_commas(GameState.towns_passed()), GameState.postcards.size()]
 		draw_string(font, Vector2(17, 52), summary, HORIZONTAL_ALIGNMENT_LEFT, CARD_SIZE.x - 30, 13, UiTheme.DIM_TEXT)
 
 		draw_rect(MAP, SEA)

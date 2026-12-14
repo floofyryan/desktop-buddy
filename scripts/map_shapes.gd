@@ -35,8 +35,9 @@ static var SUMMITS: Array = _data.summits
 
 ## Small towns along the trips' roads (data/route_towns.json, made by
 ## tools/road_routes/fetch_towns.py from Overture Maps): name, lat, lon,
-## population (0 if unknown) and prominence, most prominent first. Loaded the
-## first time the map is zoomed in far enough to name them.
+## population (0 if unknown), prominence, and where the trips pass them
+## ([[trip id, mile], ...]), most prominent first. Loaded the first time the
+## map is zoomed in far enough to name them, or they're counted.
 const ROUTE_TOWNS_DATA := "res://data/route_towns.json"
 static var _route_towns: Array = []
 

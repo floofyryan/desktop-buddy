@@ -153,6 +153,8 @@ const PAINTS := [
 	{id = "paint_black", name = "Midnight", color = "3a3a4a"},
 	{id = "paint_gold", name = "Solid Gold", color = "e8b923"},
 	{id = "paint_atlas", name = "Road Atlas", color = "d9b26b"},
+	{id = "paint_interstate", name = "Interstate Blue", color = "3a5f9e"},
+	{id = "paint_mainstreet", name = "Main Street", color = "c96f4a"},
 	{id = "paint_sunset", name = "Sunset Orange", color = "f28a3c"},
 	{id = "paint_seafoam", name = "Seafoam", color = "8fd9bf"},
 	{id = "paint_boardwalk", name = "Boardwalk Blue", color = "4fb3d9"},
@@ -310,6 +312,12 @@ const ACHIEVEMENTS := [
 	{id = "states_10", name = "State Hopper", desc = "Pass a stop in 10 different states", stat = "states", goal = 10, item = "decal_stickers"},
 	{id = "states_20", name = "Across America", desc = "Pass a stop in 20 different states", stat = "states", goal = 20, item = "paint_atlas"},
 	{id = "states_all", name = "Every State on the Map", desc = "Pass a stop in every state the trips go through", stat = "states", goal = -1, feet = 100000},
+	{id = "roads_10", name = "Road Collector", desc = "Drive on 10 different numbered roads", stat = "roads", goal = 10, feet = 10000},
+	{id = "roads_25", name = "Shield Spotter", desc = "Drive on 25 different numbered roads", stat = "roads", goal = 25, item = "paint_interstate"},
+	{id = "roads_all", name = "Every Road on the Map", desc = "Drive on every numbered road the trips take", stat = "roads", goal = -1, feet = 100000},
+	{id = "towns_100", name = "Small-Town America", desc = "Pass 100 towns along the road", stat = "towns", goal = 100, feet = 10000},
+	{id = "towns_1000", name = "Main Street", desc = "Pass 1,000 towns along the road", stat = "towns", goal = 1000, item = "paint_mainstreet"},
+	{id = "towns_5000", name = "Every Town Has a Story", desc = "Pass 5,000 towns along the road", stat = "towns", goal = 5000, feet = 100000},
 	{id = "all_vehicles", name = "Full Garage", desc = "Own every vehicle", stat = "vehicles_owned", goal = -1, item = "suit_royal"},
 ]
 
@@ -370,6 +378,11 @@ static func goal_of(achievement: Dictionary) -> int:
 			return Route.TRIPS.size()
 		"states":
 			return Route.all_states().size()
+		"roads":
+			var marks := {}
+			for trip in Route.TRIPS:
+				marks[trip.id] = Route.road_marks(trip)
+			return Route.distinct_marks(marks)
 	return VEHICLES.size()
 
 

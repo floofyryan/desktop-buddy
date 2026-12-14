@@ -448,6 +448,44 @@ func states_seen() -> Dictionary:
 	return states
 
 
+## How many different numbered (or named) roads you've driven on: every road
+## of the trips you've finished, and the ones you've reached on this one.
+func roads_driven() -> int:
+	return _count_passed("roads", func(trip): return Route.road_marks(trip))
+
+
+## How many of the towns along the roads (data/route_towns.json) you've
+## passed, on the trips you've finished and so far on this one.
+func towns_passed() -> int:
+	return _count_passed("towns", func(trip): return Route.town_marks().get(trip.id, []))
+
+
+var _passed_cache := {}
+
+
+## Counts the different things in `marks_of` (a trip -> [[feet, thing], ...]
+## in order) passed so far. Remembered until you pass another one, as it's
+## asked after every key.
+func _count_passed(kind: String, marks_of: Callable) -> int:
+	var done := Route.TRIPS.filter(func(each): return trips_done.get(each.id, 0) > 0 and each.id != trip_id)
+	var marks: Array = marks_of.call(trip())
+	var reached := marks.bsearch_custom([trip_at, null], func(x, y): return x[0] <= y[0])
+	var key := "%s|%s|%d" % [",".join(done.map(func(each): return each.id)), trip_id, reached]
+	var cached: Array = _passed_cache.get(kind, [])
+	if not cached.is_empty() and cached[0] == key:
+		return cached[1]
+	var seen := {}
+	for each in done:
+		for mark in marks_of.call(each):
+			seen[mark[1]] = true
+	# The trip you're on counts in full once you've finished it before.
+	var upto: int = marks.size() if trips_done.get(trip_id, 0) > 0 else reached
+	for i in upto:
+		seen[marks[i][1]] = true
+	_passed_cache[kind] = [key, seen.size()]
+	return seen.size()
+
+
 func trips_completed() -> int:
 	var total := 0
 	for id in trips_done:
@@ -565,6 +603,10 @@ func stat_value(stat: String) -> int:
 			return trips_completed()
 		"states":
 			return states_seen().size()
+		"roads":
+			return roads_driven()
+		"towns":
+			return towns_passed()
 		"trips_seen":
 			return Route.TRIPS.filter(func(t): return trips_done.get(t.id, 0) > 0).size()
 		var other when other.begins_with("drove_"):

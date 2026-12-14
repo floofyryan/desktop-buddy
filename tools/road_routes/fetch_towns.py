@@ -7,7 +7,9 @@ From the project folder, after dump_trips.gd (see fetch.py):
     python3 tools/road_routes/fetch_towns.py
 
 Keeps towns within NEAR_KM of a trip's road, with their population (0 where
-Overture has none) and Overture's prominence (higher is more important).
+Overture has none), Overture's prominence (higher is more important), and
+where each trip passes them: [[trip id, mile], ...], for the towns-passed
+achievements. Each entry is [name, lat, lon, population, prominence, passes].
 """
 import json
 import math
@@ -81,8 +83,12 @@ def main():
     print(len(towns), 'US localities')
     trips = json.load(open(S + '/trips.json'))
     lines = []
+    legs = []  # (trip id, mile at the leg's start, its miles, its line)
     for trip in trips:
         pts = []
+        for a, b in zip(trip['stops'], trip['stops'][1:]):
+            leg = [(a['lat'], a['lon'])] + [tuple(v) for v in b['via']] + [(b['lat'], b['lon'])]
+            legs.append((trip['id'], a['miles'], b['miles'] - a['miles'], shapely.LineString([(lon, lat) for lat, lon in leg])))
         for stop in trip['stops']:
             pts.extend([tuple(v) for v in stop['via']])
             pts.append((stop['lat'], stop['lon']))
@@ -97,9 +103,18 @@ def main():
         nearest = shapely.ops.nearest_points(roads, shapely.Point(lon, lat))[0]
         if km((lat, lon), (nearest.y, nearest.x)) > NEAR_KM:
             continue
+        point = shapely.Point(lon, lat)
+        passes = {}
+        for trip_id, start, length, line in legs:
+            q = shapely.ops.nearest_points(line, point)[0]
+            if km((lat, lon), (q.y, q.x)) > NEAR_KM:
+                continue
+            mile = round(start + length * line.project(point, normalized=True), 1)
+            # The first time the trip goes by (a loop may pass a town twice).
+            passes[trip_id] = min(passes.get(trip_id, mile), mile)
         key = (name, round(lat, 1), round(lon, 1))
         if key not in kept or kept[key][3] < pop:
-            kept[key] = [name, lat, lon, pop, prominence]
+            kept[key] = [name, lat, lon, pop, prominence, sorted([t, m] for t, m in passes.items())]
     out = sorted(kept.values(), key=lambda t: (-t[4], -t[3], t[0]))
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     with open(OUT, 'w') as f:

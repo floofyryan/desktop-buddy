@@ -973,6 +973,47 @@ static func feet_at(stop: Dictionary) -> int:
 	return stop.miles * FEET_PER_MILE
 
 
+## Where a trip goes on to each road, in feet into the trip: [[feet, road], ...]
+## in order, from each stop's `roads` (the leg into it).
+static func road_marks(trip: Dictionary) -> Array:
+	var marks := []
+	for i in range(1, trip.stops.size()):
+		var a: Dictionary = trip.stops[i - 1]
+		var b: Dictionary = trip.stops[i]
+		for road in b.get("roads", []):
+			marks.append([feet_at(a) + int((feet_at(b) - feet_at(a)) * float(road[1])), str(road[0])])
+	marks.sort_custom(func(x, y): return x[0] < y[0])
+	return marks
+
+
+static var _town_marks := {}
+
+
+## Where each trip passes the towns along its road: trip id -> [[feet, town
+## index in MapShapes.route_towns()], ...] in order.
+static func town_marks() -> Dictionary:
+	if _town_marks.is_empty():
+		var towns := MapShapes.route_towns()
+		for i in towns.size():
+			var town: Array = towns[i]
+			for pass_by in (town[5] if town.size() > 5 else []):
+				if not _town_marks.has(pass_by[0]):
+					_town_marks[pass_by[0]] = []
+				_town_marks[pass_by[0]].append([int(float(pass_by[1]) * FEET_PER_MILE), i])
+		for id in _town_marks:
+			_town_marks[id].sort_custom(func(x, y): return x[0] < y[0])
+	return _town_marks
+
+
+## How many different things are named in `marks` across every trip.
+static func distinct_marks(marks_by_trip: Dictionary) -> int:
+	var seen := {}
+	for id in marks_by_trip:
+		for mark in marks_by_trip[id]:
+			seen[mark[1]] = true
+	return seen.size()
+
+
 ## Feet as miles, e.g. 12.4.
 static func miles(feet: int) -> float:
 	return float(feet) / FEET_PER_MILE

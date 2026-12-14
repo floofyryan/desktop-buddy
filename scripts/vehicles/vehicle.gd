@@ -209,6 +209,18 @@ func landed(impact: float) -> void:
 # --- Art --------------------------------------------------------------------
 
 ## Loads art/vehicles/<name>_<layer><n>_{paint,lines}.png for n = 0, 1, ...
+## Lights that come on after dark (window lights, wing lights), drawn over
+## the vehicle in its own coordinates. `strength` is 0 at dusk to 1 at night.
+func draw_lights(_strength: float) -> void:
+	pass
+
+
+## A small light: a bright pixel with a soft glow round it.
+func draw_light(at: Vector2, color: Color, strength: float, glow := 1.6) -> void:
+	buddy.draw_circle(at, glow, Color(color, 0.3 * strength))
+	buddy.draw_rect(Rect2(at - Vector2(0.4, 0.4), Vector2(0.8, 0.8)), Color(color, strength))
+
+
 static func load_frames(vehicle_name: String, layer: String) -> Array:
 	var frames := []
 	while true:

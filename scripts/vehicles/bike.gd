@@ -15,6 +15,7 @@ func setup() -> void:
 	body = Rect2(9, 22, 33, 26)
 	pivot = Vector2(24, 42)
 	exhaust = Vector2(9, 44)
+	headlight = Vector2(32.5, 37.5)
 	speed = 70.0
 
 

@@ -19,6 +19,15 @@ func setup() -> void:
 	speed = 50.0
 
 
+## The cabin and pilot-house windows glow after dark.
+func draw_lights(strength: float) -> void:
+	var lamp := Color(1.0, 0.86, 0.45)
+	var at := offset
+	for k in 6:
+		buddy.draw_rect(Rect2(at + Vector2(8.0 + (9 + 5 * k) / 2.0, 32.75), Vector2(1.25, 2.0)), Color(lamp, 0.85 * strength))
+	buddy.draw_rect(Rect2(at + Vector2(13.5, 28.75), Vector2(3.5, 1.0)), Color(lamp, 0.85 * strength))
+
+
 func chatter() -> Array:
 	return ["Mark twain!", "Full steam ahead!", "Rollin' on the river!", "All aboard!", "Toot toot!"]
 

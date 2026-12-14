@@ -667,6 +667,9 @@ func _draw() -> void:
 
 	draw_set_transform_matrix(art_transform() * _squash_transform())
 	vehicle.draw()
+	var dark := Scenery.darkness(Scenery.hour())
+	if dark > 0.25:
+		vehicle.draw_lights((dark - 0.25) / 0.75)
 
 	draw_set_transform_matrix(to_window)
 	_draw_particles(true)

@@ -35,7 +35,7 @@ The game starts the key counter automatically. The Garage shows whether it's con
 
 ## The road trip
 
-The trip starts on Route 66: about 2,175 miles through 24 real towns, then on up the Pacific coast, down the Mississippi, coast to coast on I-90, and down the Blue Ridge and the Natchez Trace (below). The best vehicle you've unlocked sets how far each key takes you (whichever one you're riding), and engine upgrades multiply it (x1.4, x1.9, then x2.5), so the trip speeds up as you go: about 15,000 keys to reach the skateboard in Cicero, about 55,000 to get the car in Joliet, and about 550,000 for the whole of Route 66. At 10,000 keys a day, that's under two months. On later laps, the dragon with the Rocket Engine goes 125 ft per key.
+The trip starts on Route 66: about 2,175 miles through 24 real towns, then on up the Pacific coast, down the Mississippi, coast to coast on I-90, down the Blue Ridge and the Natchez Trace, and along the Gulf Coast to Key West (below). The best vehicle you've unlocked sets how far each key takes you (whichever one you're riding), and engine upgrades multiply it (x1.4, x1.9, then x2.5), so the trip speeds up as you go: about 15,000 keys to reach the skateboard in Cicero, about 55,000 to get the car in Joliet, and about 550,000 for the whole of Route 66. At 10,000 keys a day, that's under two months. On later laps, the dragon with the Rocket Engine goes 125 ft per key.
 
 | Vehicle | Feet per key (before engine upgrades) |
 | --- | --- |
@@ -49,6 +49,7 @@ The trip starts on Route 66: about 2,175 miles through 24 real towns, then on up
 | Prop Plane | 20 |
 | Hot Air Balloon | 22 |
 | Magic Carpet | 25 |
+| Airboat | 28 |
 | Snowmobile | 30 |
 | Flying Saucer | 35 |
 | Dragon | 50 |
@@ -85,7 +86,7 @@ The trip starts on Route 66: about 2,175 miles through 24 real towns, then on up
 
 **Year in review:** the **Stats** tab also has a card for the year: keys typed, miles on the road, towns passed, trips finished, postcards collected, your longest streak, your best day and your favourite ride (the vehicle that went furthest), a bar for each month (the busiest in gold) and your buddy in their outfit. Pick an earlier year from the menu (months are kept for two years), and **Save image** to keep it as a PNG next to your postcards. **Save as postcard** makes a version for sharing: the year written on the back of a postcard of the last big stop you reached that year, with "Greetings from the road!" and your buddy on the stamp.
 
-**Postcards:** each of the big stops gives you a pixel-art postcard, 27 in all: on Route 66, the skyline on the lake in Chicago, the Gateway Arch, a windmill and an oil pump in the wheat, Cadillac Ranch, balloons over the Sandias, snowy peaks over the pines, and the pier at sunset; up the coast, Bixby Creek Bridge, the Golden Gate in the fog, the redwoods, Haystack Rock and Seattle under Mount Rainier; down the river, stepping stones at the Mississippi's source, the Stone Arch Bridge in Minneapolis, Tom Sawyer's fence in Hannibal, Beale Street at night and the balconies of the French Quarter; on I-90, a tall ship in Boston Harbor, Niagara Falls, the Corn Palace, Mount Rushmore and a fly fisher under Montana's big sky; on the Blue Ridge and the Trace, Skyline Drive, Mabry Mill, Asheville, Nashville and Natchez. They're kept in the Garage's **Postcards** tab, with the day you got each one. Click one to see it twice as big, with a note from your buddy on the back, and **Save image** to keep it as a PNG in your Pictures folder (under *Desktop Buddy*).
+**Postcards:** each of the big stops gives you a pixel-art postcard, 32 in all: on Route 66, the skyline on the lake in Chicago, the Gateway Arch, a windmill and an oil pump in the wheat, Cadillac Ranch, balloons over the Sandias, snowy peaks over the pines, and the pier at sunset; up the coast, Bixby Creek Bridge, the Golden Gate in the fog, the redwoods, Haystack Rock and Seattle under Mount Rainier; down the river, stepping stones at the Mississippi's source, the Stone Arch Bridge in Minneapolis, Tom Sawyer's fence in Hannibal, Beale Street at night and the balconies of the French Quarter; on I-90, a tall ship in Boston Harbor, Niagara Falls, the Corn Palace, Mount Rushmore and a fly fisher under Montana's big sky; on the Blue Ridge and the Trace, Skyline Drive, Mabry Mill, Asheville, Nashville and Natchez; on the Gulf Coast, New Orleans, Pensacola, the Everglades, Miami and Key West. They're kept in the Garage's **Postcards** tab, with the day you got each one. Click one to see it twice as big, with a note from your buddy on the back, and **Save image** to keep it as a PNG in your Pictures folder (under *Desktop Buddy*).
 
 **The Pacific Coast Highway:** after Santa Monica, the trip carries on north up the coast for about 1,400 miles to Seattle, along Highway 1 and US 101 through Big Sur, San Francisco, the redwoods and the Oregon coast. It has its own map (the Garage switches to it, drawn with the road following the coast), its own roadside scenery (lighthouses, then fir forest and ferns) and roadside adventures (sea otters, banana slugs, whales), and its own rewards: 4 hats, 2 outfits, 3 extras, 3 car decals and 10 paint colours.
 
@@ -202,9 +203,36 @@ The trip starts on Route 66: about 2,175 miles through 24 real towns, then on up
 | Port Gibson, MS | 1,290 | — |
 | Natchez, MS | 1,330 | Dogwood decal |
 
-**Choosing your next trip:** at the end of a trip the next one starts by itself, from its own beginning, and you keep everything. Usually that's the next one in the list (after the Trace reaches Natchez, Route 66 again from Chicago), but the **Trip** tab's **Next trip** cards let you pick any trip to do next, including the one you're on: each shows the trip's road on a little map of the country, how long it is, how many of its rewards you've collected and how many times you've driven it. Each finished trip is counted in **Stats**. Miles are approximate. To change the trips or add another, edit `scripts/route.gd` (`TRIPS`).
+**Gulf Coast and the Keys:** the sixth trip, about 1,145 miles from New Orleans to Key West. It runs along the beaches of Mississippi, Alabama and the Florida Panhandle, round the Big Bend and down Florida's Gulf coast past Tampa and Naples, across the Everglades to Miami, and then out over the sea on the Overseas Highway, Key to Key, to the southernmost point. Its map reaches down to Cuba. It has its own scenery, green all year (palms, live oaks and beach umbrellas on the coast; sawgrass, cypress, mangroves and flamingos in the Everglades; palms and mangroves on the Keys, with heat shimmer in summer), roadside adventures (pelicans, dolphins, fried shrimp, alligators, spoonbills, key lime pie, the Seven Mile Bridge), green Keys mile markers by the road, five postcards (a streetcar under the oaks in New Orleans, a lifeguard stand on Pensacola's white sand, an airboat in the Everglades, art deco hotels on Ocean Drive and the southernmost buoy at sunset), and its own rewards: an **Airboat** that skims its own little swamp with its big fan turning (double-click to spin round), 2 hats (including a Parrot that perches on your head), 2 outfits, 2 extras, 3 car decals and 10 paint colours.
 
-**Vehicles:** each one moves differently. On Foot walks along the taskbar; the Skateboard rolls along it and ollies; the Bicycle pedals along and rings its bell; the Little Car drives along it; the Sailboat sails its own little sea; the Surfboard rides its own wave, throwing spray; the Paddle Steamer churns along its own little river with its wheel turning and smoke puffing from its stacks; the Prop Plane takes off, flies laps, does loops and lands; the Magic Carpet glides and swoops trailing sparkles; the Hot Air Balloon drifts slowly on the breeze, swaying gently, floats over to visit your mouse and fires its burner now and then, lighting the envelope from inside (double-click to fire it yourself); the Snowmobile zips along the taskbar throwing up snow; the Flying Saucer hovers anywhere and visits your mouse cursor; the Dragon flaps around and breathes fire.
+| Stop | Mile | Unlocks |
+| --- | --- | --- |
+| New Orleans, LA | 0 | (a postcard) |
+| Bay St. Louis, MS | 55 | Gulf Green paint |
+| Biloxi, MS | 85 | Flamingo decal |
+| Mobile, AL | 145 | Panama Hat |
+| Gulf Shores, AL | 195 | White Sand paint |
+| Pensacola, FL | 235 | Lifeguard Top |
+| Destin, FL | 285 | Emerald Coast paint |
+| Panama City Beach, FL | 335 | Gulf Sunset decal |
+| Apalachicola, FL | 400 | Duck Float |
+| Cedar Key, FL | 560 | Mangrove paint |
+| Tampa, FL | 680 | Guayabera |
+| Sarasota, FL | 740 | Coral paint |
+| Fort Myers, FL | 815 | Parrot |
+| Naples, FL | 850 | Mango paint |
+| Everglades City, FL | 885 | Airboat |
+| Miami, FL | 970 | Art Deco Pink paint, Palm Tree decal |
+| Homestead, FL | 1,005 | Key Lime paint |
+| Key Largo, FL | 1,035 | Snorkel |
+| Islamorada, FL | 1,055 | — |
+| Marathon, FL | 1,090 | Seven Mile Blue paint |
+| Bahia Honda, FL | 1,105 | — |
+| Key West, FL | 1,145 | Gator paint |
+
+**Choosing your next trip:** at the end of a trip the next one starts by itself, from its own beginning, and you keep everything. Usually that's the next one in the list (after Key West, Route 66 again from Chicago), but the **Trip** tab's **Next trip** cards let you pick any trip to do next, including the one you're on: each shows the trip's road on a little map of the country, how long it is, how many of its rewards you've collected and how many times you've driven it. Each finished trip is counted in **Stats**. Miles are approximate. To change the trips or add another, edit `scripts/route.gd` (`TRIPS`).
+
+**Vehicles:** each one moves differently. On Foot walks along the taskbar; the Skateboard rolls along it and ollies; the Bicycle pedals along and rings its bell; the Little Car drives along it; the Sailboat sails its own little sea; the Surfboard rides its own wave, throwing spray; the Paddle Steamer churns along its own little river with its wheel turning and smoke puffing from its stacks; the Prop Plane takes off, flies laps, does loops and lands; the Magic Carpet glides and swoops trailing sparkles; the Airboat skims its own little swamp, its caged fan whirring; the Hot Air Balloon drifts slowly on the breeze, swaying gently, floats over to visit your mouse and fires its burner now and then, lighting the envelope from inside (double-click to fire it yourself); the Snowmobile zips along the taskbar throwing up snow; the Flying Saucer hovers anywhere and visits your mouse cursor; the Dragon flaps around and breathes fire.
 
 **Your character:** the Garage's **Style** tab is a dressing room: your buddy stays in view on the left while you pick their face, hair and outfit on the right. Hover over any hat, outfit or extra to try it on (even ones you haven't unlocked yet) and click to wear it. Hats, outfits and extras, and the paints and car decals in the **Vehicles** tab, are grouped by the trip they come from, each group with how many of it you've found (it turns green when you have them all). Face and hair options are all free: 9 skin tones, 14 hair colours, 12 hairstyles (short, buzz cut, spiky, mohawk, side part, curly, afro, bob, long, ponytail, space buns, bald), 6 kinds of eyes, 5 brows, 5 mouths, beards and mustaches, glasses and shades, and rosy cheeks. **Random face** rolls a new one. The tray icon and the map marker show your character too. Hats work with every hairstyle: most squash the hair down (an afro puffs out under the brim), while crowns and bows sit on top of it.
 
@@ -218,7 +246,7 @@ Some items are **achievement rewards** instead (Golden Helmet, Flower Crown, Cap
 - **Daily bonus:** +1,000 ft after your first 1,000 keys each day.
 - **Daily goal:** pick how many keys you'd like to type each day (1,000 to 20,000) in the Garage's **Stats** tab. The buddy cheers when you're halfway, and reaching it gives bonus feet worth a tenth of the goal's keys, plus 10% more for every day in a row you've met it (up to double). Met days turn green in the 14-day chart.
 - **Roadside adventures:** every few thousand keys something happens by the road: pie at a diner, a free fill-up, a hitchhiker who knows a shortcut, bison on the prairie, a roadrunner in the desert, oranges on the coast. Some give bonus feet; others (a tailwind, a long downhill) make your next few hundred keys go twice as far. They're listed in `scripts/roadside.gd`.
-- **Achievements:** 21 of them, for total keys, your best day, day streaks (500+ keys a day), daily-goal streaks, typing speed, petting and throwing your buddy, roadside adventures, collecting, finishing each trip, and **See the USA** for finishing every one (it gives the Star-Spangled Hat). Some give bonus feet. See the Garage's **Awards** tab.
+- **Achievements:** 22 of them, for total keys, your best day, day streaks (500+ keys a day), daily-goal streaks, typing speed, petting and throwing your buddy, roadside adventures, collecting, finishing each trip, and **See the USA** for finishing every one (it gives the Star-Spangled Hat). Some give bonus feet. See the Garage's **Awards** tab.
 - **Typing speed:** keep up 3+ keys a second for a few seconds to start **cruising**, or 6+ for **full throttle**. The buddy speeds up and its vehicle shoots boost flames (these don't add distance).
 
 The **Stats** tab shows keys today, best day, streak, miles driven and a 14-day chart.

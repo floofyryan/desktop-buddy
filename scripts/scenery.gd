@@ -17,6 +17,10 @@ const PROPS := {
 	"barrel_cactus": preload("res://art/scenery/barrel_cactus.png"),
 	"birch": preload("res://art/scenery/birch.png"),
 	"cabin": preload("res://art/scenery/cabin.png"),
+	"flamingo": preload("res://art/scenery/flamingo.png"),
+	"mangrove": preload("res://art/scenery/mangrove.png"),
+	"umbrella": preload("res://art/scenery/umbrella.png"),
+	"sign_mm": preload("res://art/scenery/sign_mm.png"),
 	"church": preload("res://art/scenery/church.png"),
 	"bush": preload("res://art/scenery/bush.png"),
 	"corn": preload("res://art/scenery/corn.png"),
@@ -68,6 +72,11 @@ const REGIONS := {
 	# quiet woods and fields, with cypress swamps down in Mississippi.
 	"blueridge": {maple = 4, tree = 2, fir = 2, birch = 1, stonewall = 2, cabin = 1, rock = 1, sign = 1},
 	"trace": {tree = 4, cypress = 2, fence = 2, grass = 2, barn = 1, cabin = 1, sign = 1},
+	# The Gulf Coast: palms, live oaks and beach umbrellas; sawgrass, cypress and
+	# flamingos in the Everglades; palms and mangroves out on the Keys.
+	"gulf": {palm = 4, tree = 2, umbrella = 2, bush = 2, lighthouse = 1, pole = 1, sign = 1},
+	"everglades": {grass = 4, cypress = 3, mangrove = 2, flamingo = 2, sign = 1},
+	"keys": {palm = 4, mangrove = 3, umbrella = 1, flamingo = 1, bush = 1, sign = 2},
 }
 
 const SLOT := 11.0  ## art px between possible props
@@ -106,13 +115,16 @@ const FOGGY := {delta = [[0.0, 0.0], [4.0, 0.0], [6.5, 0.8], [9.0, 0.3], [10.5, 
 ## time: how likely rain is in each region, how likely snow is there in the
 ## depths of winter, and where it gets hot enough for the air to shimmer.
 const RAINY := {forest = 0.45, pacific = 0.25, newengland = 0.25, delta = 0.25, northwoods = 0.2, plains = 0.12,
-		prairie = 0.08, coast = 0.06, blueridge = 0.3, trace = 0.2}
+		prairie = 0.08, coast = 0.06, blueridge = 0.3, trace = 0.2, gulf = 0.15,
+		everglades = 0.3, keys = 0.12}
 const SNOWY := {northwoods = 0.7, newengland = 0.55, rockies = 0.7, badlands = 0.4, plains = 0.35, prairie = 0.3,
 		forest = 0.15, blueridge = 0.35, trace = 0.08}
 const WINTER := {12: 1.0, 1: 1.0, 2: 0.9, 11: 0.4, 3: 0.5}
-const HOT_REGIONS := ["desert"]
+const HOT_REGIONS := ["desert", "everglades", "keys"]
 ## Trees that change with the seasons (art/scenery/<name>_<season>.png).
 const SEASONAL := ["tree", "birch", "maple"]
+## Where it's warm all year, the trees stay green.
+const EVERGREEN := ["gulf", "everglades", "keys"]
 const RAIN := Color(0.72, 0.8, 0.95)
 const SNOWFLAKE := Color(0.97, 0.98, 1.0)
 const SHIMMER := Color(1.0, 0.97, 0.86)
@@ -248,7 +260,7 @@ static func weather(region: String, at_hour: float, date := date_now()) -> Strin
 ## even when the scenery itself isn't drawn).
 func set_region(region: String) -> void:
 	var date := date_now()
-	_season = season(date.month)
+	_season = "summer" if region in EVERGREEN else season(date.month)
 	_holiday = holiday(date)
 	_weather = weather(region, hour(), date) if GameState.settings.get("weather", true) else "clear"
 
@@ -294,8 +306,8 @@ func draw(canvas: CanvasItem, buddy: Buddy, region: String, floor_y: float, sign
 	if _weather == "snow" and not afloat:
 		_draw_snow_cover(floor_y, width)
 	elif _weather == "heat" and _dark < 0.5:
-		_draw_shimmer(floor_y, left, width)
-	if _dark > 0.5 and _weather == "clear" and region in ["plains", "prairie", "forest", "northwoods", "delta", "newengland", "blueridge", "trace"]:
+		_draw_shimmer(floor_y, left, width, region)
+	if _dark > 0.5 and _weather == "clear" and region in ["plains", "prairie", "forest", "northwoods", "delta", "newengland", "blueridge", "trace", "everglades"]:
 		_draw_fireflies(buddy, floor_y, left, width)
 	if FOGGY.has(region):
 		var fog: float = _along(FOGGY[region], now)
@@ -521,7 +533,7 @@ func _draw_snow_cover(floor_y: float, width: float) -> void:
 
 
 ## Hot air wavering over the road: faint light ripples drifting up.
-func _draw_shimmer(floor_y: float, left: float, width: float) -> void:
+func _draw_shimmer(floor_y: float, left: float, width: float, region := "desert") -> void:
 	var t := _time
 	for row in 4:
 		var y := floor_y - 4.0 - row * 1.5 - fposmod(t * 1.2, 1.5)
@@ -532,6 +544,8 @@ func _draw_shimmer(floor_y: float, left: float, width: float) -> void:
 			if alpha > 0.01:
 				_canvas.draw_rect(Rect2(x, y + snappedf(wave * 0.5, 0.5), 1.0, 0.5), Color(SHIMMER, alpha))
 	# A dust devil wandering across now and then, a thin spinning column of sand.
+	if region != "desert":
+		return
 	var travel := fposmod(t * 4.0 + 20.0, width + 150.0) - 20.0
 	if travel < width + 20.0:
 		for k in 22:

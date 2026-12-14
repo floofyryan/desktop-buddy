@@ -21,6 +21,7 @@ const ENGINES := {
 	steamer = {wave = "noise", rumble = true, chug = 3, volume = 0.32},
 	snowmobile = {wave = "saw", hz = 85, chug = 22, volume = 0.26},
 	balloon = {wave = "noise", rumble = true, chug = 1, volume = 0.12},
+	airboat = {wave = "saw", hz = 95, chug = 40, volume = 0.24},
 }
 const ENGINE_DB := -22.0
 

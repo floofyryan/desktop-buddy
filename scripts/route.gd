@@ -3,7 +3,8 @@ class_name Route
 ## the Pacific Coast Highway, from Santa Monica up the coast to Seattle, then
 ## the Great River Road down the Mississippi, from its source to the Gulf, and
 ## then I-90 from Boston all the way back across to Seattle, and then down
-## the Blue Ridge Parkway and the Natchez Trace from Virginia to Natchez.
+## the Blue Ridge Parkway and the Natchez Trace from Virginia to Natchez, and
+## then along the Gulf Coast from New Orleans to Key West.
 ##
 ## Distance is measured in feet. Every key you type moves you along by the
 ## stride of the best vehicle you've unlocked (Catalog.VEHICLES, `feet`): a
@@ -311,6 +312,56 @@ const BLUE_RIDGE := [
 		region = "trace", sight = "The end of the Trace, high on the bluffs", rewards = ["decal_dogwood"]},
 ]
 
+## Along the Gulf: from New Orleans by the beaches of Mississippi, Alabama and
+## the Florida Panhandle, down the Gulf coast of Florida, across the
+## Everglades to Miami, and out over the sea on the Overseas Highway to Key West.
+const GULF_COAST := [
+	{id = "gulf_nola", name = "New Orleans", state = "LA", miles = 0, lat = 29.95, lon = -90.07, major = true,
+		region = "gulf", sight = "A green streetcar under the oaks of St. Charles Avenue", rewards = []},
+	{id = "bay_st_louis", name = "Bay St. Louis", state = "MS", miles = 55, lat = 30.31, lon = -89.33,
+		region = "gulf", sight = "Across the bayous to the Mississippi coast", via = [[30.17, -89.75]], rewards = ["paint_gulf"]},
+	{id = "biloxi", name = "Biloxi", state = "MS", miles = 85, lat = 30.40, lon = -88.89,
+		region = "gulf", sight = "Shrimp boats and a lighthouse in the middle of the highway", rewards = ["decal_flamingo"]},
+	{id = "mobile", name = "Mobile", state = "AL", miles = 145, lat = 30.69, lon = -88.04,
+		region = "gulf", sight = "Where Mardi Gras began, under the live oaks", rewards = ["hat_panama"]},
+	{id = "gulf_shores", name = "Gulf Shores", state = "AL", miles = 195, lat = 30.25, lon = -87.70,
+		region = "gulf", sight = "Sugar-white sand and dunes", via = [[30.55, -87.85]], rewards = ["paint_whitesand"]},
+	{id = "pensacola", name = "Pensacola", state = "FL", miles = 235, lat = 30.42, lon = -87.22, major = true,
+		region = "gulf", sight = "Blue jets flying over the beach", rewards = ["suit_lifeguard"]},
+	{id = "destin", name = "Destin", state = "FL", miles = 285, lat = 30.39, lon = -86.50,
+		region = "gulf", sight = "Emerald water off the Panhandle", rewards = ["paint_emerald"]},
+	{id = "panama_city", name = "Panama City Beach", state = "FL", miles = 335, lat = 30.18, lon = -85.80,
+		region = "gulf", sight = "A long beach and a pier at sunset", rewards = ["decal_sunset"]},
+	{id = "apalachicola", name = "Apalachicola", state = "FL", miles = 400, lat = 29.73, lon = -84.98,
+		region = "gulf", sight = "Oysters fresh from the bay", via = [[29.95, -85.40]], rewards = ["extra_floatie"]},
+	{id = "cedar_key", name = "Cedar Key", state = "FL", miles = 560, lat = 29.14, lon = -83.04,
+		region = "everglades", sight = "Old fishing village on stilts over the water", via = [[30.10, -84.20], [29.75, -83.55]], rewards = ["paint_mangrove"]},
+	{id = "tampa", name = "Tampa", state = "FL", miles = 680, lat = 27.95, lon = -82.46,
+		region = "gulf", sight = "Cuban sandwiches in Ybor City", via = [[28.55, -82.60]], rewards = ["suit_guayabera"]},
+	{id = "sarasota", name = "Sarasota", state = "FL", miles = 740, lat = 27.34, lon = -82.53,
+		region = "gulf", sight = "Over the Sunshine Skyway, high above the bay", via = [[27.62, -82.65]], rewards = ["paint_coral"]},
+	{id = "fort_myers", name = "Fort Myers", state = "FL", miles = 815, lat = 26.64, lon = -81.87,
+		region = "gulf", sight = "Shells piled up on Sanibel's beaches", rewards = ["hat_parrot"]},
+	{id = "naples", name = "Naples", state = "FL", miles = 850, lat = 26.14, lon = -81.79,
+		region = "gulf", sight = "Gulf sunsets from the pier", rewards = ["paint_mango"]},
+	{id = "everglades", name = "Everglades City", state = "FL", miles = 885, lat = 25.86, lon = -81.39, major = true,
+		region = "everglades", sight = "Airboats skimming over the river of grass", rewards = ["airboat"]},
+	{id = "miami", name = "Miami", state = "FL", miles = 970, lat = 25.76, lon = -80.19, major = true,
+		region = "gulf", sight = "Pastel hotels and neon on Ocean Drive", via = [[25.76, -80.90]], rewards = ["paint_artdeco", "decal_palm"]},
+	{id = "homestead", name = "Homestead", state = "FL", miles = 1005, lat = 25.47, lon = -80.48,
+		region = "everglades", sight = "Fruit stands and the last stop before the Keys", rewards = ["paint_keylime"]},
+	{id = "key_largo", name = "Key Largo", state = "FL", miles = 1035, lat = 25.09, lon = -80.44,
+		region = "keys", sight = "Snorkelling over a coral reef", via = [[25.25, -80.40]], rewards = ["extra_snorkel"]},
+	{id = "islamorada", name = "Islamorada", state = "FL", miles = 1055, lat = 24.92, lon = -80.63,
+		region = "keys", sight = "Tarpon jumping at the dock", rewards = []},
+	{id = "marathon", name = "Marathon", state = "FL", miles = 1090, lat = 24.71, lon = -81.09,
+		region = "keys", sight = "The Seven Mile Bridge, out over the open sea", rewards = ["paint_sevenmile"]},
+	{id = "bahia_honda", name = "Bahia Honda", state = "FL", miles = 1105, lat = 24.66, lon = -81.27,
+		region = "keys", sight = "An old railroad bridge with a gap in the middle", rewards = []},
+	{id = "key_west", name = "Key West", state = "FL", miles = 1145, lat = 24.56, lon = -81.78, major = true,
+		region = "keys", sight = "The southernmost point: 90 miles to Cuba", via = [[24.60, -81.55]], rewards = ["paint_gator"]},
+]
+
 ## The trips, in their usual order. `bounds` are the map's edges in
 ## degrees [west, east, north, south]; `lon_scale` is how much narrower a
 ## degree of longitude is than one of latitude there; `shield` is the road
@@ -328,6 +379,10 @@ const TRIPS := [
 	{id = "blueridge", name = "Blue Ridge and Natchez Trace", from = "Front Royal", to = "Natchez", shield = "BRP", sign = "sign_brp",
 		bounds = [-92.2, -76.2, 39.6, 29.6], lon_scale = 0.82,
 		seas = [["ATLANTIC\nOCEAN", [34.4, -76.9]], ["Gulf of Mexico", [29.9, -87.6]]], stops = BLUE_RIDGE},
+	{id = "gulf", name = "Gulf Coast and the Keys", from = "New Orleans", to = "Key West", shield = "1", sign = "sign_mm",
+		bounds = [-91.0, -79.2, 31.4, 24.0], lon_scale = 0.88,
+		seas = [["Gulf of Mexico", [27.4, -85.6]], ["ATLANTIC\nOCEAN", [28.2, -79.6]], ["Straits of Florida", [24.2, -80.6]]],
+		stops = GULF_COAST},
 ]
 
 ## State names as the map has them, for each stop's state.
@@ -336,7 +391,7 @@ const STATE_NAMES := {
 	AZ = "ARIZONA", CA = "CALIFORNIA", OR = "OREGON", WA = "WASHINGTON", MN = "MINNESOTA", WI = "WISCONSIN",
 	IA = "IOWA", TN = "TENNESSEE", MS = "MISSISSIPPI", LA = "LOUISIANA", MA = "MASSACHUSETTS", NY = "NEW YORK",
 	PA = "PENNSYLVANIA", OH = "OHIO", IN = "INDIANA", SD = "SOUTH DAKOTA", WY = "WYOMING", MT = "MONTANA", ID = "IDAHO",
-	VA = "VIRGINIA", NC = "NORTH CAROLINA",
+	VA = "VIRGINIA", NC = "NORTH CAROLINA", AL = "ALABAMA", FL = "FLORIDA",
 }
 
 

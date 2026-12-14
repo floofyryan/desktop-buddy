@@ -1689,7 +1689,7 @@ class TripCard extends Control:
 	const SIZE := Vector2(232, 176)
 	const MAP := Rect2(8, 8, 216, 104)
 	## The lower 48, [west, east, north, south], drawn a little squashed.
-	const VIEW := [-125.0, -66.5, 49.6, 24.4]
+	const VIEW := [-125.0, -66.5, 49.6, 23.6]
 	const LAND := Color("efe2c4")
 	const LAND_EDGE := Color("c9b48f")
 	const SEA := Color("b9dbe0")

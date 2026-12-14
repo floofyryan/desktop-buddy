@@ -725,7 +725,32 @@ def hat_newsboy(sp):
     sp.fill(s.circle(15.5, 8.9, 1.0), "brown", radius=1, bias=0.2)
 
 
+# The Gulf Coast and the Keys.
+
+def hat_parrot(sp):
+    """A green parrot perched on top of the head."""
+    s = sp.s
+    body = s.ellipse(17, 6.5, 3.6, 4.6)
+    sp.fill(s.poly([(14, 8), (10, 13), (12.5, 13), (16, 9.5)]), "red", mode="flat")
+    sp.fill(body, "leaf", radius=3, bias=0.1)
+    sp.fill(s.circle(19, 3.2, 2.6), "leaf", radius=2, bias=0.2)
+    sp.fill(s.poly([(21, 2.5), (23.5, 3.6), (21.2, 5.2)]), "gold", mode="flat")
+    sp.px([(19.5, 2.5)], OUTLINE)
+    sp.fill(s.ellipse(15.5, 7, 1.8, 2.8), "cyan", mode="flat", bias=-0.1)
+    sp.put(s.rect(16, 10.6, 19, 11.6), RAMPS["gold"][2])
+
+
+def hat_panama(sp):
+    s = sp.s
+    sp.fill(s.ellipse(16.5, 10.5, 7.8, 5.2) & s.above(13.2), "cream", texture=0.3, seed=68)
+    sp.put(s.line([(12, 7), (16.5, 5.5), (21, 7)]), RAMPS["cream"][1])
+    sp.fill(s.rect(8.8, 10.2, 24.2, 12.6), "black", mode="hcyl", outline=False)
+    sp.fill(s.ellipse(16.5, 13.6, 13.5, 2.2), "cream", bias=0.05, texture=0.25, seed=69)
+
+
 HATS = {
+    "hat_parrot": hat_parrot,
+    "hat_panama": hat_panama,
     "hat_stars": hat_stars,
     "hat_coonskin": hat_coonskin,
     "hat_strawhat": hat_strawhat,
@@ -941,6 +966,23 @@ def denim_details(sp, s):
     sp.px([(17, y) for y in range(31, 38)], RAMPS["gold"][2])
 
 
+def lifeguard_details(sp, s):
+    sp.fill(s.rect(14.5, 31, 19.5, 33), "white", mode="flat")
+    sp.fill(s.rect(16, 29.5, 18, 34.5), "white", mode="flat")
+    sp.put(s.line([(12.5, 28.5), (17, 31), (21.5, 28.5)], 0.6), RAMPS["white"][3])
+    sp.fill(s.rect(16.2, 30.6, 17.8, 31.8), "gold", mode="flat", bias=0.2)
+
+
+def guayabera_details(sp, s):
+    shirt = s.rect(10, 28, 23.5, 38, r=3)
+    for x in (12.5, 14, 19.5, 21):
+        sp.put(shirt & s.rect(x, 29, x + 0.5, 38) & ~edge(shirt), RAMPS["cream"][2])
+    for x in (11.5, 19):
+        sp.fill(s.rect(x, 34.5, x + 3, 37), "cream", mode="flat", bias=-0.15)
+    sp.px([(17, y) for y in range(30, 38, 2)], RAMPS["brown"][1])
+    sp.fill(s.ellipse(16.7, 28.4, 6.5, 2), "cream", radius=1.5, bias=0.2)
+
+
 def rhinestone_details(sp, s):
     for x, y in [(12, 30), (14, 33), (12, 36), (20, 30), (22, 33), (20, 36), (17, 29), (16, 35)]:
         sp.px([(x, y)], RAMPS["cyan"][4])
@@ -960,6 +1002,8 @@ def fleece_details(sp, s):
 
 
 SUITS = {
+    "suit_lifeguard": lambda sp: suit(sp, "red", details=lifeguard_details),
+    "suit_guayabera": lambda sp: suit(sp, "cream", details=guayabera_details),
     "suit_rhinestone": lambda sp: suit(sp, "white", details=rhinestone_details, after=rhinestone_after),
     "suit_fleece": lambda sp: suit(sp, "leaf", details=fleece_details),
     "suit_peacoat": lambda sp: suit(sp, "navy", details=peacoat_details),
@@ -1116,7 +1160,34 @@ def extra_stick(sp):
     sp.put(stick & s.rect(0, 31, 40, 32.5), RAMPS["red"][2])
 
 
+def extra_snorkel(sp):
+    s = sp.s
+    strap = (s.ellipse(16.5, 19.5, 10.2, 9.2) & ~s.ellipse(16.5, 22.5, 10.2, 9.2)) & s.below(11.5) & s.above(19)
+    sp.fill(strap, "black", mode="flat")
+    mask = s.rect(16.5, 13, 27, 18.5, r=2)
+    sp.fill(mask, "cyan", radius=2)
+    sp.fill(s.rect(17.8, 14.2, 25.8, 17.4, r=1.2), "glass", outline=False)
+    sp.px([(19, 15), (24, 15)], WHITE)
+    tube = s.line([(26, 22), (28.5, 18), (28.5, 6)], 1.4)
+    sp.fill(tube, "orange", mode="flat")
+    sp.fill(s.rect(27.3, 4.5, 29.7, 6.5, r=0.5), "orange", mode="flat", bias=0.2)
+
+
+def extra_floatie(sp):
+    """A rubber ring around the waist, with a duck head at the front."""
+    s = sp.s
+    ring = (s.ellipse(16.5, 37, 10, 4.2) & ~s.ellipse(16.5, 35.2, 7, 1.6)) & s.below(34.5)
+    sp.fill(ring, "gold", radius=2)
+    for x in (10, 15.5, 21):
+        sp.put(ring & s.rect(x, 0, x + 1.6, 48) & ~edge(ring), RAMPS["red"][3])
+    sp.fill(s.circle(25.5, 33.5, 2.3), "gold", radius=2, bias=0.15)
+    sp.fill(s.poly([(27.3, 33.2), (29.5, 34), (27.3, 34.8)]), "orange", mode="flat")
+    sp.px([(26, 33)], OUTLINE)
+
+
 EXTRAS = {
+    "extra_snorkel": extra_snorkel,
+    "extra_floatie": extra_floatie,
     "extra_banjo": extra_banjo,
     "extra_stick": extra_stick,
     "extra_canteen": extra_canteen,
@@ -1278,6 +1349,26 @@ def decal(kind):
         star = s.poly([(25, 20.6), (26, 25), (30.4, 26), (26, 27), (25, 31.4), (24, 27), (19.6, 26), (24, 25)])
         sp.fill((ring | star) & side, "white", mode="flat")
         sp.put(s.poly([(25, 20.6), (26, 25), (24, 25)]) & side, RAMPS["red"][2])
+    elif kind == "flamingo":
+        sp.fill((s.ellipse(27, 25.5, 4.2, 2.6) | s.poly([(23, 25), (21.5, 20), (22.5, 20), (24.5, 25)])) & side, "pink",
+                mode="flat")
+        sp.fill(s.circle(22, 19.5, 1.5) & side, "pink", mode="flat")
+        sp.put(s.poly([(21, 19.4), (19, 20.8), (20.6, 21)]) & side, RAMPS["black"][2])
+        sp.put((s.line([(27, 28), (27, 32)], 0.6) | s.line([(28.5, 28), (30, 30.5), (28.5, 32)], 0.6)) & side,
+               RAMPS["pink"][1])
+    elif kind == "palm":
+        sp.fill(s.line([(26, 32), (27, 26), (29, 21)], 2.0) & side, "wood", mode="flat")
+        fronds = s.empty()
+        for a in (-2.7, -2.0, -1.2, -0.4, 0.3):
+            tip = (29 + 7 * math.cos(a), 21 + 5 * math.sin(a) + 2.5)
+            fronds |= s.line([(29, 21), ((29 + tip[0]) / 2, min(21, tip[1]) - 1.5), tip], 1.8)
+        sp.fill(fronds & side, "leaf", mode="flat")
+    elif kind == "sunset":
+        sun = s.circle(30, 29, 6) & s.above(29)
+        sp.fill(sun & side, "orange", mode="flat")
+        for y in (24.5, 26.5, 28):
+            sp.put(sun & s.rect(0, y, 64, y + 0.6) & side, RAMPS["pink"][2])
+        sp.put(s.rect(22, 29, 38, 29.8) & side, RAMPS["orange"][1])
     elif kind == "guitar":
         body = s.circle(24, 27, 3.3) | s.circle(28, 27, 2.5)
         sp.fill(body & side, "gold", mode="flat")
@@ -1421,6 +1512,46 @@ def boat_front():
     for cx in (14, 24):
         sp.fill(s.circle(cx, 31, 2.3), "steel", radius=1)
         sp.fill(s.circle(cx, 31, 1.2), "glass", outline=False)
+    return sp
+
+
+# The airboat (Gulf Coast): a flat hull, a raised seat and a big caged fan
+# at the stern, its blades turning. Shares the sailboat's little sea.
+def airboat_back(turn):
+    sp = Sprite(BOAT_W, BOAT_H)
+    s = sp.s
+    cx, cy, r = 13, 17, 12
+    # Rudders behind the fan.
+    for x in (2.5, 5):
+        sp.fill(s.rect(x, 10, x + 1.6, 30), "steel", mode="vcyl")
+    cage = s.circle(cx, cy, r) & ~s.circle(cx, cy, r - 1.4)
+    blades = s.empty()
+    for k in range(2):
+        a = turn * math.pi / 3 + k * math.pi
+        tip = (cx + math.cos(a) * (r - 2.5), cy + math.sin(a) * (r - 2.5))
+        side = (math.cos(a + math.pi / 2) * 1.8, math.sin(a + math.pi / 2) * 1.8)
+        blades |= s.poly([(cx, cy), (tip[0] + side[0], tip[1] + side[1]), (tip[0] - side[0], tip[1] - side[1])])
+    sp.fill(blades, "wood", mode="flat", texture=0.2, seed=turn)
+    sp.fill(s.circle(cx, cy, 2.2), "steel", radius=2)
+    sp.fill(cage, "steel", mode="flat")
+    for k in range(6):
+        a = k * math.pi / 3
+        sp.put(s.line([(cx, cy), (cx + math.cos(a) * (r - 0.7), cy + math.sin(a) * (r - 0.7))], 0.5), RAMPS["steel"][3],
+               alpha=0.7)
+    # The engine block and the seat on its stand.
+    sp.fill(s.rect(18, 20, 28, 31, r=1.5), "steel", mode="vcyl")
+    sp.fill(s.rect(30, 20, 46, 23, r=1), "paint", mode="hcyl")
+    sp.fill(s.rect(36, 23, 39, 34), "steel", mode="vcyl")
+    return sp
+
+
+def airboat_front():
+    sp = Sprite(BOAT_W, BOAT_H)
+    s = sp.s
+    hull = s.poly([(0, 33), (60, 33), (64, 30), (62, 37), (57, 41.5), (3, 41.5), (0, 38)])
+    sp.fill(hull, "paint", radius=4)
+    sp.fill(hull & s.rect(0, 36.5, 64, 38), "white", mode="hcyl", outline_against=s.empty())
+    sp.fill(s.rect(0, 32, 61, 34.2, r=0.8), "steel", mode="hcyl")
     return sp
 
 
@@ -2238,6 +2369,57 @@ def cabin():
     return sp
 
 
+def sign_mm():
+    """A little green Florida Keys mile marker on its post."""
+    sp = prop(8, 20)
+    s = sp.s
+    sp.fill(s.rect(3, 9, 5, 20), "steel", mode="vcyl")
+    board = s.rect(0.5, 0.5, 7.5, 10, r=0.8)
+    sp.fill(board, "green", mode="flat")
+    sp.put(edge(board) & ~s.empty(), RAMPS["white"][4])
+    sp.px([(2, 3), (3, 3), (4, 3), (5, 3)], WHITE)
+    sp.px([(3, 6), (4, 6), (3, 7), (4, 7)], WHITE)
+    return sp
+
+
+def mangrove():
+    """A mangrove: a round green crown on a tangle of stilt roots."""
+    sp = prop(26, 26)
+    s = sp.s
+    for x0, x1 in ((4, 9), (8, 12), (13, 13), (18, 14), (22, 16)):
+        sp.put(s.line([(x0, 26), (x0 + (x1 - x0) * 0.5, 20), (x1, 15)], 0.9), RAMPS["wood"][1])
+    sp.fill(s.rect(12, 12, 14.5, 18), "wood", mode="vcyl")
+    leaves(sp, [(13, 9, 7), (7, 11, 4.5), (19, 10, 5), (13, 5, 5)], ramp="green", seed=161)
+    return sp
+
+
+def umbrella():
+    """A striped beach umbrella in the sand."""
+    sp = prop(22, 22)
+    s = sp.s
+    ground_shadow(sp, 11, 8)
+    sp.put(s.line([(11, 6), (12, 22)], 0.9), RAMPS["white"][2])
+    canopy = s.ellipse(11, 7, 10.5, 5.5) & s.above(7.5)
+    sp.fill(canopy, "red", mode="flat")
+    for k in range(-2, 3, 2):
+        sp.put(canopy & s.poly([(11 + k * 2.2 - 1.1, 7.5), (11 + k * 2.2 + 1.1, 7.5), (11 + k * 0.6, 1.5)]), RAMPS["white"][4])
+    sp.put(edge(canopy) & ~s.empty(), OUTLINE)
+    return sp
+
+
+def flamingo():
+    sp = prop(12, 22)
+    s = sp.s
+    ground_shadow(sp, 6, 3)
+    sp.put(s.line([(6, 13), (6, 22)], 0.6) | s.line([(7, 13), (9, 17), (7, 18)], 0.6), RAMPS["pink"][1])
+    sp.fill(s.ellipse(6.5, 11, 4, 2.6), "pink", radius=2)
+    sp.fill(s.poly([(3.5, 10.5), (2.2, 4), (3.6, 4), (4.8, 10)]), "pink", mode="flat")
+    sp.fill(s.circle(3, 3.2, 1.6), "pink", radius=1, bias=0.1)
+    sp.put(s.poly([(4.2, 3.2), (6.4, 4.4), (4.4, 4.8)]), RAMPS["black"][2])
+    sp.px([(2.5, 2.5)], OUTLINE)
+    return sp
+
+
 # Holiday props (scripts/scenery.gd puts them by the road on the day).
 
 def snowman():
@@ -2326,6 +2508,7 @@ SCENERY = {
     "birch": birch, "cypress": cypress, "cotton": cotton, "sign_grr": sign_grr,
     "maple": maple, "church": church, "stonewall": stonewall, "sign90": sign90,
     "sign_brp": sign_brp, "cabin": cabin, "snowman": snowman, "pumpkin": pumpkin, "flag": flag,
+    "sign_mm": sign_mm, "mangrove": mangrove, "umbrella": umbrella, "flamingo": flamingo,
 }
 
 
@@ -2348,9 +2531,11 @@ def main():
     vehicle("car", "back", [car_back()])
     vehicle("car", "front", [car(0.0), car(math.pi / 4)])
     for kind in ("stripes", "number", "flames", "wave", "star", "mountain", "paddle", "notes", "fleur", "lobster", "leaf",
-                 "bison", "compass", "guitar", "firefly", "dogwood"):
+                 "bison", "compass", "guitar", "firefly", "dogwood", "flamingo", "palm", "sunset"):
         decal(kind).save_flat(os.path.join(VEHICLES, "decal_%s.png" % kind))
     vehicle("boat", "back", [boat_back()])
+    vehicle("airboat", "back", [airboat_back(i) for i in range(3)])
+    vehicle("airboat", "front", [airboat_front()])
     vehicle("boat", "front", [boat_front()])
     vehicle("surfboard", "front", [surfboard()])
     vehicle("steamer", "back", [steamer_back()])

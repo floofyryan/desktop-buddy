@@ -2,7 +2,7 @@ class_name MapGeo
 ## What goes on the trip map (scripts/trip_map.gd) besides its shapes, which
 ## are in map_shapes.gd: where to write names, mountains, hills, desert,
 ## regions, sights and cities near the trips' roads (Route 66, the Pacific
-## Coast Highway, the Great River Road, I-90 and the Blue Ridge and Natchez Trace). Whatever's in view is drawn.
+## Coast Highway, the Great River Road, I-90 and the Blue Ridge and Natchez Trace, and the Gulf Coast). Whatever's in view is drawn.
 
 ## Where to write each state's name, [lat, lon] (inside the map's edges).
 const STATE_LABELS := {
@@ -26,7 +26,8 @@ const LAKE_LABEL := [42.75, -87.15]
 ## Smaller lakes' names: text, [lat, lon].
 const LAKE_LABELS := [["Great Salt\nLake", [41.2, -112.5]], ["Lake Mead", [36.3, -114.45]],
 	["Lake\nSuperior", [47.6, -87.6]], ["Upper Red\nLake", [48.25, -94.75]], ["Lake Erie", [42.2, -81.2]],
-	["Lake\nOntario", [43.65, -77.9]], ["Lake\nHuron", [44.8, -82.2]], ["Lake\nWinnipeg", [52.4, -97.8]]]
+	["Lake\nOntario", [43.65, -77.9]], ["Lake\nHuron", [44.8, -82.2]], ["Lake\nWinnipeg", [52.4, -97.8]],
+	["Lake\nOkeechobee", [26.95, -80.83]]]
 
 ## Rivers' names and where to write them, [lat, lon].
 const RIVER_LABELS := [
@@ -38,7 +39,8 @@ const RIVER_LABELS := [
 	["Tennessee R.", [35.2, -88.15]], ["Illinois R.", [40.5, -89.75]], ["Wabash R.", [39.2, -87.5]],
 	["Hudson R.", [41.9, -73.95]], ["Yellowstone R.", [46.3, -106.4]], ["St. Lawrence R.", [45.2, -74.6]],
 	["Cumberland R.", [36.45, -87.5]], ["Shenandoah R.", [38.75, -78.6]], ["James R.", [37.55, -77.9]],
-	["Pearl R.", [31.6, -89.95]], ["Tombigbee R.", [33.0, -88.45]],
+	["Pearl R.", [31.6, -89.95]], ["Tombigbee R.", [33.0, -88.45]], ["Suwannee R.", [29.9, -83.0]],
+	["Apalachicola R.", [30.5, -85.1]], ["St. Johns R.", [29.6, -81.65]],
 ]
 
 ## Mountain peaks [lat, lon], and some rolling hills.
@@ -76,7 +78,8 @@ const PLACES := [
 	["Black Hills", [43.9, -103.75]], ["Badlands", [43.75, -102.3]], ["Bighorn Mts.", [44.6, -107.4]],
 	["Bitterroot Range", [46.4, -114.6]], ["Appalachians", [40.6, -78.6]],
 	["Blue Ridge", [37.0, -80.95]], ["Shenandoah Valley", [38.55, -79.05]], ["Great Smoky Mts.", [35.35, -83.05]],
-	["Natchez Trace", [33.2, -88.95]], ["Cumberland Plateau", [35.6, -85.3]], ["Piedmont", [36.2, -79.8]],
+	["Natchez Trace", [33.2, -88.95]], ["Everglades", [25.95, -80.75]], ["Florida Keys", [24.95, -81.1]],
+	["Florida Panhandle", [30.75, -85.9]], ["Big Bend", [29.85, -83.75]], ["Cumberland Plateau", [35.6, -85.3]], ["Piedmont", [36.2, -79.8]],
 ]
 ## Sights near the road, marked with a star: name, [lat, lon], what it is.
 const LANDMARKS := [
@@ -132,6 +135,11 @@ const LANDMARKS := [
 	["Cumberland Gap", [36.6, -83.67], "The pass through the mountains that Daniel Boone and the early settlers took west."],
 	["Vicksburg", [32.34, -90.85], "A Civil War battlefield on the bluffs, where a siege won control of the river."],
 	["Emerald Mound", [31.64, -91.25], "A huge flat-topped earth mound built about 800 years ago, just off the Trace."],
+	["Kennedy Space Center", [28.57, -80.65], "Where rockets launch for space, from the Moon missions to today."],
+	["Seven Mile Bridge", [24.7, -81.15], "A bridge almost seven miles long, across open sea between two Keys."],
+	["Dry Tortugas", [24.63, -82.87], "A huge brick fort on a tiny island, 70 miles out to sea past Key West."],
+	["St. Augustine", [29.9, -81.31], "The oldest city in the US founded by Europeans, with a stone fort from 1695."],
+	["Weeki Wachee Springs", [28.52, -82.57], "A clear blue spring where mermaid shows have run since 1947."],
 ]
 ## Cities off the route, for bearings: name, [lat, lon].
 const CITIES := [
@@ -169,4 +177,8 @@ const CITIES := [
 	["Louisville", [38.25, -85.76]], ["Montgomery", [32.38, -86.3]], ["Hattiesburg", [31.33, -89.29]],
 	["Meridian", [32.36, -88.7]], ["Baton Rouge", [30.45, -91.19]], ["New Orleans", [29.95, -90.07]],
 	["Norfolk", [36.85, -76.29]], ["Baltimore", [39.29, -76.61]],
+	["Jacksonville", [30.33, -81.66]], ["Orlando", [28.54, -81.38]], ["Tallahassee", [30.44, -84.28]],
+	["Gainesville", [29.65, -82.32]], ["Daytona Beach", [29.21, -81.02]], ["West Palm Beach", [26.71, -80.05]],
+	["Fort Lauderdale", [26.12, -80.14]], ["Lakeland", [28.04, -81.95]], ["Ocala", [29.19, -82.14]],
+	["Savannah", [32.08, -81.09]], ["Dothan", [31.22, -85.39]],
 ]

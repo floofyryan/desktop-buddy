@@ -37,7 +37,7 @@ PARK_SHORTHAND = [" NM & PRES", " N PRES", " NRA", " NM"]
 OUT = os.path.join(os.path.dirname(__file__), "..", "scripts", "map_shapes.gd")
 
 # Everything the map could show, with room to spare: [west, south, east, north].
-BOX = (-126.0, 27.0, -64.0, 56.0)
+BOX = (-126.0, 23.0, -64.0, 56.0)
 ROUTE_STATES = {"California", "Arizona", "New Mexico", "Texas", "Oklahoma", "Kansas", "Missouri", "Illinois"}
 # Rivers worth drawing, and how much: 2 the big ones, 1 the rest.
 RIVERS = {
@@ -202,6 +202,12 @@ def colour(states):
         state["tint"] = next((t for t in range(4) if t not in taken), 0)
 
 
+def keys(ring):
+    """Whether a little island is one of the Florida Keys, which the Overseas
+    Highway hops along, so they're kept however small."""
+    return area(ring) >= 0.0004 and all(-82.0 <= p[0] <= -80.2 and 24.4 <= p[1] <= 25.4 for p in ring)
+
+
 def main():
     folder = sys.argv[1] if len(sys.argv) > 1 else None
 
@@ -225,7 +231,7 @@ def main():
     land = []
     for feature in load(folder, "land")["features"]:
         for ring in rings(feature["geometry"]):
-            if area(ring) < 0.02:
+            if area(ring) < 0.02 and not keys(ring):
                 continue
             cut = clip_polygon([tuple(p) for p in ring])
             cut = tidy(simplify(cut + [cut[0]], TOLERANCE)[:-1]) if len(cut) >= 3 else []

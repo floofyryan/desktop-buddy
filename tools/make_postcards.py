@@ -13,6 +13,7 @@ import os
 
 import numpy as np
 
+from make_sprites import umbrella as umbrella_art
 from make_sprites import birch, cypress, fern, fir, lighthouse, palm, pumpjack, saguaro, sign66, sign101, windmill
 from spritekit import OUTLINE, RAMPS, Sprite, edge
 
@@ -825,6 +826,139 @@ def trace_natchez():
     return sp
 
 
+def gulf_nola():
+    """A green streetcar under the live oaks of St. Charles Avenue."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["9cc8ec", "b6d6ef", "d0e4f2", "eaf1f4"], 0, 62)
+    ground(sp, 60, "leaf", seed=220)
+    sp.put(s.rect(-1, 62, W + 1, 70), "b8ad98")
+    for y in (64, 68):
+        sp.put(s.rect(-1, y, W + 1, y + 0.8), RAMPS["steel"][1])
+    # Oaks arching over, hung with beads.
+    for i, cx in enumerate((10, 46, 84, 120)):
+        sp.fill(s.rect(cx - 2, 30, cx + 2, 62), "brown", mode="vcyl")
+        sp.fill(s.ellipse(cx, 22, 24, 13), "green", texture=0.45, clump=1.2, seed=221 + i)
+        rng = np.random.RandomState(221 + i)
+        for _ in range(6):
+            x, y = cx + rng.uniform(-18, 18), 26 + rng.uniform(0, 6)
+            sp.px([(x, y), (x, y + 1)], ["e8b923", "8a5ac8", "4caf50"][rng.randint(0, 3)])
+    # The streetcar.
+    car = s.rect(34, 40, 92, 62, r=3)
+    sp.fill(car, "green", mode="flat", texture=0.1, seed=225)
+    sp.fill(s.rect(32, 37, 94, 41, r=2), "red", mode="hcyl")
+    for x in range(38, 88, 7):
+        sp.fill(s.rect(x, 44, x + 5, 51), "glass", mode="flat")
+    sp.put(s.rect(34, 55, 92, 56), RAMPS["gold"][3])
+    sp.put(s.line([(63, 37), (63, 30), (70, 22)], 0.8), OUTLINE)
+    for x in (42, 84):
+        sp.fill(s.circle(x, 63, 2.5), "black", radius=2)
+    sp.put(s.rect(-1, 21.5, W + 1, 22.2), OUTLINE, alpha=0.5)
+    return sp
+
+
+def pensacola():
+    """Sugar-white sand, a lifeguard stand and blue jets overhead."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["4f97e0", "6eabe6", "93c4ee", "c2dcf2"], 0, 44)
+    cloud(sp, 100, 12, 0.9)
+    water(sp, 40, 56, ["2fa59a", "48c0b2", "bdeee6"], seed=230)
+    sp.fill(s.poly([(-1, 54), (60, 52), (W + 1, 55), (W + 1, H + 1), (-1, H + 1)]), "cream", mode="flat",
+            outline=False, texture=0.2, seed=231)
+    sp.put(s.rect(-1, 53.5, W + 1, 55), "ffffff", alpha=0.6)
+    # The lifeguard stand.
+    for x0, x1 in ((84, 88), (100, 96)):
+        sp.put(s.line([(x0, 72), (x1, 50)], 1.2), RAMPS["white"][2])
+    sp.fill(s.rect(82, 38, 104, 50), "red", mode="flat")
+    sp.fill(s.poly([(80, 39), (93, 31), (106, 39)]), "red", mode="flat")
+    sp.fill(s.rect(86, 41, 100, 46), "glass", mode="flat")
+    sp.fill(s.rect(80, 50, 106, 52), "white", mode="flat")
+    stamp(sp, umbrella_art(), 34, 72)
+    # Four jets in a diamond, trailing smoke.
+    for i, (x, y) in enumerate(((26, 12), (34, 7), (34, 17), (42, 12))):
+        sp.put(s.rect(x - 22, y - 0.3, x - 2, y + 0.6), "ffffff", alpha=0.6)
+        sp.fill(s.poly([(x - 3, y - 0.8), (x + 4, y), (x - 3, y + 0.8)]) | s.poly([(x - 1, y), (x - 3, y - 3), (x - 2, y)]) |
+                s.poly([(x - 1, y), (x - 3, y + 3), (x - 2, y)]), "navy", mode="flat", outline=False)
+        sp.px([(x, y)], RAMPS["gold"][3])
+    return sp
+
+
+def everglades():
+    """The river of grass: sawgrass to the horizon, an airboat and a heron."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["f3c58b", "f6d6a3", "f2e4c2", "e4ecdc"], 0, 46)
+    sun(sp, 96, 28, 6)
+    for i, x in enumerate((8, 22, 108, 120)):
+        sp.fill(s.ellipse(x, 36, 7, 5), "green", texture=0.4, seed=240 + i)
+    sp.fill(s.rect(-1, 40, W + 1, 52), "leaf", mode="flat", outline=False, texture=0.5, clump=1, seed=244)
+    rng = np.random.RandomState(245)
+    for _ in range(90):
+        x, y = rng.uniform(0, W), rng.uniform(40, 52)
+        sp.put(s.line([(x, y), (x + rng.uniform(-1, 1), y - 3)], 0.5), RAMPS["gold"][2], alpha=0.8)
+    water(sp, 52, H, ["5d8a7a", "79a796", "d6e6cf"], seed=246)
+    # The airboat, fan and all.
+    sp.fill(s.poly([(30, 60), (74, 60), (78, 57), (74, 64), (32, 64)]), "white", mode="flat")
+    sp.fill(s.circle(36, 50, 8) & ~s.circle(36, 50, 6.8), "steel", mode="flat")
+    sp.put(s.line([(30, 46), (42, 54)], 1.2) | s.line([(42, 46), (30, 54)], 1.2), RAMPS["wood"][2])
+    sp.fill(s.rect(48, 50, 52, 60), "steel", mode="vcyl")
+    sp.fill(s.rect(46, 48, 56, 51), "red", mode="flat")
+    sp.put(s.rect(14, 62, 28, 63), "ffffff", alpha=0.7)
+    # A heron in the shallows.
+    sp.put(s.line([(104, 72), (104, 62)], 0.6) | s.line([(106, 72), (106, 62)], 0.6), RAMPS["steel"][1])
+    sp.fill(s.ellipse(105, 59, 4, 3), "white", mode="flat")
+    sp.put(s.line([(102, 58), (100, 51), (102, 48)], 0.9), RAMPS["white"][3])
+    sp.put(s.poly([(102, 47.5), (107, 48.5), (102, 49)]), RAMPS["gold"][3])
+    return sp
+
+
+def miami():
+    """Ocean Drive at dusk: pastel art deco hotels with neon, and palms."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["6b5aa8", "a46aa8", "e58aa0", "f7b98e"], 0, 56)
+    hotels = [(2, 26, 28, "pink"), (30, 18, 58, "cyan"), (60, 28, 84, "gold"), (86, 22, 114, "white"),
+              (116, 30, W + 1, "pink")]
+    for i, (x0, top, x1, ramp) in enumerate(hotels):
+        sp.fill(s.rect(x0, top, x1, 62), ramp, mode="flat", texture=0.1, seed=250 + i)
+        sp.fill(s.rect((x0 + x1) / 2 - 2, top - 6, (x0 + x1) / 2 + 2, top), ramp, mode="flat")
+        for y in range(top + 5, 58, 6):
+            sp.put(s.rect(x0 + 2, y, x1 - 2, y + 1.2), RAMPS[ramp][1])
+        sign = s.rect(x0 + 4, top + 1.5, x1 - 4, top + 3.5)
+        sp.put(sign, ["ff5fa2", "5fe0ff", "fff06a", "ff5fa2", "5fe0ff"][i])
+    sp.fill(s.rect(-1, 62, W + 1, 68), "cream", mode="flat", outline=False, texture=0.2, seed=256)
+    water(sp, 68, H, ["3c6fa8", "5b8cc2", "f2b89a"], seed=257)
+    for x, h in ((20, 30), (70, 34), (108, 28)):
+        stamp(sp, palm(), x, 66)
+    return sp
+
+
+def key_west():
+    """The southernmost point: a striped marker buoy and a sunset sail."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["f08a5a", "f4a56a", "f7c27e", "f8dba0"], 0, 50)
+    sun(sp, 92, 44, 7, color="fff0b0", glow="ffc070")
+    water(sp, 50, H, ["2f78a8", "4e98c4", "f4c48a"], seed=260)
+    sp.put(s.rect(70, 51, 114, 52), "ffd59a", alpha=0.8)
+    # A sailboat on the horizon.
+    sp.fill(s.poly([(104, 47), (114, 47), (112, 50), (106, 50)]), "white", mode="flat", outline=False)
+    sp.fill(s.poly([(108.5, 36), (108.5, 47), (115, 47)]), "white", mode="flat", outline=False)
+    # The buoy: black, red and yellow bands on a concrete stand.
+    sp.fill(s.rect(14, 70, 58, 78), "steel", mode="flat", texture=0.3, seed=261)
+    buoy = s.ellipse(36, 48, 13, 24) & s.below(26) & s.above(70)
+    sp.fill(buoy, "red", mode="hcyl")
+    sp.fill(buoy & s.rect(0, 26, W, 34), "black", mode="hcyl", outline=False)
+    sp.fill(buoy & s.rect(0, 56, W, 64), "gold", mode="hcyl", outline=False)
+    sp.fill(buoy & s.rect(0, 64, W, 70), "black", mode="hcyl", outline=False)
+    sp.put(edge(buoy), OUTLINE)
+    for y, w in ((40, 16), (46, 14), (51, 12)):
+        sp.put(s.rect(36 - w / 2, y, 36 + w / 2, y + 2), "f3ead8")
+    sp.fill(s.ellipse(36, 26, 8, 2.5), "gold", mode="flat")
+    return sp
+
+
 POSTCARDS = {
     "chicago": chicago, "st_louis": st_louis, "okc": oklahoma_city, "amarillo": amarillo,
     "albuquerque": albuquerque, "flagstaff": flagstaff, "santa_monica": santa_monica,
@@ -832,7 +966,8 @@ POSTCARDS = {
     "seattle": seattle, "itasca": itasca, "minneapolis": minneapolis, "hannibal": hannibal, "memphis": memphis,
     "new_orleans": new_orleans, "boston": boston, "buffalo": buffalo, "mitchell": mitchell, "rapid_city": rapid_city,
     "missoula": missoula, "front_royal": front_royal, "mabry_mill": mabry_mill, "asheville": asheville,
-    "trace_nashville": trace_nashville, "trace_natchez": trace_natchez,
+    "trace_nashville": trace_nashville, "trace_natchez": trace_natchez, "gulf_nola": gulf_nola, "pensacola": pensacola,
+    "everglades": everglades, "miami": miami, "key_west": key_west,
 }
 
 

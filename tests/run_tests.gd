@@ -315,7 +315,7 @@ func test_weather() -> void:
 					if w == "snow":
 						check(month in [11, 12, 1, 2, 3] and region != "desert", "snow only in winter, not in the desert (%s %d)" % [region, month])
 					if w == "heat":
-						check(region == "desert" and month in [5, 6, 7, 8, 9], "heat only in a desert summer (%s %d)" % [region, month])
+						check(region in scenery.HOT_REGIONS and month in [5, 6, 7, 8, 9], "heat only in a hot summer (%s %d)" % [region, month])
 	check(kinds.size() == 4, "every kind of weather happens sometime (%s)" % [kinds.keys()])
 	check(scenery.season(1) == "winter" and scenery.season(4) == "spring" and scenery.season(7) == "summer"
 			and scenery.season(10) == "autumn", "the seasons")

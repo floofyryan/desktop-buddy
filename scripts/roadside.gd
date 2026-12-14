@@ -54,6 +54,14 @@ const EVENTS := [
 	{id = "ridge_coast", kind = "boost", keys = 250, regions = ["blueridge"], text = "Winding down the ridge with the windows open!"},
 	{id = "turkeys", kind = "feet", keys = 80, regions = ["trace"], text = "Wild turkeys strutting by the road!"},
 	{id = "no_trucks", kind = "boost", keys = 300, regions = ["trace"], text = "No trucks on the Trace, just open road!"},
+	{id = "pelicans", kind = "feet", keys = 100, regions = ["gulf", "keys"], text = "Pelicans diving for fish!"},
+	{id = "dolphins", kind = "feet", keys = 150, regions = ["gulf", "keys"], text = "Dolphins leaping alongside!"},
+	{id = "shrimp", kind = "feet", keys = 200, regions = ["gulf"], text = "Fried shrimp at a beach shack!"},
+	{id = "sea_breeze", kind = "boost", keys = 250, regions = ["gulf", "keys"], text = "A warm sea breeze at your back!"},
+	{id = "gator", kind = "feet", keys = 120, regions = ["everglades"], text = "An alligator sunning by the canal. Keep going!"},
+	{id = "spoonbills", kind = "feet", keys = 100, regions = ["everglades"], text = "Pink spoonbills in the shallows!"},
+	{id = "key_lime_pie", kind = "feet", keys = 200, regions = ["keys"], text = "A slice of key lime pie!"},
+	{id = "bridge_run", kind = "boost", keys = 300, regions = ["keys"], text = "Seven miles of bridge and open sea!"},
 	{id = "hot_chicken", kind = "feet", keys = 200, regions = ["trace"], text = "Hot chicken and sweet tea!"},
 ]
 

@@ -20,7 +20,20 @@ FILES = {
     "land": "ne_50m_land.geojson",
     "lakes": "ne_10m_lakes.geojson",
     "rivers": "ne_10m_rivers_lake_centerlines.geojson",
+    "towns": "ne_10m_populated_places_simple.geojson",
+    "roads": "ne_10m_roads.geojson",
+    "parks": "ne_10m_parks_and_protected_lands_area.geojson",
+    "peaks": "ne_10m_geography_regions_elevation_points.geojson",
 }
+# Expressways in the data that aren't interstates (they're US or state routes).
+NOT_INTERSTATES = {"1", "99", "101"}
+# Kinds of park and how they're written on the map, and the shorthand some
+# names already carry, which is taken off.
+PARK_KINDS = {
+    "National Park": "N.P.", "National Park and Preserve": "N.P.", "National Monument": "N.M.",
+    "National Monument and Preserve": "N.M.", "National Preserve": "Preserve", "National Recreation Area": "N.R.A.",
+}
+PARK_SHORTHAND = [" NM & PRES", " N PRES", " NRA", " NM"]
 OUT = os.path.join(os.path.dirname(__file__), "..", "scripts", "map_shapes.gd")
 
 # Everything the map could show, with room to spare: [west, south, east, north].
@@ -235,6 +248,53 @@ def main():
                 if len(run) >= 2:
                     rivers.append({"name": name, "width": RIVERS[name], "points": run})
 
+    west, south, east, north = BOX
+    inside = lambda p: west <= p[0] <= east and south <= p[1] <= north
+
+    highways = []
+    for feature in load(folder, "roads")["features"]:
+        props = feature["properties"]
+        if props.get("sov_a3") != "USA" or props.get("type") != "Major Highway" or not props.get("expressway") \
+                or (props.get("scalerank") or 99) > 7 or not props.get("name") or props["name"] in NOT_INTERSTATES:
+            continue
+        for line in lines(feature["geometry"]):
+            for run in clip_line(line):
+                run = tidy(simplify(run, TOLERANCE))
+                if len(run) >= 2:
+                    highways.append({"name": "I-" + props["name"], "points": run})
+
+    parks = []
+    for feature in load(folder, "parks")["features"]:
+        name = feature["properties"].get("name") or ""
+        kind = PARK_KINDS.get(feature["properties"].get("unit_type"))
+        if not kind:
+            continue
+        for shorthand in PARK_SHORTHAND:
+            if name.endswith(shorthand):
+                name = name[: -len(shorthand)]
+        name = "%s %s" % (name, kind)
+        for ring in rings(feature["geometry"]):
+            if area(ring) < 0.003 or not any(inside(p) for p in ring):
+                continue
+            cut = tidy(simplify(clip_polygon([tuple(p) for p in ring]) + [ring[0]], TOLERANCE * 0.6)[:-1])
+            if len(cut) >= 3:
+                parks.append({"name": name, "points": cut})
+
+    towns = []
+    for feature in load(folder, "towns")["features"]:
+        props = feature["properties"]
+        lon, lat = feature["geometry"]["coordinates"][:2]
+        if props.get("adm0_a3") == "USA" and inside((lon, lat)):
+            towns.append((props["name"], lat, lon, props.get("pop_max") or 0))
+    towns.sort(key=lambda t: -t[3])
+
+    summits = []
+    for feature in load(folder, "peaks")["features"]:
+        props = feature["properties"]
+        lon, lat = feature["geometry"]["coordinates"][:2]
+        if props.get("featurecla") == "mountain" and inside((lon, lat)):
+            summits.append((props["name"], lat, lon, round((props.get("elevation") or 0) * 3.28084)))
+
     out = [
         "class_name MapShapes",
         "## The trip map's state outlines, coast, lakes and rivers, from Natural",
@@ -263,13 +323,27 @@ def main():
     for river in rivers:
         out.append('\t{name = "%s", width = %s, points = %s},' % (river["name"], gd(float(river["width"])),
                                                                   wrap(gd(river["points"]))))
+    out += ["]", "", "## Interstates: number and course.", "const HIGHWAYS := ["]
+    for road in highways:
+        out.append('\t{name = "%s", points = %s},' % (road["name"], wrap(gd(road["points"]))))
+    out += ["]", "", "## National parks and monuments: short name and outline.", "const PARKS := ["]
+    for park in parks:
+        out.append('\t{name = "%s", points = %s},' % (park["name"], wrap(gd(park["points"]))))
+    out += ["]", "", "## Towns and cities, biggest first: name, [lat, lon], population.", "const TOWNS := ["]
+    for town in towns:
+        out.append('\t["%s", %s, %d],' % (town[0], gd([round(town[1], 2), round(town[2], 2)]), town[3]))
+    out += ["]", "", "## Named mountains: name, [lat, lon], height in feet.", "const SUMMITS := ["]
+    for peak in summits:
+        out.append('\t["%s", %s, %d],' % (peak[0], gd([round(peak[1], 2), round(peak[2], 2)]), peak[3]))
     out += ["]", ""]
     with open(OUT, "w") as f:
         f.write("\n".join(out))
     points = sum(len(r) for r in land) + sum(len(p) for s in states for p in s["parts"]) + sum(len(c) for c in coasts) + \
         sum(len(l["points"]) for l in lakes) + sum(len(r["points"]) for r in rivers)
-    print("%d states, %d coasts, %d lakes, %d rivers, %d points" % (len(states), len(coasts), len(lakes),
-                                                                    len(rivers), points))
+    points += sum(len(r["points"]) for r in highways) + sum(len(p["points"]) for p in parks)
+    print("%d states, %d coasts, %d lakes, %d rivers, %d highways, %d parks, %d towns, %d summits, %d points" % (
+        len(states), len(coasts), len(lakes), len(rivers), len(highways), len(parks), len(towns), len(summits),
+        points))
 
 
 if __name__ == "__main__":

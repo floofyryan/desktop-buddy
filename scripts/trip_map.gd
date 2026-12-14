@@ -28,6 +28,11 @@ const MARGIN := Vector2(28, 30)
 const LAND_TINTS := [Color("f3e1bd"), Color("eedcb4"), Color("f6e6c8"), Color("ebd9b2")]
 const BORDER := Color("c4a88a")
 const NEIGHBOUR_LAND := Color("fbf3e2")
+const PARK := Color("a9c48f")
+const PARK_TEXT := Color("5d7a45")
+const HIGHWAY := Color("8c7a6b")
+const HIGHWAY_FILL := Color("fff8ea")
+const SIGN := Color("3a5f9e")
 const WATER := Color("b9d8d6")
 const COAST := Color("7fb0b4")
 const WATER_TEXT := Color("4d8890")
@@ -51,6 +56,15 @@ var _base_cache := {}
 ## Whether the map can be zoomed and dragged around (the big map window).
 @export var zoomable := false
 const MAX_ZOOM := 6.0
+## How far in each kind of detail starts to show.
+const STOP_NAMES_FROM := 1.5
+const PARKS_FROM := 1.3
+const HIGHWAYS_FROM := 1.6
+const RIVER_NAMES_FROM := 1.8
+const SUMMITS_FROM := 2.2
+const HIGHWAY_NAMES_FROM := 2.5
+## Towns shown at each zoom: [zoom, smallest population].
+const TOWNS_FROM := [[1.6, 150000], [2.5, 40000], [3.5, 10000], [5.0, 0]]
 ## How far the map is zoomed in, and how far it's moved, in map units.
 var _zoom := 1.0
 var _pan := Vector2.ZERO
@@ -236,12 +250,19 @@ func _draw() -> void:
 	for stop in Route.STOPS:
 		if stop.get("major", false) and stop.id != next.id:
 			stop_order.append(stop)
+	var minor_stops := []
+	if _zoom >= STOP_NAMES_FROM:
+		minor_stops = Route.STOPS.filter(func(stop): return not stop.get("major", false) and stop.id != next.id)
 	for stop in stop_order:
 		var at := _place(stop.lat, stop.lon)
 		if not _inside(at, 0.0):
 			continue
 		var color := ROAD_OUTLINE if stop.id == next.id else INK
 		_place_label(font, stop.name, 12, color, _around(font, stop.name, 12, at, 9.0), false, true, true)
+	for stop in minor_stops:
+		var at := _place(stop.lat, stop.lon)
+		if _inside(at, 0.0):
+			_place_label(font, stop.name, 10, INK, _around(font, stop.name, 10, at, 7.0), false, false, true)
 	_label_sights(font, sights)
 	_draw_geography_labels(font)
 
@@ -336,12 +357,21 @@ func _draw_geography(font: Font) -> void:
 	for state in shapes.states:
 		for piece in state[1]:
 			draw_colored_polygon(piece, state[0])
+	for park in shapes.parks:
+		for piece in park[1]:
+			draw_colored_polygon(piece, Color(PARK, 0.4 * _fade(PARKS_FROM)))
+			draw_polyline(_closed(piece), Color(PARK_TEXT, 0.5 * _fade(PARKS_FROM)), _fine(0.8), true)
 	for piece in shapes.lakes:
 		draw_colored_polygon(piece, WATER)
 	for line in shapes.borders:
 		draw_polyline(line, BORDER, _fine(1.0), true)
 	for line in shapes.coasts:
 		draw_polyline(line, COAST, _fine(1.25), true)
+	# Interstates, drawn as a light road with darker edges.
+	for road in shapes.highways:
+		draw_polyline(road[1], Color(HIGHWAY, 0.85 * _fade(HIGHWAYS_FROM)), _fine(2.4), true)
+	for road in shapes.highways:
+		draw_polyline(road[1], Color(HIGHWAY_FILL, _fade(HIGHWAYS_FROM)), _fine(1.0), true)
 	# The big rivers in full; the rest thinner and paler, so the map isn't a tangle.
 	for river in shapes.rivers:
 		if river[0] >= 1.5:
@@ -406,6 +436,9 @@ func _label_sights(font: Font, sights: Array) -> void:
 ## Names on the map, most important first: the states on the road, water,
 ## landmarks, cities, then the neighbouring states. They keep off the road.
 func _draw_geography_labels(font: Font) -> void:
+	# Zoomed in, cities come before the names of areas, which can move.
+	if _zoom >= STOP_NAMES_FROM:
+		_label_cities(font)
 	var neighbours := []
 	for state in MapShapes.STATES:
 		if not MapGeo.STATE_LABELS.has(state.name):
@@ -420,19 +453,162 @@ func _draw_geography_labels(font: Font) -> void:
 		_map_label(font, lake[0], 8, WATER_TEXT, lake[1])
 	for river in MapGeo.RIVER_LABELS:
 		_map_label(font, river[0], 9, WATER_TEXT, river[1])
+	var shapes := _shapes()
+	var parks_named := {}
+	for park in shapes.parks:
+		if not parks_named.has(park[0]):
+			parks_named[park[0]] = true
+			_map_label(font, park[0], 8, PARK_TEXT, [_middle(park[1])])
+	if _zoom >= RIVER_NAMES_FROM:
+		_label_rivers(font, shapes.rivers)
 	for place in MapGeo.PLACES:
 		_map_label(font, place[0], 9, RELIEF.darkened(0.3), place[1])
+	if _zoom >= SUMMITS_FROM:
+		for summit in MapShapes.SUMMITS:
+			_label_summit(font, summit)
+	if _zoom < STOP_NAMES_FROM:
+		_label_cities(font)
+	_label_towns(font)
+	if _zoom >= HIGHWAY_NAMES_FROM:
+		_label_highways(font, shapes.highways)
+	for name in neighbours:
+		_map_label(font, name, 10, Color(INK, 0.28), _state_label_spot(name))
+
+
+## Cities near the road, for bearings; each only if its name fits next to it.
+func _label_cities(font: Font) -> void:
 	for city in MapGeo.CITIES:
 		var at := _place(city[1][0], city[1][1])
 		var dot := Rect2(at - Vector2(3, 3), Vector2(6, 6))
 		if not _fits(dot, true):
 			continue
-		# A city only goes on the map if its name fits next to it.
-		if _place_label(font, city[0], 9, Color(INK, 0.55), _around(font, city[0], 9, at, 3.0, [0.0]), true):
+		if _place_label(font, city[0], 9, Color(INK, 0.55), _around(font, city[0], 9, at, 3.0, [0.0]), true, false, _zoom > 1.0):
 			draw_circle(at, 2.5, Color(INK, 0.5), true, -1.0, true)
 			_taken.append(dot)
-	for name in neighbours:
-		_map_label(font, name, 10, Color(INK, 0.28), _state_label_spot(name))
+
+
+## The middle of the biggest of some pieces of a shape.
+func _middle(pieces: Array) -> Vector2:
+	var best: PackedVector2Array = pieces[0]
+	var best_size := 0.0
+	for piece in pieces:
+		var bounds := Rect2(piece[0], Vector2.ZERO)
+		for p in piece:
+			bounds = bounds.expand(p)
+		if bounds.get_area() > best_size:
+			best_size = bounds.get_area()
+			best = piece
+	var bounds := Rect2(best[0], Vector2.ZERO)
+	for p in best:
+		bounds = bounds.expand(p)
+	return bounds.get_center()
+
+
+## Zoomed in, every river in view gets its name, at the middle of its
+## longest stretch on show (the big ones are already named).
+func _label_rivers(font: Font, rivers: Array) -> void:
+	var longest := {}
+	for river in rivers:
+		var line: PackedVector2Array = river[1]
+		var length := 0.0
+		for i in line.size() - 1:
+			length += line[i].distance_to(line[i + 1])
+		if length > 60.0 and length > longest.get(river[2], [0.0])[0] and not "Fork" in river[2]:
+			longest[river[2]] = [length, line]
+	for name in longest:
+		var label: String = name if name.begins_with("Rio") else name + " R."
+		# The big rivers are named already, if their usual spot is on show.
+		if MapGeo.RIVER_LABELS.any(func(known): return known[0] == label and _inside(_place(known[1][0], known[1][1]), 20.0)):
+			continue
+		var line: PackedVector2Array = longest[name][1]
+		_map_label(font, label, 8, WATER_TEXT, [line[line.size() / 2]])
+
+
+## A named mountain, with its height, if there's room.
+func _label_summit(font: Font, summit: Array) -> void:
+	var at := _place(summit[1][0], summit[1][1])
+	if not _inside(at, 8.0):
+		return
+	var mark := Rect2(at - Vector2(5, 6), Vector2(10, 8))
+	if not _fits(mark, false):
+		return
+	_taken.append(mark)
+	var text := "%s\n%s ft" % [summit[0], _thousands(summit[2])]
+	if _place_label(font, text, 8, RELIEF.darkened(0.45), _around(font, text, 8, at, 5.0, [0.0]), true):
+		var tip := PackedVector2Array([at + Vector2(-5, 2), at + Vector2(0, -6), at + Vector2(5, 2)])
+		draw_colored_polygon(tip, RELIEF.darkened(0.2))
+		draw_colored_polygon(PackedVector2Array([at + Vector2(-2, -3), at + Vector2(0, -6), at + Vector2(2, -3)]), SNOW)
+	else:
+		_taken.erase(mark)
+
+
+func _thousands(number: int) -> String:
+	var text := str(number)
+	var out := ""
+	while text.length() > 3:
+		out = "," + text.right(3) + out
+		text = text.left(text.length() - 3)
+	return text + out
+
+
+## Zoomed in, towns appear, the bigger ones first, smaller ones the further
+## in you go. Places already on the map aren't named twice.
+func _label_towns(font: Font) -> void:
+	var smallest := INF
+	for step in TOWNS_FROM:
+		if _zoom >= step[0]:
+			smallest = step[1]
+	if smallest == INF:
+		return
+	var named := {}
+	for stop in Route.STOPS:
+		named[stop.name] = true
+	for city in MapGeo.CITIES:
+		named[city[0]] = true
+	for town in MapShapes.TOWNS:
+		if town[2] < smallest:
+			break
+		if named.has(town[0]):
+			continue
+		var at := _place(town[1][0], town[1][1])
+		if not _inside(at, 4.0):
+			continue
+		var dot := Rect2(at - Vector2(2.5, 2.5), Vector2(5, 5))
+		if not _fits(dot, true):
+			continue
+		var font_size := 9 if town[2] >= 100000 else 8
+		if _place_label(font, town[0], font_size, Color(INK, 0.6), _around(font, town[0], font_size, at, 3.0, [0.0]), true, false, true):
+			draw_circle(at, 2.0 if town[2] >= 100000 else 1.5, Color(INK, 0.55), true, -1.0, true)
+			_taken.append(dot)
+			named[town[0]] = true
+
+
+## Interstate numbers on little blue signs, a few for each road on show.
+func _label_highways(font: Font, roads: Array) -> void:
+	var done := {}
+	for road in roads:
+		var line: PackedVector2Array = road[1]
+		var length := 0.0
+		for i in line.size() - 1:
+			length += line[i].distance_to(line[i + 1])
+		if length < 50.0 or done.get(road[0], 0) >= 3:
+			continue
+		var text: String = road[0].trim_prefix("I-")
+		var dims := _text_size(font, text, 8) + Vector2(6, 0)
+		var at := line[line.size() / 2]
+		var sign := Rect2(at - dims / 2.0, dims)
+		if not _fits(sign.grow(1.0), false):
+			continue
+		_taken.append(sign.grow(2.0))
+		var box := StyleBoxFlat.new()
+		box.bg_color = SIGN
+		box.border_color = Color.WHITE
+		box.set_border_width_all(1)
+		box.set_corner_radius_all(3)
+		draw_style_box(box, sign)
+		_text(font, Vector2(sign.position.x, sign.position.y + font.get_ascent(roundi(8 * _k)) / _k), text,
+				HORIZONTAL_ALIGNMENT_CENTER, dims.x, 8, Color.WHITE)
+		done[road[0]] = done.get(road[0], 0) + 1
 
 
 ## Where to name a state: its usual spot, or, zoomed in with that spot out
@@ -580,6 +756,11 @@ func _fits(box: Rect2, avoid_road: bool) -> bool:
 	return true
 
 
+## How far a kind of detail that starts at zoom `from` has faded in.
+func _fade(from: float) -> float:
+	return clampf((_zoom - from) / 0.4, 0.0, 1.0)
+
+
 ## A line width that grows only half as fast as the map, so lines on a big
 ## map stay fine.
 func _fine(width: float) -> float:
@@ -597,7 +778,8 @@ func _shapes() -> Dictionary:
 	var clip := _paper_clip()
 	var edge := _inset(clip, 1.0)
 	var seen := Rect2(Vector2.ZERO, _area)
-	var cache := {view = view, sea = [], land = [], states = [], lakes = [], borders = [], coasts = [], rivers = []}
+	var cache := {view = view, sea = [], land = [], states = [], lakes = [], borders = [], coasts = [], rivers = [],
+			parks = [], highways = []}
 	# Only what's in view is clipped: each shape carries its bounds.
 	var shown := func(shape: Array) -> bool: return (move * shape[1]).intersects(seen)
 	for shape in base.sea + base.land:
@@ -623,7 +805,19 @@ func _shapes() -> Dictionary:
 	for shape in base.rivers:
 		if shown.call(shape):
 			for line in Geometry2D.intersect_polyline_with_polygon(move * shape[0], clip):
-				cache.rivers.append([shape[2], line])
+				cache.rivers.append([shape[2][0], line, shape[2][1]])
+	# Detail that only shows zoomed in: national parks and interstates.
+	if _zoom >= PARKS_FROM:
+		for shape in base.parks:
+			if shown.call(shape):
+				var pieces := _drawable(Geometry2D.intersect_polygons(move * shape[0], clip))
+				if not pieces.is_empty():
+					cache.parks.append([shape[2], pieces])
+	if _zoom >= HIGHWAYS_FROM:
+		for shape in base.highways:
+			if shown.call(shape):
+				for line in Geometry2D.intersect_polyline_with_polygon(move * shape[0], clip):
+					cache.highways.append([shape[2], line])
 	# Big rivers first, so the small ones don't draw over them.
 	cache.rivers.sort_custom(func(a, b): return a[0] < b[0])
 	_shape_cache = cache
@@ -658,7 +852,9 @@ func _base_shapes() -> Dictionary:
 	for coast in MapShapes.COASTS:
 		cache.coasts.append(shape.call(coast, null))
 	for river in MapShapes.RIVERS:
-		cache.rivers.append(shape.call(river.points, river.width))
+		cache.rivers.append(shape.call(river.points, [river.width, river.name]))
+	cache.parks = MapShapes.PARKS.map(func(park): return shape.call(park.points, park.name))
+	cache.highways = MapShapes.HIGHWAYS.map(func(road): return shape.call(road.points, road.name))
 	_base_cache = cache
 	return cache
 

@@ -173,6 +173,12 @@ func _ready() -> void:
 				else " +%s ft" % Garage.with_commas(feet))
 		say(text, 4.0)
 		Sfx.play("coin" if event.kind == "feet" else "whee"))
+	GameState.goal_halfway.connect(func(): say("Halfway to today's goal!", 3.0))
+	GameState.daily_goal_reached.connect(func(bonus, days):
+		var text := "Daily goal done! +%s ft" % Garage.with_commas(bonus)
+		if days > 1:
+			text += " (%d days in a row!)" % days
+		_celebrate(text, "achievement"))
 	GameState.daily_bonus_awarded.connect(func(amount): _celebrate("Daily bonus: +%s ft!" % Garage.with_commas(amount), "coin"))
 	_apply_loadout()
 	var bounds := bounds()

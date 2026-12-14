@@ -95,8 +95,9 @@ Some items are **achievement rewards** instead (Golden Helmet, Flower Crown, Cap
 
 - **Typing:** 1 step per key. Holding a key down counts once.
 - **Daily bonus:** +1,000 ft after your first 1,000 keys each day.
+- **Daily goal:** pick how many keys you'd like to type each day (1,000 to 20,000) in the Garage's **Stats** tab. The buddy cheers when you're halfway, and reaching it gives bonus feet worth a tenth of the goal's keys, plus 10% more for every day in a row you've met it (up to double). Met days turn green in the 14-day chart.
 - **Roadside adventures:** every few thousand keys something happens by the road: pie at a diner, a free fill-up, a hitchhiker who knows a shortcut, bison on the prairie, a roadrunner in the desert, oranges on the coast. Some give bonus feet; others (a tailwind, a long downhill) make your next few hundred keys go twice as far. They're listed in `scripts/roadside.gd`.
-- **Achievements:** 15 of them, for total keys, your best day, day streaks (500+ keys a day), typing speed, petting and throwing your buddy, roadside adventures, collecting and finishing the trip. Some give bonus feet. See the Garage's **Achievements** tab.
+- **Achievements:** 16 of them, for total keys, your best day, day streaks (500+ keys a day), daily-goal streaks, typing speed, petting and throwing your buddy, roadside adventures, collecting and finishing the trip. Some give bonus feet. See the Garage's **Achievements** tab.
 - **Typing speed:** keep up 3+ keys a second for a few seconds to start **cruising**, or 6+ for **full throttle**. The buddy speeds up and its vehicle shoots boost flames (these don't add distance).
 
 The **Stats** tab shows keys today, best day, streak, miles driven and a 14-day chart.

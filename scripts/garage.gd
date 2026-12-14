@@ -44,6 +44,10 @@ var _postcards: Array = []  # {view, stop, note}
 var _postcard_count: Label
 var _log_rows: Array = []  # {box, title, detail}, newest day first
 var _log_empty: Label
+var _goal_picker: OptionButton
+var _goal_bar: ProgressBar
+var _goal_label: Label
+var _goal_note: Label
 
 
 func _init() -> void:
@@ -658,6 +662,30 @@ func _build_achievements_tab(list: VBoxContainer) -> void:
 
 
 func _build_stats_tab(list: VBoxContainer) -> void:
+	_add_heading(list, "Daily goal")
+	var goal_row := HBoxContainer.new()
+	goal_row.add_theme_constant_override("separation", 12)
+	list.add_child(goal_row)
+	_goal_picker = OptionButton.new()
+	for goal in GameState.DAILY_GOALS:
+		_goal_picker.add_item("%s keys" % with_commas(goal))
+	_goal_picker.tooltip_text = "How many keys you'd like to type each day"
+	_goal_picker.item_selected.connect(func(index): GameState.set_setting("daily_goal", GameState.DAILY_GOALS[index]))
+	goal_row.add_child(_goal_picker)
+	var goal_text := VBoxContainer.new()
+	goal_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	goal_text.alignment = BoxContainer.ALIGNMENT_CENTER
+	goal_row.add_child(goal_text)
+	_goal_label = Label.new()
+	goal_text.add_child(_goal_label)
+	_goal_bar = _progress_bar()
+	_goal_bar.custom_minimum_size.y = 12
+	goal_text.add_child(_goal_bar)
+	_goal_note = _dim_label("")
+	_goal_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	list.add_child(_goal_note)
+
+	_add_heading(list, "Totals")
 	var grid := GridContainer.new()
 	grid.columns = 2
 	grid.add_theme_constant_override("h_separation", 24)
@@ -673,7 +701,10 @@ func _build_stats_tab(list: VBoxContainer) -> void:
 	_chart = DayChart.new()
 	_chart.custom_minimum_size = Vector2(0, 200)
 	list.add_child(_chart)
-	list.add_child(_dim_label("Days with %d+ keys keep your streak going." % GameState.STREAK_MIN_KEYS))
+	var chart_note := _dim_label("Green days met your daily goal (the dashed line). Days with %d+ keys keep your streak going." %
+			GameState.STREAK_MIN_KEYS)
+	chart_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	list.add_child(chart_note)
 
 	_add_heading(list, "Trip log")
 	_log_empty = _dim_label("Type to get going: each day's drive shows up here.")
@@ -863,6 +894,8 @@ func _refresh() -> void:
 		summary += " · %s!" % GameState.COMBO_NAMES[GameState.combo_tier]
 	if GameState.boost_keys > 0:
 		summary += " · Double distance: %s keys left" % with_commas(GameState.boost_keys)
+	if not GameState.goal_days.has(GameState.today()):
+		summary += " · Goal: %d%%" % int(100.0 * GameState.keys_today() / GameState.settings.daily_goal)
 	_summary_label.text = summary
 	if GameState.settings.paused:
 		_status_label.text = "The trip is paused (right-click the buddy to set off again)."
@@ -913,7 +946,24 @@ func _refresh_engine_button(button: Button, level: int) -> void:
 	button.disabled = true
 
 
+func _refresh_goal() -> void:
+	var goal: int = GameState.settings.daily_goal
+	var keys := GameState.keys_today()
+	var done := GameState.goal_days.has(GameState.today())
+	_goal_picker.select(GameState.DAILY_GOALS.find(goal))
+	_goal_label.text = "Today: %s / %s keys%s" % [with_commas(keys), with_commas(goal), " · Done!" if done else ""]
+	_goal_label.add_theme_color_override("font_color", DONE_COLOR if done else UiTheme.TEXT)
+	_goal_bar.value = 100.0 * mini(keys, goal) / goal
+	_goal_bar.add_theme_stylebox_override("fill", UiTheme._box(DONE_COLOR if done else UiTheme.GOLD, 0, 4))
+	var days := GameState.goal_streak()
+	var bonus := int(goal * GameState.GOAL_BONUS_SHARE * GameState.stride() * minf(1.0 + 0.1 * days, 2.0))
+	var note := "Goal streak: %s. " % _days(days)
+	note += "Tomorrow's goal is worth +%s ft." % with_commas(bonus) if done else "Reaching it today is worth +%s ft." % with_commas(bonus)
+	_goal_note.text = note + " Every day in a row adds 10% more, up to double."
+
+
 func _refresh_stats() -> void:
+	_refresh_goal()
 	var values := {
 		"Keys today": with_commas(GameState.keys_today()),
 		"Best day": with_commas(GameState.best_day()),
@@ -1029,15 +1079,22 @@ class DayChart extends Control:
 			days.append(day)
 			most = maxi(most, GameState.history.get(day, 0))
 
+		var goal: int = GameState.settings.daily_goal
+		most = maxi(most, goal)
 		var label_height := 18.0
 		var slot := size.x / DAYS
 		var chart_height := size.y - label_height * 2.0
+		var goal_y := label_height + chart_height * (1.0 - float(goal) / most)
+		for x in range(0, int(size.x), 8):
+			draw_line(Vector2(x, goal_y), Vector2(minf(x + 4, size.x), goal_y), Color(UiTheme.GREEN, 0.7), 1.0)
 		for i in DAYS:
 			var keys: int = GameState.history.get(days[i], 0)
 			var h := chart_height * keys / most
 			var x := i * slot + slot * 0.15
 			var bar := Rect2(x, label_height + chart_height - h, slot * 0.7, h)
 			var color := TODAY_COLOR if i == DAYS - 1 else BAR_COLOR
+			if GameState.goal_days.has(days[i]):
+				color = UiTheme.GREEN
 			draw_rect(bar, color)
 			if h >= 2.0:
 				draw_rect(Rect2(bar.position, Vector2(bar.size.x, 2)), color.lightened(0.35))

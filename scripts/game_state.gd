@@ -18,6 +18,10 @@ signal item_unlocked(item: Dictionary)
 signal stop_reached(stop: Dictionary, lap: int, rewards: Array)
 signal achievement_unlocked(achievement: Dictionary)
 signal daily_bonus_awarded(amount: int)
+## Typed half of today's goal (settings.daily_goal keys).
+signal goal_halfway
+## Typed today's goal: `bonus` feet, and `streak` days in a row now.
+signal daily_goal_reached(bonus: int, streak: int)
 ## Got the postcard of one of the trip's big (major) stops.
 signal postcard_collected(stop: Dictionary)
 ## Something happened by the road (see scripts/roadside.gd); `feet` is its bonus.
@@ -30,6 +34,11 @@ const HISTORY_DAYS := 60
 const DAILY_BONUS_KEYS := 1000
 const DAILY_BONUS_FEET := 1000
 const STREAK_MIN_KEYS := 500
+## The daily goals you can pick in the Stats tab, in keys.
+const DAILY_GOALS := [1000, 2500, 5000, 10000, 20000]
+## Reaching the goal is worth this share of its keys in feet, plus 10% more
+## for each day in a row (up to double).
+const GOAL_BONUS_SHARE := 0.1
 
 ## Typing combos: keep up COMBO_KPS keys/second for COMBO_WARMUP seconds to
 ## start cruising (tier 1), and COMBO_KPS_2 for full throttle (tier 2).
@@ -53,12 +62,14 @@ var engine_level := 0
 var history := {}  # "YYYY-MM-DD" -> keys typed that day
 var achievements := {}  # achievement id -> true
 var stats := {throws = 0, max_combo = 0, pets = 0, roadside = 0}
-var settings := {muted = false, paused = false, autostart = false}
+var settings := {muted = false, paused = false, autostart = false, daily_goal = 2500}
 var last_bonus_day := ""
 ## Postcards from the big stops: stop id -> the day it was collected ("" if unknown).
 var postcards := {}
 ## The trip day by day: "YYYY-MM-DD" -> {start, end (feet), stops (ids passed)}.
 var trip_log := {}
+## Days the daily goal was met: "YYYY-MM-DD" -> true.
+var goal_days := {}
 ## Keys left that go twice as far, from a roadside boost.
 var boost_keys := 0
 ## Where the buddy window was, so it comes back to the same spot. null = never saved.
@@ -119,6 +130,8 @@ func add_keys(count: int) -> void:
 		_keys_to_event = Roadside.next_gap()
 		_roadside_event()
 
+	_check_goal(day, history[day] - count, history[day])
+
 	if last_bonus_day != day and history[day] >= DAILY_BONUS_KEYS:
 		last_bonus_day = day
 		daily_bonus_awarded.emit(DAILY_BONUS_FEET)
@@ -146,6 +159,30 @@ func _update_combo(delta: float) -> void:
 			stats.max_combo = tier
 			_dirty = true
 			_check_achievements()
+
+
+func _check_goal(day: String, before: int, now: int) -> void:
+	var goal: int = settings.daily_goal
+	if before < goal / 2 and now >= goal / 2 and now < goal:
+		goal_halfway.emit()
+	if now >= goal and not goal_days.has(day):
+		goal_days[day] = true
+		var days := goal_streak()
+		var bonus := int(goal * GOAL_BONUS_SHARE * stride() * minf(1.0 + 0.1 * (days - 1), 2.0))
+		daily_goal_reached.emit(bonus, days)
+		add_feet(bonus)
+
+
+## Days in a row the daily goal was met, counting today once it's met.
+func goal_streak() -> int:
+	var day := today()
+	if not goal_days.has(day):
+		day = shift_day(day, -1)
+	var n := 0
+	while goal_days.has(day):
+		n += 1
+		day = shift_day(day, -1)
+	return n
 
 
 func keys_today() -> int:
@@ -347,6 +384,8 @@ func stat_value(stat: String) -> int:
 			return stats.pets
 		"roadside":
 			return stats.roadside
+		"goal_streak":
+			return goal_streak()
 		"items_owned":
 			return owned.keys().filter(func(id): return not id.begins_with("engine_")).size()
 		"trips":
@@ -398,6 +437,7 @@ func save_game() -> void:
 		settings = settings,
 		last_bonus_day = last_bonus_day,
 		boost_keys = boost_keys,
+		goal_days = goal_days.keys(),
 		postcards = postcards,
 		trip_log = trip_log,
 		window_position = [window_position.x, window_position.y] if window_position != null else null,
@@ -458,7 +498,13 @@ func load_game() -> void:
 		stats[key] = int(saved_stats.get(key, stats[key]))
 	var saved_settings: Dictionary = data.get("settings", {})
 	for key in settings:
-		settings[key] = bool(saved_settings.get(key, settings[key]))
+		var value = saved_settings.get(key, settings[key])
+		settings[key] = int(value) if settings[key] is int else bool(value)
+	if not settings.daily_goal in DAILY_GOALS:
+		settings.daily_goal = 2500
+	for day in data.get("goal_days", []):
+		if str(day) >= oldest:
+			goal_days[str(day)] = true
 
 	look = Look.cleaned(data.get("look"))
 

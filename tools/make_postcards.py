@@ -1256,6 +1256,115 @@ def acadia():
     return sp
 
 
+def peaks(sp, base, points, color, snow=None, seed=0):
+    """A jagged range of mountains along `base`, with snow on the tops."""
+    s = sp.s
+    shape = s.poly([(-1, H + 1)] + points + [(W + 1, H + 1)])
+    sp.fill(shape, color, mode="vcyl", radius=10, texture=0.35, clump=2, seed=seed, outline=False)
+    if snow:
+        for x, y in points:
+            if y < base - 6:
+                cap = s.poly([(x - 7, y + 6), (x, y), (x + 7, y + 6), (x + 3, y + 5), (x, y + 7), (x - 3, y + 5)])
+                sp.put(cap & shape, snow)
+    return shape
+
+
+def co_denver():
+    """Denver at dusk: towers downtown, the Front Range snowy behind."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["4d6fb0", "8a86c0", "e09aa8", "f6c494"], 0, 46)
+    peaks(sp, 46, [(-1, 40), (12, 30), (22, 36), (36, 24), (48, 34), (60, 28), (74, 38), (90, 22), (104, 32),
+                   (118, 26), (W + 1, 34)], "purple", snow="f2e6f0", seed=500)
+    sp.fill(s.rect(-1, 62, W + 1, H + 1), "brown", mode="flat", outline=False, texture=0.3, seed=501)
+    for i, (x0, top, x1) in enumerate(((30, 40, 38), (40, 30, 48), (50, 36, 56), (58, 24, 66), (68, 34, 75),
+                                         (77, 42, 84), (86, 38, 92))):
+        building(sp, x0, top, x1, 64, ramp="navy", seed=502 + i, lit=0.45)
+    sp.fill(s.poly([(58, 24), (62, 18), (66, 24)]), "steel", mode="flat")
+    sp.put(s.rect(-1, 64, W + 1, 66), "4a4458")
+    return sp
+
+
+def trail_ridge():
+    """Trail Ridge Road above the trees: tundra, the road winding on, peaks all around."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["2f6fd0", "4f8ee0", "84b6ec", "cfe2f2"], 0, 40)
+    cloud(sp, 24, 10, 0.8)
+    cloud(sp, 100, 16, 0.6)
+    peaks(sp, 40, [(-1, 34), (14, 18), (26, 28), (40, 14), (56, 26), (70, 20), (86, 30), (100, 12), (116, 24),
+                   (W + 1, 18)], "steel", snow="ffffff", seed=510)
+    tundra = s.poly([(-1, 46), (30, 42), (64, 48), (98, 44), (W + 1, 48), (W + 1, H + 1), (-1, H + 1)])
+    sp.fill(tundra, "sage", mode="flat", outline=False, texture=0.45, clump=1.5, seed=511)
+    road = s.line([(-2, 74), (30, 66), (70, 60), (96, 54), (130, 50)], 3.0)
+    sp.put(road, "6b6578")
+    sp.put(s.line([(-2, 74), (30, 66), (70, 60), (96, 54), (130, 50)], 0.4), "fff06a", alpha=0.8)
+    rng = np.random.RandomState(512)
+    for _ in range(30):
+        x, y = rng.randint(0, W), rng.randint(50, H)
+        sp.px([(x, y)], ["e8e0ff", "f6d84a", "9a7fd8"][rng.randint(0, 3)])
+    for x, y in ((18, 58), (104, 70), (112, 60)):
+        sp.fill(s.ellipse(x, y, 5, 3), "steel", radius=3, texture=0.4, seed=513 + x)
+    return sp
+
+
+def leadville():
+    """Harrison Avenue: false-fronted brick buildings at two miles high, peaks behind."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["3a7ad8", "5e96e2", "93bde9", "d2e4f0"], 0, 40)
+    peaks(sp, 40, [(-1, 30), (18, 16), (34, 26), (52, 12), (70, 24), (88, 14), (110, 26), (W + 1, 20)],
+          "steel", snow="ffffff", seed=520)
+    sp.fill(s.rect(-1, 64, W + 1, H + 1), "steel", mode="flat", outline=False, bias=-0.15, texture=0.2, seed=521)
+    fronts = [(4, 34, 24, "red"), (26, 40, 42, "orange"), (44, 30, 66, "rust"), (68, 38, 84, "cream"),
+              (86, 32, 106, "red"), (108, 42, 126, "gold")]
+    for i, (x0, top, x1, ramp) in enumerate(fronts):
+        sp.fill(s.rect(x0, top, x1, 66), ramp, mode="flat", texture=0.25, seed=522 + i)
+        sp.fill(s.rect(x0 - 1, top - 2, x1 + 1, top + 1), ramp, mode="flat", bias=-0.2)
+        for wx in range(int(x0) + 3, int(x1) - 3, 6):
+            sp.fill(s.rect(wx, top + 5, wx + 3, top + 10), "glass", mode="flat")
+        sp.fill(s.rect((x0 + x1) / 2 - 2, 58, (x0 + x1) / 2 + 2, 66), "wood", mode="flat")
+    sp.fill(s.rect(46, 44, 64, 50), "black", mode="flat")
+    return sp
+
+
+def great_sand_dunes():
+    """The tallest dunes in North America, piled up below the Sangre de Cristos, a creek at their feet."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["3c7ed6", "5d98e0", "8fbbe8", "d6e6f0"], 0, 36)
+    cloud(sp, 30, 12, 0.7)
+    peaks(sp, 36, [(-1, 28), (16, 14), (30, 22), (46, 8), (62, 20), (80, 10), (98, 22), (116, 14), (W + 1, 24)],
+          "navy", snow="ffffff", seed=530)
+    for i, pts in enumerate(([(-1, 56), (14, 44), (28, 36), (40, 34), (52, 42), (70, 52), (-1, 60)],
+                             [(30, 60), (54, 44), (72, 30), (80, 29), (92, 38), (112, 48), (W + 1, 52), (W + 1, 62)],
+                             [(-1, 62), (40, 54), (78, 48), (110, 56), (W + 1, 58), (W + 1, 66), (-1, 66)])):
+        dune = s.poly(pts)
+        sp.fill(dune, "cream", mode="flat", outline=False, bias=-0.05 * i, texture=0.2, seed=531 + i)
+        crest = max(pts, key=lambda p: -p[1])
+        sp.put(dune & s.poly([crest, (crest[0] + 40, H), (W + 1, H), (W + 1, crest[1])]), RAMPS["orange"][2], alpha=0.45)
+    water(sp, 66, 72, ["6a9ac0", "8ab8d8", "e8f4fa"], seed=535)
+    sp.fill(s.rect(-1, 72, W + 1, H + 1), "cream", mode="flat", outline=False, bias=-0.15, texture=0.3, seed=536)
+    return sp
+
+
+def pikes_peak():
+    """The top of Pikes Peak at sunrise: purple mountain majesties above a sea of cloud."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["3b3f86", "7a5fa0", "d8789a", "f6a878", "fbd89a"], 0, 50)
+    sun(sp, 98, 46, 6, color="fff2b8", glow="ffc278")
+    for i, (y, color) in enumerate(((46, "f0d0d8"), (50, "e4bccc"), (54, "d8aac0"))):
+        pts = [(-1, H + 1)] + [(x, y + 2 * math.sin(x * 0.18 + i)) for x in range(-1, W + 4, 4)] + [(W + 1, H + 1)]
+        sp.put(s.poly(pts), color)
+    summit = s.poly([(-1, 40), (16, 30), (34, 34), (52, 46), (70, 58), (86, H + 1), (-1, H + 1)])
+    sp.fill(summit, "purple", mode="vcyl", radius=10, texture=0.45, clump=1.8, seed=540)
+    sp.put(summit & s.poly([(-1, 40), (16, 30), (34, 34), (52, 46), (30, 44)]), "f2b8b0", alpha=0.5)
+    sp.fill(s.rect(10, 22, 13, 31), "wood", mode="flat")
+    sp.fill(s.rect(4, 22, 20, 26), "cream", mode="flat")
+    return sp
+
+
 POSTCARDS = {
     "chicago": chicago, "st_louis": st_louis, "okc": oklahoma_city, "amarillo": amarillo,
     "albuquerque": albuquerque, "flagstaff": flagstaff, "santa_monica": santa_monica,
@@ -1268,6 +1377,8 @@ POSTCARDS = {
     "las_vegas": las_vegas, "zion": zion, "arches": arches, "monument_valley": monument_valley,
     "grand_canyon": grand_canyon, "hoover_dam": hoover_dam,
     "ne_nyc": ne_nyc, "ne_newport": ne_newport, "ne_boston": ne_boston, "portland_me": portland_me, "acadia": acadia,
+    "co_denver": co_denver, "trail_ridge": trail_ridge, "leadville": leadville, "great_sand_dunes": great_sand_dunes,
+    "pikes_peak": pikes_peak,
 }
 
 

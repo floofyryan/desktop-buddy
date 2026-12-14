@@ -24,6 +24,7 @@ const ENGINES := {
 	airboat = {wave = "saw", hz = 95, chug = 40, volume = 0.24},
 	offroad = {wave = "saw", hz = 60, chug = 14, volume = 0.26},
 	lobsterboat = {wave = "saw", hz = 50, chug = 9, volume = 0.24},
+	train = {wave = "noise", rumble = true, chug = 5, volume = 0.3},
 }
 const ENGINE_DB := -22.0
 
@@ -53,6 +54,7 @@ func _ready() -> void:
 		honk = func(): return _synth("square", [[440, 430, 0.09], [0, 0, 0.05], [440, 430, 0.14]]),
 		bell = func(): return _synth("sine", [[1760, 1760, 0.06], [0, 0, 0.04], [1760, 1700, 0.3]], 0.5),
 		horn = func(): return _synth("saw", [[150, 145, 0.5]], 0.5),
+		whistle = func(): return _synth("sine", [[740, 740, 0.15], [0, 0, 0.06], [740, 720, 0.5]], 0.4),
 		engine = func(): return _synth("saw", [[70, 140, 0.35]], 0.4),
 		zap = func(): return _synth("square", [[1400, 180, 0.25]], 0.5),
 		roar = func(): return _synth("noise", [[0, 0, 0.5]], 0.5),

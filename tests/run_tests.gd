@@ -348,8 +348,8 @@ func test_weather() -> void:
 					kinds[w] = true
 					check(w in ["clear", "rain", "storm", "snow", "heat"], "weather %s is a kind of weather" % w)
 					if w == "storm":
-						check(region in scenery.MONSOON and month in [7, 8, 9] and h + 1.0 >= 13.0,
-								"storms only on monsoon afternoons in the Southwest (%s %d %d)" % [region, month, h])
+						check((region in scenery.MONSOON or region in scenery.MOUNTAIN_STORMS) and month in [7, 8, 9] and h + 1.0 >= 13.0,
+								"storms only on summer afternoons in the Southwest and Colorado (%s %d %d)" % [region, month, h])
 					if w == "snow":
 						check(month in [11, 12, 1, 2, 3] and region != "desert", "snow only in winter, not in the desert (%s %d)" % [region, month])
 					if w == "heat":
@@ -524,9 +524,9 @@ func test_stop_card() -> void:
 	var text: String = card.summary()
 	check(text.contains("Portland, ME") and text.contains("Lobster Boat"), "the card names the stop and its unlocks")
 	check(text.contains("Next stop: Freeport, ME, 16 miles") and text.contains("US 1"), "the card shows the road on to the next stop")
-	var trip_end: Dictionary = Route.find("acadia")
-	card.fill(trip_end, [], Route.after("newengland"))
-	check(card.summary().contains("End of New England Coast!") and card.summary().contains("Next: Route 66"),
+	var trip_end: Dictionary = Route.find("pikes_peak")
+	card.fill(trip_end, [], Route.after("colorado"))
+	check(card.summary().contains("End of Colorado Rockies!") and card.summary().contains("Next: Route 66"),
 			"at the end of a trip the card names the next trip")
 	card.free()
 

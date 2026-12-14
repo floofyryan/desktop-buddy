@@ -33,6 +33,8 @@ PREFER = {
     'newengland': [US(1), I(95), I(295), ('US:RI', '138'), ('US:RI', '114'), I(195), ('US:MA', '25'), US(6),
                    ('US:MA', '3'), I(93), ('US:MA', '1A'), ('US:MA', '127'), ('US:MA', '128'), ('US:ME', '3'),
                    ('name', 'Cadillac Summit Road'), ('name', 'Park Loop Road')],
+    'colorado': [US(36), US(34), ('name', 'Trail Ridge Road'), US(40), I(70), US(24), ('US:CO', '91'), US(285), US(50), ('US:CO', '291'),
+                 ('US:CO', '17'), ('name', 'Lane 6 North'), ('US:CO', '150'), US(160), I(25), ('name', 'Pikes Peak Highway')],
 }
 # Legs that need a hint: (trip, to-stop) -> extra preferences for that leg only.
 LEG_PREFER = {}

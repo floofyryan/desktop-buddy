@@ -95,8 +95,10 @@ print('done', round(time.time()-t0))
 
 # Small areas where a trip leaves the big roads, [west, east, south, north]:
 # every drivable road wholly inside is kept, whatever its class. Acadia's
-# Park Loop Road and the summit road up Cadillac Mountain.
-LOCAL = {'acadia': (-68.32, -68.14, 44.28, 44.45)}
+# Park Loop Road and the summit road up Cadillac Mountain; the Pikes Peak
+# Highway up from Cascade; the road into the Great Sand Dunes.
+LOCAL = {'acadia': (-68.32, -68.14, 44.28, 44.45), 'pikes_peak': (-105.1, -104.95, 38.82, 38.97),
+         'sand_dunes': (-105.92, -105.45, 37.6, 37.8)}
 DRIVE = KEEP | {'tertiary', 'unclassified', 'service', 'residential'}
 for key, (x0, x1, y0, y1) in LOCAL.items():
     for n, (p, r) in enumerate((p, rg[0]) for p, rgs in idx.items() for rg in rgs

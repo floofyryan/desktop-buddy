@@ -38,6 +38,8 @@ const VEHICLES := [
 		desc = "Bounces along the taskbar kicking up red dust. Double-click to hop a rock."},
 	{id = "lobsterboat", name = "Lobster Boat", feet = 36.0, script = "res://scripts/vehicles/lobsterboat.gd",
 		desc = "Chugs across its own little harbour with traps stacked on deck. Double-click to toss out a buoy."},
+	{id = "train", name = "Steam Engine", feet = 40.0, script = "res://scripts/vehicles/train.gd",
+		desc = "A little narrow-gauge engine that lays its own track along the taskbar. Double-click for the whistle."},
 	{id = "balloon", name = "Hot Air Balloon", feet = 22.0, script = "res://scripts/vehicles/balloon.gd",
 		desc = "Drifts on the breeze and floats over to visit your mouse. Double-click to fire the burner."},
 	{id = "dragon", name = "Dragon", feet = 50.0, script = "res://scripts/vehicles/dragon.gd",
@@ -80,6 +82,8 @@ const HATS := [
 	{id = "hat_coonskin", name = "Coonskin Cap", texture = "res://art/hat_coonskin.png"},
 	{id = "hat_strawhat", name = "Straw Hat", texture = "res://art/hat_strawhat.png"},
 	{id = "hat_newsboy", name = "Newsboy Cap", texture = "res://art/hat_newsboy.png"},
+	{id = "hat_ski", name = "Ski Hat", texture = "res://art/hat_ski.png"},
+	{id = "hat_marmot", name = "Marmot", texture = "res://art/hat_marmot.png", perch = true},
 ]
 
 ## The default jumpsuit is part of the pilot sprite; the others are drawn over it.
@@ -114,6 +118,7 @@ const SUITS := [
 	{id = "suit_bibs", name = "Fisherman's Bibs", texture = "res://art/suit_bibs.png"},
 	{id = "suit_fleece", name = "Hiking Fleece", texture = "res://art/suit_fleece.png"},
 	{id = "suit_rhinestone", name = "Rhinestone Suit", texture = "res://art/suit_rhinestone.png"},
+	{id = "suit_puffer", name = "Puffer Jacket", texture = "res://art/suit_puffer.png"},
 ]
 
 ## Accessories. "behind" ones are drawn behind the pilot.
@@ -140,6 +145,8 @@ const EXTRAS := [
 	{id = "extra_blueberries", name = "Blueberry Pail", texture = "res://art/extra_blueberries.png"},
 	{id = "extra_stick", name = "Walking Stick", texture = "res://art/extra_stick.png"},
 	{id = "extra_banjo", name = "Banjo", texture = "res://art/extra_banjo.png", behind = true},
+	{id = "extra_skis", name = "Skis", texture = "res://art/extra_skis.png", behind = true},
+	{id = "extra_sandboard", name = "Sandboard", texture = "res://art/extra_sandboard.png", behind = true},
 ]
 
 ## Paint applies to whichever vehicle you're using. "rainbow" cycles colours.
@@ -236,6 +243,18 @@ const PAINTS := [
 	{id = "paint_lobster", name = "Lobster Red", color = "c8392b"},
 	{id = "paint_blueberry", name = "Wild Blueberry", color = "4a4e9c"},
 	{id = "paint_cadillac", name = "Cadillac Sunrise", color = "f4a07a"},
+	{id = "paint_flatiron", name = "Flatirons", color = "b5674a"},
+	{id = "paint_tundra", name = "Alpine Tundra", color = "8c9a6a"},
+	{id = "paint_lakeblue", name = "Grand Lake", color = "2f6f9e"},
+	{id = "paint_boiler", name = "Boiler Black", color = "2b2b2e"},
+	{id = "paint_powder", name = "Fresh Powder", color = "eef3f7"},
+	{id = "paint_cloudcity", name = "Cloud City", color = "9aa9b8"},
+	{id = "paint_aspen", name = "Aspen Gold", color = "e8b82e"},
+	{id = "paint_duneshadow", name = "Dune Shadow", color = "b98a5e"},
+	{id = "paint_sangre", name = "Sangre de Cristo", color = "a8423a"},
+	{id = "paint_chile", name = "Green Chile", color = "5f8a2f"},
+	{id = "paint_gardengods", name = "Garden of the Gods", color = "c9553a"},
+	{id = "paint_alpenglow", name = "Alpenglow", color = "e88aa0"},
 	{id = "paint_rainbow", name = "Rainbow", color = "rainbow"},
 ]
 
@@ -268,6 +287,9 @@ const DECALS := [
 	{id = "decal_dogwood", name = "Dogwood", texture = "res://art/vehicles/decal_dogwood.png"},
 	{id = "decal_guitar", name = "Guitar", texture = "res://art/vehicles/decal_guitar.png"},
 	{id = "decal_firefly", name = "Fireflies", texture = "res://art/vehicles/decal_firefly.png"},
+	{id = "decal_columbine", name = "Columbine", texture = "res://art/vehicles/decal_columbine.png"},
+	{id = "decal_elk", name = "Bull Elk", texture = "res://art/vehicles/decal_elk.png"},
+	{id = "decal_aspen", name = "Aspen Leaves", texture = "res://art/vehicles/decal_aspen.png"},
 ]
 
 ## Speeds up every vehicle and multiplies your feet per key, installed as soon
@@ -307,6 +329,7 @@ const ACHIEVEMENTS := [
 	{id = "trip_6", name = "Southernmost", desc = "Drive the Gulf Coast and the Overseas Highway, New Orleans to Key West", stat = "drove_gulf", goal = 1, feet = 50000},
 	{id = "trip_7", name = "Rim of the Canyon", desc = "Drive the canyon country loop, Las Vegas round by the Grand Canyon to Hoover Dam", stat = "drove_southwest", goal = 1, feet = 50000},
 	{id = "trip_8", name = "Downeast", desc = "Drive the New England coast, New York City to Acadia", stat = "drove_newengland", goal = 1, feet = 50000},
+	{id = "trip_9", name = "Above the Clouds", desc = "Drive the Colorado Rockies, Denver to the top of Pikes Peak", stat = "drove_colorado", goal = 1, feet = 50000},
 	{id = "all_trips", name = "See the USA", desc = "Finish every trip at least once", stat = "trips_seen", goal = -1, item = "hat_stars"},
 	{id = "states_5", name = "State Line", desc = "Pass a stop in 5 different states", stat = "states", goal = 5, feet = 5000},
 	{id = "states_10", name = "State Hopper", desc = "Pass a stop in 10 different states", stat = "states", goal = 10, item = "decal_stickers"},

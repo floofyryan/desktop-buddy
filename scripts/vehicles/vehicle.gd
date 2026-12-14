@@ -29,6 +29,7 @@ var body := Rect2()  ## visible area: keeps it on screen and is the clickable ar
 var pivot := Vector2(24, 24)  ## rotation centre
 var exhaust := Vector2.ZERO  ## where smoke and boost flames come out
 var afloat := false  ## on water: the scenery shows a riverbank instead of the road
+var on_rails := false  ## a train: the scenery lays track instead of the road
 var headlight := Vector2.ZERO  ## where its headlight shines from after dark, if it has one
 var speed := 60.0  ## base speed in screen pixels per second
 

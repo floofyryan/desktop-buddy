@@ -57,6 +57,7 @@ const PROPS := {
 	"shack": preload("res://art/scenery/shack.png"),
 	"traps": preload("res://art/scenery/traps.png"),
 	"sign_us1": preload("res://art/scenery/sign_us1.png"),
+	"sign_us24": preload("res://art/scenery/sign_us24.png"),
 	"wildflowers": preload("res://art/scenery/wildflowers.png"),
 }
 
@@ -95,6 +96,13 @@ const REGIONS := {
 	"seacoast": {fir = 3, birch = 2, rock = 3, lighthouse = 1, shack = 1, traps = 2, stonewall = 1, pole = 1, sign = 1,
 			cider_stand = 1},
 	"keys": {palm = 4, mangrove = 3, umbrella = 1, flamingo = 1, bush = 1, sign = 2},
+	# Colorado: ponderosa and grassland along the Front Range, aspen groves and
+	# elk in the mountain valleys, bare tundra and snow fences above the trees,
+	# and the dunes piled against the Sangre de Cristos.
+	"frontrange": {ponderosa = 3, grass = 4, rabbitbrush = 2, fence = 2, rock = 1, pole = 1, sign = 1},
+	"aspens": {fir = 4, aspen = 4, ponderosa = 2, rock = 2, elk = 1, cabin = 1, pole = 1, sign = 1},
+	"alpine": {rock = 4, grass = 3, snowfence = 2, fir = 1, elk = 1, sign = 1},
+	"sanddunes": {dune = 3, rabbitbrush = 3, grass = 2, sage = 2, fence = 1, pole = 1, sign = 1},
 }
 ## On the Keys the road mostly runs on low bridges between the islands, with
 ## the sea on both sides: these stand in the water instead.
@@ -132,6 +140,11 @@ const DAYLIGHT := [
 ]
 const LAMP := Color(1.0, 0.86, 0.45)
 const FIREFLY := Color(0.85, 1.0, 0.45)
+const BALLAST := Color("8a8079")
+const BALLAST_LIGHT := Color("a89e94")
+const TIE := Color("5a3a26")
+const RAIL := Color("54525e")
+const RAIL_SHINE := Color("c9cbd6")
 const FOG := Color(0.9, 0.93, 0.97)
 ## Where props light up at night, in their art pixels.
 const WINDOWS := {barn = Rect2(8.75, 5.25, 2.5, 2.25), church = Rect2(3.0, 17.0, 1.5, 3.0),
@@ -151,9 +164,11 @@ const FOGGY := {delta = [[0.0, 0.0], [4.0, 0.0], [6.5, 0.8], [9.0, 0.3], [10.5, 
 ## depths of winter, and where it gets hot enough for the air to shimmer.
 const RAINY := {forest = 0.45, pacific = 0.25, newengland = 0.25, delta = 0.25, northwoods = 0.2, plains = 0.12,
 		prairie = 0.08, coast = 0.06, blueridge = 0.3, trace = 0.2, gulf = 0.15,
-		everglades = 0.3, keys = 0.12, redrock = 0.06, canyon = 0.12, seacoast = 0.25}
+		everglades = 0.3, keys = 0.12, redrock = 0.06, canyon = 0.12, seacoast = 0.25,
+		frontrange = 0.08, aspens = 0.12, alpine = 0.12, sanddunes = 0.04}
 const SNOWY := {northwoods = 0.7, newengland = 0.55, rockies = 0.7, badlands = 0.4, plains = 0.35, prairie = 0.3,
-		forest = 0.15, blueridge = 0.35, trace = 0.08, redrock = 0.2, canyon = 0.45, seacoast = 0.5}
+		forest = 0.15, blueridge = 0.35, trace = 0.08, redrock = 0.2, canyon = 0.45, seacoast = 0.5,
+		frontrange = 0.35, aspens = 0.75, alpine = 0.85, sanddunes = 0.3}
 const WINTER := {12: 1.0, 1: 1.0, 2: 0.9, 11: 0.4, 3: 0.5}
 ## Regions whose fog only comes in some months: the clouds that fill the
 ## Grand Canyon below the rim on cold winter mornings.
@@ -161,6 +176,9 @@ const FOG_MONTHS := {canyon = [11, 12, 1, 2, 3]}
 ## The Southwest's summer monsoon: thunderstorms build on July, August and
 ## September afternoons, with lightning over the mesas.
 const MONSOON := ["desert", "redrock", "canyon"]
+## The Colorado mountains get the same afternoon thunderstorms (without the
+## desert's spring flowers).
+const MOUNTAIN_STORMS := ["aspens", "alpine", "frontrange"]
 const MONSOON_MONTHS := [7, 8, 9]
 const MONSOON_CHANCE := 0.35
 const MONSOON_HOURS := [13.0, 19.0]
@@ -346,7 +364,7 @@ static func weather(region: String, at_hour: float, date := date_now()) -> Strin
 	var rain: float = RAINY.get(region, 0.0) * (1.0 - winter * 0.4)
 	if roll < snow + rain:
 		return "rain"
-	if region in MONSOON and date.month in MONSOON_MONTHS and at_hour >= MONSOON_HOURS[0] \
+	if (region in MONSOON or region in MOUNTAIN_STORMS) and date.month in MONSOON_MONTHS and at_hour >= MONSOON_HOURS[0] \
 			and at_hour <= MONSOON_HOURS[1] and roll < snow + rain + MONSOON_CHANCE:
 		return "storm"
 	if region in HOT_REGIONS and date.month in [5, 6, 7, 8, 9] and at_hour >= 11.0 and at_hour <= 18.0:
@@ -379,7 +397,8 @@ func update(delta: float) -> void:
 ## its paint shader, so the light can tint everything. floor_y is where the
 ## taskbar is.
 ## On water (`afloat`), a grassy riverbank takes the road's place.
-func draw(canvas: CanvasItem, buddy: Buddy, region: String, floor_y: float, sign := "sign66", afloat := false) -> void:
+func draw(canvas: CanvasItem, buddy: Buddy, region: String, floor_y: float, sign := "sign66", afloat := false,
+		on_rails := false) -> void:
 	if floor_y - 3.0 >= Buddy.ART_SIZE.y:
 		return  # The road is below the window.
 	var width := Buddy.ART_SIZE.x
@@ -409,6 +428,8 @@ func draw(canvas: CanvasItem, buddy: Buddy, region: String, floor_y: float, sign
 	_draw_props(buddy, region, floor_y, left, width)
 	if afloat:
 		_draw_bank(floor_y, left, width)
+	elif on_rails:
+		_draw_rails(floor_y, left, width)
 	else:
 		_draw_road(buddy, floor_y, left, width)
 	if bridges:
@@ -654,6 +675,25 @@ func _draw_road(buddy: Buddy, floor_y: float, left: float, width: float) -> void
 			_canvas.draw_rect(Rect2(x, top + px * (3 + grit / 5 % 2), px, px), _lit(ASPHALT_LIGHT, alpha))
 		if grit % 3 == 0:
 			_canvas.draw_rect(Rect2(x, top - px, px, px), _lit(GRAVEL, alpha * 0.8))
+
+
+## Railway track for the steam engine: a bed of ballast, wooden ties going
+## by, and the two rails (seen from the side, as one) along the top.
+func _draw_rails(floor_y: float, left: float, width: float) -> void:
+	var px := 1.0 / Buddy.ART_RES
+	var top := floor_y - 3.0
+	for i in int(width * Buddy.ART_RES):
+		var x := i * px
+		var alpha := _fade(x, width)
+		if alpha <= 0.0:
+			continue
+		var world := floori((left + x) * Buddy.ART_RES)
+		var grit := _hash(world, "ballast")
+		_canvas.draw_rect(Rect2(x, top + px * 2, px, px * 4), _lit(BALLAST_LIGHT if grit % 3 == 0 else BALLAST, alpha))
+		if posmod(world, 8) < 3:
+			_canvas.draw_rect(Rect2(x, top + px * 1, px, px * 2), _lit(TIE, alpha))
+		_canvas.draw_rect(Rect2(x, top, px, px), _lit(RAIL_SHINE, alpha))
+		_canvas.draw_rect(Rect2(x, top + px, px, px), _lit(RAIL, alpha))
 
 
 ## Whether the road at world x (art px) is on a bridge over the sea rather

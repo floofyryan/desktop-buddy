@@ -85,7 +85,9 @@ const PLACES := [
 	["Florida Panhandle", [30.75, -85.9]], ["Cape Cod", [41.75, -70.0]], ["Downeast", [44.6, -67.75]],
 	["White Mountains", [44.2, -71.35]], ["Penobscot Bay", [44.25, -68.85]],
 	["Grand Staircase", [37.35, -111.95]], ["Navajo Nation", [36.4, -109.8]], ["San Rafael Swell", [38.85, -110.75]],
-	["Kaibab Plateau", [36.6, -112.25]], ["Big Bend", [29.85, -83.75]], ["Cumberland Plateau", [35.6, -85.3]], ["Piedmont", [36.2, -79.8]],
+	["Kaibab Plateau", [36.6, -112.25]], ["Front Range", [39.95, -105.45]], ["San Luis Valley", [37.55, -106.0]],
+	["Sangre de Cristo Mts.", [37.45, -105.3]], ["Collegiate Peaks", [38.9, -106.42]], ["South Park", [39.1, -105.85]],
+	["Wet Mountains", [38.1, -105.1]], ["Big Bend", [29.85, -83.75]], ["Cumberland Plateau", [35.6, -85.3]], ["Piedmont", [36.2, -79.8]],
 ]
 ## Sights near the road, marked with a star: name, [lat, lon], what it is.
 const LANDMARKS := [
@@ -157,6 +159,11 @@ const LANDMARKS := [
 	["Walden Pond", [42.44, -71.34], "The pond where Henry David Thoreau built a little cabin and wrote about simple living."],
 	["Nantucket", [41.28, -70.1], "A faraway island of grey-shingled houses that was once the whaling capital of the world."],
 	["Weeki Wachee Springs", [28.52, -82.57], "A clear blue spring where mermaid shows have run since 1947."],
+	["Garden of the Gods", [38.88, -104.88], "Red sandstone fins tilted up on end at the foot of Pikes Peak."],
+	["Red Rocks", [39.67, -105.21], "A concert amphitheater set between two huge red sandstone rocks."],
+	["Maroon Bells", [39.07, -106.99], "Two striped, pyramid-shaped peaks over a lake: the most photographed mountains in Colorado."],
+	["Royal Gorge Bridge", [38.46, -105.33], "A suspension bridge nearly 1,000 feet above the Arkansas River."],
+	["Hanging Lake", [39.6, -107.19], "A turquoise lake perched on a cliff ledge, fed by waterfalls."],
 ]
 ## Cities off the route, for bearings: name, [lat, lon].
 const CITIES := [
@@ -198,6 +205,8 @@ const CITIES := [
 	["Gainesville", [29.65, -82.32]], ["Daytona Beach", [29.21, -81.02]], ["West Palm Beach", [26.71, -80.05]],
 	["Fort Lauderdale", [26.12, -80.14]], ["Lakeland", [28.04, -81.95]], ["Ocala", [29.19, -82.14]],
 	["Savannah", [32.08, -81.09]], ["Dothan", [31.22, -85.39]],
+	["Fort Collins", [40.59, -105.08]], ["Aspen", [39.19, -106.82]], ["Cañon City", [38.44, -105.24]],
+	["Glenwood Springs", [39.55, -107.32]], ["Trinidad", [37.17, -104.51]], ["Taos", [36.41, -105.57]],
 	["Page", [36.91, -111.46]], ["Kanab", [37.05, -112.53]], ["Cedar City", [37.68, -113.06]],
 	["Worcester", [42.26, -71.8]], ["Springfield", [42.1, -72.59]], ["Manchester", [42.99, -71.46]],
 	["Concord", [43.21, -71.54]], ["Augusta", [44.31, -69.78]], ["Bangor", [44.8, -68.77]], ["Lewiston", [44.1, -70.21]],

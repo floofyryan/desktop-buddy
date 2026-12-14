@@ -66,7 +66,6 @@ const PILOT_IDLE := preload("res://art/pilot_idle.png")
 const PILOT_BREATHE := preload("res://art/pilot_breathe.png")
 
 const PAINT_SHADER := preload("res://scripts/paint.gdshader")
-const TRAY_ICON := preload("res://art/tray_icon.png")
 const Garage := preload("res://scripts/garage.gd")
 const FONT := preload("res://fonts/PixelifySans-SemiBold.ttf")
 
@@ -152,12 +151,14 @@ func _ready() -> void:
 	add_child(_garage)
 	if DisplayServer.has_feature(DisplayServer.FEATURE_STATUS_INDICATOR):
 		_tray = StatusIndicator.new()
-		_tray.icon = TRAY_ICON
+		_update_tray_icon()
 		_tray.tooltip = "Desktop Buddy"
 		_tray.pressed.connect(_on_tray_pressed)
 		add_child(_tray)
 
 	GameState.loadout_changed.connect(_apply_loadout)
+	GameState.loadout_changed.connect(_update_tray_icon)
+	GameState.look_changed.connect(_update_tray_icon)
 	GameState.settings_changed.connect(_refresh_menu)
 	GameState.keys_counted.connect(_on_keys_counted)
 	GameState.feet_changed.connect(_on_feet_changed)
@@ -274,6 +275,16 @@ func _apply_loadout() -> void:
 		pos = pos.clamp(bounds.position, bounds.end)
 		apply_position()
 	vehicle.start()
+
+
+## The tray icon is your buddy's head, with your look and outfit.
+func _update_tray_icon() -> void:
+	if _tray:
+		_tray.icon = ImageTexture.create_from_image(Look.icon_image(GameState.look, _outfit_now()))
+
+
+func _outfit_now() -> Dictionary:
+	return Look.outfit_of([GameState.equipped("hat"), GameState.equipped("suit"), GameState.equipped("extra")])
 
 
 # --- Movement helpers (used by vehicles) --------------------------------------

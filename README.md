@@ -48,7 +48,7 @@ The trip follows Route 66 for about 2,175 miles through 24 real towns. The best 
 | Magic Carpet | 25 |
 | Flying Saucer | 35 |
 | Dragon | 50 |
- The Garage's **Trip** tab has a map of the route showing how far you've come, and a list of every stop with what it unlocks. On the desktop, a strip of road runs along the taskbar under the buddy, with roadside scenery for the part of the trip you're on: farms in Illinois and Missouri, prairie windmills in Oklahoma and Texas, cacti and mesas in the desert, and palm trees in California. It drifts past as you type.
+ The Garage's **Trip** tab has a road map of the route, drawn from real geography: the states and their borders, the Pacific coast and Lake Michigan, the Mississippi, Missouri, Rio Grande and Colorado rivers, the Rockies and other mountains, the deserts, landmarks like the Grand Canyon, and big cities near the road. The road you've driven is red, with your buddy (in your look and outfit) where you are now. Below the map is a list of every stop with what it unlocks. On the desktop, a strip of road runs along the taskbar under the buddy, with roadside scenery for the part of the trip you're on: farms in Illinois and Missouri, prairie windmills in Oklahoma and Texas, cacti and mesas in the desert, and palm trees in California. It drifts past as you type.
 
 | Stop | Mile | Unlocks |
 | --- | --- | --- |
@@ -81,7 +81,7 @@ After Santa Monica you start another lap from Chicago and keep everything. Miles
 
 **Vehicles:** each one moves differently. On Foot walks along the taskbar; the Skateboard rolls along it and ollies; the Bicycle pedals along and rings its bell; the Little Car drives along it; the Sailboat sails its own little sea; the Prop Plane takes off, flies laps, does loops and lands; the Magic Carpet glides and swoops trailing sparkles; the Flying Saucer hovers anywhere and visits your mouse cursor; the Dragon flaps around and breathes fire.
 
-**Your character:** the Garage's **Style** tab is a dressing room: your buddy stays in view on the left while you pick their face, hair and outfit on the right. Hover over any hat, outfit or extra to try it on (even ones you haven't unlocked yet) and click to wear it. Face and hair options are all free: 9 skin tones, 14 hair colours, 12 hairstyles (short, buzz cut, spiky, mohawk, side part, curly, afro, bob, long, ponytail, space buns, bald), 6 kinds of eyes, 5 brows, 5 mouths, beards and mustaches, glasses and shades, and rosy cheeks. **Random face** rolls a new one. Hats work with every hairstyle: most squash the hair down (an afro puffs out under the brim), while crowns and bows sit on top of it.
+**Your character:** the Garage's **Style** tab is a dressing room: your buddy stays in view on the left while you pick their face, hair and outfit on the right. Hover over any hat, outfit or extra to try it on (even ones you haven't unlocked yet) and click to wear it. Face and hair options are all free: 9 skin tones, 14 hair colours, 12 hairstyles (short, buzz cut, spiky, mohawk, side part, curly, afro, bob, long, ponytail, space buns, bald), 6 kinds of eyes, 5 brows, 5 mouths, beards and mustaches, glasses and shades, and rosy cheeks. **Random face** rolls a new one. The tray icon and the map marker show your character too. Hats work with every hairstyle: most squash the hair down (an afro puffs out under the brim), while crowns and bows sit on top of it.
 
 **Outfits:** 12 hats, 13 sets of clothes and 6 extras. Free to start with: the Safari Hat, Hair Bow, Bow Tie, Backpack, and a Hoodie, Striped Sweater, Overalls, Dress and Varsity Jacket that come in any of 14 colours (picked in the **Style** tab). The Cowboy Hat, Cowboy Vest and Hawaiian Shirt are picked up along the way. **Paint:** 9 colours for every vehicle, picked from swatches in the **Vehicles** tab (hover to see one on the car). **Car decals:** 3. **Engine:** 3 upgrades that speed up every vehicle and multiply your feet per key, up to x2.5.
 
@@ -130,6 +130,7 @@ You can also run the counter yourself (`python tools\key_counter.py`). It keeps 
 | `scripts/route.gd` | **The road trip:** every stop, its miles, map position and rewards |
 | `scripts/scenery.gd` | The road and roadside props behind the buddy |
 | `scripts/trip_map.gd` | The route map in the Garage's Trip tab |
+| `scripts/map_geo.gd` | Simplified real geography for the map: states, water, rivers, mountains, places |
 | `scripts/game_state.gd` | Trip progress, stats, combos, achievements, save/load (autoload) |
 | `scripts/garage.gd` | The Garage window |
 | `scripts/look.gd` | Character options (skin, hair, face) and drawing the buddy in layers |

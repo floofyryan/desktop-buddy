@@ -39,6 +39,7 @@ const DEFAULT := {
 }
 
 const BLINK := preload("res://art/pilot_blink.png")
+const BODY := preload("res://art/pilot_idle.png")
 const HANDS := preload("res://art/look/hands.png")
 
 static var _textures := {}
@@ -167,6 +168,62 @@ static func draw_pilot(draw: Callable, look: Dictionary, body: Texture2D, at: Ve
 	if hat:
 		var lift: float = HAT_LIFT.get(style, 0) if perch else 0
 		draw.call(hat, worn - Vector2(0, lift / Buddy.ART_RES), white)
+
+
+## Your buddy's head and shoulders as a 32x32 image (for the tray icon),
+## coloured the way the paint shader would.
+static func icon_image(look: Dictionary, outfit: Dictionary) -> Image:
+	const PAD := 12  # room above the head for raised crowns
+	var canvas := Image.create_empty(32, 44 + PAD, false, Image.FORMAT_RGBA8)
+	var stamp := func(tex: Texture2D, at: Vector2, color: Color) -> void:
+		var image := tex.get_image()
+		if image.is_compressed():
+			image.decompress()
+		image.convert(Image.FORMAT_RGBA8)
+		var offset := Vector2i((at * Buddy.ART_RES).round()) + Vector2i(0, PAD)
+		for y in image.get_height():
+			for x in image.get_width():
+				var p := Vector2i(x, y) + offset
+				if p.x < 0 or p.y < 0 or p.x >= canvas.get_width() or p.y >= canvas.get_height():
+					continue
+				var src := _shade(image.get_pixel(x, y), color)
+				if src.a > 0.0:
+					canvas.set_pixel(p.x, p.y, canvas.get_pixel(p.x, p.y).blend(src))
+	draw_pilot(stamp, look, BODY, Vector2.ZERO, Vector2.ZERO, false, outfit)
+	# Start at the top of the hair (or a crown), but never below the head.
+	var top := PAD
+	for y in PAD:
+		for x in 32:
+			if canvas.get_pixel(x, y).a > 0.0:
+				top = mini(top, y)
+	return canvas.get_region(Rect2i(0, top, 32, 32))
+
+
+## The paint shader (scripts/paint.gdshader) for one pixel.
+static func _shade(tex: Color, color: Color) -> Color:
+	var grey := absf(tex.r - tex.g) < 0.01 and absf(tex.g - tex.b) < 0.01 and tex.r < 0.97
+	var tinted := Vector3(color.r, color.g, color.b).distance_to(Vector3.ONE) > 0.01
+	if grey and tinted:
+		var t := clampf((tex.r - 92.0 / 255.0) / (145.0 / 255.0), 0.0, 1.0)
+		var ramp := _ramp(color, t)
+		return Color(ramp.r, ramp.g, ramp.b, tex.a * color.a)
+	if tinted and tex.r < 0.97:
+		return Color(tex.r, tex.g, tex.b, tex.a * color.a)
+	return tex * color
+
+
+static func _ramp(paint: Color, t: float) -> Color:
+	var outline := (paint * 0.28).lerp(Color(0.13, 0.08, 0.2), 0.45)
+	var shadow := (paint * 0.68).lerp(Color(0.25, 0.2, 0.45), 0.18)
+	var light := paint.lerp(Color(1.0, 0.96, 0.85), 0.28)
+	var highlight := paint.lerp(Color(1.0, 0.98, 0.92), 0.6)
+	if t < 0.25:
+		return outline.lerp(shadow, t / 0.25)
+	if t < 0.5:
+		return shadow.lerp(paint, (t - 0.25) / 0.25)
+	if t < 0.75:
+		return paint.lerp(light, (t - 0.5) / 0.25)
+	return light.lerp(highlight, (t - 0.75) / 0.25)
 
 
 static func _part(draw: Callable, name: String, at: Vector2, color: Color) -> void:

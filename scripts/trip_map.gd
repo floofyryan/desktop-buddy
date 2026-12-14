@@ -23,11 +23,17 @@ const SOUTH := 33.4
 const LON_SCALE := 0.8
 const MARGIN := Vector2(28, 30)
 
-## Rough middles of the states the road goes through, for labels.
-const STATES := [
-	["ILLINOIS", 40.1, -89.0], ["MISSOURI", 38.2, -92.6], ["OKLAHOMA", 35.0, -97.4],
-	["TEXAS", 34.4, -101.6], ["NEW MEXICO", 34.0, -105.9], ["ARIZONA", 34.0, -111.6], ["CALIFORNIA", 35.6, -117.3],
-]
+## Old road-map colours: each state a slightly different paper tint (the
+## ones the road crosses a little warmer), blue water, brown relief.
+const LAND_TINTS := [Color("f3e1bd"), Color("eedcb4"), Color("f6e6c8"), Color("ebd9b2")]
+const BORDER := Color("c4a88a")
+const WATER := Color("b9d8d6")
+const COAST := Color("7fb0b4")
+const WATER_TEXT := Color("4d8890")
+const RIVER := Color("78aebb")
+const RELIEF := Color("b8946c")
+const SNOW := Color("fffaf0")
+const CACTUS := Color("8aa26a")
 
 
 var _head := BuddyHead.new()
@@ -51,9 +57,7 @@ func _draw() -> void:
 	paper.set_corner_radius_all(10)
 	draw_style_box(paper, Rect2(Vector2.ZERO, size))
 
-	for state in STATES:
-		draw_string(font, _place(state[1], state[2]) - Vector2(40, 0), state[0], HORIZONTAL_ALIGNMENT_CENTER, 80, 11,
-				Color(INK, 0.3))
+	_draw_geography(font)
 
 	var feet := Route.lap_feet(GameState.feet)
 	var points := PackedVector2Array()
@@ -98,13 +102,26 @@ func _draw() -> void:
 	draw_arc(here, 10.0 + pulse * 4.0, 0, TAU, 24, Color(ROAD, 0.7 - pulse * 0.5), 2.0)
 	_head.position = here - Vector2(16, 30)
 
+	# Route 66 shields along the road, like a real road map.
+	for i in range(1, points.size() - 1, 4):
+		var mid := points[i].lerp(points[i + 1], 0.5)
+		if points[i].distance_to(points[i + 1]) > 28.0:
+			_draw_shield(mid - Vector2(7, 8), 0.5)
+
+	# The title, on its own scrap of paper so the map doesn't show through.
+	var title_box := StyleBoxFlat.new()
+	title_box.bg_color = PAPER
+	title_box.border_color = PAPER_EDGE
+	title_box.set_border_width_all(2)
+	title_box.set_corner_radius_all(6)
+	draw_style_box(title_box, Rect2(10, 8, 330 if Route.lap(GameState.feet) <= 1 else 330, 42))
 	_draw_shield(Vector2(16, 14))
 	var title := "%s · Chicago to Santa Monica" % Route.NAME
 	draw_string(font, Vector2(52, 34), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, INK)
 	var lap := Route.lap(GameState.feet)
 	if lap > 1:
 		draw_string(font, Vector2(52, 52), "Lap %d" % lap, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(INK, 0.7))
-	_draw_compass(Vector2(size.x - 30, 34))
+	_draw_compass(Vector2(size.x - 26, size.y - 30))
 
 
 ## Map position for a latitude and longitude, keeping the map's proportions.
@@ -138,16 +155,128 @@ func _draw_dashed(from: Vector2, to: Vector2, color: Color) -> void:
 
 
 ## A little Route 66 shield.
-func _draw_shield(at: Vector2) -> void:
+func _draw_shield(at: Vector2, scale := 1.0) -> void:
 	var shape := PackedVector2Array()
 	for p in [Vector2(0, 2), Vector2(8, 0), Vector2(15, 3), Vector2(22, 0), Vector2(30, 2), Vector2(30, 18),
 			Vector2(24, 27), Vector2(15, 32), Vector2(6, 27), Vector2(0, 18)]:
-		shape.append(at + p)
+		shape.append(at + p * scale)
 	draw_colored_polygon(shape, Color.WHITE)
 	shape.append(shape[0])
-	draw_polyline(shape, INK, 2.0)
-	draw_rect(Rect2(at + Vector2(3, 5), Vector2(24, 4)), INK)
-	draw_string(get_theme_default_font(), at + Vector2(0, 26), "66", HORIZONTAL_ALIGNMENT_CENTER, 30, 15, INK)
+	draw_polyline(shape, INK, 2.0 * scale if scale >= 1.0 else 1.0)
+	if scale >= 1.0:
+		draw_rect(Rect2(at + Vector2(3, 5), Vector2(24, 4)), INK)
+	draw_string(get_theme_default_font(), at + Vector2(0, 26) * scale, "66", HORIZONTAL_ALIGNMENT_CENTER, 30 * scale,
+			int(15 * scale) + (2 if scale < 1.0 else 0), INK)
+
+
+# --- Geography ------------------------------------------------------------------
+
+func _draw_geography(font: Font) -> void:
+	var clip := _paper_clip()
+	# Land: every state, filled with its tint. Neighbours are paler.
+	for state in MapGeo.STATES:
+		var color: Color = LAND_TINTS[state.tint]
+		if not state.get("route", false):
+			color = color.lerp(Color("fbf3e2"), 0.45)
+		for piece in Geometry2D.intersect_polygons(_to_map(state.points), clip):
+			draw_colored_polygon(piece, color)
+	# Sea and lakes, with a darker coastline.
+	for water in MapGeo.WATER:
+		for piece in Geometry2D.intersect_polygons(_to_map(water[1]), clip):
+			draw_colored_polygon(piece, WATER)
+		for line in Geometry2D.intersect_polyline_with_polygon(_closed(_to_map(water[1])), _inset(clip, 1.0)):
+			draw_polyline(line, COAST, 1.5)
+	# State borders.
+	for state in MapGeo.STATES:
+		for line in Geometry2D.intersect_polyline_with_polygon(_closed(_to_map(state.points)), clip):
+			draw_polyline(line, BORDER, 1.0)
+	# Rivers.
+	for river in MapGeo.RIVERS:
+		for line in Geometry2D.intersect_polyline_with_polygon(_to_map(river.points), clip):
+			draw_polyline(line, RIVER, 2.0 if river.name == "Mississippi R." else 1.5)
+		if river.name:
+			_label(font, river.label, river.name, 9, WATER_TEXT)
+	_label(font, MapGeo.PACIFIC_LABEL, "PACIFIC\nOCEAN", 9, WATER_TEXT)
+	_label(font, MapGeo.LAKE_LABEL, "Lake\nMichigan", 9, WATER_TEXT)
+
+	# Relief: mountains, hills and desert plants.
+	for peak in MapGeo.PEAKS:
+		var at := _place(peak[0], peak[1])
+		draw_colored_polygon(PackedVector2Array([at + Vector2(-6, 3), at + Vector2(0, -5), at + Vector2(6, 3)]),
+				RELIEF.lerp(PAPER, 0.45))
+		draw_colored_polygon(PackedVector2Array([at + Vector2(-2, -2), at + Vector2(0, -5), at + Vector2(2, -2)]),
+				SNOW)
+		draw_polyline(PackedVector2Array([at + Vector2(-6, 3), at + Vector2(0, -5), at + Vector2(6, 3)]), RELIEF, 1.0)
+	for hill in MapGeo.HILLS:
+		var at := _place(hill[0], hill[1])
+		draw_arc(at, 5.0, PI, TAU, 8, RELIEF, 1.0)
+		draw_arc(at + Vector2(7, 2), 4.0, PI, TAU, 8, RELIEF, 1.0)
+	for spot in MapGeo.DESERT:
+		var at := _place(spot[0], spot[1])
+		draw_line(at + Vector2(0, -5), at + Vector2(0, 3), CACTUS, 2.0)
+		draw_polyline(PackedVector2Array([at + Vector2(-3, -3), at + Vector2(-3, -1), at + Vector2(0, -1)]), CACTUS, 1.5)
+		draw_polyline(PackedVector2Array([at + Vector2(3, -4), at + Vector2(3, -2), at + Vector2(0, -2)]), CACTUS, 1.5)
+
+	# State names: bolder for the states on the route.
+	for state in MapGeo.STATES:
+		if MapGeo.STATE_LABELS.has(state.name):
+			var route: bool = state.get("route", false)
+			_label(font, MapGeo.STATE_LABELS[state.name], state.name, 11 if route else 10,
+					Color(INK, 0.42 if route else 0.25))
+	for place in MapGeo.PLACES:
+		_label(font, place[1], place[0], 9, Color(RELIEF.darkened(0.25), 0.85))
+
+	# Other cities, for bearings, unless they'd crowd a stop on the route.
+	for city in MapGeo.CITIES:
+		var at := _place(city[1][0], city[1][1])
+		var crowded := false
+		for stop in Route.STOPS:
+			if _place(stop.lat, stop.lon).distance_to(at) < 30.0:
+				crowded = true
+		if crowded:
+			continue
+		draw_circle(at, 2.5, Color(INK, 0.45))
+		_label(font, [city[1][0], city[1][1]], city[0], 9, Color(INK, 0.5), Vector2(0, -5))
+
+
+## Centred text at [lat, lon] (plus `nudge` pixels). "\n" starts a new line.
+func _label(font: Font, where: Array, text: String, font_size: int, color: Color, nudge := Vector2.ZERO) -> void:
+	var at := _place(where[0], where[1]) + nudge
+	var lines := text.split("\n")
+	for i in lines.size():
+		var y := at.y + font_size * 0.4 + (i - (lines.size() - 1) / 2.0) * (font_size + 1)
+		draw_string(font, Vector2(at.x - 60, y), lines[i], HORIZONTAL_ALIGNMENT_CENTER, 120, font_size, color)
+
+
+func _to_map(points: Array) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	for p in points:
+		out.append(_place(p[1], p[0]))
+	return out
+
+
+func _closed(points: PackedVector2Array) -> PackedVector2Array:
+	var out := points.duplicate()
+	out.append(points[0])
+	return out
+
+
+## The paper's inside, with its corners cut so nothing pokes past them.
+func _paper_clip() -> PackedVector2Array:
+	return _inset(PackedVector2Array([Vector2(0, 0), Vector2(size.x, 0), Vector2(size.x, size.y),
+			Vector2(0, size.y)]), 3.0)
+
+
+func _inset(rect_points: PackedVector2Array, by: float) -> PackedVector2Array:
+	var r := Rect2(rect_points[0], Vector2.ZERO)
+	for p in rect_points:
+		r = r.expand(p)
+	r = r.grow(-by)
+	var cut := 6.0
+	return PackedVector2Array([r.position + Vector2(cut, 0), Vector2(r.end.x - cut, r.position.y),
+			Vector2(r.end.x, r.position.y + cut), Vector2(r.end.x, r.end.y - cut), Vector2(r.end.x - cut, r.end.y),
+			Vector2(r.position.x + cut, r.end.y), Vector2(r.position.x, r.end.y - cut),
+			Vector2(r.position.x, r.position.y + cut)])
 
 
 func _draw_compass(at: Vector2) -> void:

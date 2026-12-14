@@ -132,7 +132,7 @@ func _build_ui() -> void:
 
 func _build_trip_tab(list: VBoxContainer) -> void:
 	var map := TripMap.new()
-	map.custom_minimum_size = Vector2(0, 250)
+	map.custom_minimum_size = Vector2(0, 280)
 	list.add_child(map)
 	_add_heading(list, "Stops")
 	for stop in Route.STOPS:

@@ -298,6 +298,13 @@ func test_weather() -> void:
 					if w == "heat":
 						check(region == "desert" and month in [5, 6, 7, 8, 9], "heat only in a desert summer (%s %d)" % [region, month])
 	check(kinds.size() == 4, "every kind of weather happens sometime (%s)" % [kinds.keys()])
+	check(scenery.season(1) == "winter" and scenery.season(4) == "spring" and scenery.season(7) == "summer"
+			and scenery.season(10) == "autumn", "the seasons")
+	for prop in scenery.SEASONAL:
+		for season in ["spring", "autumn", "winter"]:
+			check(ResourceLoader.exists("res://art/scenery/%s_%s.png" % [prop, season]), "%s in %s" % [prop, season])
+	for prop in scenery.PROPS:
+		check(ResourceLoader.exists("res://art/scenery/%s_snow.png" % prop), "snow on %s" % prop)
 
 
 func test_year_review() -> void:

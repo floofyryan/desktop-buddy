@@ -103,11 +103,16 @@ const SNOWY := {northwoods = 0.7, newengland = 0.55, rockies = 0.7, badlands = 0
 		forest = 0.15}
 const WINTER := {12: 1.0, 1: 1.0, 2: 0.9, 11: 0.4, 3: 0.5}
 const HOT_REGIONS := ["desert"]
+## Trees that change with the seasons (art/scenery/<name>_<season>.png).
+const SEASONAL := ["tree", "birch", "maple"]
 const RAIN := Color(0.72, 0.8, 0.95)
 const SNOWFLAKE := Color(0.97, 0.98, 1.0)
 const SHIMMER := Color(1.0, 0.97, 0.86)
+const DUST := Color(0.86, 0.72, 0.52)
 
 var _weather := "clear"
+var _season := "summer"
+var _loaded := {}  ## seasonal and snow art, loaded the first time it's needed
 var _left := 0.0
 var _floor_y := 0.0
 var _drift := 0.0
@@ -148,9 +153,44 @@ static func _along(table: Array, at_hour: float):
 	return table[-1][1]
 
 
+## Today's date, or another month if DESKTOP_BUDDY_MONTH is set (to preview
+## the seasons).
+static func date_now() -> Dictionary:
+	var date := Time.get_date_dict_from_system()
+	var forced := OS.get_environment("DESKTOP_BUDDY_MONTH")
+	if forced:
+		date.month = clampi(forced.to_int(), 1, 12)
+	return date
+
+
+## The season for a month: blossom in April and May, leaves turning from
+## September to November, bare branches from December to March.
+static func season(month: int) -> String:
+	if month in [4, 5]:
+		return "spring"
+	if month in [9, 10, 11]:
+		return "autumn"
+	if month in [12, 1, 2, 3]:
+		return "winter"
+	return "summer"
+
+
+func _season_suffix(prop: String) -> String:
+	return "_" + _season if _season != "summer" and prop in SEASONAL else ""
+
+
+## A prop's art by name, from PROPS or loaded from art/scenery.
+func _art(name: String) -> Texture2D:
+	if PROPS.has(name):
+		return PROPS[name]
+	if not _loaded.has(name):
+		_loaded[name] = load("res://art/scenery/%s.png" % name)
+	return _loaded[name]
+
+
 ## The weather in `region` now: "clear", "rain", "snow" or "heat". The
 ## DESKTOP_BUDDY_WEATHER environment variable forces one.
-static func weather(region: String, at_hour: float, date := Time.get_date_dict_from_system()) -> String:
+static func weather(region: String, at_hour: float, date := date_now()) -> String:
 	var forced := OS.get_environment("DESKTOP_BUDDY_WEATHER")
 	if forced:
 		return forced
@@ -171,7 +211,9 @@ static func weather(region: String, at_hour: float, date := Time.get_date_dict_f
 ## Sets the weather for the region the buddy is in (called every frame,
 ## even when the scenery itself isn't drawn).
 func set_region(region: String) -> void:
-	_weather = weather(region, hour()) if GameState.settings.get("weather", true) else "clear"
+	var date := date_now()
+	_season = season(date.month)
+	_weather = weather(region, hour(), date) if GameState.settings.get("weather", true) else "clear"
 
 
 ## Typing moves the scenery past, the opposite way to where the buddy faces.
@@ -210,7 +252,7 @@ func draw(canvas: CanvasItem, buddy: Buddy, region: String, floor_y: float, sign
 		_draw_snow_cover(floor_y, width)
 	elif _weather == "heat" and _dark < 0.5:
 		_draw_shimmer(floor_y, left, width)
-	if _dark > 0.5 and region in ["plains", "prairie", "forest", "northwoods", "delta", "newengland"]:
+	if _dark > 0.5 and _weather == "clear" and region in ["plains", "prairie", "forest", "northwoods", "delta", "newengland"]:
 		_draw_fireflies(buddy, floor_y, left, width)
 	if FOGGY.has(region):
 		var fog: float = _along(FOGGY[region], now)
@@ -233,12 +275,13 @@ func _draw_props(buddy: Buddy, region: String, floor_y: float, left: float, widt
 		if roll % 1000 < EMPTY_CHANCE * 1000:
 			continue
 		var pick := (roll / 1000) % total
-		var texture: Texture2D
+		var prop := ""
 		for name in weights:
 			pick -= weights[name]
 			if pick < 0:
-				texture = PROPS[_sign if name == "sign" else name]
+				prop = _sign if name == "sign" else name
 				break
+		var texture := _art(prop + _season_suffix(prop))
 		var size := texture.get_size() / Buddy.ART_RES
 		var x := slot * SLOT + float((roll / 7) % 6) - left
 		var alpha := _fade(x + size.x / 2.0, width)
@@ -246,8 +289,10 @@ func _draw_props(buddy: Buddy, region: String, floor_y: float, left: float, widt
 			continue
 		var at := Vector2(snappedf(x, 0.5), floor_y - 2.5 - size.y)
 		_canvas.draw_texture_rect(texture, Rect2(at, size), false, _lit(Color.WHITE, alpha))
+		if _weather == "snow":
+			_canvas.draw_texture_rect(_art(prop + _season_suffix(prop) + "_snow"), Rect2(at, size), false,
+					_lit(Color.WHITE, alpha))
 		if _dark > 0.3:
-			var prop: String = PROPS.find_key(texture)
 			if WINDOWS.has(prop):
 				var window: Rect2 = WINDOWS[prop]
 				_canvas.draw_rect(Rect2(at + window.position, window.size), Color(LAMP, alpha * _dark))
@@ -355,6 +400,16 @@ func _draw_shimmer(floor_y: float, left: float, width: float) -> void:
 			var alpha := clampf(wave - 0.2, 0.0, 1.0) * 0.6 * _fade(x, width) * (1.0 - row / 4.0)
 			if alpha > 0.01:
 				_canvas.draw_rect(Rect2(x, y + snappedf(wave * 0.5, 0.5), 1.0, 0.5), Color(SHIMMER, alpha))
+	# A dust devil wandering across now and then, a thin spinning column of sand.
+	var travel := fposmod(t * 4.0 + 20.0, width + 150.0) - 20.0
+	if travel < width + 20.0:
+		for k in 22:
+			var h := k * 0.75
+			var spin := t * 7.0 + k * 0.6
+			var x := travel + sin(spin) * (0.8 + k * 0.13) + sin(t * 0.8) * 3.0
+			var y := floor_y - 3.0 - h
+			var alpha := 0.85 * _fade(x, width) * (1.0 - k / 30.0) * (0.65 + 0.35 * cos(spin))
+			_canvas.draw_rect(Rect2(snappedf(x, 0.5), snappedf(y, 0.5), 1.0, 0.5), _lit(DUST, alpha))
 
 
 ## Rain or snow falling in front of everything, over the whole window.

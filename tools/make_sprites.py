@@ -22,7 +22,7 @@ import os
 
 import numpy as np
 
-from spritekit import BLUSH, EYE, OUTLINE, PAINT, RAMPS, WHITE, Shapes, Sprite, edge, rgba
+from spritekit import BLUSH, EYE, OUTLINE, PAINT, RAMPS, WHITE, Shapes, Sprite, edge, rgba, write_png
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "art")
 VEHICLES = os.path.join(ROOT, "vehicles")
@@ -1606,13 +1606,38 @@ def leaves(sp, blobs, ramp="leaf", seed=1, clump=2.2):
     return canopy
 
 
-def tree():
+# Trees that change with the seasons: green in summer, blossom in spring,
+# turning in autumn and bare in winter (scripts/scenery.gd picks which).
+SEASONS = ("spring", "autumn", "winter")
+
+
+def canopy(sp, blobs, season, trunk_top, ramp="leaf", autumn="orange", seed=1, clump=2.2):
+    """Leaves for the season, or bare branches reaching where they'd be."""
+    s = sp.s
+    if season == "winter":
+        tx, ty = trunk_top
+        for cx, cy, r in blobs:
+            mid = (tx + (cx - tx) * 0.55, ty + (cy - ty) * 0.55 - 1)
+            sp.put(s.line([(tx, ty), mid, (cx, cy - r * 0.3)], 1.0), RAMPS["wood"][1])
+            sp.put(s.line([mid, (cx + (r * 0.5 if cx >= tx else -r * 0.5), cy - r * 0.8)], 0.8), RAMPS["wood"][2])
+        return None
+    leafy = leaves(sp, blobs, ramp=autumn if season == "autumn" else ramp, seed=seed, clump=clump)
+    if season == "spring":
+        rng = np.random.RandomState(seed + 7)
+        ys, xs = np.nonzero(leafy)
+        picks = rng.choice(len(xs), size=max(4, len(xs) // 9), replace=False)
+        sp.px([(xs[i], ys[i]) for i in picks], RAMPS["pink"][3 if rng.rand() < 0.5 else 4])
+    return leafy
+
+
+def tree(season="summer"):
     sp = prop(30, 38)
     s = sp.s
     trunk = s.poly([(11.5, 38), (13, 35.5), (13.5, 24), (10, 19), (12, 18.5), (15, 22), (18, 17), (19.5, 18),
                     (17, 24), (17, 35.5), (19, 38)])
     sp.fill(trunk, "wood", mode="vcyl", texture=0.25, clump=1.2, seed=3)
-    leaves(sp, [(15, 11, 9.5), (7, 16, 6.5), (23, 16, 6.5), (10, 7, 6), (21, 8, 6), (15, 20, 5.5)], seed=4)
+    canopy(sp, [(15, 11, 9.5), (7, 16, 6.5), (23, 16, 6.5), (10, 7, 6), (21, 8, 6), (15, 20, 5.5)], season,
+           (15, 20), seed=4)
     ground_shadow(sp, 15, 9)
     return sp
 
@@ -1941,7 +1966,7 @@ def pole():
     return sp
 
 
-def birch():
+def birch(season="summer"):
     """A white birch, for the north woods."""
     sp = prop(18, 40)
     s = sp.s
@@ -1950,7 +1975,8 @@ def birch():
     sp.fill(trunk, "white", mode="vcyl")
     for x, y in [(9, 14), (10, 19), (8, 24), (10, 29), (9, 34), (8, 37)]:
         sp.px([(x, y), (x + 1, y)], RAMPS["black"][2])
-    leaves(sp, [(9, 9, 6), (4.5, 13, 4), (14, 12, 4.5), (9, 4, 4)], ramp="green", seed=81, clump=1.8)
+    canopy(sp, [(9, 9, 6), (4.5, 13, 4), (14, 12, 4.5), (9, 4, 4)], season, (9.5, 12), ramp="green", autumn="gold",
+           seed=81, clump=1.8)
     return sp
 
 
@@ -1997,14 +2023,15 @@ def sign_grr():
     return sp
 
 
-def maple():
-    """A sugar maple in its autumn colours, for New England."""
+def maple(season="summer"):
+    """A sugar maple, for New England: blazing orange and red in autumn."""
     sp = prop(26, 36)
     s = sp.s
     ground_shadow(sp, 13, 8)
     sp.fill(s.poly([(11.5, 36), (14.5, 36), (14, 18), (12, 18)]), "wood", mode="vcyl")
-    leaves(sp, [(13, 13, 9), (6, 17, 5.5), (20, 16, 6), (13, 6, 6)], ramp="orange", seed=91, clump=1.8)
-    sp.px([(5, 13), (19, 9), (22, 19), (9, 7)], RAMPS["red"][3])
+    canopy(sp, [(13, 13, 9), (6, 17, 5.5), (20, 16, 6), (13, 6, 6)], season, (13, 18), seed=91, clump=1.8)
+    if season == "autumn":
+        sp.px([(5, 13), (19, 9), (22, 19), (9, 7)], RAMPS["red"][3])
     return sp
 
 
@@ -2047,6 +2074,31 @@ def sign90():
     return sp
 
 
+SNOW = rgba("f4f8ff")
+SNOW_SHADE = rgba("c9dcf2")
+
+
+def save_prop(sp, name):
+    """Saves a prop, and beside it <name>_snow.png: snow lying on every top
+    edge, two pixels deep, drawn over the prop when it's snowing."""
+    folder = os.path.join(ROOT, "scenery")
+    sp.save_flat(os.path.join(folder, name + ".png"))
+    out = sp.paint.copy()
+    sel = sp.lines[..., 3] > 0
+    out[sel] = sp.lines[sel]
+    solid = out[..., 3] >= 200
+    above = np.zeros_like(solid)
+    above[1:] = solid[:-1]
+    top = solid & ~above
+    second = np.zeros_like(top)
+    second[1:] = top[:-1]
+    second &= solid
+    snow = np.zeros_like(out)
+    snow[top] = SNOW
+    snow[second & ~top] = SNOW_SHADE
+    write_png(os.path.join(folder, name + "_snow.png"), snow)
+
+
 SCENERY = {
     "tree": tree, "fence": fence, "corn": corn, "hay": hay, "barn": barn, "silo": silo,
     "windmill": windmill, "grass": grass, "pumpjack": pumpjack,
@@ -2062,7 +2114,10 @@ def main():
     os.makedirs(VEHICLES, exist_ok=True)
     os.makedirs(os.path.join(ROOT, "scenery"), exist_ok=True)
     for name, draw in SCENERY.items():
-        draw().save_flat(os.path.join(ROOT, "scenery", name + ".png"))
+        save_prop(draw(), name)
+        if name in ("tree", "birch", "maple"):
+            for season in SEASONS:
+                save_prop(draw(season), "%s_%s" % (name, season))
 
     def vehicle(name, layer, frames):
         for i, sp in enumerate(frames):

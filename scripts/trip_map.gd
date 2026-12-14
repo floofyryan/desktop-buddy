@@ -37,6 +37,11 @@ const CACTUS := Color("8aa26a")
 
 
 var _head := BuddyHead.new()
+var _buddy_box := Rect2()
+## Boxes already used this frame: placed labels and things they mustn't cover.
+var _taken: Array[Rect2] = []
+## Little boxes along the road, which map labels keep off.
+var _road_boxes: Array[Rect2] = []
 
 
 func _ready() -> void:
@@ -57,6 +62,10 @@ func _draw() -> void:
 	paper.set_corner_radius_all(10)
 	draw_style_box(paper, Rect2(Vector2.ZERO, size))
 
+	_taken.clear()
+	_road_boxes.clear()
+	_taken.append(Rect2(10, 8, 330, 42))  # the title
+	_taken.append(Rect2(size.x - 46, size.y - 52, 40, 46))  # the compass
 	_draw_geography(font)
 
 	var feet := Route.lap_feet(GameState.feet)
@@ -78,35 +87,44 @@ func _draw() -> void:
 		draw_polyline(driven, ROAD, 3.0)
 
 	var next := Route.next_stop(GameState.feet)
-	var labelled := 0
-	var label_points: Array[Vector2] = []
 	for i in Route.STOPS.size():
 		var stop: Dictionary = Route.STOPS[i]
 		var visited := Route.feet_at(stop) <= feet
 		var r := 5.0 if stop.get("major", false) else 3.5
 		draw_circle(points[i], r + 1.5, INK)
 		draw_circle(points[i], r, VISITED if visited else PAPER)
-		var crowded := label_points.any(func(p): return p.distance_to(points[i]) < 45.0)
-		if stop.get("major", false) or (stop.id == next.id and not crowded):
-			label_points.append(points[i])
-			# Alternate labels above and below the road so neighbours don't collide.
-			var below := labelled % 2 == 1
-			labelled += 1
-			var at := points[i] + Vector2(-60, 20 if below else -11)
-			var color := ROAD_OUTLINE if stop.id == next.id else INK
-			draw_string_outline(font, at, stop.name, HORIZONTAL_ALIGNMENT_CENTER, 120, 12, 4, PAPER)
-			draw_string(font, at, stop.name, HORIZONTAL_ALIGNMENT_CENTER, 120, 12, color)
-
-	# You are here.
-	var pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() / 250.0)
-	draw_arc(here, 10.0 + pulse * 4.0, 0, TAU, 24, Color(ROAD, 0.7 - pulse * 0.5), 2.0)
-	_head.position = here - Vector2(16, 30)
+		_taken.append(Rect2(points[i] - Vector2(r + 2, r + 2), Vector2(r + 2, r + 2) * 2.0))
 
 	# Route 66 shields along the road, like a real road map.
 	for i in range(1, points.size() - 1, 4):
 		var mid := points[i].lerp(points[i + 1], 0.5)
 		if points[i].distance_to(points[i + 1]) > 28.0:
 			_draw_shield(mid - Vector2(7, 8), 0.5)
+			_taken.append(Rect2(mid - Vector2(8, 9), Vector2(17, 18)))
+
+	# You are here.
+	var pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() / 250.0)
+	draw_arc(here, 10.0 + pulse * 4.0, 0, TAU, 24, Color(ROAD, 0.7 - pulse * 0.5), 2.0)
+	_head.position = here - Vector2(16, 30)
+	_buddy_box = Rect2(here - Vector2(16, 30), Vector2(32, 36))
+	_taken.append(_buddy_box)
+
+	# Labels, most important first; each takes the first free spot around
+	# its place, and the less important ones are left out if there's none.
+	for i in points.size() - 1:
+		var length := points[i].distance_to(points[i + 1])
+		for step in ceili(length / 6.0) + 1:
+			var at := points[i].lerp(points[i + 1], minf(step * 6.0 / maxf(length, 0.01), 1.0))
+			_road_boxes.append(Rect2(at - Vector2(3, 3), Vector2(6, 6)))
+	var stop_order: Array = [next]
+	for stop in Route.STOPS:
+		if stop.get("major", false) and stop.id != next.id:
+			stop_order.append(stop)
+	for stop in stop_order:
+		var at := _place(stop.lat, stop.lon)
+		var color := ROAD_OUTLINE if stop.id == next.id else INK
+		_place_label(font, stop.name, 12, color, _around(font, stop.name, 12, at, 9.0), false, stop.id == next.id, true)
+	_draw_geography_labels(font)
 
 	# The title, on its own scrap of paper so the map doesn't show through.
 	var title_box := StyleBoxFlat.new()
@@ -194,10 +212,6 @@ func _draw_geography(font: Font) -> void:
 	for river in MapGeo.RIVERS:
 		for line in Geometry2D.intersect_polyline_with_polygon(_to_map(river.points), clip):
 			draw_polyline(line, RIVER, 2.0 if river.name == "Mississippi R." else 1.5)
-		if river.name:
-			_label(font, river.label, river.name, 9, WATER_TEXT)
-	_label(font, MapGeo.PACIFIC_LABEL, "PACIFIC\nOCEAN", 9, WATER_TEXT)
-	_label(font, MapGeo.LAKE_LABEL, "Lake\nMichigan", 9, WATER_TEXT)
 
 	# Relief: mountains, hills and desert plants.
 	for peak in MapGeo.PEAKS:
@@ -207,45 +221,146 @@ func _draw_geography(font: Font) -> void:
 		draw_colored_polygon(PackedVector2Array([at + Vector2(-2, -2), at + Vector2(0, -5), at + Vector2(2, -2)]),
 				SNOW)
 		draw_polyline(PackedVector2Array([at + Vector2(-6, 3), at + Vector2(0, -5), at + Vector2(6, 3)]), RELIEF, 1.0)
+		_taken.append(Rect2(at - Vector2(6, 5), Vector2(12, 8)))
 	for hill in MapGeo.HILLS:
 		var at := _place(hill[0], hill[1])
 		draw_arc(at, 5.0, PI, TAU, 8, RELIEF, 1.0)
 		draw_arc(at + Vector2(7, 2), 4.0, PI, TAU, 8, RELIEF, 1.0)
+		_taken.append(Rect2(at - Vector2(5, 5), Vector2(16, 7)))
 	for spot in MapGeo.DESERT:
 		var at := _place(spot[0], spot[1])
 		draw_line(at + Vector2(0, -5), at + Vector2(0, 3), CACTUS, 2.0)
 		draw_polyline(PackedVector2Array([at + Vector2(-3, -3), at + Vector2(-3, -1), at + Vector2(0, -1)]), CACTUS, 1.5)
 		draw_polyline(PackedVector2Array([at + Vector2(3, -4), at + Vector2(3, -2), at + Vector2(0, -2)]), CACTUS, 1.5)
+		_taken.append(Rect2(at - Vector2(4, 5), Vector2(8, 9)))
 
-	# State names: bolder for the states on the route.
+
+
+## Names on the map, most important first: the states on the road, water,
+## landmarks, cities, then the neighbouring states. They keep off the road.
+func _draw_geography_labels(font: Font) -> void:
+	var neighbours := []
 	for state in MapGeo.STATES:
-		if MapGeo.STATE_LABELS.has(state.name):
-			var route: bool = state.get("route", false)
-			_label(font, MapGeo.STATE_LABELS[state.name], state.name, 11 if route else 10,
-					Color(INK, 0.42 if route else 0.25))
+		if not MapGeo.STATE_LABELS.has(state.name):
+			continue
+		if state.get("route", false):
+			_map_label(font, state.name, 11, Color(INK, 0.45), MapGeo.STATE_LABELS[state.name])
+		else:
+			neighbours.append(state.name)
+	_map_label(font, "PACIFIC\nOCEAN", 9, WATER_TEXT, MapGeo.PACIFIC_LABEL)
+	_map_label(font, "Lake\nMichigan", 9, WATER_TEXT, MapGeo.LAKE_LABEL)
+	for river in MapGeo.RIVERS:
+		if river.name:
+			_map_label(font, river.name, 9, WATER_TEXT, river.label)
 	for place in MapGeo.PLACES:
-		_label(font, place[1], place[0], 9, Color(RELIEF.darkened(0.25), 0.85))
-
-	# Other cities, for bearings, unless they'd crowd a stop on the route.
+		_map_label(font, place[0], 9, RELIEF.darkened(0.3), place[1])
 	for city in MapGeo.CITIES:
 		var at := _place(city[1][0], city[1][1])
-		var crowded := false
-		for stop in Route.STOPS:
-			if _place(stop.lat, stop.lon).distance_to(at) < 30.0:
-				crowded = true
-		if crowded:
+		var dot := Rect2(at - Vector2(3, 3), Vector2(6, 6))
+		if not _fits(dot, true):
 			continue
-		draw_circle(at, 2.5, Color(INK, 0.45))
-		_label(font, [city[1][0], city[1][1]], city[0], 9, Color(INK, 0.5), Vector2(0, -5))
+		# A city only goes on the map if its name fits next to it.
+		if _place_label(font, city[0], 9, Color(INK, 0.55), _around(font, city[0], 9, at, 4.0), true):
+			draw_circle(at, 2.5, Color(INK, 0.5))
+			_taken.append(dot)
+	for name in neighbours:
+		_map_label(font, name, 10, Color(INK, 0.28), MapGeo.STATE_LABELS[name])
 
 
-## Centred text at [lat, lon] (plus `nudge` pixels). "\n" starts a new line.
-func _label(font: Font, where: Array, text: String, font_size: int, color: Color, nudge := Vector2.ZERO) -> void:
-	var at := _place(where[0], where[1]) + nudge
+## A name for an area at [lat, lon]: there if there's room, or moved out
+## a little further at a time until it finds some.
+func _map_label(font: Font, text: String, font_size: int, color: Color, where: Array) -> void:
+	var at := _place(where[0], where[1])
+	var spots := [at]
+	for radius in [10.0, 20.0, 30.0, 42.0]:
+		for i in 8:
+			var angle := TAU * i / 8.0 - PI / 2.0
+			spots.append(at + Vector2(cos(angle) * radius * 1.6, sin(angle) * radius))
+	_place_label(font, text, font_size, color, spots, true)
+
+
+## Centres for a label right next to a point: above, below, right, left,
+## the corners, then the same again a step further out.
+func _around(font: Font, text: String, font_size: int, at: Vector2, gap: float) -> Array:
+	var half := _text_size(font, text, font_size) / 2.0
+	var spots := []
+	for g in [gap, gap + 12.0, gap + 26.0]:
+		spots.append_array([at + Vector2(0, -half.y - g), at + Vector2(0, half.y + g), at + Vector2(half.x + g, 0),
+				at - Vector2(half.x + g, 0), at + Vector2(half.x, -half.y - g), at + Vector2(-half.x, half.y + g),
+				at + Vector2(-half.x, -half.y - g), at + Vector2(half.x, half.y + g)])
+	return spots
+
+
+## Draws a label at the first of `spots` (centres) where it covers nothing
+## already taken, and takes that space. With `force`, it goes in the least
+## bad spot rather than being left out. Returns whether it was drawn.
+func _place_label(font: Font, text: String, font_size: int, color: Color, spots: Array, avoid_road := true,
+		force := false, outlined := false) -> bool:
+	var dims := _text_size(font, text, font_size)
+	var chosen = null
+	for at in spots:
+		if _fits(Rect2(at - dims / 2.0, dims).grow(1.0), avoid_road):
+			chosen = at
+			break
+	if chosen == null:
+		if not force:
+			return false
+		# Nowhere is clear: take the spot that covers the least.
+		var least := INF
+		for at in spots:
+			var cover := _cover(Rect2(at - dims / 2.0, dims).grow(1.0))
+			if cover < least:
+				least = cover
+				chosen = at
+		if chosen == null:
+			return false  # the map isn't laid out yet
+	var box := Rect2(chosen - dims / 2.0, dims)
+	_taken.append(box.grow(3.0))
+	var line_height := font.get_height(font_size)
 	var lines := text.split("\n")
 	for i in lines.size():
-		var y := at.y + font_size * 0.4 + (i - (lines.size() - 1) / 2.0) * (font_size + 1)
-		draw_string(font, Vector2(at.x - 60, y), lines[i], HORIZONTAL_ALIGNMENT_CENTER, 120, font_size, color)
+		var baseline := Vector2(box.position.x, box.position.y + i * line_height + font.get_ascent(font_size))
+		if outlined:
+			draw_string_outline(font, baseline, lines[i], HORIZONTAL_ALIGNMENT_CENTER, dims.x, font_size, 4, PAPER)
+		draw_string(font, baseline, lines[i], HORIZONTAL_ALIGNMENT_CENTER, dims.x, font_size, color)
+	return true
+
+
+func _text_size(font: Font, text: String, font_size: int) -> Vector2:
+	var width := 0.0
+	var lines := text.split("\n")
+	for line in lines:
+		width = maxf(width, font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x)
+	return Vector2(ceilf(width), font.get_height(font_size) * lines.size())
+
+
+## How much of what's already on the map a box would cover (off the map counts a lot).
+func _cover(box: Rect2) -> float:
+	if size.x < 20.0 or size.y < 20.0:
+		return INF
+	var map := Rect2(Vector2(6, 6), size - Vector2(12, 12))
+	var total := (box.get_area() - map.intersection(box).get_area()) * 10.0
+	for taken in _taken:
+		total += taken.intersection(box).get_area()
+	for mark in _road_boxes:
+		total += mark.intersection(box).get_area() * 0.5
+	# You're drawn on top of everything, so a name under you can't be read.
+	total += _buddy_box.intersection(box).get_area() * 20.0
+	return total
+
+
+## Whether a box is on the map and clear of everything taken (and the road).
+func _fits(box: Rect2, avoid_road: bool) -> bool:
+	if size.x < 20.0 or size.y < 20.0 or not Rect2(Vector2(6, 6), size - Vector2(12, 12)).encloses(box):
+		return false
+	for taken in _taken:
+		if taken.intersects(box):
+			return false
+	if avoid_road:
+		for mark in _road_boxes:
+			if mark.intersects(box):
+				return false
+	return true
 
 
 func _to_map(points: Array) -> PackedVector2Array:

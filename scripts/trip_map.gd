@@ -59,6 +59,10 @@ var _base_cache := {}
 
 ## Whether the map can be zoomed and dragged around (the big map window).
 @export var zoomable := false
+## For the small map: on a trip too big to show at a readable size (I-90
+## coast to coast), zoom in to about Route 66's scale and keep your buddy in
+## the middle.
+@export var close_up := false
 const MAX_ZOOM := 6.0
 ## How far in each kind of detail starts to show.
 const STOP_NAMES_FROM := 1.5
@@ -330,6 +334,9 @@ func _draw() -> void:
 		_set_trip(GameState.trip())
 	_k = clampf(1.0 + (minf(size.x / 600.0, size.y / 290.0) * 0.8 - 1.0) * 0.65, 1.0, 3.0)
 	_area = size / _k
+	if close_up:
+		_zoom = _close_up_zoom()
+		_following = _zoom > 1.0
 	if _following:
 		var here_now := _position_of(GameState.trip_at)
 		_pan += _area / 2.0 - here_now
@@ -496,6 +503,17 @@ func _inside(at: Vector2, pad: float) -> bool:
 	if _area.x < 40.0 or _area.y < 40.0:
 		return false
 	return Rect2(Vector2(6, 6), _area - Vector2(12, 12)).grow(-pad).has_point(at)
+
+
+## How far to zoom the small map in so the trip is drawn at about the scale
+## Route 66 is at, the shortest trip: never out, and at most 2x.
+func _close_up_zoom() -> float:
+	var area := _area - MARGIN * 2.0 - Vector2(0, 30)
+	var scale_of := func(bounds: Array, lon_scale: float) -> float:
+		return minf(area.x / ((bounds[1] - bounds[0]) * lon_scale), area.y / (bounds[2] - bounds[3]))
+	var reference: Dictionary = Route.TRIPS[0]
+	var ratio: float = scale_of.call(reference.bounds, reference.lon_scale) / scale_of.call(_trip.bounds, LON_SCALE)
+	return clampf(ratio, 1.0, 2.0) if ratio > 1.25 else 1.0
 
 
 ## Map position for a latitude and longitude with the whole trip in view,

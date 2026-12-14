@@ -205,6 +205,7 @@ func _open_big_map() -> void:
 func _build_trip_tab(list: VBoxContainer) -> void:
 	var map := TripMap.new()
 	_small_map = map
+	map.close_up = true
 	map.custom_minimum_size = Vector2(0, 280)
 	map.tooltip_text = "Click for a bigger map"
 	map.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND

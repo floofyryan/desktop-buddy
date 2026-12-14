@@ -23,7 +23,7 @@ func _initialize() -> void:
 		"test_choose_next_trip", "test_long_jump_over_trips", "test_migrate_old_save", "test_save_round_trip",
 		"test_backup_recovery", "test_rewards_from_earlier_stops", "test_daily_goal_once_a_day",
 		"test_roadside_event", "test_every_trip_is_sound", "test_weather", "test_holidays", "test_year_review",
-		"test_see_the_usa_needs_every_trip", "test_garage_filter",
+		"test_see_the_usa_needs_every_trip", "test_garage_filter", "test_travel_map",
 	]:
 		_test = test
 		call(test)
@@ -363,6 +363,20 @@ func test_garage_filter() -> void:
 	check(garage.filter_match(feet, "walks", 0), "search by description")
 	check(garage.filter_match(airboat, "", gulf) and not garage.filter_match(feet, "", gulf), "one trip's items")
 	check(garage.filter_match(feet, "", 3) and not garage.filter_match(airboat, "", 3), "items to start with")
+
+
+func test_travel_map() -> void:
+	var garage: GDScript = load("res://scripts/garage.gd")
+	var travel = garage.TravelMap
+	var route66 := Route.find_trip("route66")
+	var start := Vector2(route66.stops[0].lon, route66.stops[0].lat)
+	var whole: PackedVector2Array = travel.driven_line(route66, Route.trip_feet(route66))
+	check(whole[0] == start and whole[-1] == Vector2(route66.stops[-1].lon, route66.stops[-1].lat), "the whole road")
+	check(travel.driven_line(route66, 0).size() == 1, "nothing driven yet: just the start")
+	var st_louis: PackedVector2Array = travel.driven_line(route66, 300 * MILE)
+	check(st_louis[-1].distance_to(Vector2(-90.2, 38.63)) < 0.1, "300 miles in ends at St. Louis: %s" % st_louis[-1])
+	var halfway: PackedVector2Array = travel.driven_line(route66, 310 * MILE)
+	check(halfway.size() > st_louis.size() and halfway[-1].x < st_louis[-1].x, "a bit past St. Louis, heading west")
 
 
 func test_year_review() -> void:

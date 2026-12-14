@@ -55,6 +55,9 @@ var _year_card: YearCard
 var _year_picker: OptionButton
 var _year_saved: Label
 var _year_show: Button
+var _travel_map: TravelMap
+var _travel_saved: Label
+var _travel_show: Button
 var _next_trip_label: Label
 var _trip_cards: Array = []
 var _paint_previews: Array[ShaderMaterial] = []  # tinted with the equipped paint
@@ -1031,7 +1034,16 @@ func _refresh_years() -> void:
 ## As a postcard (`as_postcard`), it's YearPostcard instead: the year on the
 ## back of a postcard of a favourite stop, handy to share.
 func _save_year_card(as_postcard := false) -> void:
-	var card_size: Vector2 = YearPostcard.CARD_SIZE if as_postcard else YearCard.CARD_SIZE
+	var card: Control = YearPostcard.new() if as_postcard else YearCard.new()
+	card.year = _year_card.year
+	var file_name := ("My %d road trip postcard.png" if as_postcard else "My %d road trip.png") % card.year
+	_save_image(card, YearPostcard.CARD_SIZE if as_postcard else YearCard.CARD_SIZE, file_name, _year_saved, _year_show)
+
+
+## Draws `card` again off screen at twice the size and saves it as a PNG in
+## Pictures/Desktop Buddy (or the save folder if there's no Pictures folder),
+## then says where in `note` and offers `show` to open the folder.
+func _save_image(card: Control, card_size: Vector2, file_name: String, note: Label, show_button: Button) -> void:
 	var viewport := SubViewport.new()
 	viewport.size = Vector2i(card_size * 2.0)
 	viewport.transparent_bg = true
@@ -1042,8 +1054,6 @@ func _save_year_card(as_postcard := false) -> void:
 	holder.scale = Vector2(2, 2)
 	holder.size = card_size
 	viewport.add_child(holder)
-	var card: Control = YearPostcard.new() if as_postcard else YearCard.new()
-	card.year = _year_card.year
 	holder.add_child(card)
 	add_child(viewport)
 	await RenderingServer.frame_post_draw
@@ -1053,16 +1063,16 @@ func _save_year_card(as_postcard := false) -> void:
 	var folder := OS.get_system_dir(OS.SYSTEM_DIR_PICTURES)
 	folder = folder.path_join("Desktop Buddy") if folder else ProjectSettings.globalize_path("user://postcards")
 	DirAccess.make_dir_recursive_absolute(folder)
-	var path := folder.path_join(("My %d road trip postcard.png" if as_postcard else "My %d road trip.png") % card.year)
+	var path := folder.path_join(file_name)
 	if image.save_png(path) == OK:
-		_year_saved.text = "Saved as %s" % path
-		_year_show.visible = true
-		for connection in _year_show.pressed.get_connections():
-			_year_show.pressed.disconnect(connection.callable)
-		_year_show.pressed.connect(func(): OS.shell_show_in_file_manager(path))
+		note.text = "Saved as %s" % path
+		show_button.visible = true
+		for connection in show_button.pressed.get_connections():
+			show_button.pressed.disconnect(connection.callable)
+		show_button.pressed.connect(func(): OS.shell_show_in_file_manager(path))
 		Sfx.play("paper")
 	else:
-		_year_saved.text = "Couldn't save it to %s, sorry." % folder
+		note.text = "Couldn't save it to %s, sorry." % folder
 
 
 ## Saves the big postcard as a PNG in Pictures/Desktop Buddy (or the save
@@ -1168,6 +1178,27 @@ func _build_stats_tab(list: VBoxContainer) -> void:
 			GameState.STREAK_MIN_KEYS)
 	chart_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	list.add_child(chart_note)
+
+	_add_heading(list, "Where I've been")
+	var travel_row := HBoxContainer.new()
+	travel_row.add_theme_constant_override("separation", 10)
+	list.add_child(travel_row)
+	var save_travel := Button.new()
+	save_travel.text = "Save image"
+	save_travel.tooltip_text = "Save this map as a picture in your Pictures folder"
+	save_travel.pressed.connect(func():
+		_save_image(TravelMap.new(), TravelMap.CARD_SIZE, "Where I've been.png", _travel_saved, _travel_show))
+	travel_row.add_child(save_travel)
+	_travel_show = Button.new()
+	_travel_show.text = "Show in folder"
+	_travel_show.visible = false
+	travel_row.add_child(_travel_show)
+	_travel_map = TravelMap.new()
+	_travel_map.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	list.add_child(_travel_map)
+	_travel_saved = _dim_label("")
+	_travel_saved.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	list.add_child(_travel_saved)
 
 	_add_heading(list, "Year in review")
 	var year_row := HBoxContainer.new()
@@ -1955,6 +1986,178 @@ class TripCard extends Control:
 		var driven := "not driven yet" if times == 0 else ("driven once" if times == 1 else "driven %d times" % times)
 		draw_string(font, Vector2(10, MAP.end.y + 54), "%d of %d rewards · %s" % [owned, rewards, driven],
 				HORIZONTAL_ALIGNMENT_LEFT, SIZE.x - 20, 12, UiTheme.GREEN if owned == rewards else UiTheme.DIM_TEXT)
+
+
+## Every trip on one map of the lower 48: the roads you've driven in red,
+## the rest dotted, a stamp at each postcard stop you've collected, and
+## where you are now. Shown in the Stats tab and saved as a picture.
+class TravelMap extends Control:
+	const CARD_SIZE := Vector2(520, 380)
+	const MAP := Rect2(12, 62, 496, 276)
+	const VIEW := [-125.0, -66.5, 49.6, 24.0]  ## [west, east, north, south]
+	const LAND := Color("efe2c4")
+	const LAND_EDGE := Color("c9b48f")
+	const SEA := Color("b9dbe0")
+	const ROAD := Color("d8343b")
+	const TO_DRIVE := Color("6b5a4c")
+	const STAMP := Color("fff8ea")
+	static var _states: Array = []
+
+	func _ready() -> void:
+		custom_minimum_size = CARD_SIZE
+		size = CARD_SIZE
+		GameState.feet_changed.connect(queue_redraw)
+
+	static func _at(lon: float, lat: float) -> Vector2:
+		return MAP.position + Vector2((lon - VIEW[0]) / (VIEW[1] - VIEW[0]) * MAP.size.x,
+				(VIEW[2] - lat) / (VIEW[2] - VIEW[3]) * MAP.size.y)
+
+	static func _outlines() -> Array:
+		if _states.is_empty():
+			for state in MapShapes.STATES:
+				if not state.us:
+					continue
+				for part in state.parts:
+					var points := PackedVector2Array()
+					for i in range(0, part.size(), 2):
+						var p := _at(part[i], part[i + 1])
+						if points.is_empty() or points[-1].distance_to(p) > 0.8:
+							points.append(p)
+					if points.size() >= 3:
+						_states.append(points)
+		return _states
+
+	## The road of `trip` from its start to `at` feet in, as [lon, lat]
+	## points through its via points; the whole road if `at` is past the end.
+	static func driven_line(trip: Dictionary, at: int) -> PackedVector2Array:
+		var line := PackedVector2Array([Vector2(trip.stops[0].lon, trip.stops[0].lat)])
+		for i in range(1, trip.stops.size()):
+			var stop: Dictionary = trip.stops[i]
+			var piece := PackedVector2Array([line[-1]])
+			for via in stop.get("via", []):
+				piece.append(Vector2(via[1], via[0]))
+			piece.append(Vector2(stop.lon, stop.lat))
+			var stop_at := Route.feet_at(stop)
+			if stop_at <= at:
+				line.append_array(piece.slice(1))
+				continue
+			var from := Route.feet_at(trip.stops[i - 1])
+			var length := 0.0
+			for j in range(1, piece.size()):
+				length += piece[j - 1].distance_to(piece[j])
+			var left := length * clampf(float(at - from) / maxf(1.0, stop_at - from), 0.0, 1.0)
+			for j in range(1, piece.size()):
+				var step := piece[j - 1].distance_to(piece[j])
+				if step >= left:
+					if left > 0.0:
+						line.append(piece[j - 1].lerp(piece[j], left / maxf(step, 0.0001)))
+					break
+				line.append(piece[j])
+				left -= step
+			break
+		return line
+
+	## The states you've driven through: stops passed on every trip.
+	static func states_seen() -> Dictionary:
+		var states := {}
+		for trip in Route.TRIPS:
+			var done: bool = GameState.trips_done.get(trip.id, 0) > 0
+			for stop in trip.stops:
+				var on_it: bool = trip.id == GameState.trip_id and Route.feet_at(stop) <= GameState.trip_at
+				if done or on_it:
+					states[stop.state] = true
+		return states
+
+	func _road(points: PackedVector2Array) -> PackedVector2Array:
+		var out := PackedVector2Array()
+		for p in points:
+			out.append(_at(p.x, p.y))
+		return out
+
+	func _draw_dots(line: PackedVector2Array, color: Color) -> void:
+		var gap := 0.0
+		for i in range(1, line.size()):
+			var a := line[i - 1]
+			var b := line[i]
+			var length := a.distance_to(b)
+			var t := gap
+			while t < length:
+				draw_circle(a.lerp(b, t / length), 1.2, color)
+				t += 5.0
+			gap = t - length
+
+	func _draw_stamp(at: Vector2) -> void:
+		var box := Rect2(at + Vector2(-4, -12), Vector2(8, 9))
+		draw_line(at, at + Vector2(0, -3), UiTheme.OUTLINE, 1.0)
+		draw_rect(box.grow(1), UiTheme.OUTLINE)
+		draw_rect(box, STAMP)
+		draw_rect(box.grow(-2), ROAD)
+
+	func _draw() -> void:
+		var font := get_theme_default_font()
+		var bold: Font = UiTheme.FONT_BOLD
+		var card := StyleBoxFlat.new()
+		card.bg_color = UiTheme.PANEL
+		card.border_color = UiTheme.GOLD
+		card.set_border_width_all(3)
+		card.set_corner_radius_all(12)
+		draw_style_box(card, Rect2(Vector2.ZERO, CARD_SIZE))
+		draw_string(bold, Vector2(16, 32), "My road trips", HORIZONTAL_ALIGNMENT_LEFT, -1, 22, UiTheme.GOLD)
+		var seen: int = Route.TRIPS.filter(func(t): return GameState.trips_done.get(t.id, 0) > 0).size()
+		var summary := "%s miles · %d of %d trips driven · %d states · %d postcards" % [
+				Fmt.with_commas(GameState.feet / Route.FEET_PER_MILE), seen, Route.TRIPS.size(), states_seen().size(),
+				GameState.postcards.size()]
+		draw_string(font, Vector2(17, 52), summary, HORIZONTAL_ALIGNMENT_LEFT, CARD_SIZE.x - 30, 13, UiTheme.DIM_TEXT)
+
+		draw_rect(MAP, SEA)
+		for outline in _outlines():
+			if Geometry2D.triangulate_polygon(outline).size() > 0:
+				draw_colored_polygon(outline, LAND)
+			draw_polyline(outline, LAND_EDGE, 1.0)
+		# Roads still to drive first, then the driven ones over them.
+		for trip in Route.TRIPS:
+			_draw_dots(_road(driven_line(trip, Route.trip_feet(trip))), TO_DRIVE)
+		for trip in Route.TRIPS:
+			var at := -1
+			if GameState.trips_done.get(trip.id, 0) > 0:
+				at = Route.trip_feet(trip)
+			elif trip.id == GameState.trip_id:
+				at = GameState.trip_at
+			if at < 0:
+				continue
+			var line := _road(driven_line(trip, at))
+			if line.size() >= 2:
+				draw_polyline(line, Color(UiTheme.OUTLINE, 0.6), 4.0, true)
+				draw_polyline(line, ROAD, 2.2, true)
+		# Postcards, north to south so the stamps overlap neatly.
+		var stamps := []
+		for id in GameState.postcards:
+			var stop := Route.find(id)
+			if not stop.is_empty():
+				stamps.append(_at(stop.lon, stop.lat))
+		stamps.sort_custom(func(a, b): return a.y < b.y)
+		for at in stamps:
+			_draw_stamp(at)
+		# You are here.
+		var trip := GameState.trip()
+		var here := _road(driven_line(trip, GameState.trip_at))[-1]
+		draw_circle(here, 5.0, UiTheme.OUTLINE)
+		draw_circle(here, 3.6, UiTheme.GOLD)
+		draw_rect(MAP, UiTheme.OUTLINE, false, 1.0)
+
+		# The key.
+		var y := MAP.end.y + 24
+		draw_line(Vector2(18, y - 4), Vector2(38, y - 4), ROAD, 2.5)
+		draw_string(font, Vector2(44, y), "Driven", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, UiTheme.DIM_TEXT)
+		_draw_dots(PackedVector2Array([Vector2(104, y - 4), Vector2(124, y - 4)]), UiTheme.DIM_TEXT)
+		draw_string(font, Vector2(130, y), "Still to drive", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, UiTheme.DIM_TEXT)
+		_draw_stamp(Vector2(232, y + 2))
+		draw_string(font, Vector2(242, y), "Postcard", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, UiTheme.DIM_TEXT)
+		draw_circle(Vector2(318, y - 4), 5.0, UiTheme.OUTLINE)
+		draw_circle(Vector2(318, y - 4), 3.6, UiTheme.GOLD)
+		draw_string(font, Vector2(328, y), "You are here", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, UiTheme.DIM_TEXT)
+		draw_string(font, Vector2(0, y), "Desktop Buddy", HORIZONTAL_ALIGNMENT_RIGHT, CARD_SIZE.x - 16, 12,
+				Color(UiTheme.DIM_TEXT, 0.6))
 
 
 ## The player's character (with their look), optionally wearing an outfit,

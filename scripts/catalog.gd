@@ -64,6 +64,7 @@ const HATS := [
 	{id = "hat_earmuffs", name = "Earmuffs", texture = "res://art/hat_earmuffs.png"},
 	{id = "hat_propeller", name = "Propeller Beanie", texture = "res://art/hat_propeller.png"},
 	{id = "hat_miner", name = "Miner's Helmet", texture = "res://art/hat_miner.png"},
+	{id = "hat_stars", name = "Star-Spangled Hat", texture = "res://art/hat_stars.png"},
 	{id = "hat_coonskin", name = "Coonskin Cap", texture = "res://art/hat_coonskin.png"},
 	{id = "hat_strawhat", name = "Straw Hat", texture = "res://art/hat_strawhat.png"},
 	{id = "hat_newsboy", name = "Newsboy Cap", texture = "res://art/hat_newsboy.png"},
@@ -232,6 +233,7 @@ const ACHIEVEMENTS := [
 	{id = "trip_3", name = "Old Man River", desc = "Drive the Great River Road, Lake Itasca to the Gulf", stat = "drove_river", goal = 1, feet = 50000},
 	{id = "trip_4", name = "Coast to Coast", desc = "Drive all of I-90, Boston to Seattle", stat = "drove_i90", goal = 1, feet = 75000},
 	{id = "trip_5", name = "Down the Trace", desc = "Drive the Blue Ridge Parkway and the Natchez Trace, Front Royal to Natchez", stat = "drove_blueridge", goal = 1, feet = 50000},
+	{id = "all_trips", name = "See the USA", desc = "Finish every trip at least once", stat = "trips_seen", goal = -1, item = "hat_stars"},
 	{id = "all_vehicles", name = "Full Garage", desc = "Own every vehicle", stat = "vehicles_owned", goal = -1, item = "suit_royal"},
 ]
 
@@ -285,7 +287,9 @@ static func find_engine(id: String) -> Dictionary:
 
 
 static func goal_of(achievement: Dictionary) -> int:
-	return VEHICLES.size() if achievement.goal < 0 else achievement.goal
+	if achievement.goal >= 0:
+		return achievement.goal
+	return Route.TRIPS.size() if achievement.stat == "trips_seen" else VEHICLES.size()
 
 
 ## The achievement that unlocks an item, or {}.

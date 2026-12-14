@@ -136,6 +136,24 @@ func test_long_jump_over_trips() -> void:
 	expected += 1  # Cicero again
 	check(reached.size() == expected, "every stop passed each time: %d of %d" % [reached.size(), expected])
 	check(reached.count("cicero") == 3, "Cicero three times")
+	check(state.stat_value("trips_seen") == Route.TRIPS.size(), "every trip seen")
+	state.free()
+
+
+func test_see_the_usa_needs_every_trip() -> void:
+	var state := fresh()
+	state.achievements.erase("all_trips")
+	state.add_feet(Route.trip_feet(Route.TRIPS[0]))
+	check(state.stat_value("trips_seen") == 1, "one trip seen")
+	check(not state.achievements.has("all_trips"), "not yet See the USA")
+	var rest := 0
+	for trip in Route.TRIPS.slice(1):
+		rest += Route.trip_feet(trip)
+	state.add_feet(rest)
+	check(state.stat_value("trips_seen") == Route.TRIPS.size(), "every trip seen")
+	check(state.achievements.has("all_trips") and state.owns("hat_stars"), "See the USA earned, with its hat")
+	check(Catalog.goal_of(Catalog.ACHIEVEMENTS.filter(func(a): return a.id == "all_trips")[0]) == Route.TRIPS.size(),
+			"its goal is every trip")
 	state.free()
 
 

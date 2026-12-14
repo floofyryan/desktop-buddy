@@ -777,7 +777,7 @@ func _draw_geography_labels(font: Font) -> void:
 	if _zoom >= RIVER_NAMES_FROM:
 		_label_rivers(font, shapes.rivers)
 	for place in MapGeo.PLACES:
-		_map_label(font, place[0], 9, RELIEF.darkened(0.3), place[1])
+		_map_label(font, place[0], 9, RELIEF.darkened(0.3), place[1], [8.0, 16.0])
 	if _zoom >= SUMMITS_FROM:
 		for summit in MapShapes.SUMMITS:
 			_label_summit(font, summit)
@@ -958,10 +958,13 @@ func _draw_star(at: Vector2, radius: float) -> void:
 ## A name for an area at [lat, lon]: there if there's room, or moved out
 ## a little further at a time until it finds some.
 ## `where` can also be [a map position] already worked out.
-func _map_label(font: Font, text: String, font_size: int, color: Color, where: Array) -> void:
+## `radii` are how far it may move from its spot to find room: a region's
+## name is left off rather than drift far away from what it names.
+func _map_label(font: Font, text: String, font_size: int, color: Color, where: Array,
+		radii := [10.0, 20.0, 30.0, 42.0]) -> void:
 	var at: Vector2 = where[0] if where.size() == 1 else _place(where[0], where[1])
 	var spots := [at]
-	for radius in [10.0, 20.0, 30.0, 42.0]:
+	for radius in radii:
 		for i in 8:
 			var angle := TAU * i / 8.0 - PI / 2.0
 			spots.append(at + Vector2(cos(angle) * radius * 1.6, sin(angle) * radius))

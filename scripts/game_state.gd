@@ -526,6 +526,8 @@ func stat_value(stat: String) -> int:
 			return owned.keys().filter(func(id): return not id.begins_with("engine_")).size()
 		"trips":
 			return trips_completed()
+		"trips_seen":
+			return Route.TRIPS.filter(func(t): return trips_done.get(t.id, 0) > 0).size()
 		var other when other.begins_with("drove_"):
 			return trips_done.get(other.trim_prefix("drove_"), 0)
 		"vehicles_owned":

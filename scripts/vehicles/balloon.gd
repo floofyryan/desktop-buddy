@@ -1,9 +1,11 @@
 extends "res://scripts/vehicles/spaceship.gd"
-## Drifts slowly around the screen on the breeze, sometimes floating over to
-## your mouse. The burner flickers now and then. Double-click to fire it.
+## Drifts slowly around the screen on the breeze, swaying a little, and
+## sometimes floats over to your mouse. The burner fires now and then, lighting
+## up the envelope from inside. Double-click to fire it.
 
 const FLAME := Color("ffb347")
 const FLAME_CORE := Color("fff1a8")
+const GLOW := Color("ffd04a")
 
 var _burn := 0.0
 var _next_burn := 2.0
@@ -35,7 +37,11 @@ func animate(delta: float) -> void:
 	frame = 0
 	var flying := phase != Phase.LANDED
 	offset.y = roundf(sin(buddy.anim_time * 1.3) * 1.2) if flying else 0.0
+	# A gentle sway, leaning a little into the way it's drifting.
+	var lean := clampf(buddy.velocity.x / 400.0, -0.05, 0.05) * buddy.facing
+	rotation = (sin(buddy.anim_time * 0.9) * 0.035 + lean) if flying else 0.0
 	if not flying:
+		_burn = 0.0
 		return
 	_next_burn -= delta
 	if _next_burn <= 0.0:
@@ -48,7 +54,16 @@ func animate(delta: float) -> void:
 			buddy.spawn(Vector2(randf_range(23, 25), 25), Vector2(randf_range(-4, 4), -30), color, 0.3, 1.0, 0.0, 0.0, true)
 
 
-func draw_lights(strength: float) -> void:
-	# The envelope glows when the burner fires after dark.
+## While the burner fires, the envelope glows from inside: faintly by day,
+## brightly after dark.
+func draw() -> void:
+	draw_layer(back)
 	if _burn > 0.0:
-		draw_light(Vector2(24, 16), FLAME, strength, 3.0)
+		var flicker := 0.8 + 0.2 * sin(buddy.anim_time * 40.0)
+		var dark := Scenery.darkness(Scenery.hour())
+		var glow := minf(_burn, 0.4) / 0.4 * flicker * lerpf(0.55, 0.85, dark)
+		# Kept inside the envelope: its lower half, round the burner.
+		buddy.draw_circle(Vector2(24, 15), 7.5, Color(GLOW, glow * 0.4))
+		buddy.draw_circle(Vector2(24, 18.5), 4.5, Color(FLAME_CORE, glow * 0.55))
+	buddy.draw_pilot(pilot_at)
+	draw_layer(front)

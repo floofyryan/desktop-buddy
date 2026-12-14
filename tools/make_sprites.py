@@ -517,6 +517,18 @@ def hat_tophat(sp):
     sp.fill(s.ellipse(16.5, 13, 12.5, 2.6), "black", bias=0.05)
 
 
+def hat_stars(sp):
+    """A tall hat in stripes and stars, for driving every trip."""
+    s = sp.s
+    crown = s.rect(9.5, 0, 23.5, 13)
+    sp.fill(crown, "white", mode="vcyl")
+    for x in (11.5, 15.5, 19.5):
+        sp.fill(crown & s.rect(x, 4, x + 2, 13), "red", mode="vcyl", outline=False)
+    sp.fill(s.rect(9.5, 0, 23.5, 4), "blue", mode="vcyl", outline_against=s.empty())
+    sp.px([(12, 2), (16, 1), (20, 2)], WHITE)
+    sp.fill(s.ellipse(16.5, 13, 12.5, 2.6), "blue", bias=0.05)
+
+
 def hat_wizard(sp):
     s = sp.s
     sp.fill(s.poly([(7, 14), (26, 14), (21, 7), (18, 1), (12, 0.5), (15, 4), (13, 9)]), "purple", radius=5)
@@ -714,6 +726,7 @@ def hat_newsboy(sp):
 
 
 HATS = {
+    "hat_stars": hat_stars,
     "hat_coonskin": hat_coonskin,
     "hat_strawhat": hat_strawhat,
     "hat_newsboy": hat_newsboy,

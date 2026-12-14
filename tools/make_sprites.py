@@ -153,6 +153,22 @@ def pilot_body(sp, legs=(0, 0), breathe=False, skin=SKIN_GREYS):
     sp.paste(upper)
 
 
+def pilot_hands(skin=SKIN_GREYS):
+    """Just the hands (in skin greys), drawn over suits so they match the
+    chosen skin tone. The back hand tucks behind the body."""
+    sp = Sprite(PILOT_W, PILOT_H)
+    u = sp.s
+    torso = u.rect(10, 28, 23.5, 38, r=3)
+    hand = u.circle(10, 36.2, 2)
+    sp.put(hand & ~torso, skin[0])
+    sp.put(outline_of(hand) & ~torso, OUTLINE)
+    arm = u.rect(20.5, 29, 25, 35.3, r=2.2)
+    hand = u.circle(22.9, 36.4, 2.1)
+    sp.put(hand, skin[1])
+    sp.put(outline_of(hand) & ~arm, OUTLINE)
+    return sp
+
+
 def pilot(legs=(0, 0), breathe=False, skin=SKIN_GREYS):
     sp = Sprite(PILOT_W, PILOT_H)
     pilot_body(sp, legs, breathe, skin)
@@ -217,18 +233,23 @@ def hair_styles():
     bob_sides = rows_mask({y: (3, 9) for y in range(14, 27)}) | rows_mask({y: (26, 29) for y in range(14, 25)})
     styles["bob"] = (crown | bob_sides | fringe(bob_fringe) | rows_mask({13: (3, 29), 12: (4, 28)}), None,
                      [(10, 9), (11, 9), (12, 8), (13, 8), (6, 13), (5, 16), (5, 18)])
-    long_front = rows_mask({y: (26, 29) for y in range(14, 34)}) | rows_mask({y: (3, 9) for y in range(14, 28)})
-    long_back = rows_mask({y: (2, 12) for y in range(14, 38)})
+    # Long hair: locks over the shoulders that taper to soft points, and a
+    # curtain of hair behind the back.
+    long_front = (poly_mask([(25.5, 13), (30, 13), (30.5, 24), (29.5, 32), (27.5, 35), (26, 30), (25.5, 22)])
+                  | poly_mask([(2.5, 13), (10, 13), (10, 20), (8.5, 26), (6.5, 31), (3.5, 28), (2.5, 21)]))
+    long_back = poly_mask([(2, 13), (13, 13), (13.5, 27), (12.5, 36), (10.5, 39), (8.5, 36.5), (6, 39.5),
+                           (3.5, 36), (1, 38), (0.5, 27)])
     styles["long"] = (crown | long_front | fringe(SIDE_SWEPT) | rows_mask({13: (3, 29), 12: (4, 28)}), long_back,
-                      [(10, 9), (11, 9), (12, 8), (13, 8), (28, 20), (28, 22), (5, 16), (5, 19)])
+                      [(10, 9), (11, 9), (12, 8), (13, 8), (28, 18), (28, 19), (29, 24), (4, 17), (4, 18),
+                       (5, 23)])
     tail = poly_mask([(7, 11), (3, 13), (0.5, 20), (1, 28), (3.5, 33), (5.5, 27), (6, 19), (8.5, 14)])
     styles["ponytail"] = (crown | back | fringe(SIDE_SWEPT), tail, [(10, 9), (11, 9), (12, 8), (13, 8), (2, 20),
                                                                      (2, 23)])
     buns = circles([(8.5, 6.5, 4.2), (24.5, 5.5, 4.2)])
     straight = {x: (15 if x % 4 else 16) for x in range(9, 29)}
     styles["buns"] = (crown | back | buns | fringe(straight), None, [(7, 4), (8, 4), (23, 3), (24, 3), (12, 8)])
-    afro = circles([(16.5, 12.5, 12.5), (6, 9, 5), (27, 9, 5), (5, 19, 5), (28, 18, 4.5), (11, 3, 5),
-                    (22, 3, 5), (16.5, 1.5, 5)])
+    afro = circles([(16.5, 12.5, 12.5), (6, 9.5, 5), (27, 9.5, 5), (5, 14, 4.5), (28, 14, 3.5), (5, 19, 4.6),
+                    (28, 18, 3.6), (11, 5, 4.2), (22, 5, 4.2), (16.5, 4, 3.6)])
     afro &= ~(SKULL & Shapes(PILOT_W, PILOT_H).below(15.5) & Shapes(PILOT_W, PILOT_H).right_of(10.5))
     styles["afro"] = (afro, None, [(9, 4), (10, 3), (14, 2), (6, 8), (5, 9)])
     curls = crown | back | circles([(7, 9, 3), (11, 6, 3), (16, 5, 3), (21, 5.5, 3), (25.5, 8, 3), (28, 12.5, 2.6),
@@ -245,18 +266,26 @@ def hair_styles():
 
 
 # Which styles show texture lines (strands, curls, stubble) inside the hair.
-def hair_sprite(mask, highlights, style, colors=HAIR_GREYS, skull_edge=True):
+def hair_sprite(mask, highlights, style, colors=HAIR_GREYS, skull_edge=True, shaved=False):
+    """shaved: draw the whole mask as stubble (a mohawk under a hat)."""
     sp = Sprite(PILOT_W, PILOT_H)
     s = sp.s
+    mask = mask & s.rect(1, 1, PILOT_W - 1, PILOT_H - 1)  # leave room for the outline
     if not mask.any():
         return sp
     sp.put(mask, colors[2])
+    if style in ("long", "ponytail"):
+        # Strands: a few darker lines running down the hair.
+        for x in (4, 7, 10, 28):
+            sp.put(mask & s.rect(x, 22, x + 1, 44) & ~s.rect(0, 0, 32, 22 + (x % 3) * 3), colors[1])
     if style == "buzz":
         ys, xs = np.nonzero(mask)
         sp.put(pts_mask([(x, y) for x, y in zip(xs, ys) if (x + y) % 2]), colors[1])
     if style == "mohawk":
         # Shaved sides: a fine stubble pattern; the crest stands on top.
-        side = mask & SKULL & ~poly_mask([(12, 10), (13, 6), (22.5, 5.5), (22, 10.5)])
+        side = mask & SKULL
+        if not shaved:
+            side &= ~poly_mask([(12, 10), (13, 6), (22.5, 5.5), (22, 10.5)])
         sp.erase(side)
         ys, xs = np.nonzero(side)
         sp.put(pts_mask([(x, y) for x, y in zip(xs, ys) if (x + y) % 2 == 0]), colors[1])
@@ -269,18 +298,31 @@ def hair_sprite(mask, highlights, style, colors=HAIR_GREYS, skull_edge=True):
     edge_px = outline_of(mask) & ~SKULL
     if style in ("buzz", "mohawk"):
         sp.put(mask & outline_of(skin) & sp.filled, colors[1])
+        if shaved:
+            return sp
     else:
         sp.put(mask & outline_of(skin), OUTLINE)
     sp.put(edge_px, OUTLINE)
     return sp
 
 
-def hat_hair(sp):
-    """What shows of a hair style under a hat: everything below the hat's band."""
-    out = sp.copy()
+def hat_hair(style, front, highlights):
+    """What shows of a hair style under a hat: the hair hugging the head and
+    everything below the hat's band. Big hair puffs out under the brim, and
+    a mohawk's crest is squashed flat, leaving stubble."""
+    s = Shapes(PILOT_W, PILOT_H)
+    if not front.any():
+        return Sprite(PILOT_W, PILOT_H)
     hugging = SKULL | outline_of(SKULL)
-    out.erase(Shapes(PILOT_W, PILOT_H).above(12.5) & ~hugging)
-    return out
+    if style == "mohawk":
+        return hair_sprite(front & SKULL, highlights, style, shaved=True)
+    mask = front & (~s.above(12.5) | hugging)
+    if style in ("afro", "curly"):
+        big = style == "afro"
+        puffs = circles([(4.5, 16, 5.5 if big else 3.6), (5, 22, 4.5 if big else 2.8),
+                         (29, 15.5, 4.2 if big else 2.6)])
+        mask |= puffs & ~s.above(11.5) & ~(SKULL & s.right_of(10.5))
+    return hair_sprite(mask, highlights, style)
 
 
 # --- Faces -----------------------------------------------------------------------
@@ -510,7 +552,34 @@ def hat_flowers(sp):
         sp.px([(x, y)], RAMPS["gold"][3] if c != "gold" else RAMPS["orange"][2])
 
 
+def hat_cowboy(sp):
+    s = sp.s
+    sp.fill(s.rect(9.5, 4.5, 23.5, 14, r=3.5), "brown", mode="vcyl")
+    sp.put(s.rect(15.5, 4.5, 17.5, 7) & ~edge(s.rect(9.5, 4.5, 23.5, 14, r=3.5)), RAMPS["brown"][1])  # the dent
+    sp.fill(s.rect(9, 11, 24, 13.5), "black", mode="hcyl", outline=False)
+    sp.px([(14, 12), (15, 12)], RAMPS["gold"][3])
+    brim = s.ellipse(16.5, 14.2, 15, 2.6) | s.circle(2.6, 12.6, 1.6) | s.circle(30.4, 12.6, 1.6)
+    sp.fill(brim, "brown", bias=0.05)
+
+
+def hat_bucket(sp):
+    s = sp.s
+    sp.fill(s.rect(8.5, 5.5, 24.5, 14, r=4), "cream", mode="vcyl")
+    sp.fill(s.rect(8.5, 10.5, 24.5, 13), "orange", mode="hcyl", outline=False)
+    sp.fill(s.poly([(5, 17.5), (8, 12.5), (25, 12.5), (28, 17.5)]), "cream", bias=0.1)
+
+
+def hat_bow(sp):
+    s = sp.s
+    loops = s.poly([(18.5, 5), (22.5, 8), (18.5, 11.5)]) | s.poly([(27.5, 5), (23.5, 8), (27.5, 11.5)])
+    sp.fill(loops, "pink", radius=2)
+    sp.fill(s.circle(23, 8.2, 1.6), "pink", mode="flat", bias=0.2)
+
+
 HATS = {
+    "hat_cowboy": hat_cowboy,
+    "hat_bucket": hat_bucket,
+    "hat_bow": hat_bow,
     "hat_cap": hat_cap,
     "hat_beanie": hat_beanie,
     "hat_helmet": lambda sp: helmet(sp, "white", "red"),
@@ -525,17 +594,21 @@ HATS = {
 
 # --- Suits ---------------------------------------------------------------------
 
-def suit(sp, body, sleeve=None, details=None, back_sleeve=None):
-    """Torso and arms in new materials; the pilot's hands are redrawn on top."""
+def suit(sp, body, sleeve=None, details=None, back_sleeve=None, after=None):
+    """Torso and arms in new materials. The game draws the hands on top
+    (art/look/hands.png), in the chosen skin tone. "paint" parts are in greys,
+    recoloured with the clothes colour chosen in the Garage."""
     s = sp.s
     sleeve = sleeve or body
     sp.fill(s.rect(8, 29, 12.5, 35.5, r=2), back_sleeve or sleeve, mode="vcyl", bias=-0.15)
-    sp.fill(s.circle(9.8, 36.8, 2.2), "skin", bias=-0.15)
-    sp.fill(s.rect(10, 28, 23.5, 38, r=3), body)
+    torso = s.rect(10, 28, 23.5, 38, r=3)
+    sp.fill(torso, body)
     if details:
         details(sp, s)
-    sp.fill(s.rect(20.5, 29, 25, 35.5, r=2), sleeve, mode="vcyl")
-    sp.fill(s.circle(23, 36.8, 2.2), "skin")
+    arm = s.rect(20.5, 29, 25, 35.5, r=2)
+    sp.fill(arm, sleeve, mode="vcyl")
+    if after:
+        after(sp, s, torso, arm)
 
 
 def racer_details(sp, s):
@@ -578,7 +651,81 @@ def royal_details(sp, s):
     sp.px([(11, 29), (15, 30), (19, 29), (22, 30)], OUTLINE)
 
 
+def hoodie_details(sp, s):
+    # The hood, bunched up behind the neck, with drawstrings and a pocket.
+    sp.fill(s.ellipse(16.7, 28.4, 8.4, 2.6) & ~SKULL, "paint", radius=2, bias=0.15)
+    sp.put(s.ellipse(17.2, 28.2, 4.2, 1.2) & ~SKULL, PAINT[0], paint=True)
+    sp.px([(15, 30), (15, 31), (15, 32), (19, 30), (19, 31), (19, 32)], RAMPS["white"][3])
+    sp.px([(15, 33), (19, 33)], RAMPS["white"][2])
+    pocket = s.rect(13, 34, 21.5, 37.5)
+    sp.put(edge(pocket) & ~s.below(37), PAINT[1], paint=True)
+
+
+def sweater_after(sp, s, torso, arm):
+    for y in (31, 34):
+        stripe = s.rect(0, y, 32, y + 1.5)
+        sp.put(stripe & torso & ~edge(torso), RAMPS["cream"][3])
+        sp.put(stripe & arm & ~edge(arm), RAMPS["cream"][2])
+    sp.put(s.ellipse(16.7, 28.4, 6.5, 1.8) & ~SKULL, RAMPS["cream"][2])
+
+
+def overalls_details(sp, s):
+    bib = s.rect(12.5, 30.5, 21.5, 38, r=1)
+    sp.fill(bib | s.rect(10, 35, 23.5, 38, r=2), "paint", mode="flat")
+    sp.put(s.line([(12, 28), (13, 31)]) | s.line([(21.5, 28), (20.5, 31)]), PAINT[1], paint=True)
+    sp.px([(13, 31), (21, 31)], RAMPS["gold"][3])
+    sp.put(edge(s.rect(15, 32, 19.5, 35)) & ~s.below(34.5), PAINT[1], paint=True)
+
+
+def dress_details(sp, s):
+    skirt = s.poly([(10.5, 34), (23, 34), (26.5, 41), (7, 41)])
+    sp.fill(skirt, "paint", mode="vcyl")
+    sp.put(s.rect(10.5, 34, 23, 35), PAINT[1], paint=True)
+    for x in (12, 17, 22):
+        sp.put(s.line([(x, 36), (x + (x - 17) * 0.4, 40)]), PAINT[2], paint=True)
+    sp.fill(s.ellipse(16.7, 28.6, 5.5, 1.6) & ~SKULL, "white", mode="flat")
+
+
+def varsity_after(sp, s, torso, arm):
+    sp.fill(s.ellipse(16.7, 28.4, 6.5, 1.8) & ~SKULL, "cream", mode="flat")
+    sp.put(s.rect(10, 37, 23.5, 38) & torso, RAMPS["cream"][2])
+    sp.put(s.rect(20.5, 34.5, 25, 35.5) & arm, RAMPS["cream"][2])
+    sp.fill(s.rect(18.5, 30.5, 21.5, 33.5, r=0.5), "cream", mode="flat")
+    sp.px([(19, 31), (20, 31), (19, 32)], RAMPS["red"][2])
+
+
+def cowboy_details(sp, s):
+    for panel in (s.poly([(10, 28.5), (15, 29), (16.5, 38), (10, 38)]), s.poly([(18, 29), (23.5, 28.5), (23.5, 38), (17.5, 38)])):
+        sp.fill(panel & s.rect(10, 28, 23.5, 38, r=3), "brown", mode="flat")
+    sp.fill(s.poly([(14, 28), (20, 28), (17, 31.5)]), "red", mode="flat")
+    star = [(21, 31), (20, 32), (21, 32), (22, 32), (21, 33), (20, 34), (22, 34)]
+    sp.px(star, RAMPS["gold"][3])
+    sp.px([(21, 32)], RAMPS["gold"][4])
+
+
+def hawaii_details(sp, s):
+    for x, y in [(12, 30), (19, 29), (15, 33), (21, 35), (11, 35)]:
+        sp.px([(x, y), (x + 1, y), (x, y + 1), (x + 1, y + 1)], RAMPS["pink"][3])
+        sp.px([(x + 1, y)], RAMPS["white"][4])
+    for x, y in [(16, 30), (13, 36), (19, 33)]:
+        sp.px([(x, y), (x + 1, y + 1)], RAMPS["green"][3])
+    sp.fill(s.poly([(12.5, 28), (16.6, 28.5), (15.5, 31.5)]) | s.poly([(17.4, 28.5), (21.5, 28), (18.5, 31.5)]),
+            "cream", mode="flat")
+
+
+def hawaii_after(sp, s, torso, arm):
+    sp.px([(21, 31), (22, 31), (21, 32), (22, 32)], RAMPS["pink"][3])
+    sp.px([(22, 31)], RAMPS["white"][4])
+
+
 SUITS = {
+    "suit_hoodie": lambda sp: suit(sp, "paint", details=hoodie_details),
+    "suit_sweater": lambda sp: suit(sp, "paint", after=sweater_after),
+    "suit_overalls": lambda sp: suit(sp, "white", details=overalls_details),
+    "suit_dress": lambda sp: suit(sp, "paint", details=dress_details),
+    "suit_varsity": lambda sp: suit(sp, "paint", sleeve="cream", back_sleeve="cream", after=varsity_after),
+    "suit_cowboy": lambda sp: suit(sp, "white", details=cowboy_details),
+    "suit_hawaii": lambda sp: suit(sp, "cyan", details=hawaii_details, after=hawaii_after),
     "suit_racer": lambda sp: suit(sp, "red", details=racer_details),
     "suit_aviator": lambda sp: suit(sp, "brown", details=aviator_details),
     "suit_tux": lambda sp: suit(sp, "black", details=tux_details),
@@ -626,7 +773,25 @@ def extra_cape(sp):
     sp.fill(cape & s.below(41), "gold", mode="flat", outline=False)
 
 
+def extra_backpack(sp):
+    s = sp.s
+    pack = s.rect(2.5, 27, 11.5, 38.5, r=2.5)
+    sp.fill(pack, "orange", mode="vcyl")
+    sp.fill(s.rect(2.5, 27, 11.5, 31.5, r=2.5), "orange", bias=0.2)
+    sp.px([(6, 31), (7, 31)], RAMPS["gold"][3])
+    sp.fill(s.rect(3.5, 33.5, 7, 37.5, r=1), "orange", bias=-0.3)
+
+
+def extra_bowtie(sp):
+    s = sp.s
+    sp.fill(s.poly([(13.5, 28), (17, 29.5), (13.5, 31.5)]) | s.poly([(20.5, 28), (17, 29.5), (20.5, 31.5)]), "red",
+            radius=1.5)
+    sp.fill(s.circle(17, 29.8, 1.3), "red", mode="flat", bias=0.2)
+
+
 EXTRAS = {
+    "extra_backpack": extra_backpack,
+    "extra_bowtie": extra_bowtie,
     "extra_shades": extra_shades,
     "extra_scarf": extra_scarf,
     "extra_goggles": extra_goggles,
@@ -1361,13 +1526,14 @@ def main():
     for name, (front, back, highlights) in styles.items():
         hair = hair_sprite(front, highlights, name)
         look("hair_" + name, hair)
-        look("hair_%s_hat" % name, hat_hair(hair))
+        look("hair_%s_hat" % name, hat_hair(name, front, highlights))
         look("hair_%s_back" % name, hair_sprite(back, highlights, name) if back is not None else Sprite(PILOT_W, PILOT_H))
     for kind, parts in (("eyes", eye_styles()), ("brows", brow_styles()), ("mouth", mouth_styles()),
                         ("beard", beard_styles()), ("glasses", glasses_styles())):
         for name, sp in parts.items():
             look("%s_%s" % (kind, name), sp)
     look("blush", blush())
+    look("hands", pilot_hands())
 
     # Tray icon: the default character's head and shoulders.
     front, _, highlights = styles["short"]

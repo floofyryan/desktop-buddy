@@ -38,6 +38,7 @@ func _init() -> void:
 
 func _ready() -> void:
 	_build_ui()
+	_refresh_look()
 	GameState.feet_changed.connect(_refresh)
 	GameState.loadout_changed.connect(_refresh)
 	GameState.look_changed.connect(_refresh_look)
@@ -193,7 +194,6 @@ func _build_character_tab(list: VBoxContainer) -> void:
 	_blush_toggle.text = "Rosy cheeks"
 	_blush_toggle.toggled.connect(func(on): GameState.set_look("blush", on))
 	right.add_child(_blush_toggle)
-	_refresh_look()
 
 
 func _swatch_grid(key: String, colors: Array, columns: int) -> GridContainer:
@@ -258,13 +258,17 @@ func _refresh_look() -> void:
 func _build_outfit_tab(list: VBoxContainer) -> void:
 	_add_heading(list, "Hats")
 	for item in Catalog.HATS:
-		_add_item_row(list, "hat", item, _pilot_layers("hat", item.texture, false))
-	_add_heading(list, "Suits")
+		_add_item_row(list, "hat", item, _pilot_layers(item))
+	_add_heading(list, "Clothes")
+	var hint := _dim_label("Clothes marked \"any colour\" come in the colour you pick here:")
+	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	list.add_child(hint)
+	list.add_child(_swatch_grid("clothes", Look.CLOTHES_COLORS, 14))
 	for item in Catalog.SUITS:
-		_add_item_row(list, "suit", item, _pilot_layers("suit", item.texture, false))
+		_add_item_row(list, "suit", item, _pilot_layers(item))
 	_add_heading(list, "Extras")
 	for item in Catalog.EXTRAS:
-		_add_item_row(list, "extra", item, _pilot_layers("extra", item.texture, item.get("behind", false)))
+		_add_item_row(list, "extra", item, _pilot_layers(item))
 
 
 func _build_vehicle_tab(list: VBoxContainer) -> void:
@@ -362,6 +366,8 @@ func _add_heading(list: VBoxContainer, text: String) -> void:
 
 func _add_item_row(list: VBoxContainer, slot: String, item: Dictionary, layers, desc := "") -> void:
 	var unlock_text := "Free" if item.get("free", false) else GameState.unlock_hint(item.id)
+	if item.get("tint", false):
+		unlock_text += " · any colour"
 	if desc:
 		unlock_text += " · " + desc
 	var row := _add_row(list, item.name, unlock_text, layers)
@@ -410,11 +416,9 @@ func _dim_label(text: String) -> Label:
 # --- Previews -----------------------------------------------------------------
 
 ## The player's character wearing one outfit item.
-func _pilot_layers(slot: String, overlay_path: String, behind: bool) -> PilotPreview:
+func _pilot_layers(item: Dictionary) -> PilotPreview:
 	var preview := PilotPreview.new()
-	if overlay_path:
-		preview.outfit = {extra_behind = behind}
-		preview.outfit[slot] = load(overlay_path)
+	preview.outfit = Look.outfit_of([item])
 	return preview
 
 
@@ -651,7 +655,8 @@ class PilotPreview extends Control:
 
 	func _draw() -> void:
 		var z := zoom if zoom > 0 else maxi(1, floori(minf(size.x / SIZE.x, size.y / SIZE.y)))
-		var origin := ((size - SIZE * z) / 2.0).floor()
+		# Leave room above for crowns raised over big hair.
+		var origin := ((size - SIZE * z) / 2.0 + Vector2(0, 2 * z)).floor()
 		var draw := func(tex: Texture2D, at: Vector2, color: Color) -> void:
-			draw_texture_rect(tex, Rect2(origin + at * z, tex.get_size() * z), false, color)
+			draw_texture_rect(tex, Rect2(origin + at * Buddy.ART_RES * z, tex.get_size() * z), false, color)
 		Look.draw_pilot(draw, GameState.look, PILOT_IDLE, Vector2.ZERO, Vector2.ZERO, false, outfit)

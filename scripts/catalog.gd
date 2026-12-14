@@ -32,20 +32,32 @@ const VEHICLES := [
 
 const HATS := [
 	{id = "hat_none", name = "No Hat", free = true, texture = ""},
+	{id = "hat_bucket", name = "Safari Hat", free = true, texture = "res://art/hat_bucket.png"},
+	{id = "hat_bow", name = "Hair Bow", free = true, texture = "res://art/hat_bow.png", perch = true},
 	{id = "hat_cap", name = "Red Cap", texture = "res://art/hat_cap.png"},
 	{id = "hat_beanie", name = "Beanie", texture = "res://art/hat_beanie.png"},
 	{id = "hat_helmet", name = "Racing Helmet", texture = "res://art/hat_helmet.png"},
 	{id = "hat_pirate", name = "Pirate Hat", texture = "res://art/hat_pirate.png"},
 	{id = "hat_tophat", name = "Top Hat", texture = "res://art/hat_tophat.png"},
+	{id = "hat_cowboy", name = "Cowboy Hat", texture = "res://art/hat_cowboy.png"},
 	{id = "hat_wizard", name = "Wizard Hat", texture = "res://art/hat_wizard.png"},
-	{id = "hat_crown", name = "Crown", texture = "res://art/hat_crown.png"},
+	{id = "hat_crown", name = "Crown", texture = "res://art/hat_crown.png", perch = true},
 	{id = "hat_gold", name = "Golden Helmet", texture = "res://art/hat_gold.png"},
-	{id = "hat_flowers", name = "Flower Crown", texture = "res://art/hat_flowers.png"},
+	{id = "hat_flowers", name = "Flower Crown", texture = "res://art/hat_flowers.png", perch = true},
 ]
 
 ## The default jumpsuit is part of the pilot sprite; the others are drawn over it.
+## "tint" ones are drawn in greys and come in the clothes colour picked in the
+## Garage (Look.CLOTHES_COLORS).
 const SUITS := [
 	{id = "suit_jumpsuit", name = "Blue Jumpsuit", free = true, texture = ""},
+	{id = "suit_hoodie", name = "Hoodie", free = true, tint = true, texture = "res://art/suit_hoodie.png"},
+	{id = "suit_sweater", name = "Striped Sweater", free = true, tint = true, texture = "res://art/suit_sweater.png"},
+	{id = "suit_overalls", name = "Overalls", free = true, tint = true, texture = "res://art/suit_overalls.png"},
+	{id = "suit_dress", name = "Dress", free = true, tint = true, texture = "res://art/suit_dress.png"},
+	{id = "suit_varsity", name = "Varsity Jacket", free = true, tint = true, texture = "res://art/suit_varsity.png"},
+	{id = "suit_cowboy", name = "Cowboy Vest", texture = "res://art/suit_cowboy.png"},
+	{id = "suit_hawaii", name = "Hawaiian Shirt", texture = "res://art/suit_hawaii.png"},
 	{id = "suit_racer", name = "Racing Suit", texture = "res://art/suit_racer.png"},
 	{id = "suit_aviator", name = "Aviator Jacket", texture = "res://art/suit_aviator.png"},
 	{id = "suit_tux", name = "Tuxedo", texture = "res://art/suit_tux.png"},
@@ -57,6 +69,8 @@ const SUITS := [
 ## Accessories. "behind" ones are drawn behind the pilot.
 const EXTRAS := [
 	{id = "extra_none", name = "Nothing", free = true, texture = ""},
+	{id = "extra_bowtie", name = "Bow Tie", free = true, texture = "res://art/extra_bowtie.png"},
+	{id = "extra_backpack", name = "Backpack", free = true, texture = "res://art/extra_backpack.png", behind = true},
 	{id = "extra_shades", name = "Sunglasses", texture = "res://art/extra_shades.png"},
 	{id = "extra_scarf", name = "Scarf", texture = "res://art/extra_scarf.png"},
 	{id = "extra_goggles", name = "Aviator Goggles", texture = "res://art/extra_goggles.png"},

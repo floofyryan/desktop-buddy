@@ -81,9 +81,9 @@ After Santa Monica you start another lap from Chicago and keep everything. Miles
 
 **Vehicles:** each one moves differently. On Foot walks along the taskbar; the Skateboard rolls along it and ollies; the Bicycle pedals along and rings its bell; the Little Car drives along it; the Sailboat sails its own little sea; the Prop Plane takes off, flies laps, does loops and lands; the Magic Carpet glides and swoops trailing sparkles; the Flying Saucer hovers anywhere and visits your mouse cursor; the Dragon flaps around and breathes fire.
 
-**Your character:** the Garage's **Character** tab lets you make the buddy your own, all free: 9 skin tones, 14 hair colours, 12 hairstyles (short, buzz cut, spiky, mohawk, side part, curly, afro, bob, long, ponytail, space buns, bald), 6 kinds of eyes, 5 brows, 5 mouths, beards and mustaches, glasses and shades, and rosy cheeks. **Randomize** rolls a new face. Hats sit on top of any hairstyle.
+**Your character:** the Garage's **Character** tab lets you make the buddy your own, all free: 9 skin tones, 14 hair colours, 12 hairstyles (short, buzz cut, spiky, mohawk, side part, curly, afro, bob, long, ponytail, space buns, bald), 6 kinds of eyes, 5 brows, 5 mouths, beards and mustaches, glasses and shades, and rosy cheeks. **Randomize** rolls a new face. Hats work with every hairstyle: most squash the hair down (an afro puffs out under the brim), while crowns and bows sit on top of it.
 
-**Outfits:** 9 hats, 6 suits and 4 extras. **Paint:** 9 colours for every vehicle. **Car decals:** 3. **Engine:** 3 upgrades that speed up every vehicle and multiply your feet per key, up to x2.5.
+**Outfits:** 12 hats, 13 sets of clothes and 6 extras. Free to start with: the Safari Hat, Hair Bow, Bow Tie, Backpack, and a Hoodie, Striped Sweater, Overalls, Dress and Varsity Jacket that come in any of 14 colours (picked in the **Outfit** tab). The Cowboy Hat, Cowboy Vest and Hawaiian Shirt are picked up along the way. **Paint:** 9 colours for every vehicle. **Car decals:** 3. **Engine:** 3 upgrades that speed up every vehicle and multiply your feet per key, up to x2.5.
 
 Some items are **achievement rewards** instead (Golden Helmet, Flower Crown, Cape, Royal Robe, Solid Gold and Rainbow paint, Hot Flames decal).
 
@@ -157,7 +157,7 @@ Images are drawn at **2x detail**: one pixel in `art/` is 2 screen pixels, and t
 
 **Paint:** vehicle parts that take the paint job are in separate `_paint.png` images, drawn in five greys (`spritekit.PAINT_GREYS`). `scripts/paint.gdshader` turns those greys into a shaded ramp of the paint colour, with cool shadows and warm highlights.
 
-**Characters:** the buddy's body (`art/pilot_*.png`) has a bald head with its skin in paint greys, tinted with the chosen skin tone. Hairstyles (`art/look/hair_*.png`, plus `_back` for hair behind the body and `_hat` for what shows under a hat) and beards are in greys too, tinted with the hair colour. Eyes, brows, mouths, glasses and blush are separate overlays in `art/look/`. To add a hairstyle or face part, draw it in `make_sprites.py` and list it in `Look.PARTS`.
+**Characters:** the buddy's body (`art/pilot_*.png`) has a bald head with its skin in paint greys, tinted with the chosen skin tone. Hairstyles (`art/look/hair_*.png`, plus `_back` for hair behind the body and `_hat` for what shows under a hat) and beards are in greys too, tinted with the hair colour. Eyes, brows, mouths, glasses and blush are separate overlays in `art/look/`. Clothes marked `tint` in `Catalog.SUITS` are drawn in greys and tinted with the clothes colour; the hands (`art/look/hands.png`) are drawn over clothes in the skin tone. Hats marked `perch` (crowns) sit on the full hairstyle, raised by `Look.HAT_LIFT` for big hair; other hats use each style's `_hat` image. To add a hairstyle or face part, draw it in `make_sprites.py` and list it in `Look.PARTS`.
 
 **Hand-drawn art:** you can draw over any PNG in `art/` (e.g. in Aseprite), keeping its canvas size and position, and stop running the generator, or delete just that item's function from it. Keep paint layers to the five paint greys.
 

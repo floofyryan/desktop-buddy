@@ -14,6 +14,12 @@ extends RefCounted
 const SKIN_TONES := ["ffe0c4", "f6c39d", "f6b994", "e8a87c", "c98a5e", "a86b45", "8a5235", "6b3d26", "4a2a1c"]
 const HAIR_COLORS := ["2a2633", "4a3026", "8f4d34", "a8452f", "d9733a", "e8c25e", "f0e6c8", "a9a6b5",
 		"f27ab8", "e84855", "4466cc", "3fb5c9", "8a5ad6", "4ba65a"]
+## For clothes drawn in greys (the Hoodie, Overalls...: `tint` in Catalog.SUITS).
+const CLOTHES_COLORS := ["d6404c", "ec8233", "f5c542", "5cc45a", "2e7349", "3fb5c9", "4466cc", "2f3a7a",
+		"8a5ad6", "f27ab8", "eeeae0", "9496b0", "3a3550", "9a5636"]
+## How far (image pixels) hats that sit on the hair, like crowns, are raised
+## for each hair style.
+const HAT_LIFT := {afro = 6, spiky = 3, curly = 2, buns = 1, short = 1, sidepart = 1}
 
 ## Each part: id -> name shown in the Garage.
 const PARTS := {
@@ -29,10 +35,11 @@ const PARTS := {
 
 const DEFAULT := {
 	skin = 2, hair_color = 2, hair = "short", eyes = "dot", brows = "normal", mouth = "smile",
-	beard = "none", glasses = "none", blush = true,
+	beard = "none", glasses = "none", blush = true, clothes = 6,
 }
 
 const BLINK := preload("res://art/pilot_blink.png")
+const HANDS := preload("res://art/look/hands.png")
 
 static var _textures := {}
 
@@ -53,12 +60,32 @@ static func hair_color(look: Dictionary) -> Color:
 	return Color(HAIR_COLORS[clampi(look.hair_color, 0, HAIR_COLORS.size() - 1)])
 
 
+static func clothes_color(look: Dictionary) -> Color:
+	return Color(CLOTHES_COLORS[clampi(look.clothes, 0, CLOTHES_COLORS.size() - 1)])
+
+
+## What draw_pilot needs to know about the hat, suit and extra items worn
+## (Catalog entries; ones without a texture are skipped).
+static func outfit_of(items: Array) -> Dictionary:
+	var outfit := {}
+	for item in items:
+		if item.is_empty() or not item.get("texture"):
+			continue
+		var slot: String = item.id.get_slice("_", 0)
+		outfit[slot] = load(item.texture)
+		match slot:
+			"hat": outfit.perch = item.get("perch", false)
+			"suit": outfit.suit_tint = item.get("tint", false)
+			"extra": outfit.extra_behind = item.get("behind", false)
+	return outfit
+
+
 ## A look with anything missing or unknown replaced by the default.
 static func cleaned(look) -> Dictionary:
 	var out := DEFAULT.duplicate()
 	if not look is Dictionary:
 		return out
-	for key in ["skin", "hair_color"]:
+	for key in ["skin", "hair_color", "clothes"]:
 		if look.has(key):
 			out[key] = int(look[key])
 	for part in PARTS:
@@ -73,6 +100,7 @@ static func random() -> Dictionary:
 	var look := DEFAULT.duplicate()
 	look.skin = randi() % SKIN_TONES.size()
 	look.hair_color = randi() % HAIR_COLORS.size()
+	look.clothes = randi() % CLOTHES_COLORS.size()
 	for part in PARTS:
 		look[part] = PARTS[part].keys().pick_random()
 	# Most people don't wear glasses or have a beard.
@@ -87,7 +115,8 @@ static func random() -> Dictionary:
 ## Draws the pilot by calling draw(texture, at, colour) for each layer, back
 ## to front. `body` is the body frame (standing, breathing or walking), drawn
 ## at `at`; everything on the head is drawn at `worn` (which dips when
-## breathing). outfit: {hat, suit, extra: Texture2D or null, extra_behind: bool}.
+## breathing). outfit: from outfit_of(): {hat, suit, extra: Texture2D,
+## perch, suit_tint, extra_behind: bool}, any of them missing.
 static func draw_pilot(draw: Callable, look: Dictionary, body: Texture2D, at: Vector2, worn: Vector2,
 		blinking: bool, outfit: Dictionary) -> void:
 	var skin := skin_color(look)
@@ -95,6 +124,8 @@ static func draw_pilot(draw: Callable, look: Dictionary, body: Texture2D, at: Ve
 	var white := Color.WHITE
 	var style: String = look.hair
 	var hat: Texture2D = outfit.get("hat")
+	# Hats like crowns sit on top of the hair instead of squashing it.
+	var perch: bool = hat != null and outfit.get("perch", false)
 	if outfit.get("extra") and outfit.get("extra_behind", false):
 		draw.call(outfit.extra, worn, white)
 	_part(draw, "hair_%s_back" % style, worn, hair)
@@ -110,13 +141,15 @@ static func draw_pilot(draw: Callable, look: Dictionary, body: Texture2D, at: Ve
 	if look.blush:
 		_part(draw, "blush", worn, white)
 	if outfit.get("suit"):
-		draw.call(outfit.suit, worn, white)
+		draw.call(outfit.suit, worn, clothes_color(look) if outfit.get("suit_tint", false) else white)
+		draw.call(HANDS, worn, skin)
 	_part(draw, "glasses_" + look.glasses, worn, white)
 	if outfit.get("extra") and not outfit.get("extra_behind", false):
 		draw.call(outfit.extra, worn, white)
-	_part(draw, "hair_%s%s" % [style, "_hat" if hat else ""], worn, hair)
+	_part(draw, "hair_%s%s" % [style, "_hat" if hat and not perch else ""], worn, hair)
 	if hat:
-		draw.call(hat, worn, white)
+		var lift: float = HAT_LIFT.get(style, 0) if perch else 0
+		draw.call(hat, worn - Vector2(0, lift / Buddy.ART_RES), white)
 
 
 static func _part(draw: Callable, name: String, at: Vector2, color: Color) -> void:

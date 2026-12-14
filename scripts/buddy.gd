@@ -85,10 +85,7 @@ var paint := Color.WHITE
 var vehicle: Vehicle
 
 var _vehicle_id := ""
-var _hat: Texture2D
-var _suit: Texture2D
-var _extra: Texture2D
-var _extra_behind := false
+var _outfit := {}  # see Look.outfit_of()
 var _blink := 0.0
 var _next_blink := 2.0
 var _idle_time := 0.0
@@ -254,10 +251,7 @@ func is_asleep() -> bool:
 # --- Loadout ----------------------------------------------------------------
 
 func _apply_loadout() -> void:
-	_hat = _texture_for("hat")
-	_suit = _texture_for("suit")
-	_extra = _texture_for("extra")
-	_extra_behind = GameState.equipped("extra").get("behind", false)
+	_outfit = Look.outfit_of([GameState.equipped("hat"), GameState.equipped("suit"), GameState.equipped("extra")])
 
 	var vehicle_id: String = GameState.loadout.vehicle
 	var info := GameState.equipped("vehicle")
@@ -279,11 +273,6 @@ func _apply_loadout() -> void:
 		pos = pos.clamp(bounds.position, bounds.end)
 		apply_position()
 	vehicle.start()
-
-
-func _texture_for(slot: String) -> Texture2D:
-	var path: String = GameState.equipped(slot).texture
-	return load(path) if path else null
 
 
 # --- Movement helpers (used by vehicles) --------------------------------------
@@ -626,7 +615,7 @@ func draw_pilot(at: Vector2, body: Texture2D = null) -> void:
 	var worn := at + Vector2(0, 1.0 / ART_RES) if breathe else at
 	var frame: Texture2D = body if body else (PILOT_BREATHE if breathe else PILOT_IDLE)
 	Look.draw_pilot(draw_art, GameState.look, frame, at, worn, _blink > 0.0 or state != State.ACTIVE,
-			{hat = _hat, suit = _suit, extra = _extra, extra_behind = _extra_behind})
+			_outfit)
 
 
 ## Scales the vehicle around the bottom middle of its body.

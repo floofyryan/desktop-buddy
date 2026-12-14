@@ -30,6 +30,14 @@ var _chart: DayChart
 var _tiles: Array = []  # {tile, slot, item, status, art, hover}: clickable item cards
 var _group_labels: Array = []  # {label, title, items}: "Route 66 · 3 of 5 unlocked"
 var _choices: Array = []  # {button, slot, item}: paint swatches and decal buttons
+## The search box and "Show" filter on the Style and Vehicles tabs.
+## Each scope ("style", "vehicles") has its own {text, show}.
+var _filters := {style = {text = "", show = 0}, vehicles = {text = "", show = 0}}
+var _filter_items: Array = []  # {node, item, scope}: a tile or button, shown if its item matches
+## {nodes, items, scope}: headings and groups, shown while any of `items`
+## matches; with no items, shown only while nothing is being filtered.
+var _filter_sections: Array = []
+var _filter_empty := {}  # scope -> "Nothing matches" label
 var _dressing: PilotPreview  # the big preview in the Style tab
 var _try_label: Label
 var _car_decal: TextureRect  # on the paint preview car
@@ -329,36 +337,47 @@ func _build_style_tab(tabs: TabContainer) -> void:
 	reset.pressed.connect(func(): GameState.replace_look(Look.DEFAULT))
 	left.add_child(reset)
 
+	var right := VBoxContainer.new()
+	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	root.add_child(right)
+	right.add_child(_filter_bar("style", "Search outfits"))
 	var scroll := ScrollContainer.new()
-	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	root.add_child(scroll)
+	right.add_child(scroll)
 	var list := VBoxContainer.new()
 	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	list.add_theme_constant_override("separation", 6)
 	scroll.add_child(list)
+	_add_empty_note(list, "style")
 
-	_add_heading(list, "Face and hair")
-	list.add_child(_dim_label("Skin"))
-	list.add_child(_swatch_grid("skin", Look.SKIN_TONES, 9))
-	list.add_child(_dim_label("Hair colour"))
-	list.add_child(_swatch_grid("hair_color", Look.HAIR_COLORS, 7))
+	var face := VBoxContainer.new()
+	face.add_theme_constant_override("separation", 6)
+	list.add_child(face)
+	_filter_sections.append({nodes = [face], items = [], scope = "style"})
+	_add_heading(face, "Face and hair")
+	face.add_child(_dim_label("Skin"))
+	face.add_child(_swatch_grid("skin", Look.SKIN_TONES, 9))
+	face.add_child(_dim_label("Hair colour"))
+	face.add_child(_swatch_grid("hair_color", Look.HAIR_COLORS, 7))
 	for part in ["hair", "eyes", "brows", "mouth", "beard", "glasses"]:
-		list.add_child(_part_picker(part))
+		face.add_child(_part_picker(part))
 	_blush_toggle = CheckButton.new()
 	_blush_toggle.text = "Rosy cheeks"
 	_blush_toggle.toggled.connect(func(on): GameState.set_look("blush", on))
-	list.add_child(_blush_toggle)
+	face.add_child(_blush_toggle)
 
-	_add_heading(list, "Hats")
+	_filter_sections.append({nodes = [_add_heading(list, "Hats")], items = Catalog.HATS, scope = "style"})
 	_add_outfit_groups(list, "hat", Catalog.HATS)
-	_add_heading(list, "Clothes")
+	var clothes := _add_heading(list, "Clothes")
 	var hint := _dim_label("\"Any colour\" clothes come in the colour picked here:")
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	list.add_child(hint)
-	list.add_child(_swatch_grid("clothes", Look.CLOTHES_COLORS, 7))
+	var colours := _swatch_grid("clothes", Look.CLOTHES_COLORS, 7)
+	list.add_child(colours)
+	_filter_sections.append({nodes = [clothes, hint, colours], items = Catalog.SUITS, scope = "style"})
 	_add_outfit_groups(list, "suit", Catalog.SUITS)
-	_add_heading(list, "Extras")
+	_filter_sections.append({nodes = [_add_heading(list, "Extras")], items = Catalog.EXTRAS, scope = "style"})
 	_add_outfit_groups(list, "extra", Catalog.EXTRAS)
 
 
@@ -382,11 +401,12 @@ static func _groups(items: Array) -> Array:
 
 
 ## A small heading for a group of items, with how many are unlocked.
-func _group_label(list: Control, title: String, items: Array) -> void:
+func _group_label(list: Control, title: String, items: Array) -> Label:
 	var label := Label.new()
 	label.add_theme_font_size_override("font_size", 15)
 	list.add_child(label)
 	_group_labels.append({label = label, title = title, items = items})
+	return label
 
 
 func _refresh_groups() -> void:
@@ -398,8 +418,10 @@ func _refresh_groups() -> void:
 
 func _add_outfit_groups(list: VBoxContainer, slot: String, items: Array) -> void:
 	for group in _groups(items):
-		_group_label(list, group[0], group[1])
-		list.add_child(_outfit_grid(slot, group[1]))
+		var label := _group_label(list, group[0], group[1])
+		var grid := _outfit_grid(slot, group[1])
+		list.add_child(grid)
+		_filter_sections.append({nodes = [label, grid], items = group[1], scope = "style"})
 
 
 func _outfit_grid(slot: String, items: Array) -> GridContainer:
@@ -462,6 +484,7 @@ func _tile(slot: String, item: Dictionary, art: Control, detail := "") -> PanelC
 		_style_tile(row)
 		_try_on(slot, {}))
 	_tiles.append(row)
+	_filter_items.append({node = tile, item = item, scope = "vehicles" if slot == "vehicle" else "style"})
 	return tile
 
 
@@ -585,10 +608,13 @@ func _refresh_look() -> void:
 
 
 func _build_vehicle_tab(list: VBoxContainer) -> void:
-	_add_heading(list, "Vehicles")
+	list.add_child(_filter_bar("vehicles", "Search vehicles, paint and decals"))
+	_add_empty_note(list, "vehicles")
+	var heading := _add_heading(list, "Vehicles")
 	var hint := _dim_label("Each key moves you as far as the best vehicle you've unlocked goes, whichever one you ride.")
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	list.add_child(hint)
+	_filter_sections.append({nodes = [heading, hint], items = Catalog.VEHICLES, scope = "vehicles"})
 	var grid := _grid(2)
 	list.add_child(grid)
 	for item in Catalog.VEHICLES:
@@ -601,15 +627,19 @@ func _build_vehicle_tab(list: VBoxContainer) -> void:
 			art = _layer_stack(_vehicle_layers(item.id, null), PREVIEW_SIZE)
 		grid.add_child(_tile("vehicle", item, art, "%s ft per key · %s" % [Fmt.number(item.feet), item.desc]))
 
-	_add_heading(list, "Paint and decals")
+	var paint_heading := _add_heading(list, "Paint and decals")
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 14)
 	list.add_child(row)
+	_filter_sections.append({nodes = [paint_heading, row], items = Catalog.PAINTS + Catalog.DECALS,
+			scope = "vehicles"})
 	var car: Dictionary = Vehicle.load_frames("car", "front")[0]
 	var stack := _layer_stack([[car.paint, null, true], [car.lines, Color.WHITE, false], [car.lines, Color.WHITE, false]],
 			Vector2(200, 128))
 	_car_decal = stack.get_child(2)
-	row.add_child(_card(stack))
+	var car_card := _card(stack)
+	car_card.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	row.add_child(car_card)
 	var side := VBoxContainer.new()
 	side.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	side.add_theme_constant_override("separation", 6)
@@ -617,13 +647,16 @@ func _build_vehicle_tab(list: VBoxContainer) -> void:
 	_choice_label = _dim_label("")
 	_choice_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	side.add_child(_choice_label)
-	side.add_child(_dim_label("Paint (every vehicle)"))
+	var paint_label := _dim_label("Paint (every vehicle)")
+	side.add_child(paint_label)
+	_filter_sections.append({nodes = [paint_label], items = Catalog.PAINTS, scope = "vehicles"})
 	for group in _groups(Catalog.PAINTS):
-		_group_label(side, group[0], group[1])
+		var label := _group_label(side, group[0], group[1])
 		var swatches := HFlowContainer.new()
 		swatches.add_theme_constant_override("h_separation", 5)
 		swatches.add_theme_constant_override("v_separation", 5)
 		side.add_child(swatches)
+		_filter_sections.append({nodes = [label, swatches], items = group[1], scope = "vehicles"})
 		for item in group[1]:
 			var button := Button.new()
 			button.custom_minimum_size = Vector2(36, 36)
@@ -632,25 +665,126 @@ func _build_vehicle_tab(list: VBoxContainer) -> void:
 				button.expand_icon = true
 			_add_choice(button, "paint", item)
 			swatches.add_child(button)
-	side.add_child(_dim_label("Car decals"))
+	var decal_label := _dim_label("Car decals")
+	side.add_child(decal_label)
+	_filter_sections.append({nodes = [decal_label], items = Catalog.DECALS, scope = "vehicles"})
 	for group in _groups(Catalog.DECALS):
-		_group_label(side, group[0], group[1])
+		var label := _group_label(side, group[0], group[1])
 		var decals := HFlowContainer.new()
 		decals.add_theme_constant_override("h_separation", 6)
 		decals.add_theme_constant_override("v_separation", 6)
 		side.add_child(decals)
+		_filter_sections.append({nodes = [label, decals], items = group[1], scope = "vehicles"})
 		for item in group[1]:
 			var button := Button.new()
 			button.text = item.name
 			_add_choice(button, "decal", item)
 			decals.add_child(button)
 
-	_add_heading(list, "Engine (speeds up every vehicle and multiplies feet per key)")
+	var engine := VBoxContainer.new()
+	list.add_child(engine)
+	_filter_sections.append({nodes = [engine], items = [], scope = "vehicles"})
+	_add_heading(engine, "Engine (speeds up every vehicle and multiplies feet per key)")
 	for level in range(1, Catalog.ENGINE_LEVELS.size()):
 		var info: Dictionary = Catalog.ENGINE_LEVELS[level]
-		var engine_row := _add_row(list, info.name, "%s · %s speed and feet per key" % [GameState.unlock_hint(info.id),
+		var engine_row := _add_row(engine, info.name, "%s · %s speed and feet per key" % [GameState.unlock_hint(info.id),
 				("x%.1f" % info.multiplier).trim_suffix(".0")])
 		_engine_rows.append({button = engine_row.button, level = level})
+
+
+## A search box and a "Show" picker (everything, unlocked, locked or one
+## trip's) that narrow the items listed in `scope`.
+func _filter_bar(scope: String, hint: String) -> HBoxContainer:
+	var bar := HBoxContainer.new()
+	bar.add_theme_constant_override("separation", 8)
+	var search := LineEdit.new()
+	search.placeholder_text = hint
+	search.clear_button_enabled = true
+	search.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	search.text_changed.connect(func(text: String):
+		_filters[scope].text = text.strip_edges().to_lower()
+		_apply_filters())
+	bar.add_child(search)
+	var picker := OptionButton.new()
+	picker.tooltip_text = "Show only some items"
+	picker.fit_to_longest_item = false
+	picker.clip_text = true
+	picker.custom_minimum_size = Vector2(150, 0)
+	for option in filter_options():
+		picker.add_item(option)
+	picker.item_selected.connect(func(index: int):
+		_filters[scope].show = index
+		_apply_filters())
+	bar.add_child(picker)
+	return bar
+
+
+## The "Show" choices: everything, unlocked, locked, then where items come from.
+static func filter_options() -> Array:
+	var options := ["Everything", "Unlocked", "Still locked", "To start with, and awards"]
+	for trip in Route.TRIPS:
+		options.append(trip.name)
+	return options
+
+
+## Whether `item` passes a filter: `text` (lower case) found in its name,
+## description or trip, and `show_index` an index into filter_options().
+static func filter_match(item: Dictionary, text: String, show_index: int) -> bool:
+	var stop := Route.stop_for(item.id)
+	var trip_name: String = "" if stop.is_empty() else Route.trip_of(stop).name
+	match show_index:
+		1:
+			if not GameState.owns(item.id):
+				return false
+		2:
+			if GameState.owns(item.id):
+				return false
+		3:
+			if not stop.is_empty():
+				return false
+		_:
+			if show_index >= 4 and trip_name != Route.TRIPS[show_index - 4].name:
+				return false
+	if text.is_empty():
+		return true
+	for words in [item.name, item.get("desc", ""), trip_name]:
+		if text in String(words).to_lower():
+			return true
+	return false
+
+
+func _add_empty_note(list: VBoxContainer, scope: String) -> void:
+	var note := _dim_label("Nothing matches. Try another word, or show everything.")
+	note.visible = false
+	list.add_child(note)
+	_filter_empty[scope] = note
+
+
+## Shows the items that match each tab's filter, and hides headings and
+## groups left with nothing in them.
+func _apply_filters() -> void:
+	var shown := {}
+	for scope in _filters:
+		shown[scope] = 0
+	var matches := {}
+	for entry in _filter_items:
+		var filter: Dictionary = _filters[entry.scope]
+		var ok := filter_match(entry.item, filter.text, filter.show)
+		entry.node.visible = ok
+		matches[entry.item.id] = ok
+		if ok:
+			shown[entry.scope] += 1
+	for section in _filter_sections:
+		var filter: Dictionary = _filters[section.scope]
+		var on: bool
+		if section.items.is_empty():
+			on = filter.text.is_empty() and filter.show == 0
+		else:
+			on = section.items.any(func(item): return matches.get(item.id, false))
+		for node in section.nodes:
+			node.visible = on
+	for scope in _filter_empty:
+		_filter_empty[scope].visible = shown[scope] == 0
 
 
 ## A paint swatch or decal button: click to equip, hover to see it on the car.
@@ -668,6 +802,7 @@ func _add_choice(button: Button, slot: String, item: Dictionary) -> void:
 		_decal_try = null
 		_refresh_choices())
 	_choices.append({button = button, slot = slot, item = item})
+	_filter_items.append({node = button, item = item, scope = "vehicles"})
 
 
 func _rainbow_icon() -> GradientTexture2D:
@@ -1162,13 +1297,14 @@ func _add_tab(tabs: TabContainer, tab_name: String) -> VBoxContainer:
 	return list
 
 
-func _add_heading(list: VBoxContainer, text: String) -> void:
+func _add_heading(list: VBoxContainer, text: String) -> Label:
 	var label := Label.new()
 	label.text = text
 	label.add_theme_font_override("font", UiTheme.FONT_BOLD)
 	label.add_theme_font_size_override("font_size", 20)
 	label.add_theme_color_override("font_color", UiTheme.GOLD)
 	list.add_child(label)
+	return label
 
 
 ## A row with a title, a subtitle and a button on the right.
@@ -1328,6 +1464,7 @@ func _refresh() -> void:
 		_style_tile(row)
 	_refresh_groups()
 	_refresh_choices()
+	_apply_filters()
 	for row in _engine_rows:
 		_refresh_engine_button(row.button, row.level)
 	for row in _achievement_rows:

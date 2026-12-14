@@ -23,7 +23,7 @@ func _initialize() -> void:
 		"test_choose_next_trip", "test_long_jump_over_trips", "test_migrate_old_save", "test_save_round_trip",
 		"test_backup_recovery", "test_rewards_from_earlier_stops", "test_daily_goal_once_a_day",
 		"test_roadside_event", "test_every_trip_is_sound", "test_weather", "test_holidays", "test_year_review",
-		"test_see_the_usa_needs_every_trip",
+		"test_see_the_usa_needs_every_trip", "test_garage_filter",
 	]:
 		_test = test
 		call(test)
@@ -340,6 +340,21 @@ func test_holidays() -> void:
 		check(ResourceLoader.exists("res://art/scenery/%s_snow.png" % prop), "snow on %s" % prop)
 	check(not scenery.name_is_ground("sign66") and not scenery.name_is_ground("barn") and scenery.name_is_ground("tree"),
 			"holiday props replace trees, not signs or buildings")
+
+
+func test_garage_filter() -> void:
+	var garage: GDScript = load("res://scripts/garage.gd")
+	var options: Array = garage.filter_options()
+	var gulf := 4 + Route.TRIPS.find(Route.find_trip("gulf"))
+	check(options[gulf] == Route.find_trip("gulf").name, "a Show choice per trip")
+	var airboat := Catalog.find_any("airboat")
+	var feet := Catalog.find_any("feet")
+	check(garage.filter_match(airboat, "", 0), "everything shows with no filter")
+	check(garage.filter_match(airboat, "airb", 0) and not garage.filter_match(feet, "airb", 0), "search by name")
+	check(garage.filter_match(airboat, "gulf", 0), "search by trip name")
+	check(garage.filter_match(feet, "walks", 0), "search by description")
+	check(garage.filter_match(airboat, "", gulf) and not garage.filter_match(feet, "", gulf), "one trip's items")
+	check(garage.filter_match(feet, "", 3) and not garage.filter_match(airboat, "", 3), "items to start with")
 
 
 func test_year_review() -> void:

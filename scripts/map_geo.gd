@@ -43,17 +43,31 @@ const PLACES := [
 	["Llano Estacado", [34.0, -102.6]], ["Flint Hills", [38.4, -96.5]], ["Ouachita Mts.", [34.65, -94.2]],
 	["Death Valley", [36.4, -117.0]], ["Sandhills", [42.0, -101.0]],
 ]
-## Sights near the road, marked with a star: name, [lat, lon].
+## Sights near the road, marked with a star: name, [lat, lon], what it is.
 const LANDMARKS := [
-	["Grand Canyon", [36.1, -112.1]],
-	["Gateway Arch", [38.62, -90.18]], ["Cadillac Ranch", [35.19, -101.99]], ["Blue Whale", [36.32, -95.57]],
-	["Meteor Crater", [35.03, -111.02]], ["Petrified Forest", [34.91, -109.81]], ["Hoover Dam", [36.02, -114.74]],
-	["Santa Monica Pier", [34.0, -118.5]], ["Monument Valley", [37.0, -110.1]],
-	["Arches", [38.73, -109.59]], ["Zion", [37.3, -113.03]], ["Bryce Canyon", [37.59, -112.19]],
-	["Mesa Verde", [37.18, -108.49]], ["Pikes Peak", [38.84, -105.04]], ["Great Sand Dunes", [37.73, -105.51]],
-	["Joshua Tree", [33.88, -115.9]], ["Lincoln Home", [39.8, -89.65]], ["Chain of Rocks Bridge", [38.76, -90.18]],
-	["Meramec Caverns", [38.2, -91.1]], ["Hot Springs", [34.5, -93.06]], ["Taos Pueblo", [36.44, -105.54]],
-	["Sedona", [34.87, -111.76]], ["Four Corners", [36.999, -109.045]],
+	["Grand Canyon", [36.1, -112.1], "A mile-deep canyon carved by the Colorado River. Route 66 travellers turned north at Williams to see it."],
+	["Gateway Arch", [38.62, -90.18], "The 630-foot steel arch on the St. Louis riverfront, the tallest monument in the US."],
+	["Cadillac Ranch", [35.19, -101.99], "Ten old Cadillacs buried nose-first in a field west of Amarillo. Visitors bring spray paint."],
+	["Blue Whale", [36.32, -95.57], "A smiling concrete whale in a pond at Catoosa, Oklahoma, built in the 1970s as an anniversary gift."],
+	["Meteor Crater", [35.03, -111.02], "A crater almost a mile wide, left by a meteorite about 50,000 years ago."],
+	["Petrified Forest", [34.91, -109.81], "Logs turned to rainbow-coloured stone, and the only national park that Route 66 runs through."],
+	["Hoover Dam", [36.02, -114.74], "The huge 1930s concrete dam on the Colorado River that holds back Lake Mead."],
+	["Santa Monica Pier", [34.0, -118.5], "The end of the trail: a sign on the pier marks the end of Route 66."],
+	["Monument Valley", [37.0, -110.1], "Red sandstone buttes on the Navajo Nation, seen in countless westerns."],
+	["Arches", [38.73, -109.59], "Over 2,000 natural stone arches in the Utah desert."],
+	["Zion", [37.3, -113.03], "Towering red and cream cliffs along the Virgin River."],
+	["Bryce Canyon", [37.59, -112.19], "Amphitheatres full of hoodoos: tall, thin spires of orange rock."],
+	["Mesa Verde", [37.18, -108.49], "Cliff dwellings built by Ancestral Puebloans over 700 years ago."],
+	["Pikes Peak", [38.84, -105.04], "A 14,115-foot mountain whose view inspired the song \"America the Beautiful\"."],
+	["Great Sand Dunes", [37.73, -105.51], "The tallest sand dunes in North America, below snowy peaks."],
+	["Joshua Tree", [33.88, -115.9], "Desert where the Mojave meets the Colorado Desert, dotted with spiky Joshua trees."],
+	["Lincoln Home", [39.8, -89.65], "Abraham Lincoln's house in Springfield, where he lived before he became president."],
+	["Chain of Rocks Bridge", [38.76, -90.18], "An old Route 66 bridge over the Mississippi with a 22-degree bend in the middle."],
+	["Meramec Caverns", [38.2, -91.1], "Limestone caves advertised on barn roofs all along Route 66."],
+	["Hot Springs", [34.5, -93.06], "A spa town built around natural hot springs, with a row of old bathhouses."],
+	["Taos Pueblo", [36.44, -105.54], "Adobe homes lived in for over 1,000 years, below the Sangre de Cristo Mountains."],
+	["Sedona", [34.87, -111.76], "A town ringed by red rock buttes, south of Flagstaff."],
+	["Four Corners", [36.999, -109.045], "The one spot where four states meet: Arizona, New Mexico, Colorado and Utah."],
 ]
 ## Cities off the route, for bearings: name, [lat, lon].
 const CITIES := [

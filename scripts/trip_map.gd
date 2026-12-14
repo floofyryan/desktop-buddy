@@ -69,11 +69,23 @@ const TOWNS_FROM := [[1.6, 150000], [2.5, 40000], [3.5, 10000], [5.0, 0]]
 var _zoom := 1.0
 var _pan := Vector2.ZERO
 var _dragging := false
+var _press_at := Vector2.ZERO
+## Whether the view keeps your buddy in the middle as you travel.
+var _following := false
+var _follow_button: Button
+## Things on the map you can click for a card about them, this frame:
+## {rect, stop} or {rect, sight}.
+var _hotspots := []
+## The card that's open, what it's about, and where on the map it points.
+var _card: PanelContainer
+var _card_about := {}
 var _zoom_buttons: HBoxContainer
 ## Boxes already used this frame: placed labels and things they mustn't cover.
 var _taken: Array[Rect2] = []
 ## Little boxes along the road, which map labels keep off.
 var _road_boxes: Array[Rect2] = []
+## Names already on the map this frame, so none is written twice.
+var _labelled := {}
 
 
 func _ready() -> void:
@@ -82,6 +94,18 @@ func _ready() -> void:
 	if zoomable:
 		mouse_default_cursor_shape = Control.CURSOR_DRAG
 		_zoom_buttons = HBoxContainer.new()
+		_follow_button = Button.new()
+		_follow_button.text = "Follow me"
+		_follow_button.toggle_mode = true
+		_follow_button.tooltip_text = "Keep your buddy in the middle of the map"
+		_follow_button.focus_mode = Control.FOCUS_NONE
+		_follow_button.custom_minimum_size = Vector2(0, 30)
+		_follow_button.toggled.connect(func(on: bool):
+			_following = on
+			if on and _zoom < 2.0:
+				_zoom = 2.5
+			queue_redraw())
+		_zoom_buttons.add_child(_follow_button)
 		for button in [["+", "Zoom in", 1.5], ["−", "Zoom out", 1.0 / 1.5], ["Reset", "Show the whole trip", 0.0]]:
 			var b := Button.new()
 			b.text = button[0]
@@ -102,11 +126,21 @@ func _ready() -> void:
 func reset_view() -> void:
 	_zoom = 1.0
 	_pan = Vector2.ZERO
+	_follow(false)
 	queue_redraw()
 
 
+func _follow(on: bool) -> void:
+	_following = on
+	if _follow_button:
+		_follow_button.set_pressed_no_signal(on)
+
+
 ## Zooms by `factor`, keeping the map point under `at` (map units) still.
+## Following, it zooms around your buddy instead.
 func zoom_by(factor: float, at: Vector2) -> void:
+	if _following:
+		at = _position_of(Route.lap_feet(GameState.feet))
 	var zoom := clampf(_zoom * factor, 1.0, MAX_ZOOM)
 	_pan = at - (at - _pan) * (zoom / _zoom)
 	_zoom = zoom
@@ -126,11 +160,20 @@ func _gui_input(event: InputEvent) -> void:
 		elif event.button_index == MOUSE_BUTTON_LEFT:
 			if event.double_click:
 				zoom_by(2.0, at)
+			elif event.pressed:
+				_press_at = event.position
+			elif event.position.distance_to(_press_at) < 5.0:
+				_click(at)  # a click, not a drag
 			_dragging = event.pressed
 		else:
 			return
 		accept_event()
+	elif event is InputEventMouseMotion and not _dragging:
+		var over := not _hotspot_at(event.position / _k).is_empty()
+		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if over else Control.CURSOR_DRAG
 	elif event is InputEventMouseMotion and _dragging:
+		if event.position.distance_to(_press_at) >= 5.0:
+			_follow(false)
 		_pan += event.relative / _k
 		_clamp_view()
 		queue_redraw()
@@ -139,10 +182,122 @@ func _gui_input(event: InputEvent) -> void:
 		zoom_by(event.factor, event.position / _k)
 		accept_event()
 	elif event is InputEventPanGesture:
+		_follow(false)
 		_pan -= event.delta * 8.0 / _k
 		_clamp_view()
 		queue_redraw()
 		accept_event()
+
+
+## The stop or sight under a point (map units), or {}.
+func _hotspot_at(at: Vector2) -> Dictionary:
+	for spot in _hotspots:
+		if spot.rect.has_point(at):
+			return spot
+	return {}
+
+
+## Opens the card for what was clicked, or closes the card.
+func _click(at: Vector2) -> void:
+	var spot := _hotspot_at(at)
+	if spot.is_empty() or _spot_key(spot) == _spot_key(_card_about):
+		_close_card()
+		return
+	_card_about = spot
+	if _card == null:
+		_card = PanelContainer.new()
+		_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var paper := StyleBoxFlat.new()
+		paper.bg_color = Color("fffaf0")
+		paper.border_color = PAPER_EDGE
+		paper.set_border_width_all(2)
+		paper.set_corner_radius_all(8)
+		paper.set_content_margin_all(10)
+		paper.shadow_color = Color(0, 0, 0, 0.25)
+		paper.shadow_size = 4
+		_card.add_theme_stylebox_override("panel", paper)
+		var lines := VBoxContainer.new()
+		lines.add_theme_constant_override("separation", 3)
+		_card.add_child(lines)
+		add_child(_card)
+	var lines: VBoxContainer = _card.get_child(0)
+	for child in lines.get_children():
+		child.queue_free()
+	for line in _card_lines(spot):
+		var label := Label.new()
+		label.text = line[0]
+		label.add_theme_color_override("font_color", line[1])
+		label.add_theme_font_size_override("font_size", roundi(line[2] * _k))
+		if line[3]:
+			label.add_theme_font_override("font", UiTheme.FONT_BOLD)
+		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		label.custom_minimum_size.x = 240.0 * _k
+		lines.add_child(label)
+	_card.reset_size()
+	_card.show()
+	Sfx.play("pick")
+	queue_redraw()
+
+
+## What a hotspot is about, as a name that stays the same from frame to frame.
+func _spot_key(spot: Dictionary) -> String:
+	if spot.has("stop"):
+		return "stop:" + spot.stop.id
+	if spot.has("sight"):
+		return "sight:" + spot.sight[0]
+	return ""
+
+
+func _close_card() -> void:
+	_card_about = {}
+	if _card:
+		_card.hide()
+
+
+## What a card says: [text, colour, size, bold] for each line.
+func _card_lines(spot: Dictionary) -> Array:
+	if spot.has("sight"):
+		var sight: Array = spot.sight
+		return [[sight[0], LANDMARK, 15, true], ["Sight near the road", Color(INK, 0.6), 11, false],
+				[sight[2], INK, 12, false]]
+	var stop: Dictionary = spot.stop
+	var feet := Route.lap_feet(GameState.feet)
+	var at := Route.feet_at(stop)
+	var where := "Mile %s" % _thousands(stop.miles)
+	if at <= feet:
+		where += " · visited"
+	elif stop.id == Route.next_stop(GameState.feet).id:
+		where += " · next stop, %s miles to go" % _thousands(ceili(Route.miles(at - feet)))
+	else:
+		where += " · %s miles ahead" % _thousands(ceili(Route.miles(at - feet)))
+	var lines := [[Route.label(stop), ROAD_OUTLINE, 15, true], [where, Color(INK, 0.6), 11, false],
+			[stop.sight, INK, 12, false]]
+	if not stop.rewards.is_empty():
+		var names: Array = stop.rewards.map(func(id): return Catalog.find_any(id).get("name", id))
+		lines.append([("Unlocked: " if at <= feet else "Unlocks: ") + ", ".join(names), Color("3f7d3a") if at <= feet
+				else ROAD_OUTLINE, 12, true])
+	return lines
+
+
+## Keeps the open card next to what it's about, or closes it once that's
+## out of view.
+func _place_card() -> void:
+	if _card == null or not _card.visible:
+		return
+	var spot = null
+	for candidate in _hotspots:
+		if _spot_key(candidate) == _spot_key(_card_about):
+			spot = candidate
+	if spot == null:
+		_close_card()
+		return
+	var anchor: Vector2 = spot.rect.get_center() * _k
+	var card_size := _card.get_combined_minimum_size()
+	var at := anchor + Vector2(14, -card_size.y / 2.0)
+	if at.x + card_size.x > size.x - 8:
+		at.x = anchor.x - 14 - card_size.x
+	at.y = clampf(at.y, 8, size.y - card_size.y - 8)
+	_card.position = at.round()
 
 
 ## Keeps the zoomed map covering everything the whole-trip view shows.
@@ -164,6 +319,9 @@ func _draw() -> void:
 	# Not quite in step with the map's size, so a big map has room for more.
 	_k = clampf(1.0 + (minf(size.x / 600.0, size.y / 290.0) * 0.8 - 1.0) * 0.65, 1.0, 3.0)
 	_area = size / _k
+	if _following:
+		var here_now := _position_of(Route.lap_feet(GameState.feet))
+		_pan += _area / 2.0 - here_now
 	_clamp_view()
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2(_k, _k))
 	if _zoom_buttons:
@@ -177,6 +335,8 @@ func _draw() -> void:
 
 	_taken.clear()
 	_road_boxes.clear()
+	_hotspots.clear()
+	_labelled.clear()
 	_taken.append(Rect2(10, 8, 330, 42))  # the title
 	_taken.append(Rect2(_area.x - 46, _area.y - 52, 40, 46))  # the compass
 	if zoomable:
@@ -211,6 +371,7 @@ func _draw() -> void:
 		var r := 5.0 if stop.get("major", false) else 3.5
 		if not _inside(points[i], r + 2.0):
 			continue
+		_hotspots.append({rect = Rect2(points[i] - Vector2(r + 4, r + 4), Vector2(r + 4, r + 4) * 2.0), stop = stop})
 		draw_circle(points[i], r + 1.5, INK, true, -1.0, true)
 		draw_circle(points[i], r, VISITED if visited else PAPER, true, -1.0, true)
 		_taken.append(Rect2(points[i] - Vector2(r + 2, r + 2), Vector2(r + 2, r + 2) * 2.0))
@@ -285,6 +446,7 @@ func _draw() -> void:
 		_text(font, Vector2(14, _area.y - 12), "Scroll or double-click to zoom · drag to move around",
 				HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color(INK, 0.6))
 	_draw_compass(Vector2(_area.x - 26, _area.y - 30))
+	_place_card()
 
 
 ## Map position for a latitude and longitude, zoomed and moved.
@@ -418,7 +580,7 @@ func _reserve_sights() -> Array:
 			var mark := Rect2(at + nudge - Vector2(5, 5), Vector2(10, 10))
 			if _fits(mark, false):
 				_taken.append(mark)
-				kept.append([sight[0], at + nudge, mark])
+				kept.append([sight[0], at + nudge, mark, sight])
 				break
 	return kept
 
@@ -429,6 +591,7 @@ func _label_sights(font: Font, sights: Array) -> void:
 	for sight in sights:
 		if _place_label(font, sight[0], 8, LANDMARK, _around(font, sight[0], 8, sight[1], 6.0, [0.0]), false, false, true):
 			_draw_star(sight[1], 4.0)
+			_hotspots.append({rect = Rect2(sight[1] - Vector2(7, 7), Vector2(14, 14)), sight = sight[3]})
 		else:
 			_taken.erase(sight[2])
 
@@ -517,9 +680,8 @@ func _label_rivers(font: Font, rivers: Array) -> void:
 			longest[river[2]] = [length, line]
 	for name in longest:
 		var label: String = name if name.begins_with("Rio") else name + " R."
-		# The big rivers are named already, if their usual spot is on show.
-		if MapGeo.RIVER_LABELS.any(func(known): return known[0] == label and _inside(_place(known[1][0], known[1][1]), 20.0)):
-			continue
+		if _labelled.has(label):
+			continue  # the big rivers are often named already
 		var line: PackedVector2Array = longest[name][1]
 		_map_label(font, label, 8, WATER_TEXT, [line[line.size() / 2]])
 
@@ -692,6 +854,7 @@ func _place_label(font: Font, text: String, font_size: int, color: Color, spots:
 			return false  # the map isn't laid out yet
 	var box := Rect2(chosen - dims / 2.0, dims)
 	_taken.append(box.grow(3.0))
+	_labelled[text] = true
 	var line_height := font.get_height(roundi(font_size * _k)) / _k
 	var lines := text.split("\n")
 	for i in lines.size():

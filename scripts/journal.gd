@@ -67,6 +67,13 @@ static func day_text(entry: Dictionary, keys := 0) -> String:
 			unlocked.append(_item_name(item))
 	if not unlocked.is_empty():
 		lines.append("Unlocked %s." % _and_list(unlocked))
+	var souvenirs: Array = []
+	for id in entry.get("souvenirs", []):
+		var souvenir := Souvenirs.find(id)
+		if not souvenir.is_empty():
+			souvenirs.append("a %s from %s" % [souvenir.name.to_lower(), souvenir.place])
+	if not souvenirs.is_empty():
+		lines.append("Picked up %s." % _and_list(souvenirs))
 	for kind in entry.get("weather", []):
 		if WEATHER_LINES.has(kind):
 			lines.append(WEATHER_LINES[kind])

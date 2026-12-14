@@ -23,7 +23,7 @@ func _initialize() -> void:
 		"test_choose_next_trip", "test_long_jump_over_trips", "test_migrate_old_save", "test_remap_after_miles_change", "test_save_round_trip",
 		"test_backup_recovery", "test_rewards_from_earlier_stops", "test_daily_goal_once_a_day",
 		"test_roadside_event", "test_every_trip_is_sound", "test_weather", "test_holidays", "test_year_review",
-		"test_see_the_usa_needs_every_trip", "test_garage_filter", "test_travel_map", "test_states", "test_road_signs", "test_stop_card", "test_journal", "test_roads_and_towns", "test_town_signs", "test_award_order",
+		"test_see_the_usa_needs_every_trip", "test_garage_filter", "test_travel_map", "test_states", "test_road_signs", "test_stop_card", "test_journal", "test_roads_and_towns", "test_town_signs", "test_award_order", "test_souvenirs",
 	]:
 		_test = test
 		call(test)
@@ -654,3 +654,39 @@ func test_award_order() -> void:
 	var rows := [{done = true, share = 1.0}, {done = false, share = 0.2}, {done = false, share = 0.9},
 			{done = true, share = 1.0}, {done = false, share = 0.2}]
 	check(garage.award_order(rows) == [2, 1, 4, 0, 3], "awards: nearest to done first, ties in order, earned last (%s)" % [garage.award_order(rows)])
+
+
+func test_souvenirs() -> void:
+	var started := Time.get_ticks_msec()
+	var ids := {}
+	for souvenir in Souvenirs.LIST:
+		check(not ids.has(souvenir.id), "souvenir %s is listed once" % souvenir.id)
+		ids[souvenir.id] = true
+		check(Souvenirs.texture(souvenir.id) != null, "souvenir %s has its art" % souvenir.id)
+		check(souvenir.name != "" and souvenir.place != "" and souvenir.desc != "", "souvenir %s is described" % souvenir.id)
+	check(Souvenirs.reachable().size() == Souvenirs.LIST.size(), "every souvenir is on some trip's road (%d of %d)" % [
+			Souvenirs.reachable().size(), Souvenirs.LIST.size()])
+	for trip in Route.TRIPS:
+		var marks := Souvenirs.marks(trip)
+		for i in marks.size():
+			check(marks[i][0] >= 0 and marks[i][0] <= Route.trip_feet(trip), "%s's souvenirs are on the trip" % trip.id)
+			check(i == 0 or marks[i - 1][0] <= marks[i][0], "%s's souvenirs are in order" % trip.id)
+	print("  souvenir marks for every trip: %d ms" % (Time.get_ticks_msec() - started))
+	var salem: Array = Souvenirs.marks(Route.find_trip("newengland")).filter(func(mark): return mark[1] == "witch_hat")
+	check(salem.size() == 1 and absf(salem[0][0] / float(Route.FEET_PER_MILE) - Route.find("salem").miles) < 3.0,
+			"the witch hat is picked up at Salem")
+
+	var state := fresh()
+	var found := []
+	state.souvenir_found.connect(func(souvenir): found.append(souvenir.id))
+	var first: Array = Souvenirs.marks(state.trip())[0]
+	state.add_feet(first[0] - 10)
+	check(not state.souvenirs_found().has(first[1]), "not picked up before you get there")
+	state.add_feet(20)
+	check(found == [first[1]] and state.souvenirs_found().has(first[1]), "picked up driving past: %s" % [found])
+	check(state.stat_value("souvenirs") == 1, "souvenirs are counted for the awards")
+	check(load("res://scripts/journal.gd").day_text(state.trip_log[state.today()], 0).contains(Souvenirs.find(first[1]).place),
+			"the journal tells of the souvenir")
+	state.free()
+	check(Catalog.goal_of(Catalog.ACHIEVEMENTS.filter(func(a): return a.id == "souvenirs_all")[0]) == Souvenirs.LIST.size(),
+			"the last souvenir award is for all of them")

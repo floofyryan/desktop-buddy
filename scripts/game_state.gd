@@ -34,6 +34,8 @@ signal postcard_collected(stop: Dictionary)
 signal roadside_event(event: Dictionary, feet: int)
 ## A town along the road just passed: {name, state, population} (Route.town_info).
 signal town_reached(town: Dictionary)
+## A souvenir picked up from a place the road went past (Souvenirs.LIST).
+signal souvenir_found(souvenir: Dictionary)
 
 const SAVE_PATH := "user://save.json"
 const AUTOSAVE_INTERVAL := 10.0
@@ -327,6 +329,7 @@ func add_feet(amount: int) -> void:
 	month.vehicles[loadout.vehicle] = month.vehicles.get(loadout.vehicle, 0) + amount
 	var left := amount
 	var passed_town := -1
+	var had_souvenirs := souvenirs_found()
 	while left > 0:
 		var length := Route.trip_feet(trip())
 		var step := mini(left, length - trip_at)
@@ -355,6 +358,12 @@ func add_feet(amount: int) -> void:
 	feet_changed.emit()
 	if passed_town >= 0:
 		town_reached.emit(Route.town_info(passed_town))
+	var souvenirs := souvenirs_found()
+	if souvenirs.size() > had_souvenirs.size():
+		for id in souvenirs:
+			if not had_souvenirs.has(id):
+				_log_day(day).get_or_add("souvenirs", []).append(id)
+				souvenir_found.emit(Souvenirs.find(id))
 	if not _checks_held:
 		_check_achievements()
 
@@ -407,7 +416,7 @@ func _log_day(day: String, start := feet) -> Dictionary:
 	if not trip_log.has(day):
 		trip_log[day] = {start = start, end = start, stops = [], from_stop = current_stop().id, from_at = trip_at,
 				to_stop = current_stop().id, to_at = trip_at, to_trip = trip_id, vehicles = {}, unlocked = [],
-				events = [], weather = []}
+				events = [], weather = [], souvenirs = []}
 	return trip_log[day]
 
 
@@ -495,6 +504,12 @@ func roads_driven_set() -> Dictionary:
 ## passed, on the trips you've finished and so far on this one.
 func towns_passed() -> int:
 	return _passed("towns", func(trip): return Route.town_marks().get(trip.id, [])).size()
+
+
+## The souvenirs (Souvenirs.LIST) you've picked up, as id -> true: from the
+## places passed on the trips you've finished and so far on this one.
+func souvenirs_found() -> Dictionary:
+	return _passed("souvenirs", func(trip): return Souvenirs.marks(trip))
 
 
 var _passed_cache := {}
@@ -644,6 +659,8 @@ func stat_value(stat: String) -> int:
 			return roads_driven()
 		"towns":
 			return towns_passed()
+		"souvenirs":
+			return souvenirs_found().size()
 		"trips_seen":
 			return Route.TRIPS.filter(func(t): return trips_done.get(t.id, 0) > 0).size()
 		var other when other.begins_with("drove_"):

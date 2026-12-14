@@ -201,6 +201,8 @@ func _ready() -> void:
 		Sfx.play("coin" if event.kind == "feet" else "whee"))
 	GameState.goal_halfway.connect(func(): say("Halfway to today's goal!", 3.0))
 	GameState.town_reached.connect(_on_town_reached)
+	GameState.souvenir_found.connect(func(souvenir):
+		get_tree().create_timer(1.5).timeout.connect(_on_souvenir_found.bind(souvenir)))
 	GameState.daily_goal_reached.connect(func(bonus, days):
 		var text := "Daily goal done! +%s ft" % Fmt.with_commas(bonus)
 		if days > 1:
@@ -468,6 +470,11 @@ func _trip_chatter() -> Array:
 	var miles_left := Fmt.miles_text(Route.feet_at(next) - GameState.trip_at)
 	return ["Next stop: %s!" % Route.label(next), "%s miles to %s." % [miles_left, next.name], next.sight + "!",
 			"%s feet so far!" % Fmt.with_commas(GameState.feet)]
+
+
+func _on_souvenir_found(souvenir: Dictionary) -> void:
+	say("A souvenir from %s: %s!" % [souvenir.place, souvenir.name.to_lower()], 4.0)
+	Sfx.play("coin")
 
 
 func _celebrate(text: String, sound: String) -> void:

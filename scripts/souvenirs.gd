@@ -1,0 +1,172 @@
+class_name Souvenirs
+## Knick-knacks from famous places along the road: you pick one up as the
+## trip goes past (within `near` miles of it, 12 unless it says), and they're
+## kept on the shelf in the Garage's Postcards tab. Each has its art in
+## art/souvenirs/<id>.png (tools/make_souvenirs.py).
+
+const NEAR := 12.0  ## miles
+
+const LIST := [
+	# Route 66.
+	{id = "rocket", name = "Little Rocket", place = "Wilmington, IL", lat = 41.30, lon = -88.15,
+		desc = "From the giant fibreglass spaceman who stands by the road holding his rocket."},
+	{id = "blue_whale", name = "Blue Whale", place = "Catoosa, OK", lat = 36.32, lon = -95.57,
+		desc = "A tiny copy of the smiling concrete whale in the pond."},
+	{id = "spray_can", name = "Spray Can", place = "Cadillac Ranch, TX", lat = 35.19, lon = -101.99,
+		desc = "Everyone leaves their mark on the buried Cadillacs."},
+	{id = "meteorite", name = "Meteorite", place = "Meteor Crater, AZ", lat = 35.03, lon = -111.02,
+		desc = "A little lump of iron from space, 50,000 years old."},
+	{id = "petrified_wood", name = "Petrified Wood", place = "Petrified Forest, AZ", lat = 34.91, lon = -109.81,
+		desc = "A slice of log turned to rainbow stone (from the gift shop, not the park!)."},
+	{id = "ferris_wheel", name = "Ferris Wheel", place = "Santa Monica, CA", lat = 34.01, lon = -118.50,
+		desc = "The wheel on the pier at the end of the trail."},
+	# The Pacific Coast.
+	{id = "sea_otter", name = "Sea Otter", place = "Monterey, CA", lat = 36.60, lon = -121.90,
+		desc = "A plush otter, floating on its back with a shell."},
+	{id = "cable_car", name = "Cable Car", place = "San Francisco, CA", lat = 37.79, lon = -122.41,
+		desc = "Clang clang! A little cable car for the hills."},
+	{id = "redwood_cone", name = "Redwood Cone", place = "Avenue of the Giants, CA", lat = 40.30, lon = -123.90,
+		desc = "A cone no bigger than an olive, from a tree as tall as a skyscraper."},
+	{id = "space_needle", name = "Space Needle", place = "Seattle, WA", lat = 47.62, lon = -122.35,
+		desc = "The tower on its three legs, with its saucer on top."},
+	# The Great River Road.
+	{id = "headwaters", name = "Headwaters Jar", place = "Lake Itasca, MN", lat = 47.24, lon = -95.20,
+		desc = "A jar of water from where the Mississippi begins."},
+	{id = "blue_ox", name = "Blue Ox", place = "Bemidji, MN", lat = 47.47, lon = -94.88,
+		desc = "Babe, the giant lumberjack's blue ox, who stands by the lake."},
+	{id = "twine", name = "Ball of Twine", place = "Darwin, MN", lat = 45.096, lon = -94.41, near = 32.0,
+		desc = "A short detour to the biggest ball of twine rolled by one man: 17,400 pounds of it."},
+	{id = "whitewash_brush", name = "Whitewash Brush", place = "Hannibal, MO", lat = 39.71, lon = -91.36,
+		desc = "For whitewashing Tom Sawyer's fence. Want a turn?"},
+	{id = "arch_globe", name = "Snow Globe", place = "St. Louis, MO", lat = 38.62, lon = -90.18,
+		desc = "The Gateway Arch in a snow globe. Shake it!"},
+	{id = "guitar_pick", name = "Guitar Pick", place = "Memphis, TN", lat = 35.14, lon = -90.05,
+		desc = "From a blues club on Beale Street."},
+	# I-90.
+	{id = "barrel", name = "Barrel", place = "Niagara Falls, NY", lat = 43.08, lon = -79.07, near = 20.0,
+		desc = "People have gone over the falls in barrels like this one. Don't."},
+	{id = "cheese", name = "Cheese Wedge", place = "Wisconsin Dells, WI", lat = 43.63, lon = -89.77,
+		desc = "Wisconsin cheddar, for the road."},
+	{id = "corn", name = "Corn Cob", place = "Mitchell, SD", lat = 43.71, lon = -98.03,
+		desc = "From the palace covered in corn."},
+	{id = "jackalope", name = "Jackalope", place = "Wall, SD", lat = 43.99, lon = -102.24,
+		desc = "A rabbit with antlers. Very rare. Very real."},
+	{id = "granite", name = "Granite Chip", place = "Mount Rushmore, SD", lat = 43.88, lon = -103.46, near = 20.0,
+		desc = "A chip of Black Hills granite, the same stone as the presidents' faces."},
+	{id = "copper", name = "Copper Nugget", place = "Butte, MT", lat = 46.00, lon = -112.53,
+		desc = "From the Richest Hill on Earth."},
+	# The Blue Ridge and the Natchez Trace.
+	{id = "cornmeal", name = "Bag of Cornmeal", place = "Mabry Mill, VA", lat = 36.75, lon = -80.40,
+		desc = "Ground at the old water-powered mill."},
+	{id = "boot", name = "Cowboy Boot", place = "Nashville, TN", lat = 36.16, lon = -86.78,
+		desc = "For two-stepping at the honky-tonks."},
+	{id = "magnolia", name = "Magnolia", place = "Natchez, MS", lat = 31.56, lon = -91.40,
+		desc = "A big white magnolia blossom, pressed in a book."},
+	# The Gulf Coast.
+	{id = "beads", name = "Mardi Gras Beads", place = "New Orleans, LA", lat = 29.96, lon = -90.06,
+		desc = "Caught from a float. Laissez les bons temps rouler!"},
+	{id = "sand_dollar", name = "Sand Dollar", place = "Pensacola, FL", lat = 30.33, lon = -87.14,
+		desc = "Found on the white sand at the water's edge."},
+	{id = "flamingo", name = "Plastic Flamingo", place = "Everglades, FL", lat = 25.40, lon = -80.60,
+		desc = "For the lawn back home."},
+	{id = "conch", name = "Conch Shell", place = "Key West, FL", lat = 24.55, lon = -81.80,
+		desc = "Hold it to your ear and you can hear the sea."},
+	# Canyon country.
+	{id = "dice", name = "Lucky Dice", place = "Las Vegas, NV", lat = 36.11, lon = -115.17,
+		desc = "Fuzzy dice for the mirror."},
+	{id = "mule", name = "Toy Mule", place = "Grand Canyon, AZ", lat = 36.06, lon = -112.14,
+		desc = "Mules have carried visitors down into the canyon for over a hundred years."},
+	{id = "red_rock", name = "Red Rock", place = "Moab, UT", lat = 38.57, lon = -109.55,
+		desc = "A piece of red sandstone, the colour of the arches."},
+	# The New England coast.
+	{id = "big_apple", name = "Big Apple", place = "New York City, NY", lat = 40.71, lon = -74.00,
+		desc = "A shiny red apple from the Big Apple."},
+	{id = "ship_bottle", name = "Ship in a Bottle", place = "Mystic, CT", lat = 41.36, lon = -71.97,
+		desc = "A whaling ship, somehow, in a bottle."},
+	{id = "pebble", name = "Plymouth Pebble", place = "Plymouth, MA", lat = 41.96, lon = -70.66,
+		desc = "A pebble from the beach by Plymouth Rock."},
+	{id = "witch_hat", name = "Witch Hat", place = "Salem, MA", lat = 42.52, lon = -70.89,
+		desc = "Salem, Witch City, is spooky all year round."},
+	{id = "crab", name = "Crab", place = "Portland, ME", lat = 43.66, lon = -70.26,
+		desc = "A little red crab from the docks of Portland."},
+	# The Colorado Rockies.
+	{id = "gold_nugget", name = "Gold Nugget", place = "Leadville, CO", lat = 39.25, lon = -106.29,
+		desc = "Panned from a creek in the old silver and gold town."},
+	{id = "sand_jar", name = "Jar of Sand", place = "Great Sand Dunes, CO", lat = 37.73, lon = -105.51,
+		desc = "A jar of sand from the tallest dunes in North America."},
+	{id = "donut", name = "Summit Donut", place = "Pikes Peak, CO", lat = 38.84, lon = -105.04,
+		desc = "A donut made at 14,115 feet, where the air is so thin they need their own recipe."},
+]
+
+static var _marks := {}
+static var _textures := {}
+
+
+static func find(id: String) -> Dictionary:
+	for souvenir in LIST:
+		if souvenir.id == id:
+			return souvenir
+	return {}
+
+
+static func texture(id: String) -> Texture2D:
+	if not _textures.has(id):
+		_textures[id] = load("res://art/souvenirs/%s.png" % id)
+	return _textures[id]
+
+
+## Where a trip passes each souvenir: [[feet, id], ...] in order. The road is
+## each stop's `via` points, spread evenly by distance along its leg.
+static func marks(trip: Dictionary) -> Array:
+	if _marks.has(trip.id):
+		return _marks[trip.id]
+	var best := {}  # id -> [miles away, feet]
+	for i in range(1, trip.stops.size()):
+		var a: Dictionary = trip.stops[i - 1]
+		var b: Dictionary = trip.stops[i]
+		var points := [Vector2(a.lon, a.lat)]
+		for p in b.get("via", []):
+			points.append(Vector2(p[1], p[0]))
+		points.append(Vector2(b.lon, b.lat))
+		var along := [0.0]
+		for k in range(1, points.size()):
+			along.append(along[-1] + _miles(points[k - 1], points[k]))
+		var box := Rect2(points[0], Vector2.ZERO)
+		for p in points:
+			box = box.expand(p)
+		box = box.grow(0.7)  # degrees: wider than any souvenir's `near`
+		var start := Route.feet_at(a)
+		var span := Route.feet_at(b) - start
+		for souvenir in LIST:
+			var at := Vector2(souvenir.lon, souvenir.lat)
+			if not box.has_point(at):
+				continue
+			for k in points.size():
+				var away := _miles(points[k], at)
+				if away <= souvenir.get("near", NEAR) and (not best.has(souvenir.id) or away < best[souvenir.id][0]):
+					var feet := start + int(span * (along[k] / along[-1] if along[-1] > 0.0 else 1.0))
+					best[souvenir.id] = [away, feet]
+	var found := []
+	for id in best:
+		found.append([best[id][1], id])
+	found.sort_custom(func(x, y): return x[0] < y[0])
+	_marks[trip.id] = found
+	return found
+
+
+## Every souvenir some trip passes.
+static func reachable() -> Array:
+	var ids := {}
+	for trip in Route.TRIPS:
+		for mark in marks(trip):
+			ids[mark[1]] = true
+	return LIST.filter(func(each): return ids.has(each.id))
+
+
+## The trips that pass a souvenir.
+static func trips_passing(id: String) -> Array:
+	return Route.TRIPS.filter(func(trip): return marks(trip).any(func(mark): return mark[1] == id))
+
+
+static func _miles(p: Vector2, q: Vector2) -> float:
+	return Vector2((p.x - q.x) * 69.0 * cos(deg_to_rad((p.y + q.y) * 0.5)), (p.y - q.y) * 69.0).length()

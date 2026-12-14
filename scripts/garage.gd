@@ -22,6 +22,8 @@ const BASE_MIN_SIZE := Vector2i(420, 420)
 const LOG_DAYS := 14
 ## How wide each road sign in the Postcards tab's sticker book is.
 const ROAD_TILE_WIDTH := 128.0
+const SOUVENIR_TILE_WIDTH := 96.0
+const SOUVENIR_ZOOM := 4.0  ## souvenirs are little 16-pixel pieces of art, drawn big on the shelf
 
 var _trip_label: Label
 var _summary_label: Label
@@ -76,6 +78,8 @@ var _big_map: Window
 var _postcards: Array = []  # {view, stop, note}
 var _road_signs: Array = []  # {road, sign, name}
 var _road_count: Label
+var _souvenirs: Array = []  # {souvenir, holder, art, name}
+var _souvenir_count: Label
 var _card_window: Window
 var _big_card: Postcard
 var _card_note: Label
@@ -926,6 +930,7 @@ func _build_postcards_tab(list: VBoxContainer) -> void:
 		holder.add_child(note)
 		_postcards.append({view = view, stop = stop, note = note})
 	_build_road_signs(list)
+	_build_souvenirs(list)
 
 
 ## A sticker book of every road's sign: in colour once you've driven on it.
@@ -961,6 +966,63 @@ func _build_road_signs(list: VBoxContainer) -> void:
 		_road_signs.append({road = entry.road, sign = sign, name = name})
 
 
+## A shelf of souvenirs from the famous places along the road: a dark
+## silhouette until you've driven past the place.
+func _build_souvenirs(list: VBoxContainer) -> void:
+	list.add_child(HSeparator.new())
+	_add_heading(list, "Souvenirs")
+	_souvenir_count = _dim_label("")
+	_souvenir_count.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	list.add_child(_souvenir_count)
+	var grid := GridContainer.new()
+	grid.columns = 5
+	grid.add_theme_constant_override("h_separation", 8)
+	grid.add_theme_constant_override("v_separation", 12)
+	grid.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	list.add_child(grid)
+	for souvenir in Souvenirs.reachable():
+		var holder := VBoxContainer.new()
+		holder.add_theme_constant_override("separation", 2)
+		holder.custom_minimum_size.x = SOUVENIR_TILE_WIDTH
+		grid.add_child(holder)
+		var art := TextureRect.new()
+		art.texture = Souvenirs.texture(souvenir.id)
+		art.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		art.custom_minimum_size = art.texture.get_size() * SOUVENIR_ZOOM
+		art.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		art.mouse_filter = Control.MOUSE_FILTER_PASS
+		holder.add_child(art)
+		var name := _dim_label(souvenir.name)
+		name.add_theme_font_size_override("font_size", 12)
+		name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		name.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		name.custom_minimum_size.x = SOUVENIR_TILE_WIDTH
+		holder.add_child(name)
+		var place := _dim_label(souvenir.place)
+		place.add_theme_font_size_override("font_size", 10)
+		place.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		place.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		place.custom_minimum_size.x = SOUVENIR_TILE_WIDTH
+		holder.add_child(place)
+		_souvenirs.append({souvenir = souvenir, holder = holder, art = art, name = name})
+
+
+func _refresh_souvenirs() -> void:
+	var found := GameState.souvenirs_found()
+	for row in _souvenirs:
+		var souvenir: Dictionary = row.souvenir
+		var done: bool = found.has(souvenir.id)
+		row.art.modulate = Color.WHITE if done else Color(0.1, 0.08, 0.16, 0.35)
+		row.name.add_theme_color_override("font_color", UiTheme.TEXT if done else UiTheme.DIM_TEXT.darkened(0.3))
+		var trips := " or ".join(Souvenirs.trips_passing(souvenir.id).map(func(trip): return trip.name))
+		row.holder.tooltip_text = "%s\n%s" % [souvenir.name, souvenir.desc] if done \
+				else "%s\nDrive past %s on %s to pick this one up." % [souvenir.name, souvenir.place, trips]
+	_souvenir_count.text = "%d of %d souvenirs. Pick one up each time the road takes you past a famous place; hover over one to see where it's from." % [
+			found.size(), _souvenirs.size()]
+
+
 func _refresh_road_signs() -> void:
 	var driven := GameState.roads_driven_set()
 	for row in _road_signs:
@@ -986,6 +1048,7 @@ func _refresh_postcards() -> void:
 		else:
 			card.note.text = "%s · collected %s" % [Route.label(card.stop), _date_text(day)]
 	_refresh_road_signs()
+	_refresh_souvenirs()
 	_postcard_count.text = "%d of %d postcards. Reach each big stop on the trip to get its postcard; click one to see it big." % [
 			GameState.postcards.size(), _postcards.size()]
 

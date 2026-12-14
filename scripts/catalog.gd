@@ -337,6 +337,8 @@ const ACHIEVEMENTS := [
 	{id = "states_all", name = "Every State on the Map", desc = "Pass a stop in every state the trips go through", stat = "states", goal = -1, feet = 100000},
 	{id = "roads_10", name = "Road Collector", desc = "Drive on 10 different numbered roads", stat = "roads", goal = 10, feet = 10000},
 	{id = "roads_25", name = "Shield Spotter", desc = "Drive on 25 different numbered roads", stat = "roads", goal = 25, item = "paint_interstate"},
+	{id = "souvenirs_10", name = "Gift Shop Regular", desc = "Pick up 10 souvenirs along the road", stat = "souvenirs", goal = 10, feet = 10000},
+	{id = "souvenirs_all", name = "Knick-Knack Shelf", desc = "Pick up every souvenir on the trips", stat = "souvenirs", goal = -1, feet = 100000},
 	{id = "roads_all", name = "Every Road on the Map", desc = "Drive on every numbered road the trips take", stat = "roads", goal = -1, feet = 100000},
 	{id = "towns_100", name = "Small-Town America", desc = "Pass 100 towns along the road", stat = "towns", goal = 100, feet = 10000},
 	{id = "towns_1000", name = "Main Street", desc = "Pass 1,000 towns along the road", stat = "towns", goal = 1000, item = "paint_mainstreet"},
@@ -401,6 +403,8 @@ static func goal_of(achievement: Dictionary) -> int:
 			return Route.TRIPS.size()
 		"states":
 			return Route.all_states().size()
+		"souvenirs":
+			return Souvenirs.reachable().size()
 		"roads":
 			var marks := {}
 			for trip in Route.TRIPS:

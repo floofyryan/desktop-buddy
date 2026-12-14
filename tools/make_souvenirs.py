@@ -1,0 +1,553 @@
+#!/usr/bin/env python3
+"""Draws the souvenirs you pick up along the road: art/souvenirs/<id>.png.
+
+Run it after changing anything here:  python3 tools/make_souvenirs.py
+(needs numpy and Pillow, like make_sprites.py)
+
+Each is a little 16x16 knick-knack (drawn 4x on the Garage shelf), standing
+on the bottom of its square, as if on a shelf. The list of souvenirs and
+where they come from is scripts/souvenirs.gd.
+"""
+
+import math
+import os
+
+from spritekit import OUTLINE, RAMPS, Sprite
+
+N = 16
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "art", "souvenirs")
+
+
+def shadow(sp, cx=8, rx=5):
+    s = sp.s
+    sp.put(s.ellipse(cx, 15.6, rx, 1.0) & ~sp.filled, "2a1d36", alpha=0.25)
+
+
+def rocket():
+    sp = Sprite(N, N)
+    s = sp.s
+    shadow(sp)
+    for side in (1, -1):
+        sp.fill(s.poly([(8 + 2 * side, 10), (8 + 5 * side, 15), (8 + 2 * side, 14)]), "red", mode="flat")
+    body = s.poly([(8, 0.5), (10.5, 4), (10.5, 14), (5.5, 14), (5.5, 4)])
+    sp.fill(body, "white", mode="vcyl")
+    sp.fill(s.poly([(8, 0.5), (10.2, 3.6), (5.8, 3.6)]), "red", mode="flat", outline=False)
+    sp.fill(s.circle(8, 7, 1.4), "glass", outline=False)
+    sp.fill(s.rect(6.5, 14, 9.5, 15.5), "gold", mode="flat", outline=False, bias=0.2)
+    return sp
+
+
+def blue_whale():
+    sp = Sprite(N, N)
+    s = sp.s
+    shadow(sp, 8, 7)
+    body = s.ellipse(7, 11, 6.5, 4) | s.poly([(12, 10), (15.5, 6), (15.5, 9), (13, 12)])
+    sp.fill(body, "blue", radius=4)
+    sp.put(s.ellipse(6, 13.5, 5, 1.6) & body, RAMPS["white"][3])
+    sp.put(s.line([(2.5, 11.5), (5, 12.5), (8, 12)], 0.5), OUTLINE)
+    sp.px([(4, 9)], OUTLINE)
+    sp.put(s.line([(5, 6.5), (4, 4.5)], 0.5) | s.line([(5, 6.5), (6.5, 4.5)], 0.5), RAMPS["cyan"][4])
+    return sp
+
+
+def spray_can():
+    sp = Sprite(N, N)
+    s = sp.s
+    shadow(sp, 8, 4)
+    sp.fill(s.rect(5, 4, 11, 15.5, r=1), "steel", mode="vcyl")
+    sp.fill(s.rect(5, 7, 11, 12), "pink", mode="vcyl", outline=False)
+    sp.fill(s.rect(6.5, 1.5, 9.5, 4), "white", mode="vcyl")
+    sp.fill(s.rect(7.5, 0.5, 9, 2), "black", mode="flat", outline=False)
+    sp.px([(12, 1), (13, 2), (14, 0), (13, 0)], RAMPS["pink"][3])
+    return sp
+
+
+def meteorite():
+    sp = Sprite(N, N)
+    s = sp.s
+    shadow(sp, 8, 6)
+    rock = s.poly([(2, 15), (3, 10), (6, 7), (10, 7.5), (13.5, 10), (14, 15)])
+    sp.fill(rock, "steel", bias=-0.25, texture=0.6, clump=1.0, seed=1)
+    sp.px([(5, 10), (9, 9), (11, 12), (7, 13)], RAMPS["black"][1])
+    sp.px([(8, 9), (12, 11)], RAMPS["white"][4])
+    return sp
+
+
+def petrified_wood():
+    sp = Sprite(N, N)
+    s = sp.s
+    shadow(sp, 8, 7)
+    sp.fill(s.ellipse(8, 11, 7, 4.5), "wood", mode="flat", bias=-0.1)
+    rings = [("purple", 3.8), ("orange", 3.0), ("red", 2.1), ("gold", 1.2)]
+    for ramp, r in rings:
+        sp.fill(s.ellipse(8, 10.5, r * 1.5, r), ramp, mode="flat", outline=False, texture=0.3, seed=int(r * 10))
+    return sp
+
+
+def ferris_wheel():
+    sp = Sprite(N, N)
+    s = sp.s
+    shadow(sp, 8, 6)
+    sp.put(s.line([(8, 7.5), (4, 15.5)], 0.8) | s.line([(8, 7.5), (12, 15.5)], 0.8), RAMPS["steel"][2])
+    sp.put(s.circle(8, 7.5, 6.5) & ~s.circle(8, 7.5, 5.6), RAMPS["white"][3])
+    for i in range(8):
+        a = i * math.pi / 4
+        sp.put(s.line([(8, 7.5), (8 + 6 * math.cos(a), 7.5 + 6 * math.sin(a))], 0.4), RAMPS["white"][2])
+        x, y = 8 + 6.3 * math.cos(a), 7.5 + 6.3 * math.sin(a)
+        sp.fill(s.rect(x - 0.9, y - 0.4, x + 0.9, y + 1.2), ["red", "gold", "cyan", "pink"][i % 4], mode="flat", outline=False)
+    sp.fill(s.circle(8, 7.5, 1), "red", outline=False)
+    return sp
+
+
+def sea_otter():
+    sp = Sprite(N, N)
+    s = sp.s
+    shadow(sp, 8, 7)
+    body = s.ellipse(9, 12.5, 6, 2.8) | s.circle(4, 9, 3.2)
+    sp.fill(body, "brown", radius=3, bias=0.05)
+    sp.fill(s.ellipse(4, 9.8, 2.2, 1.7), "cream", outline=False)
+    sp.px([(3, 8), (5, 8)], OUTLINE)
+    sp.px([(4, 9)], RAMPS["black"][1])
+    sp.fill(s.ellipse(9, 10, 2.2, 1.5), "pink", radius=1, bias=0.1)
+    sp.put(s.line([(7.5, 10), (8.5, 9.5)], 0.5) | s.line([(10.5, 10), (9.5, 9.5)], 0.5), RAMPS["pink"][1])
+    sp.fill(s.ellipse(7, 11.3, 1, 0.8) | s.ellipse(11, 11.3, 1, 0.8), "brown", outline=False, bias=-0.15)
+    sp.fill(s.ellipse(15, 12.5, 1.2, 1.6), "brown", outline=False, bias=-0.1)
+    return sp
+
+
+def cable_car():
+    sp = Sprite(N, N)
+    s = sp.s
+    shadow(sp, 8, 7)
+    sp.fill(s.rect(1, 5, 15, 13.5, r=0.6), "red", mode="flat")
+    sp.fill(s.rect(1, 3.5, 15, 5.5, r=0.8), "cream", mode="flat")
+    sp.fill(s.rect(0.5, 9.5, 15.5, 11), "gold", mode="flat", outline=False)
+    for x in (2.5, 6, 9.5, 12.5):
+        sp.fill(s.rect(x, 6.2, x + 2, 9), "glass", mode="flat", outline=False)
+    for x in (4, 12):
+        sp.fill(s.circle(x, 14.3, 1.3), "black", outline=False)
+    sp.put(s.line([(8, 3.5), (8, 0.5)], 0.6), RAMPS["steel"][1])
+    return sp
+
+
+def redwood_cone():
+    sp = Sprite(N, N)
+    s = sp.s
+    shadow(sp, 8, 5)
+    cone = s.ellipse(8, 9.5, 4.5, 5.8)
+    sp.fill(cone, "wood", radius=4)
+    for y in (6, 9, 12):
+        sp.put(s.line([(4.5, y), (8, y + 1.5), (11.5, y)], 0.5) & cone, RAMPS["brown"][1])
+    sp.put(s.line([(8, 3.8), (8.5, 1)], 0.6), RAMPS["wood"][2])
+    return sp
+
+
+def space_needle():
+    sp = Sprite(N, N)
+    s = sp.s
+    shadow(sp, 8, 5)
+    for a, b in (((4.5, 15.5), (7.3, 7)), ((11.5, 15.5), (8.7, 7))):
+        sp.fill(s.line([a, b], 1.2), "white", mode="flat", outline=False, bias=-0.1)
+    sp.put(s.line([(5.5, 12), (10.5, 12)], 0.6), RAMPS["white"][2])
+    sp.fill(s.poly([(1, 5), (15, 5), (12.5, 8), (3.5, 8)]), "white", mode="flat")
+    sp.fill(s.rect(3, 6, 13, 7), "glass", mode="flat", outline=False)
+    sp.fill(s.poly([(3.5, 5), (8, 2.5), (12.5, 5)]), "orange", mode="flat")
+    sp.put(s.line([(8, 2.5), (8, 0.2)], 0.6), RAMPS["steel"][2])
+    return sp
+
+
+def headwaters():
+    sp = Sprite(N, N)
+    s = sp.s
+    shadow(sp, 8, 4)
+    jar = s.rect(4.5, 4, 11.5, 15.5, r=1.5)
+    sp.fill(jar, "glass", mode="vcyl", bias=0.25)
+    sp.put(s.rect(5, 8, 11, 15) & jar, RAMPS["blue"][3], alpha=0.8)
+    sp.put(s.rect(5, 8, 11, 9), RAMPS["cyan"][4])
+    sp.fill(s.rect(4, 2.5, 12, 4.5), "wood", mode="flat")
+    sp.fill(s.rect(5.5, 10.5, 10.5, 13), "cream", mode="flat", outline=False)
+    return sp
+
+
+def blue_ox():
+    sp = Sprite(N, N)
+    s = sp.s
+    shadow(sp, 8, 7)
+    for x in (4, 6, 10, 12):
+        sp.fill(s.rect(x - 0.7, 11, x + 0.7, 15.5), "blue", mode="flat", bias=-0.2)
+    sp.fill(s.ellipse(8.5, 10, 5.5, 3.2), "blue", radius=3)
+    sp.fill(s.ellipse(2.8, 8, 2.4, 2.1), "blue", radius=2)
+    sp.put(s.line([(1.5, 6.3), (0.5, 4)], 0.6) | s.line([(4, 6.3), (5, 4)], 0.6), RAMPS["cream"][3])
+    sp.px([(2, 8)], OUTLINE)
+    sp.put(s.line([(14, 9), (15, 12)], 0.4), RAMPS["navy"][1])
+    return sp
+
+
+def twine():
+    sp = Sprite(N, N)
+    s = sp.s
+    shadow(sp, 8, 6)
+    ball = s.circle(8, 9, 6.3)
+    sp.fill(ball, "cream", radius=6, bias=-0.05)
+    for k in range(-3, 4):
+        sp.put(s.line([(1.5, 9 + k * 1.8 - 3), (14.5, 9 + k * 1.8 + 3)], 0.4) & ball, RAMPS["wood"][3])
+    for k in range(-2, 3):
+        sp.put(s.line([(8 + k * 2.4 - 2, 2.6), (8 + k * 2.4 + 2, 15.4)], 0.35) & ball, RAMPS["cream"][1])
+    sp.put(s.line([(13, 13), (14.5, 15.5), (15.5, 15)], 0.5), RAMPS["wood"][3])
+    return sp
+
+
+def whitewash_brush():
+    sp = Sprite(N, N)
+    s = sp.s
+    shadow(sp, 8, 6)
+    sp.fill(s.line([(3, 2), (8.5, 9)], 1.4), "wood", mode="flat")
+    sp.fill(s.poly([(7, 8.5), (10, 6.5), (14.5, 13), (11, 15.5)]), "steel", mode="flat")
+    sp.fill(s.poly([(11, 15.5), (14.5, 13), (15.5, 15.5)]), "white", mode="flat", outline=False)
+    sp.px([(2, 13), (4, 14), (3, 15)], RAMPS["white"][4])
+    return sp
+
+
+def arch_globe():
+    sp = Sprite(N, N)
+    s = sp.s
+    shadow(sp, 8, 5)
+    sp.fill(s.poly([(3, 15.5), (4, 12.5), (12, 12.5), (13, 15.5)]), "wood", mode="flat")
+    globe = s.circle(8, 7.5, 5.8)
+    sp.fill(globe, "glass", bias=0.25)
+    arch = s.ellipse(8, 11, 3.6, 7) & ~s.ellipse(8, 11.3, 2.4, 6) & s.above(11.5)
+    sp.put(arch, RAMPS["steel"][2])
+    sp.put(arch & s.left_of(7), RAMPS["steel"][4])
+    for x, y in ((5, 5), (10, 4), (7, 3), (11, 8), (4.5, 9)):
+        sp.px([(x, y)], "ffffff")
+    return sp
+
+
+def guitar_pick():
+    sp = Sprite(N, N)
+    s = sp.s
+    shadow(sp, 8, 5)
+    pick = s.poly([(2.5, 4), (8, 2), (13.5, 4), (12.5, 9), (8, 15), (3.5, 9)])
+    sp.fill(pick, "blue", radius=5, texture=0.3, seed=3)
+    sp.put(s.line([(6, 6), (10, 6)], 0.5) | s.line([(6.5, 8), (9.5, 8)], 0.5), RAMPS["white"][4])
+    return sp
+
+
+def barrel():
+    sp = Sprite(N, N)
+    s = sp.s
+    shadow(sp, 8, 6)
+    body = s.poly([(4, 1.5), (12, 1.5), (13.5, 8.5), (12, 15.5), (4, 15.5), (2.5, 8.5)])
+    sp.fill(body, "wood", mode="vcyl")
+    for x in (5.5, 8, 10.5):
+        sp.put(s.line([(x, 2), (x, 15)], 0.35) & body, RAMPS["wood"][1])
+    for y in (4, 13):
+        sp.fill(s.rect(2, y, 14, y + 1.2) & s.poly([(3, 0), (13, 0), (15, 8.5), (13, 16), (3, 16), (1, 8.5)]) & body,
+                "steel", mode="flat", outline=False)
+    return sp
+
+
+def cheese():
+    sp = Sprite(N, N)
+    s = sp.s
+    shadow(sp, 8, 7)
+    wedge = s.poly([(1.5, 15.5), (1.5, 8), (14.5, 4.5), (14.5, 12)])
+    sp.fill(wedge, "gold", mode="flat", bias=0.1)
+    sp.fill(s.poly([(1.5, 8), (14.5, 4.5), (14.5, 6), (1.5, 9.5)]), "gold", mode="flat", outline=False, bias=0.3)
+    for x, y, r in ((5, 12, 1.2), (9, 10, 0.9), (12, 8.5, 1), (8, 13, 0.7)):
+        sp.put(s.circle(x, y, r), RAMPS["orange"][2])
+    return sp
+
+
+def corn():
+    sp = Sprite(N, N)
+    s = sp.s
+    shadow(sp, 8, 6)
+    cob = s.ellipse(8, 7.5, 3, 6.5)
+    sp.fill(cob, "gold", radius=3, texture=0.5, clump=0.6, seed=4)
+    for side in (1, -1):
+        sp.fill(s.poly([(8, 15.5), (8 + 4.5 * side, 6), (8 + 2 * side, 13)]), "leaf", mode="flat")
+    return sp
+
+
+def jackalope():
+    sp = Sprite(N, N)
+    s = sp.s
+    shadow(sp, 8, 6)
+    sp.fill(s.ellipse(9, 12, 5, 3.3) | s.circle(4.5, 8.5, 2.6), "brown", radius=3, bias=0.1)
+    sp.fill(s.ellipse(4, 4.5, 0.9, 2.2), "brown", outline=False)
+    sp.put(s.line([(5.5, 6), (6.5, 1.5), (8.5, 0.5)], 0.5) | s.line([(6.2, 3), (5, 0.8)], 0.4)
+           | s.line([(3.5, 6), (2.5, 2)], 0.5) | s.line([(2.8, 3.5), (1, 2.5)], 0.4), RAMPS["cream"][2])
+    sp.fill(s.circle(14, 11, 1.4), "white", outline=False)
+    sp.px([(4, 8)], OUTLINE)
+    return sp
+
+
+def granite():
+    sp = Sprite(N, N)
+    s = sp.s
+    shadow(sp, 8, 6)
+    rock = s.poly([(2, 15.5), (3, 9), (7, 5), (12, 6), (14.5, 11), (14, 15.5)])
+    sp.fill(rock, "steel", radius=5, bias=0.05, texture=0.7, clump=0.7, seed=5)
+    sp.px([(6, 9), (9, 8), (11, 12), (5, 13), (8, 11)], RAMPS["pink"][2])
+    return sp
+
+
+def copper():
+    sp = Sprite(N, N)
+    s = sp.s
+    shadow(sp, 8, 6)
+    nug = s.poly([(3, 15), (2.5, 10), (6, 7), (9, 8), (12, 6.5), (14, 10), (13, 15)])
+    sp.fill(nug, "rust", radius=4, bias=0.2, texture=0.5, clump=0.8, seed=6)
+    sp.px([(6, 9), (11, 8), (9, 11)], RAMPS["orange"][4])
+    sp.px([(4, 13), (12, 13)], RAMPS["cyan"][2])
+    return sp
+
+
+def cornmeal():
+    sp = Sprite(N, N)
+    s = sp.s
+    shadow(sp, 8, 6)
+    bag = s.poly([(3, 15.5), (2.5, 7), (4.5, 4), (11.5, 4), (13.5, 7), (13, 15.5)])
+    sp.fill(bag, "cream", mode="vcyl", texture=0.3, seed=7)
+    sp.fill(s.poly([(4.5, 4), (6, 1.5), (10, 1.5), (11.5, 4)]), "cream", mode="flat", bias=-0.1)
+    sp.put(s.rect(4.5, 3.5, 11.5, 4.5), RAMPS["red"][2])
+    sp.fill(s.circle(8, 10.5, 2.6), "red", mode="flat", outline=False)
+    sp.fill(s.circle(8, 10.5, 1.2), "gold", mode="flat", outline=False)
+    return sp
+
+
+def boot():
+    sp = Sprite(N, N)
+    s = sp.s
+    shadow(sp, 8, 7)
+    shape = s.poly([(4, 1), (10, 1), (10, 10), (14, 11.5), (15, 14.5), (3.5, 14.5), (3.5, 10)])
+    sp.fill(shape, "brown", mode="flat", bias=0.05)
+    sp.fill(s.rect(3, 14, 6.5, 15.6), "black", mode="flat", outline=False)
+    sp.put(s.line([(5, 4), (7, 6), (9, 4)], 0.5) | s.line([(5, 7.5), (7, 9.5), (9, 7.5)], 0.5), RAMPS["gold"][4])
+    sp.fill(s.rect(3.5, 0.5, 10.5, 2), "wood", mode="flat", outline=False)
+    return sp
+
+
+def magnolia():
+    sp = Sprite(N, N)
+    s = sp.s
+    shadow(sp, 8, 7)
+    for side in (1, -1):
+        sp.fill(s.ellipse(8 + 4.5 * side, 13, 3.5, 1.6), "green", mode="flat")
+    for a in (-60, -20, 20, 60, 90):
+        r = math.radians(a - 90)
+        sp.fill(s.ellipse(8 + 3 * math.cos(r), 10 + 3 * math.sin(r), 2.2, 3.3), "white", radius=2, bias=0.1)
+    sp.fill(s.circle(8, 10, 1.3), "gold", outline=False)
+    return sp
+
+
+def beads():
+    sp = Sprite(N, N)
+    s = sp.s
+    shadow(sp, 8, 7)
+    for k, ramp in enumerate(("purple", "green", "gold")):
+        for i in range(14):
+            a = i / 13 * math.pi
+            x, y = 8 + (5.5 - k * 0.8) * math.cos(a), 3 + (11 - k * 1.2) * math.sin(a) * 0.95
+            sp.fill(s.circle(x + (k - 1) * 0.6, y + k * 0.4, 0.75), ramp, radius=1, bias=0.2, outline=False)
+    return sp
+
+
+def sand_dollar():
+    sp = Sprite(N, N)
+    s = sp.s
+    shadow(sp, 8, 6)
+    disc = s.ellipse(8, 11, 6.5, 4.5)
+    sp.fill(disc, "cream", radius=5, bias=0.1, texture=0.3, seed=8)
+    for i in range(5):
+        a = i * 2 * math.pi / 5 - math.pi / 2
+        sp.put(s.line([(8 + 1 * math.cos(a), 11 + 0.7 * math.sin(a)), (8 + 3.5 * math.cos(a), 11 + 2.4 * math.sin(a))], 0.6),
+               RAMPS["cream"][1])
+    return sp
+
+
+def flamingo():
+    sp = Sprite(N, N)
+    s = sp.s
+    shadow(sp, 8, 4)
+    sp.put(s.line([(8, 10), (8, 15.5)], 0.6) | s.line([(8, 12), (10, 13)], 0.5), RAMPS["steel"][2])
+    sp.fill(s.ellipse(8.5, 8.5, 4, 2.6), "pink", radius=3)
+    sp.fill(s.line([(5, 8), (4, 4), (5.5, 1.8)], 1.1), "pink", mode="flat")
+    sp.fill(s.circle(6, 2, 1.3), "pink", outline=False)
+    sp.put(s.line([(7, 2), (8.5, 3.5)], 0.6), OUTLINE)
+    return sp
+
+
+def conch():
+    sp = Sprite(N, N)
+    s = sp.s
+    shadow(sp, 8, 7)
+    shell = s.poly([(1.5, 12), (5, 5), (10, 3), (14.5, 6), (13, 11), (8, 15.5), (3, 15)])
+    sp.fill(shell, "cream", radius=5, bias=0.05)
+    sp.fill(s.ellipse(9, 11, 3.5, 2.8), "pink", radius=2, bias=0.1, outline=False)
+    for k in range(3):
+        sp.put(s.line([(4 + k * 3, 6 - k * 0.8), (6 + k * 3, 8)], 0.5), RAMPS["orange"][2])
+    return sp
+
+
+def dice():
+    sp = Sprite(N, N)
+    s = sp.s
+    shadow(sp, 8, 7)
+    for x0, y0, ramp in ((1, 7.5, "red"), (7.5, 5, "white")):
+        sp.fill(s.rect(x0, y0, x0 + 7.5, y0 + 8, r=1.2), ramp, radius=3, bias=0.1)
+    sp.px([(3, 9), (6, 12), (4, 11)], "ffffff")
+    sp.px([(9, 6), (13, 6), (9, 11), (13, 11), (11, 8)], OUTLINE)
+    return sp
+
+
+def mule():
+    sp = Sprite(N, N)
+    s = sp.s
+    shadow(sp, 8, 7)
+    for x in (5, 6.5, 10.5, 12):
+        sp.fill(s.rect(x - 0.5, 10.5, x + 0.5, 15.5), "brown", mode="flat", bias=-0.2)
+    sp.fill(s.ellipse(8.5, 9.5, 4.8, 2.6), "steel", radius=2, bias=-0.1)
+    sp.fill(s.poly([(4.5, 9), (2, 4.5), (3.5, 3.5), (6, 7.5)]) | s.ellipse(2, 5.5, 1.6, 1.4), "steel", mode="flat", bias=-0.1)
+    sp.put(s.line([(2.5, 3.5), (2, 0.8)], 0.6) | s.line([(3.5, 3.5), (4.5, 1)], 0.6), RAMPS["steel"][1])
+    sp.fill(s.rect(6, 6.5, 11, 8.5), "red", mode="flat")
+    sp.px([(2, 5)], OUTLINE)
+    return sp
+
+
+def red_rock():
+    sp = Sprite(N, N)
+    s = sp.s
+    shadow(sp, 8, 6)
+    rock = s.poly([(2, 15.5), (2.5, 9), (5, 6), (10.5, 5.5), (13.5, 8), (14, 15.5)])
+    sp.fill(rock, "rust", mode="vcyl", texture=0.4, seed=9)
+    for y in (8.5, 11, 13.5):
+        sp.put(s.line([(2.5, y), (13.8, y + 0.4)], 0.4) & rock, RAMPS["orange"][3])
+    return sp
+
+
+def big_apple():
+    sp = Sprite(N, N)
+    s = sp.s
+    shadow(sp, 8, 6)
+    apple = s.circle(5.8, 9.8, 4.6) | s.circle(10.2, 9.8, 4.6) | s.ellipse(8, 12, 5, 3.6)
+    sp.fill(apple, "red", radius=5, bias=0.05)
+    sp.put(s.line([(8, 5.5), (8.5, 2)], 0.6), RAMPS["wood"][1])
+    sp.fill(s.ellipse(10.5, 3.5, 2, 1), "leaf", mode="flat")
+    sp.px([(5, 8), (5, 9)], "ffffff")
+    return sp
+
+
+def ship_bottle():
+    sp = Sprite(N, N)
+    s = sp.s
+    shadow(sp, 8, 7)
+    bottle = s.rect(1, 7, 13, 15.5, r=2.5) | s.rect(12, 9.5, 15.5, 13)
+    sp.fill(bottle, "glass", mode="vcyl", bias=0.3)
+    sp.fill(s.rect(14.5, 9.8, 15.8, 12.7), "wood", mode="flat", outline=False)
+    sp.fill(s.poly([(3, 13), (11, 13), (10, 14.8), (4, 14.8)]), "wood", mode="flat", outline=False)
+    sp.put(s.line([(7, 13), (7, 8)], 0.4), RAMPS["wood"][1])
+    sp.fill(s.poly([(7.3, 8.3), (10, 12.5), (7.3, 12.5)]) | s.poly([(6.7, 9), (4.5, 12.5), (6.7, 12.5)]), "white",
+            mode="flat", outline=False)
+    return sp
+
+
+def pebble():
+    sp = Sprite(N, N)
+    s = sp.s
+    shadow(sp, 8, 6)
+    sp.fill(s.ellipse(8, 11.5, 6.5, 4), "steel", radius=5, bias=0.05, texture=0.4, seed=10)
+    sp.put(s.rect(5.5, 10.5, 11, 12), RAMPS["black"][1], alpha=0.6)
+    sp.px([(6, 11), (8, 11), (10, 11)], RAMPS["white"][3])
+    return sp
+
+
+def witch_hat():
+    sp = Sprite(N, N)
+    s = sp.s
+    shadow(sp, 8, 7)
+    sp.fill(s.ellipse(8, 14, 7.5, 1.8), "purple", mode="flat", bias=-0.25)
+    cone = s.poly([(3.5, 13.5), (7, 5), (9, 2.5), (13, 1), (10.5, 4), (12.5, 13.5)])
+    sp.fill(cone, "purple", mode="vcyl", bias=-0.15)
+    sp.fill(s.rect(4, 11, 12, 13) & cone, "gold", mode="flat", outline=False)
+    sp.fill(s.rect(7, 10.8, 9, 13.2), "black", mode="flat", outline=False)
+    return sp
+
+
+def crab():
+    sp = Sprite(N, N)
+    s = sp.s
+    shadow(sp, 8, 7)
+    for side in (1, -1):
+        for k in range(3):
+            sp.put(s.line([(8 + 3 * side, 12 + k * 0.7), (8 + 6.5 * side, 13.5 + k)], 0.5), RAMPS["red"][2])
+        sp.put(s.line([(8 + 4 * side, 10), (8 + 6 * side, 7)], 0.6), RAMPS["red"][2])
+        sp.fill(s.ellipse(8 + 6 * side, 5.5, 1.8, 1.6) & ~s.circle(8 + 6.3 * side, 4.3, 0.7), "red", radius=1, bias=0.1)
+    sp.fill(s.ellipse(8, 11.5, 4.8, 3), "red", radius=3, bias=0.05)
+    for side in (1, -1):
+        sp.put(s.line([(8 + 1.2 * side, 9), (8 + 1.4 * side, 7)], 0.4), RAMPS["red"][1])
+        sp.px([(int(8 + 1.4 * side), 6)], OUTLINE)
+    return sp
+
+
+def gold_nugget():
+    sp = Sprite(N, N)
+    s = sp.s
+    shadow(sp, 8, 6)
+    sp.fill(s.ellipse(8, 13, 6.5, 2.8), "steel", mode="flat", bias=-0.1)
+    sp.fill(s.ellipse(8, 12.3, 5.5, 2), "brown", mode="flat", outline=False, bias=-0.15)
+    nug = s.poly([(5, 13), (5.5, 9.5), (8, 8), (11, 9), (11.5, 12.5)])
+    sp.fill(nug, "gold", radius=3, bias=0.15, texture=0.4, clump=0.7, seed=11)
+    sp.px([(7, 9), (9, 10)], "fff6c8")
+    return sp
+
+
+def sand_jar():
+    sp = Sprite(N, N)
+    s = sp.s
+    shadow(sp, 8, 4)
+    jar = s.rect(4.5, 4, 11.5, 15.5, r=1.5)
+    sp.fill(jar, "glass", mode="vcyl", bias=0.25)
+    for k, ramp in enumerate(("cream", "orange", "cream", "rust")):
+        y = 15 - (k + 1) * 2.2
+        layer = s.poly([(5, y + 2.4 + 0.5 * math.sin(k)), (11, y + 2.2), (11, y), (5, y + 0.6)]) & jar
+        sp.fill(layer, ramp, mode="flat", outline=False, bias=0.1 * k - 0.1)
+    sp.fill(s.rect(4, 2.5, 12, 4.5), "wood", mode="flat")
+    return sp
+
+
+def donut():
+    sp = Sprite(N, N)
+    s = sp.s
+    shadow(sp, 8, 7)
+    ring = s.ellipse(8, 11, 7, 4.3) & ~s.ellipse(8, 10.5, 2, 1.1)
+    sp.fill(ring, "wood", radius=4, bias=0.2)
+    sp.fill(s.ellipse(8, 10, 6.3, 3.2) & ~s.ellipse(8, 10.3, 2.4, 1.4), "cream", radius=3, bias=0.15, outline=False)
+    for x, y, c in ((4, 9, "red"), (6, 8, "blue"), (11, 8.5, "gold"), (12, 10.5, "green"), (5, 11, "pink"), (10, 12, "cyan")):
+        sp.px([(x, y)], RAMPS[c][3])
+    return sp
+
+
+SOUVENIRS = {
+    "rocket": rocket, "blue_whale": blue_whale, "spray_can": spray_can, "meteorite": meteorite,
+    "petrified_wood": petrified_wood, "ferris_wheel": ferris_wheel, "sea_otter": sea_otter, "cable_car": cable_car,
+    "redwood_cone": redwood_cone, "space_needle": space_needle, "headwaters": headwaters, "blue_ox": blue_ox,
+    "twine": twine, "whitewash_brush": whitewash_brush, "arch_globe": arch_globe, "guitar_pick": guitar_pick,
+    "barrel": barrel, "cheese": cheese, "corn": corn, "jackalope": jackalope, "granite": granite, "copper": copper,
+    "cornmeal": cornmeal, "boot": boot, "magnolia": magnolia, "beads": beads, "sand_dollar": sand_dollar,
+    "flamingo": flamingo, "conch": conch, "dice": dice, "mule": mule, "red_rock": red_rock, "big_apple": big_apple,
+    "ship_bottle": ship_bottle, "pebble": pebble, "witch_hat": witch_hat, "crab": crab, "gold_nugget": gold_nugget,
+    "sand_jar": sand_jar, "donut": donut,
+}
+
+
+def main():
+    os.makedirs(OUT, exist_ok=True)
+    for name, draw in SOUVENIRS.items():
+        draw().save_flat(os.path.join(OUT, name + ".png"))
+    print("Wrote %d souvenirs to %s" % (len(SOUVENIRS), os.path.normpath(OUT)))
+
+
+if __name__ == "__main__":
+    main()

@@ -47,7 +47,11 @@ var _choice_label: Label
 var _paint_try = null  # the paint id being hovered, or null
 var _decal_try = null  # the decal item being hovered, or null
 var _engine_rows: Array = []  # {button, level}
-var _achievement_rows: Array = []  # {achievement, status, progress}
+var _achievement_rows: Array = []  # {achievement, status, progress, bar, holder}
+var _awards_list: VBoxContainer
+var _awards_count: Label
+var _awards_todo: Label
+var _awards_done: Label
 var _stop_rows: Array = []  # {stop, status, bar}, for the trip you're on
 var _stops_list: VBoxContainer
 var _stops_heading: Label
@@ -1182,11 +1186,19 @@ static func _date_text(day: String) -> String:
 
 
 func _build_achievements_tab(list: VBoxContainer) -> void:
+	_awards_list = list
+	_awards_count = _dim_label("")
+	_awards_count.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	list.add_child(_awards_count)
+	_awards_todo = _add_heading(list, "Still to earn")
+	_awards_done = _add_heading(list, "Earned")
 	for ach in Catalog.ACHIEVEMENTS:
 		var reward: String = "+%s ft" % Fmt.with_commas(ach.feet) if ach.has("feet") else Catalog.find_any(ach.item).name
+		var holder := VBoxContainer.new()
+		list.add_child(holder)
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 12)
-		list.add_child(row)
+		holder.add_child(row)
 		var text := VBoxContainer.new()
 		text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(text)
@@ -1203,8 +1215,60 @@ func _build_achievements_tab(list: VBoxContainer) -> void:
 		status.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		status.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		row.add_child(status)
-		list.add_child(HSeparator.new())
-		_achievement_rows.append({achievement = ach, status = status, progress = progress, bar = bar})
+		holder.add_child(HSeparator.new())
+		_achievement_rows.append({achievement = ach, status = status, progress = progress, bar = bar, holder = holder})
+
+
+## The awards still to earn come first, the nearest to done at the top, then
+## the ones earned, each kept in the catalog's order otherwise.
+static func award_order(rows: Array) -> Array:
+	var order := range(rows.size())
+	order.sort_custom(func(a, b):
+		var x: Dictionary = rows[a]
+		var y: Dictionary = rows[b]
+		if x.done != y.done:
+			return y.done
+		if not x.done and not is_equal_approx(x.share, y.share):
+			return x.share > y.share
+		return a < b)
+	return order
+
+
+func _refresh_awards() -> void:
+	var rows := []
+	var earned := 0
+	for row in _achievement_rows:
+		var ach: Dictionary = row.achievement
+		var goal := Catalog.goal_of(ach)
+		var value := mini(GameState.stat_value(ach.stat), goal)
+		var done := GameState.achievements.has(ach.id)
+		earned += int(done)
+		row.progress.text = "%s / %s" % [Fmt.with_commas(value), Fmt.with_commas(goal)]
+		row.status.text = "Done!" if done else "%d%%" % int(100.0 * value / goal)
+		row.bar.value = 100.0 * value / goal
+		row.bar.add_theme_stylebox_override("fill", UiTheme._box(DONE_COLOR if done else UiTheme.GOLD, 0, 4))
+		row.status.add_theme_color_override("font_color", DONE_COLOR if done else UiTheme.DIM_TEXT)
+		rows.append({done = done, share = float(value) / goal})
+	_awards_count.text = "%d of %d awards earned." % [earned, _achievement_rows.size()]
+	if earned < _achievement_rows.size():
+		var next: Dictionary = _achievement_rows[award_order(rows)[0]].achievement
+		_awards_count.text += " Closest: %s." % next.name
+	# Put them in order, moving only what's out of place.
+	var at := _awards_count.get_index() + 1
+	var placed_done := false
+	_awards_todo.visible = earned < _achievement_rows.size()
+	_awards_list.move_child(_awards_todo, at)
+	at += 1
+	for index in award_order(rows):
+		if rows[index].done and not placed_done:
+			placed_done = true
+			_awards_list.move_child(_awards_done, at)
+			at += 1
+		_awards_list.move_child(_achievement_rows[index].holder, at)
+		at += 1
+	_awards_done.visible = placed_done
+	if not placed_done:
+		_awards_list.move_child(_awards_done, at)
 
 
 func _build_stats_tab(list: VBoxContainer) -> void:
@@ -1617,16 +1681,7 @@ func _refresh() -> void:
 	_apply_filters()
 	for row in _engine_rows:
 		_refresh_engine_button(row.button, row.level)
-	for row in _achievement_rows:
-		var ach: Dictionary = row.achievement
-		var goal := Catalog.goal_of(ach)
-		var value := mini(GameState.stat_value(ach.stat), goal)
-		var done := GameState.achievements.has(ach.id)
-		row.progress.text = "%s / %s" % [Fmt.with_commas(value), Fmt.with_commas(goal)]
-		row.status.text = "Done!" if done else "%d%%" % int(100.0 * value / goal)
-		row.bar.value = 100.0 * value / goal
-		row.bar.add_theme_stylebox_override("fill", UiTheme._box(DONE_COLOR if done else UiTheme.GOLD, 0, 4))
-		row.status.add_theme_color_override("font_color", DONE_COLOR if done else UiTheme.DIM_TEXT)
+	_refresh_awards()
 	_update_paint_previews()
 	_refresh_stats()
 	_refresh_postcards()

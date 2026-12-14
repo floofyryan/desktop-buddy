@@ -23,7 +23,7 @@ func _initialize() -> void:
 		"test_choose_next_trip", "test_long_jump_over_trips", "test_migrate_old_save", "test_remap_after_miles_change", "test_save_round_trip",
 		"test_backup_recovery", "test_rewards_from_earlier_stops", "test_daily_goal_once_a_day",
 		"test_roadside_event", "test_every_trip_is_sound", "test_weather", "test_holidays", "test_year_review",
-		"test_see_the_usa_needs_every_trip", "test_garage_filter", "test_travel_map", "test_states", "test_road_signs",
+		"test_see_the_usa_needs_every_trip", "test_garage_filter", "test_travel_map", "test_states", "test_road_signs", "test_stop_card",
 	]:
 		_test = test
 		call(test)
@@ -491,3 +491,15 @@ func test_year_review() -> void:
 	state.free()
 	loaded.free()
 
+
+func test_stop_card() -> void:
+	var card: Window = load("res://scripts/stop_card.gd").new()
+	card.fill(Route.find("portland_me"), [Catalog.find_any("lobsterboat"), Catalog.find_any("paint_lobster")])
+	var text: String = card.summary()
+	check(text.contains("Portland, ME") and text.contains("Lobster Boat"), "the card names the stop and its unlocks")
+	check(text.contains("Next stop: Freeport, ME, 16 miles") and text.contains("US 1"), "the card shows the road on to the next stop")
+	var trip_end: Dictionary = Route.find("acadia")
+	card.fill(trip_end, [], Route.after("newengland"))
+	check(card.summary().contains("End of New England Coast!") and card.summary().contains("Next: Route 66"),
+			"at the end of a trip the card names the next trip")
+	card.free()

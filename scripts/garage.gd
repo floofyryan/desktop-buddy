@@ -1295,6 +1295,7 @@ func _build_settings_tab(list: VBoxContainer) -> void:
 	_setting_box(list, "paused", "Pause the trip (typing doesn't move you)")
 	_setting_box(list, "roadside", "Roadside adventures")
 	_setting_box(list, "weather", "Weather on the road (rain, snow in winter, desert heat)")
+	_setting_box(list, "stop_card", "Show a card by the buddy at each stop (postcard, unlocks, the road ahead)")
 	list.add_child(_dim_label("Your daily goal is in the Stats tab."))
 	_add_heading(list, "Buddy")
 	_setting_box(list, "chatty", "Chat now and then (it still talks about stops and rewards)")

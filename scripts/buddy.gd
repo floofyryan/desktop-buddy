@@ -119,6 +119,7 @@ var _last_hitbox := PackedVector2Array()
 
 var _menu := PopupMenu.new()
 var _garage: Window
+var _stop_card: StopCard
 var _garage_idle := 0
 const GARAGE_FREE_AFTER_MINUTES := 3
 var _tray: StatusIndicator
@@ -426,11 +427,27 @@ func _on_stop_reached(stop: Dictionary, drive: int, rewards: Array) -> void:
 			text += ". Now %s ft per key!" % Fmt.stride_text()
 	_celebrate(text, "achievement" if trip_end else "unlock")
 	_speech_time = 6.0
+	if GameState.settings.stop_card:
+		_show_stop_card(stop, rewards)
 	if trip_end:
 		get_tree().create_timer(6.5).timeout.connect(func():
 			var next := GameState.trip()
 			var again: bool = GameState.trips_done.get(next.id, 0) > 0
 			say("%s %s, %s to %s!" % ["Off on" if not again else "Back on", next.name, next.from, next.to]))
+
+
+## The card by the buddy for a stop just reached (scripts/stop_card.gd).
+## Passing several stops at once shows the last of them.
+func _show_stop_card(stop: Dictionary, rewards: Array) -> void:
+	if _stop_card == null:
+		_stop_card = StopCard.new()
+		add_child(_stop_card)
+		_stop_card.visibility_changed.connect(func():
+			if not _stop_card.visible:
+				_stop_card.queue_free()
+				_stop_card = null)
+	_stop_card.fill(stop, rewards, GameState.upcoming_trip() if Route.is_trip_end(stop) else {})
+	_stop_card.pop_up(Rect2i(_window.position, _window.size), _window.current_screen)
 
 
 func _trip_chatter() -> Array:

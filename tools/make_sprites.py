@@ -644,7 +644,51 @@ def hat_fedora(sp):
     sp.fill(s.ellipse(16.5, 13.6, 12.5, 2.2), "black", bias=0.05)
 
 
+# Interstate 90.
+
+def hat_tricorn(sp):
+    s = sp.s
+    sp.fill(s.ellipse(16.5, 11, 7.5, 5) & s.above(12), "black")
+    brim = s.poly([(3, 14.5), (8.5, 7.5), (16.5, 10), (24.5, 7.5), (30, 14.5), (16.5, 16.5)])
+    sp.fill(brim, "black", radius=2)
+    sp.put(edge(brim) & s.above(12.5), RAMPS["gold"][3])
+    sp.fill(s.circle(25, 10.5, 1.4), "white", radius=1)
+
+
+def hat_earmuffs(sp):
+    s = sp.s
+    band = s.ellipse(15.5, 15.5, 10.2, 10.8) & ~s.ellipse(15.5, 15.5, 8.2, 8.8) & s.above(15)
+    sp.fill(band, "white", mode="hcyl")
+    sp.fill(s.ellipse(11.5, 18.5, 3.6, 4.2), "pink", radius=2.5, texture=0.3, seed=51)
+
+
+def hat_propeller(sp):
+    s = sp.s
+    dome = s.ellipse(16.5, 15.5, 10.8, 9.5) & s.above(15)
+    for i, (x0, x1, ramp) in enumerate([(0, 10, "red"), (10, 16.5, "gold"), (16.5, 23, "blue"), (23, 40, "green")]):
+        sp.fill(dome & s.rect(x0, 0, x1, 40), ramp, mode="hcyl", outline=False)
+    sp.put(edge(dome), OUTLINE)
+    sp.put(s.rect(16, 2.5, 17, 6.5), RAMPS["steel"][2])
+    sp.fill(s.ellipse(12.5, 2.5, 4, 1.1), "red", radius=1)
+    sp.fill(s.ellipse(20.5, 2.5, 4, 1.1), "gold", radius=1)
+    sp.fill(s.circle(16.5, 2.5, 1), "steel", radius=1)
+
+
+def hat_miner(sp):
+    s = sp.s
+    sp.fill(s.ellipse(16.5, 15, 10.5, 8.5) & s.above(15), "gold", radius=6)
+    sp.put(s.rect(15.5, 6.5, 17.5, 15) & s.ellipse(16.5, 15, 9.5, 7.5), RAMPS["gold"][4])
+    sp.fill(s.ellipse(16.5, 15.2, 12.5, 1.9), "gold", bias=-0.05)
+    sp.fill(s.rect(23.5, 9.5, 28.5, 14, r=1), "steel", mode="vcyl")
+    sp.fill(s.circle(27.5, 11.8, 1.6), "gold", radius=1, bias=0.5, outline=False)
+    sp.px([(27, 11)], WHITE)
+
+
 HATS = {
+    "hat_tricorn": hat_tricorn,
+    "hat_earmuffs": hat_earmuffs,
+    "hat_propeller": hat_propeller,
+    "hat_miner": hat_miner,
     "hat_boater": hat_boater,
     "hat_captain": hat_captain,
     "hat_trapper": hat_trapper,
@@ -836,7 +880,25 @@ def bandleader_after(sp, s, torso, arm):
     sp.px([(20, 30), (22, 30), (24, 30)], RAMPS["gold"][2])
 
 
+def peacoat_details(sp, s):
+    sp.fill(s.poly([(12, 28), (16.6, 28.5), (14.5, 33.5)]) | s.poly([(17.4, 28.5), (22, 28), (19, 33.5)]),
+            "navy", mode="flat", bias=0.25)
+    for y in (31, 34, 37):
+        sp.px([(14, y), (20, y)], RAMPS["steel"][3])
+
+
+def denim_details(sp, s):
+    sp.fill(s.poly([(12.5, 28), (16.6, 28.5), (15, 31)]) | s.poly([(17.4, 28.5), (21.5, 28), (18.5, 31)]),
+            "blue", mode="flat", bias=0.25)
+    for x in (12, 19):
+        sp.put(s.rect(x, 31.5, x + 3.5, 33.5), RAMPS["blue"][1])
+        sp.px([(x + 1, 32), (x + 2, 32)], RAMPS["gold"][3])
+    sp.px([(17, y) for y in range(31, 38)], RAMPS["gold"][2])
+
+
 SUITS = {
+    "suit_peacoat": lambda sp: suit(sp, "navy", details=peacoat_details),
+    "suit_denim": lambda sp: suit(sp, "blue", details=denim_details),
     "suit_parka": lambda sp: suit(sp, "orange", details=parka_details),
     "suit_bandleader": lambda sp: suit(sp, "navy", details=bandleader_details, after=bandleader_after),
     "suit_raincoat": lambda sp: suit(sp, "gold", details=raincoat_details),
@@ -955,7 +1017,25 @@ def extra_beads(sp):
             sp.fill(s.circle(x + 0.5 + strand, y, 1.05), colors[(i + strand) % 3], radius=1, bias=0.2)
 
 
+def extra_canteen(sp):
+    s = sp.s
+    sp.put(s.line([(21.5, 28.5), (13, 34)], width=1.1), RAMPS["brown"][2])
+    sp.fill(s.circle(12.5, 35.5, 3), "green", radius=2, texture=0.2, seed=52)
+    sp.fill(s.rect(11.8, 31.5, 13.4, 33), "steel", mode="flat")
+
+
+def extra_lantern(sp):
+    s = sp.s
+    sp.put(s.circle(24.5, 37, 2.2) & ~s.circle(24.5, 37, 1.4) & s.above(37), RAMPS["black"][2])
+    sp.fill(s.rect(22.5, 38, 26.5, 43.5, r=1), "gold", mode="vcyl", bias=0.3)
+    sp.put(s.rect(22.5, 38, 26.5, 39) | s.rect(22.5, 42.5, 26.5, 43.5) | s.rect(24.2, 39, 24.8, 42.5),
+           RAMPS["black"][2])
+    sp.px([(23, 40)], WHITE)
+
+
 EXTRAS = {
+    "extra_canteen": extra_canteen,
+    "extra_lantern": extra_lantern,
     "extra_rod": extra_rod,
     "extra_beads": extra_beads,
     "extra_lei": extra_lei,
@@ -1089,6 +1169,30 @@ def decal(kind):
             s.poly([(26, 27.5), (30.5, 22.5), (31.2, 25), (29.5, 27.8)]) | s.rect(21.5, 27, 28.5, 28.6) | \
             s.poly([(23.5, 28.6), (26.5, 28.6), (25, 31.5)])
         sp.fill(fleur & side, "gold", mode="flat")
+    elif kind == "lobster":
+        body = s.ellipse(27, 26.5, 5.5, 2) | s.poly([(21.5, 26.5), (18.5, 24.5), (18.5, 28.5)])
+        claws = s.circle(34, 23.5, 1.8) | s.circle(34, 29.5, 1.8) | s.line([(31, 25.5), (33, 24)]) | \
+            s.line([(31, 27.5), (33, 29)])
+        sp.fill((body | claws) & side, "red", mode="flat")
+        sp.put(s.rect(24, 25, 25, 28) | s.rect(27, 25, 28, 28), RAMPS["red"][1])
+    elif kind == "leaf":
+        points = []
+        for i in range(10):
+            a = -math.pi / 2 + i * math.pi / 5
+            r = 5.2 if i % 2 == 0 else 2.6
+            points.append((25 + r * math.cos(a), 25.5 + r * math.sin(a)))
+        sp.fill((s.poly(points) | s.line([(25, 27), (25, 31)])) & side, "orange", mode="flat")
+        sp.put(s.line([(25, 22), (25, 29)]) & side, RAMPS["orange"][1])
+    elif kind == "bison":
+        bison = s.ellipse(26, 26.5, 6, 3) | s.circle(21.5, 24.8, 3.2) | s.ellipse(19, 27, 2.2, 2) | \
+            s.rect(22, 28, 23.3, 31) | s.rect(29, 28, 30.3, 31) | s.poly([(18, 23), (17.2, 21.5), (19, 22.5)])
+        sp.fill(bison & side, "brown", mode="flat")
+        sp.put(s.circle(21.5, 24.2, 2.4) & side, RAMPS["brown"][1])
+    elif kind == "compass":
+        ring = s.circle(25, 26, 4.8) & ~s.circle(25, 26, 4)
+        star = s.poly([(25, 20.6), (26, 25), (30.4, 26), (26, 27), (25, 31.4), (24, 27), (19.6, 26), (24, 25)])
+        sp.fill((ring | star) & side, "white", mode="flat")
+        sp.put(s.poly([(25, 20.6), (26, 25), (24, 25)]) & side, RAMPS["red"][2])
     elif kind == "mountain":
         peaks = s.poly([(30, 31), (38, 22.5), (42, 26.5), (48, 21), (58, 31)]) & side
         sp.fill(peaks, "white", mode="flat")
@@ -1810,6 +1914,56 @@ def sign_grr():
     return sp
 
 
+def maple():
+    """A sugar maple in its autumn colours, for New England."""
+    sp = prop(26, 36)
+    s = sp.s
+    ground_shadow(sp, 13, 8)
+    sp.fill(s.poly([(11.5, 36), (14.5, 36), (14, 18), (12, 18)]), "wood", mode="vcyl")
+    leaves(sp, [(13, 13, 9), (6, 17, 5.5), (20, 16, 6), (13, 6, 6)], ramp="orange", seed=91, clump=1.8)
+    sp.px([(5, 13), (19, 9), (22, 19), (9, 7)], RAMPS["red"][3])
+    return sp
+
+
+def church():
+    """A white New England church with a tall steeple."""
+    sp = prop(26, 48)
+    s = sp.s
+    ground_shadow(sp, 13, 12)
+    sp.fill(s.rect(3, 30, 23, 48), "white", mode="vcyl")
+    sp.fill(s.poly([(1.5, 31), (13, 23), (24.5, 31)]), "black", mode="flat")
+    sp.fill(s.rect(9.5, 12, 16.5, 30), "white", mode="vcyl")
+    sp.fill(s.poly([(9, 12.5), (13, 0), (17, 12.5)]), "white", mode="vcyl")
+    sp.fill(s.rect(11, 15, 15, 19, r=1.5), "black", mode="flat")
+    for x in (6, 17):
+        sp.fill(s.rect(x, 34, x + 3, 40, r=1), "glass", mode="vcyl")
+    sp.fill(s.rect(11, 39, 15, 48, r=1), "brown", mode="vcyl")
+    return sp
+
+
+def stonewall():
+    sp = prop(24, 8)
+    s = sp.s
+    for i, (x, y, w) in enumerate([(1, 4.5, 4), (6, 5, 5), (12, 4.5, 4), (17, 5, 5.5), (3.5, 1.5, 4), (9, 2, 4.5),
+                                    (14.5, 1.5, 4), (19.5, 2, 3.5)]):
+        sp.fill(s.ellipse(x + w / 2, y + 1, w / 2 + 0.4, 1.9), "steel", radius=1.5, bias=-0.1 + (i % 3) * 0.08)
+    return sp
+
+
+def sign90():
+    """A blue Interstate shield with its red top."""
+    sp = prop(18, 28)
+    s = sp.s
+    sp.fill(s.rect(8, 12, 10.5, 28), "wood", mode="vcyl")
+    shield = s.poly([(1, 1), (5, 0.3), (9, 1.5), (13, 0.3), (17, 1), (17, 7), (14, 11.5), (9, 14), (4, 11.5), (1, 7)])
+    sp.fill(shield, "blue", mode="flat")
+    sp.put(shield & s.above(3.5) & ~edge(shield), RAMPS["red"][2])
+    nine = [(0, 0), (1, 0), (2, 0), (0, 1), (2, 1), (0, 2), (1, 2), (2, 2), (2, 3), (0, 4), (1, 4), (2, 4)]
+    zero = [(0, 0), (1, 0), (2, 0), (0, 1), (2, 1), (0, 2), (2, 2), (0, 3), (2, 3), (0, 4), (1, 4), (2, 4)]
+    sp.px([(5 + x, 5 + y) for x, y in nine] + [(10 + x, 5 + y) for x, y in zero], "ffffff")
+    return sp
+
+
 SCENERY = {
     "tree": tree, "fence": fence, "corn": corn, "hay": hay, "barn": barn, "silo": silo,
     "windmill": windmill, "grass": grass, "pumpjack": pumpjack,
@@ -1817,6 +1971,7 @@ SCENERY = {
     "palm": palm, "bush": bush, "sign66": sign66, "pole": pole,
     "sign101": sign101, "fir": fir, "fern": fern, "lighthouse": lighthouse,
     "birch": birch, "cypress": cypress, "cotton": cotton, "sign_grr": sign_grr,
+    "maple": maple, "church": church, "stonewall": stonewall, "sign90": sign90,
 }
 
 
@@ -1835,7 +1990,8 @@ def main():
     vehicle("bike", "front", [bike_front(0), bike_front(1)])
     vehicle("car", "back", [car_back()])
     vehicle("car", "front", [car(0.0), car(math.pi / 4)])
-    for kind in ("stripes", "number", "flames", "wave", "star", "mountain", "paddle", "notes", "fleur"):
+    for kind in ("stripes", "number", "flames", "wave", "star", "mountain", "paddle", "notes", "fleur", "lobster", "leaf",
+                 "bison", "compass"):
         decal(kind).save_flat(os.path.join(VEHICLES, "decal_%s.png" % kind))
     vehicle("boat", "back", [boat_back()])
     vehicle("boat", "front", [boat_front()])

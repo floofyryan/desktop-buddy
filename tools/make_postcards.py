@@ -544,12 +544,148 @@ def new_orleans():
     return sp
 
 
+def boston():
+    """Boston Harbor: brick and glass behind the water, and an old tall ship."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["86b8e2", "a6cdec", "c6e0f2", "e4f0f4"], 0, 48)
+    cloud(sp, 22, 12, 0.9)
+    for i, (x0, top, x1) in enumerate([(2, 26, 12), (12, 18, 22), (40, 22, 50), (50, 12, 60), (60, 28, 70),
+                                       (86, 20, 96), (96, 30, 106), (108, 24, 118), (118, 32, 128)]):
+        building(sp, x0, top, x1, 50, "cyan" if i % 3 == 1 else "steel", windows="eaf6ff", seed=110 + i, lit=0.2)
+    # Old brick buildings on the wharf, one with a white steeple.
+    for i, x0 in enumerate(range(20, 90, 12)):
+        sp.fill(s.rect(x0, 36 + (i % 2) * 3, x0 + 12, 52), "red", mode="flat", texture=0.25, seed=120 + i)
+        for wx in range(x0 + 2, x0 + 11, 3):
+            sp.put(s.rect(wx, 42, wx + 1.5, 44) | s.rect(wx, 47, wx + 1.5, 49), "f3ead8")
+    sp.fill(s.rect(76, 26, 80, 36), "white", mode="vcyl")
+    sp.fill(s.poly([(75.5, 26.5), (78, 18), (80.5, 26.5)]), "white", mode="vcyl")
+    water(sp, 52, H, ["2c5d86", "3f76a2", "a8cbe4"], seed=121)
+    # The tall ship: black hull, three masts and furled sails.
+    sp.fill(s.poly([(14, 62), (56, 62), (52, 70), (18, 70)]), "black", mode="flat")
+    sp.put(s.rect(15, 64, 55, 65), RAMPS["white"][3])
+    for x, top in ((24, 34), (35, 30), (46, 36)):
+        sp.put(s.rect(x, top, x + 1, 62), RAMPS["wood"][1])
+        for y in range(top + 4, 60, 7):
+            sp.fill(s.rect(x - 6, y, x + 7, y + 2, r=1), "cream", mode="flat")
+    sp.put(s.line([(56, 62), (64, 52)]), RAMPS["wood"][1])
+    return sp
+
+
+def buffalo():
+    """Niagara Falls: a curve of white water, mist and a rainbow."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["8fc0e6", "abd2ee", "cde4f2", "e8f2f6"], 0, 40)
+    # The far bank of trees.
+    sp.fill(s.rect(-1, 26, W + 1, 34), "leaf", mode="flat", outline=False, texture=0.5, seed=130)
+    # The horseshoe of falling water.
+    falls = s.poly([(-1, 34), (40, 30), (70, 33), (100, 30), (W + 1, 34), (W + 1, 58), (-1, 58)])
+    sp.put(falls, "e8f4fb")
+    for x in range(0, W, 2):
+        sp.put(s.rect(x, 34, x + 0.8, 56), "c6e2f2" if x % 4 else "f8fcff")
+    sp.put(s.rect(-1, 30, W + 1, 34) & falls, "6aa7d4")
+    # Mist at the bottom, and a rainbow in it.
+    for i, color in enumerate(["e8584a", "f2a33a", "f2d94a", "6cc070", "4a8fe0", "8a5ac8"]):
+        r = 40 - i * 1.6
+        sp.put(s.circle(86, 70, r) & ~s.circle(86, 70, r - 1.6) & s.above(58), color, alpha=0.45)
+    for cx in (10, 34, 58, 82, 106, 126):
+        cloud(sp, cx, 58, 1.4, "f6fafd", "e2eef6")
+    water(sp, 62, H, ["3e7aa6", "5b93bc", "c9e2f0"], seed=131)
+    # A little tour boat in blue rain ponchos.
+    sp.fill(s.rect(30, 68, 54, 73, r=1), "white", mode="flat")
+    sp.fill(s.rect(34, 64, 50, 68), "white", mode="flat")
+    sp.px([(36, 63), (39, 63), (42, 63), (45, 63), (48, 63)], RAMPS["blue"][3])
+    return sp
+
+
+def mitchell():
+    """The Corn Palace: domes and towers on a hall covered in corn murals."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["5a9fe0", "7cb6ea", "a2ccf0", "cfe4f4"], 0, 60)
+    cloud(sp, 104, 12, 1.0)
+    hall = s.rect(14, 36, 114, 66)
+    sp.fill(hall, "gold", mode="flat", texture=0.35, clump=1.0, seed=140)
+    # Murals in corn of every colour.
+    for i, (x0, ramp) in enumerate([(20, "red"), (44, "brown"), (68, "green"), (92, "orange")]):
+        sp.fill(s.rect(x0, 42, x0 + 16, 56, r=1), ramp, mode="flat", texture=0.3, seed=141 + i)
+        sp.put(s.circle(x0 + 8, 49, 3.5), RAMPS["cream"][3])
+    for x in range(16, 113, 4):
+        sp.put(s.rect(x, 36, x + 2, 38), RAMPS["red"][2])
+    # The onion domes on their towers.
+    for cx, top in ((14, 18), (40, 24), (64, 14), (88, 24), (114, 18)):
+        sp.fill(s.rect(cx - 4, top + 8, cx + 4, 40), "cream", mode="vcyl")
+        dome = s.ellipse(cx, top + 6, 5.5, 5) | s.poly([(cx - 3, top + 3), (cx, top - 3), (cx + 3, top + 3)])
+        sp.fill(dome, "red" if cx % 2 else "gold", mode="hcyl")
+        sp.put(s.rect(cx - 0.5, top - 6, cx + 0.5, top - 2), OUTLINE)
+    sp.fill(s.rect(56, 54, 72, 66, r=2), "brown", mode="vcyl")
+    sp.fill(s.rect(-1, 66, W + 1, H + 1), "steel", mode="flat", outline=False, texture=0.25, seed=145)
+    return sp
+
+
+def rapid_city():
+    """Mount Rushmore: four faces carved in the granite above the pines."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["6aa6e0", "8ebdea", "b2d3f0", "d8e8f4"], 0, 60)
+    cloud(sp, 20, 10, 0.9)
+    cliff = s.poly([(-1, 70), (6, 30), (20, 18), (40, 10), (70, 8), (96, 14), (114, 26), (W + 1, 40), (W + 1, 70)])
+    sp.fill(cliff, "steel", mode="flat", texture=0.35, clump=1.2, seed=150)
+    # Four faces, each a little different.
+    for i, (cx, cy, w) in enumerate(((30, 34, 9), (52, 30, 10), (74, 34, 9), (96, 40, 8))):
+        face = s.ellipse(cx, cy, w, w * 1.45)
+        sp.fill(face, "white", mode="vcyl", texture=0.15, seed=151 + i)
+        brow = cy - w * 0.35
+        sp.put(s.rect(cx - w * 0.65, brow, cx - w * 0.15, brow + 2) | s.rect(cx + w * 0.15, brow, cx + w * 0.65, brow + 2),
+               RAMPS["steel"][1])
+        sp.put(s.poly([(cx, brow + 2), (cx + 1.8, cy + w * 0.35), (cx - 1.2, cy + w * 0.35)]), RAMPS["steel"][2])
+        sp.put(s.rect(cx - w * 0.4, cy + w * 0.7, cx + w * 0.4, cy + w * 0.8), RAMPS["steel"][1])
+    # The rubble slope and the Black Hills pines.
+    sp.fill(s.poly([(-1, 62), (40, 56), (90, 58), (W + 1, 54), (W + 1, H + 1), (-1, H + 1)]), "cream", mode="flat",
+            texture=0.4, seed=155)
+    for i, x in enumerate(range(-2, 132, 7)):
+        pine(sp, x, 82 - (i % 3) * 2, 16 + (i * 7) % 6, seed=156 + i)
+    return sp
+
+
+def missoula():
+    """Big Sky country: mountains, a meadow and a river with a fly fisher."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["3f83d4", "5c98dc", "84b3e6", "b4d1ee", "dbe8f2"], 0, 52)
+    cloud(sp, 30, 14, 1.3)
+    cloud(sp, 92, 8, 1.0)
+    far = s.poly([(-1, 44), (14, 30), (28, 38), (46, 22), (62, 34), (80, 20), (98, 32), (116, 24), (W + 1, 34),
+                  (W + 1, 52), (-1, 52)])
+    sp.fill(far, "blue", mode="flat", outline=False, bias=0.1)
+    sp.put(far & s.above(28), "f2f6fc")
+    near = s.poly([(-1, 50), (20, 42), (40, 48), (70, 40), (100, 46), (W + 1, 42), (W + 1, 56), (-1, 56)])
+    sp.fill(near, "green", mode="flat", outline=False, texture=0.4, seed=160)
+    for i, x in enumerate(range(4, 128, 9)):
+        pine(sp, x, 54 - (i % 2) * 2, 10, seed=161 + i)
+    ground(sp, 56, "leaf", seed=162)
+    river = s.poly([(30, 56), (58, 56), (76, 66), (110, H + 1), (40, H + 1), (44, 66)])
+    sp.put(river, "5d97c9")
+    for i in range(14):
+        x = 46 + i * 4.5
+        sp.put(s.rect(x, 60 + i * 1.3, x + 3, 61 + i * 1.3), "b8dcf0")
+    # A fly fisher in the river, line curling out.
+    sp.fill(s.rect(62, 62, 65, 70, r=1), "green", mode="flat")
+    sp.fill(s.circle(63.5, 60.5, 1.6), "gold", radius=1)
+    sp.put(s.line([(65, 63), (76, 52)]), RAMPS["wood"][2])
+    line = [(76 + t, 52 - 4 * math.sin(t / 14 * math.pi)) for t in range(0, 22)]
+    sp.put(s.line(line), "ffffff", alpha=0.7)
+    return sp
+
+
 POSTCARDS = {
     "chicago": chicago, "st_louis": st_louis, "okc": oklahoma_city, "amarillo": amarillo,
     "albuquerque": albuquerque, "flagstaff": flagstaff, "santa_monica": santa_monica,
     "big_sur": big_sur, "san_francisco": san_francisco, "eureka": eureka, "cannon_beach": cannon_beach,
     "seattle": seattle, "itasca": itasca, "minneapolis": minneapolis, "hannibal": hannibal, "memphis": memphis,
-    "new_orleans": new_orleans,
+    "new_orleans": new_orleans, "boston": boston, "buffalo": buffalo, "mitchell": mitchell, "rapid_city": rapid_city,
+    "missoula": missoula,
 }
 
 

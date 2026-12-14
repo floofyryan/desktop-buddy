@@ -16,6 +16,7 @@ const PROPS := {
 	"barn": preload("res://art/scenery/barn.png"),
 	"barrel_cactus": preload("res://art/scenery/barrel_cactus.png"),
 	"birch": preload("res://art/scenery/birch.png"),
+	"church": preload("res://art/scenery/church.png"),
 	"bush": preload("res://art/scenery/bush.png"),
 	"corn": preload("res://art/scenery/corn.png"),
 	"cotton": preload("res://art/scenery/cotton.png"),
@@ -26,6 +27,7 @@ const PROPS := {
 	"grass": preload("res://art/scenery/grass.png"),
 	"hay": preload("res://art/scenery/hay.png"),
 	"lighthouse": preload("res://art/scenery/lighthouse.png"),
+	"maple": preload("res://art/scenery/maple.png"),
 	"mesa": preload("res://art/scenery/mesa.png"),
 	"palm": preload("res://art/scenery/palm.png"),
 	"pole": preload("res://art/scenery/pole.png"),
@@ -35,6 +37,8 @@ const PROPS := {
 	"sign66": preload("res://art/scenery/sign66.png"),
 	"sign101": preload("res://art/scenery/sign101.png"),
 	"sign_grr": preload("res://art/scenery/sign_grr.png"),
+	"sign90": preload("res://art/scenery/sign90.png"),
+	"stonewall": preload("res://art/scenery/stonewall.png"),
 	"silo": preload("res://art/scenery/silo.png"),
 	"tree": preload("res://art/scenery/tree.png"),
 	"tumbleweed": preload("res://art/scenery/tumbleweed.png"),
@@ -54,6 +58,10 @@ const REGIONS := {
 	# The Great River Road: pines and birches up north, cypress and cotton in the delta.
 	"northwoods": {fir = 4, birch = 4, fern = 2, rock = 1, pole = 1, sign = 1},
 	"delta": {cypress = 4, cotton = 3, bush = 2, tree = 1, pole = 1, sign = 1},
+	# I-90: maples and white churches in New England, the Badlands, the Rockies.
+	"newengland": {maple = 5, tree = 2, stonewall = 3, church = 1, barn = 1, pole = 1, sign = 1},
+	"badlands": {rock = 3, mesa = 3, grass = 4, fence = 1, pole = 1, sign = 1},
+	"rockies": {fir = 6, rock = 3, grass = 2, birch = 1, pole = 1, sign = 1},
 }
 
 const SLOT := 11.0  ## art px between possible props
@@ -78,7 +86,7 @@ const LAMP := Color(1.0, 0.86, 0.45)
 const FIREFLY := Color(0.85, 1.0, 0.45)
 const FOG := Color(0.9, 0.93, 0.97)
 ## Where props light up at night, in their art pixels.
-const WINDOWS := {barn = Rect2(8.75, 5.25, 2.5, 2.25)}
+const WINDOWS := {barn = Rect2(8.75, 5.25, 2.5, 2.25), church = Rect2(3.0, 17.0, 1.5, 3.0)}
 const LAMPS := {lighthouse = Vector2(4.0, 4.5)}
 ## How foggy each region gets, by hour.
 const FOGGY := {delta = [[0.0, 0.0], [4.0, 0.0], [6.5, 0.8], [9.0, 0.3], [10.5, 0.0], [24.0, 0.0]],
@@ -150,7 +158,7 @@ func draw(canvas: CanvasItem, buddy: Buddy, region: String, floor_y: float, sign
 	_dark = darkness(now)
 	_draw_props(buddy, region, floor_y, left, width)
 	_draw_road(buddy, floor_y, left, width)
-	if _dark > 0.5 and region in ["plains", "prairie", "forest", "northwoods", "delta"]:
+	if _dark > 0.5 and region in ["plains", "prairie", "forest", "northwoods", "delta", "newengland"]:
 		_draw_fireflies(buddy, floor_y, left, width)
 	if FOGGY.has(region):
 		var fog: float = _along(FOGGY[region], now)

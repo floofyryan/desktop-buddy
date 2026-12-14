@@ -2,7 +2,7 @@ class_name MapGeo
 ## What goes on the trip map (scripts/trip_map.gd) besides its shapes, which
 ## are in map_shapes.gd: where to write names, mountains, hills, desert,
 ## regions, sights and cities near the trips' roads (Route 66, the Pacific
-## Coast Highway and the Great River Road). Whatever's in view is drawn.
+## Coast Highway, the Great River Road and I-90). Whatever's in view is drawn.
 
 ## Where to write each state's name, [lat, lon] (inside the map's edges).
 const STATE_LABELS := {
@@ -15,12 +15,17 @@ const STATE_LABELS := {
 	LOUISIANA = [31.1, -92.5], KENTUCKY = [37.5, -85.6], ALABAMA = [32.7, -86.8], INDIANA = [40.0, -86.2],
 	"SOUTH DAKOTA" = [44.4, -100.3], "NORTH DAKOTA" = [47.4, -100.4], MICHIGAN = [45.6, -85.4],
 	OHIO = [40.3, -82.8], GEORGIA = [32.7, -83.4], "WEST VIRGINIA" = [38.7, -80.6],
+	"NEW YORK" = [42.9, -75.3], PENNSYLVANIA = [40.9, -77.6], MASSACHUSETTS = [42.5, -72.0], VERMONT = [44.0, -72.7],
+	"NEW HAMPSHIRE" = [43.6, -71.6], MAINE = [45.3, -69.3], CONNECTICUT = [41.6, -72.7], VIRGINIA = [37.6, -78.6],
+	Ontario = [48.5, -86.0], Manitoba = [51.0, -97.5], Saskatchewan = [51.5, -106.0], Alberta = [51.5, -114.5],
+	"British Columbia" = [51.3, -121.5],
 }
 
 const LAKE_LABEL := [42.75, -87.15]
 ## Smaller lakes' names: text, [lat, lon].
 const LAKE_LABELS := [["Great Salt\nLake", [41.2, -112.5]], ["Lake Mead", [36.3, -114.45]],
-	["Lake\nSuperior", [47.6, -87.6]], ["Upper Red\nLake", [48.25, -94.75]]]
+	["Lake\nSuperior", [47.6, -87.6]], ["Upper Red\nLake", [48.25, -94.75]], ["Lake Erie", [42.2, -81.2]],
+	["Lake\nOntario", [43.65, -77.9]], ["Lake\nHuron", [44.8, -82.2]], ["Lake\nWinnipeg", [52.4, -97.8]]]
 
 ## Rivers' names and where to write them, [lat, lon].
 const RIVER_LABELS := [
@@ -30,6 +35,7 @@ const RIVER_LABELS := [
 	["Columbia R.", [45.75, -120.6]], ["Snake R.", [43.0, -114.6]], ["Sacramento R.", [39.4, -122.05]],
 	["Klamath R.", [41.55, -123.5]], ["Willamette R.", [44.9, -123.05]], ["Ohio R.", [37.75, -87.6]],
 	["Tennessee R.", [35.2, -88.15]], ["Illinois R.", [40.5, -89.75]], ["Wabash R.", [39.2, -87.5]],
+	["Hudson R.", [41.9, -73.95]], ["Yellowstone R.", [46.3, -106.4]], ["St. Lawrence R.", [45.2, -74.6]],
 ]
 
 ## Mountain peaks [lat, lon], and some rolling hills.
@@ -59,6 +65,9 @@ const PLACES := [
 	["Willamette Valley", [44.5, -122.9]],
 	["North Woods", [46.6, -91.4]], ["Driftless Area", [43.3, -90.4]], ["Mississippi Delta", [33.6, -90.2]],
 	["Atchafalaya Basin", [30.55, -91.75]], ["Iron Range", [47.55, -92.4]],
+	["Berkshires", [42.45, -73.2]], ["Adirondacks", [44.1, -74.3]], ["Finger Lakes", [42.6, -76.9]],
+	["Black Hills", [43.9, -103.75]], ["Badlands", [43.75, -102.3]], ["Bighorn Mts.", [44.6, -107.4]],
+	["Bitterroot Range", [46.4, -114.6]], ["Appalachians", [40.6, -78.6]],
 ]
 ## Sights near the road, marked with a star: name, [lat, lon], what it is.
 const LANDMARKS := [
@@ -105,6 +114,10 @@ const LANDMARKS := [
 	["Effigy Mounds", [43.09, -91.19], "Ancient earth mounds shaped like bears and birds, on the bluffs above the river."],
 	["Cahokia Mounds", [38.66, -90.06], "The biggest earthwork in North America, built by a city here a thousand years ago."],
 	["Graceland", [35.05, -90.03], "Elvis Presley's home in Memphis, with his cars, his planes and his Jungle Room."],
+	["Niagara Falls", [43.08, -79.07], "Three waterfalls on the border with Canada, pouring over a cliff in a cloud of mist."],
+	["Devils Tower", [44.59, -104.72], "A huge column of rock rising out of the plains of Wyoming, America's first national monument."],
+	["Little Bighorn", [45.57, -107.43], "The battlefield where the Lakota and Cheyenne defeated Custer's cavalry in 1876."],
+	["Walden Pond", [42.44, -71.34], "The pond where Henry David Thoreau lived in a little cabin and wrote Walden."],
 ]
 ## Cities off the route, for bearings: name, [lat, lon].
 const CITIES := [
@@ -122,6 +135,13 @@ const CITIES := [
 	["Sioux Falls", [43.55, -96.73]], ["Nashville", [36.16, -86.78]], ["Jackson", [32.3, -90.18]],
 	["Shreveport", [32.5, -93.75]], ["Lafayette", [30.22, -92.02]], ["Mobile", [30.69, -88.04]],
 	["Cedar Rapids", [41.98, -91.67]], ["Quincy", [39.94, -91.41]], ["Paducah", [37.08, -88.6]],
+	["New York", [40.71, -74.0]], ["Philadelphia", [39.95, -75.17]], ["Pittsburgh", [40.44, -80.0]],
+	["Detroit", [42.33, -83.05]], ["Columbus", [39.96, -83.0]], ["Indianapolis", [39.77, -86.16]],
+	["Hartford", [41.76, -72.69]], ["Providence", [41.82, -71.41]], ["Portland", [43.66, -70.26]],
+	["Toronto", [43.65, -79.38]], ["Montreal", [45.5, -73.57]], ["Ottawa", [45.42, -75.7]],
+	["Winnipeg", [49.9, -97.14]], ["Regina", [50.45, -104.6]], ["Calgary", [51.05, -114.07]],
+	["Vancouver", [49.28, -123.12]], ["Helena", [46.59, -112.04]], ["Great Falls", [47.5, -111.3]],
+	["Casper", [42.87, -106.31]], ["Bismarck", [46.81, -100.78]], ["Pierre", [44.37, -100.35]],
 	["Los Angeles", [34.05, -118.24]], ["San Diego", [32.72, -117.16]], ["Sacramento", [38.58, -121.49]],
 	["San Jose", [37.34, -121.89]], ["Fresno", [36.74, -119.79]], ["Portland", [45.52, -122.68]],
 	["Eugene", [44.05, -123.09]], ["Salem", [44.94, -123.04]], ["Boise", [43.62, -116.2]], ["Reno", [39.53, -119.81]],

@@ -54,6 +54,10 @@ const HATS := [
 	{id = "hat_boater", name = "Straw Boater", texture = "res://art/hat_boater.png"},
 	{id = "hat_captain", name = "Riverboat Captain", texture = "res://art/hat_captain.png"},
 	{id = "hat_fedora", name = "Fedora", texture = "res://art/hat_fedora.png"},
+	{id = "hat_tricorn", name = "Tricorn Hat", texture = "res://art/hat_tricorn.png"},
+	{id = "hat_earmuffs", name = "Earmuffs", texture = "res://art/hat_earmuffs.png"},
+	{id = "hat_propeller", name = "Propeller Beanie", texture = "res://art/hat_propeller.png"},
+	{id = "hat_miner", name = "Miner's Helmet", texture = "res://art/hat_miner.png"},
 ]
 
 ## The default jumpsuit is part of the pilot sprite; the others are drawn over it.
@@ -78,6 +82,8 @@ const SUITS := [
 	{id = "suit_flannel", name = "Flannel Shirt", texture = "res://art/suit_flannel.png"},
 	{id = "suit_parka", name = "Parka", texture = "res://art/suit_parka.png"},
 	{id = "suit_bandleader", name = "Bandleader Jacket", texture = "res://art/suit_bandleader.png"},
+	{id = "suit_peacoat", name = "Peacoat", texture = "res://art/suit_peacoat.png"},
+	{id = "suit_denim", name = "Denim Jacket", texture = "res://art/suit_denim.png"},
 ]
 
 ## Accessories. "behind" ones are drawn behind the pilot.
@@ -94,6 +100,8 @@ const EXTRAS := [
 	{id = "extra_binoculars", name = "Binoculars", texture = "res://art/extra_binoculars.png"},
 	{id = "extra_rod", name = "Fishing Rod", texture = "res://art/extra_rod.png", behind = true},
 	{id = "extra_beads", name = "Mardi Gras Beads", texture = "res://art/extra_beads.png"},
+	{id = "extra_canteen", name = "Canteen", texture = "res://art/extra_canteen.png"},
+	{id = "extra_lantern", name = "Lantern", texture = "res://art/extra_lantern.png"},
 ]
 
 ## Paint applies to whichever vehicle you're using. "rainbow" cycles colours.
@@ -126,6 +134,23 @@ const PAINTS := [
 	{id = "paint_delta", name = "Delta Gold", color = "d9a830"},
 	{id = "paint_magnolia", name = "Magnolia Pink", color = "e8a3b5"},
 	{id = "paint_bayou", name = "Bayou Green", color = "4a6b3a"},
+	{id = "paint_maple", name = "Maple Red", color = "c8432b"},
+	{id = "paint_lakeeffect", name = "Lake Effect", color = "a9b8cc"},
+	{id = "paint_mist", name = "Falls Mist", color = "9fd3e6"},
+	{id = "paint_rustbelt", name = "Rust Belt", color = "9c5a3c"},
+	{id = "paint_glass", name = "Sea Glass", color = "7fc4a8"},
+	{id = "paint_golddome", name = "Golden Dome", color = "d4a52a"},
+	{id = "paint_windycity", name = "Windy City", color = "5d7fa8"},
+	{id = "paint_cheddar", name = "Cheddar", color = "e89a2e"},
+	{id = "paint_prairie", name = "Prairie Sky", color = "86b9e3"},
+	{id = "paint_corn", name = "Corn Husk", color = "d9c67e"},
+	{id = "paint_badlands", name = "Badlands Pink", color = "d49a8a"},
+	{id = "paint_granite", name = "Granite", color = "a39d94"},
+	{id = "paint_bigsky", name = "Big Sky", color = "2f7fd1"},
+	{id = "paint_copper", name = "Copper", color = "b8733a"},
+	{id = "paint_huckleberry", name = "Huckleberry", color = "5b3a8c"},
+	{id = "paint_wheat", name = "Palouse Wheat", color = "caa560"},
+	{id = "paint_cascade", name = "Cascade Snow", color = "dfe9f2"},
 	{id = "paint_rainbow", name = "Rainbow", color = "rainbow"},
 ]
 
@@ -141,6 +166,10 @@ const DECALS := [
 	{id = "decal_paddle", name = "Paddle Wheel", texture = "res://art/vehicles/decal_paddle.png"},
 	{id = "decal_notes", name = "Blue Notes", texture = "res://art/vehicles/decal_notes.png"},
 	{id = "decal_fleur", name = "Fleur-de-lis", texture = "res://art/vehicles/decal_fleur.png"},
+	{id = "decal_lobster", name = "Lobster", texture = "res://art/vehicles/decal_lobster.png"},
+	{id = "decal_leaf", name = "Autumn Leaf", texture = "res://art/vehicles/decal_leaf.png"},
+	{id = "decal_bison", name = "Bison", texture = "res://art/vehicles/decal_bison.png"},
+	{id = "decal_compass", name = "Compass Rose", texture = "res://art/vehicles/decal_compass.png"},
 ]
 
 ## Speeds up every vehicle and multiplies your feet per key, installed as soon
@@ -175,6 +204,7 @@ const ACHIEVEMENTS := [
 	{id = "trip_1", name = "End of the Trail", desc = "Drive all of Route 66, Chicago to Santa Monica", stat = "drove_route66", goal = 1, feet = 25000},
 	{id = "trip_2", name = "Coast to the Sound", desc = "Drive the Pacific Coast Highway, Santa Monica to Seattle", stat = "drove_pacific", goal = 1, feet = 50000},
 	{id = "trip_3", name = "Old Man River", desc = "Drive the Great River Road, Lake Itasca to the Gulf", stat = "drove_river", goal = 1, feet = 50000},
+	{id = "trip_4", name = "Coast to Coast", desc = "Drive all of I-90, Boston to Seattle", stat = "drove_i90", goal = 1, feet = 75000},
 	{id = "all_vehicles", name = "Full Garage", desc = "Own every vehicle", stat = "vehicles_owned", goal = -1, item = "suit_royal"},
 ]
 

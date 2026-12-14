@@ -39,6 +39,14 @@ const EVENTS := [
 	{id = "steamboat", kind = "boost", keys = 300, regions = ["delta"], text = "A paddle steamer toots hello as you pass!"},
 	{id = "crawfish", kind = "feet", keys = 150, regions = ["delta"], text = "Invited to a crawfish boil!"},
 	{id = "heron", kind = "feet", keys = 80, regions = ["delta"], text = "A heron fishing in the bayou!"},
+	{id = "lobster_roll", kind = "feet", keys = 200, regions = ["newengland"], text = "A lobster roll at a harbor shack!"},
+	{id = "cider", kind = "feet", keys = 150, regions = ["newengland"], text = "Hot cider and donuts at an orchard!"},
+	{id = "leaves", kind = "boost", keys = 200, regions = ["newengland"], text = "A whirl of autumn leaves at your back!"},
+	{id = "prairie_dogs", kind = "feet", keys = 100, regions = ["badlands", "prairie"], text = "Prairie dogs popping out to say hi!"},
+	{id = "fossil", kind = "feet", keys = 200, regions = ["badlands"], text = "A fossil poking out of the rocks!"},
+	{id = "goats", kind = "feet", keys = 120, regions = ["rockies"], text = "Mountain goats on the cliffs!"},
+	{id = "hot_spring", kind = "feet", keys = 200, regions = ["rockies"], text = "A soak in a hot spring!"},
+	{id = "pass", kind = "boost", keys = 300, regions = ["rockies"], text = "Coasting down from the pass!"},
 ]
 
 

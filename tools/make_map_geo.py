@@ -37,7 +37,7 @@ PARK_SHORTHAND = [" NM & PRES", " N PRES", " NRA", " NM"]
 OUT = os.path.join(os.path.dirname(__file__), "..", "scripts", "map_shapes.gd")
 
 # Everything the map could show, with room to spare: [west, south, east, north].
-BOX = (-126.0, 27.0, -74.0, 49.0)
+BOX = (-126.0, 27.0, -64.0, 56.0)
 ROUTE_STATES = {"California", "Arizona", "New Mexico", "Texas", "Oklahoma", "Kansas", "Missouri", "Illinois"}
 # Rivers worth drawing, and how much: 2 the big ones, 1 the rest.
 RIVERS = {
@@ -47,6 +47,8 @@ RIVERS = {
     "Osage": 1, "Brazos": 1, "Double Mountain Fork Brazos": 1, "Little Colorado": 1, "Wabash": 1,
     "Des Moines": 1, "Snake": 1, "Sacramento": 1, "San Joaquin": 1, "Tennessee": 1, "White": 1,
     "Humboldt": 1, "Grand": 1, "Kaskaskia": 1, "Cumberland": 1, "Trinity": 1,
+    "Hudson": 1, "Connecticut": 1, "Mohawk": 1, "Yellowstone": 1.5, "Bighorn": 1, "Clark Fork": 1, "Powder": 1,
+    "Cheyenne": 1, "James": 1, "St. Lawrence": 1.5, "Red River of the North": 1,
 }
 TOLERANCE = 0.012  # degrees
 
@@ -191,7 +193,7 @@ def main():
     states = []
     for feature in load(folder, "states")["features"]:
         props = feature["properties"]
-        if props.get("adm0_a3") not in ("USA", "MEX"):
+        if props.get("adm0_a3") not in ("USA", "MEX", "CAN"):
             continue
         parts = []
         for ring in rings(feature["geometry"]):

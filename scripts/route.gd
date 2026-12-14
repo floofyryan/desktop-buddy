@@ -1,7 +1,8 @@
 class_name Route
 ## The road trips: first Route 66, from Chicago to the Santa Monica Pier, then
 ## the Pacific Coast Highway, from Santa Monica up the coast to Seattle, then
-## the Great River Road down the Mississippi, from its source to the Gulf.
+## the Great River Road down the Mississippi, from its source to the Gulf, and
+## then I-90 from Boston all the way back across to Seattle.
 ##
 ## Distance is measured in feet. Every key you type moves you along by the
 ## stride of the best vehicle you've unlocked (Catalog.VEHICLES, `feet`): a
@@ -193,6 +194,68 @@ const GREAT_RIVER := [
 		rewards = ["decal_fleur"]},
 ]
 
+## Interstate 90, coast to coast: from Boston Harbor through upstate New
+## York, along Lake Erie, through Chicago, across the prairie and the
+## Badlands, over the Rockies and the Cascades to Seattle.
+const COAST_TO_COAST := [
+	{id = "boston", name = "Boston", state = "MA", miles = 0, lat = 42.36, lon = -71.06, major = true,
+		region = "newengland", sight = "Where I-90 begins, by Boston Harbor", rewards = []},
+	{id = "worcester", name = "Worcester", state = "MA", miles = 47, lat = 42.26, lon = -71.80,
+		region = "newengland", sight = "Old diners built like railway cars", rewards = ["hat_tricorn", "decal_lobster"]},
+	{id = "lee", name = "Lee", state = "MA", miles = 125, lat = 42.30, lon = -73.25,
+		region = "newengland", sight = "The Berkshires in their autumn colours", via = [[42.1, -72.6]], rewards = ["decal_leaf"]},
+	{id = "albany", name = "Albany", state = "NY", miles = 170, lat = 42.65, lon = -73.76,
+		region = "newengland", sight = "Over the Hudson River", rewards = ["paint_maple"]},
+	{id = "syracuse", name = "Syracuse", state = "NY", miles = 315, lat = 43.05, lon = -76.15,
+		region = "plains", sight = "Along the old Erie Canal, the snowiest city around", via = [[43.1, -75.23]], rewards = ["hat_earmuffs"]},
+	{id = "rochester_ny", name = "Rochester", state = "NY", miles = 400, lat = 43.16, lon = -77.61,
+		region = "plains", sight = "Waterfalls right in the middle of town", rewards = ["paint_lakeeffect"]},
+	{id = "buffalo", name = "Buffalo", state = "NY", miles = 460, lat = 42.89, lon = -78.88, major = true,
+		region = "plains", sight = "Niagara Falls, just down the river", rewards = ["paint_mist"]},
+	{id = "erie", name = "Erie", state = "PA", miles = 555, lat = 42.13, lon = -80.09,
+		region = "plains", sight = "Sandy beaches on Lake Erie", rewards = ["suit_peacoat"]},
+	{id = "cleveland", name = "Cleveland", state = "OH", miles = 650, lat = 41.50, lon = -81.69,
+		region = "plains", sight = "Rock and roll on the lakeshore", rewards = ["paint_rustbelt"]},
+	{id = "toledo", name = "Toledo", state = "OH", miles = 765, lat = 41.65, lon = -83.54,
+		region = "plains", sight = "The Glass City", rewards = ["paint_glass"]},
+	{id = "south_bend", name = "South Bend", state = "IN", miles = 905, lat = 41.68, lon = -86.25,
+		region = "plains", sight = "A golden dome over the cornfields", rewards = ["paint_golddome"]},
+	{id = "i90_chicago", name = "Chicago", state = "IL", miles = 1010, lat = 41.88, lon = -87.63,
+		region = "plains", sight = "Back through Chicago, going the other way", rewards = ["paint_windycity"]},
+	{id = "madison", name = "Madison", state = "WI", miles = 1160, lat = 43.07, lon = -89.40,
+		region = "plains", sight = "A capitol between two lakes", via = [[42.27, -89.09]], rewards = ["paint_cheddar"]},
+	{id = "wisconsin_dells", name = "Wisconsin Dells", state = "WI", miles = 1210, lat = 43.63, lon = -89.77,
+		region = "plains", sight = "Sandstone cliffs, and waterparks everywhere", rewards = ["hat_propeller"]},
+	{id = "fairmont", name = "Fairmont", state = "MN", miles = 1480, lat = 43.65, lon = -94.46,
+		region = "plains", sight = "A chain of lakes in the cornfields", via = [[43.81, -91.24], [43.67, -92.97]], rewards = ["paint_prairie"]},
+	{id = "sioux_falls", name = "Sioux Falls", state = "SD", miles = 1630, lat = 43.55, lon = -96.73,
+		region = "prairie", sight = "Pink granite falls on the Big Sioux River", rewards = ["decal_bison"]},
+	{id = "mitchell", name = "Mitchell", state = "SD", miles = 1700, lat = 43.71, lon = -98.03, major = true,
+		region = "prairie", sight = "A palace covered in murals made of corn", rewards = ["paint_corn"]},
+	{id = "wall", name = "Wall", state = "SD", miles = 1945, lat = 43.99, lon = -102.24,
+		region = "badlands", sight = "The Badlands, striped pink and gold", via = [[43.81, -99.33]], rewards = ["paint_badlands"]},
+	{id = "rapid_city", name = "Rapid City", state = "SD", miles = 1975, lat = 44.08, lon = -103.23, major = true,
+		region = "badlands", sight = "Mount Rushmore in the Black Hills", rewards = ["paint_granite"]},
+	{id = "sheridan", name = "Sheridan", state = "WY", miles = 2165, lat = 44.80, lon = -106.96,
+		region = "prairie", sight = "Cowboys under the Bighorn Mountains", via = [[44.29, -105.5]], rewards = ["suit_denim"]},
+	{id = "billings", name = "Billings", state = "MT", miles = 2295, lat = 45.78, lon = -108.50,
+		region = "prairie", sight = "Sandstone rimrocks over the Yellowstone River", rewards = ["extra_canteen"]},
+	{id = "bozeman", name = "Bozeman", state = "MT", miles = 2435, lat = 45.68, lon = -111.04,
+		region = "rockies", sight = "Dinosaur bones and mountain meadows", via = [[45.66, -110.56]], rewards = ["paint_bigsky"]},
+	{id = "butte", name = "Butte", state = "MT", miles = 2520, lat = 46.00, lon = -112.53,
+		region = "rockies", sight = "The Richest Hill on Earth, an old copper town", rewards = ["hat_miner", "paint_copper"]},
+	{id = "missoula", name = "Missoula", state = "MT", miles = 2640, lat = 46.87, lon = -113.99, major = true,
+		region = "rockies", sight = "Big Sky country, where five valleys meet", rewards = ["extra_lantern"]},
+	{id = "coeur_dalene", name = "Coeur d'Alene", state = "ID", miles = 2805, lat = 47.68, lon = -116.78,
+		region = "rockies", sight = "A lake ringed with pines", via = [[47.47, -115.92]], rewards = ["paint_huckleberry"]},
+	{id = "spokane", name = "Spokane", state = "WA", miles = 2835, lat = 47.66, lon = -117.43,
+		region = "prairie", sight = "Waterfalls in the middle of the city", rewards = ["paint_wheat"]},
+	{id = "snoqualmie", name = "Snoqualmie Pass", state = "WA", miles = 3065, lat = 47.42, lon = -121.41,
+		region = "forest", sight = "Over the Cascades in the snow", via = [[47.13, -119.28], [46.99, -120.55]], rewards = ["paint_cascade"]},
+	{id = "i90_seattle", name = "Seattle", state = "WA", miles = 3115, lat = 47.60, lon = -122.33,
+		region = "forest", sight = "The end of I-90, coast to coast", rewards = ["decal_compass"]},
+]
+
 ## The trips, in their usual order. `bounds` are the map's edges in
 ## degrees [west, east, north, south]; `lon_scale` is how much narrower a
 ## degree of longitude is than one of latitude there; `shield` is the road
@@ -204,13 +267,17 @@ const TRIPS := [
 		bounds = [-125.4, -116.2, 48.4, 33.6], lon_scale = 0.74, seas = [["PACIFIC\nOCEAN", [38.5, -126.4]]], stops = PACIFIC_COAST},
 	{id = "river", name = "Great River Road", from = "Lake Itasca", to = "the Gulf", shield = "GRR", sign = "sign_grr",
 		bounds = [-98.6, -84.6, 48.4, 28.4], lon_scale = 0.79, seas = [["Gulf of Mexico", [28.75, -90.9]]], stops = GREAT_RIVER},
+	{id = "i90", name = "Interstate 90", from = "Boston", to = "Seattle", shield = "90", sign = "sign90",
+		bounds = [-125.8, -68.6, 51.5, 38.0], lon_scale = 0.72,
+		seas = [["ATLANTIC\nOCEAN", [41.0, -69.4]], ["PACIFIC\nOCEAN", [46.4, -125.2]]], stops = COAST_TO_COAST},
 ]
 
 ## State names as the map has them, for each stop's state.
 const STATE_NAMES := {
 	IL = "ILLINOIS", MO = "MISSOURI", KS = "KANSAS", OK = "OKLAHOMA", TX = "TEXAS", NM = "NEW MEXICO",
 	AZ = "ARIZONA", CA = "CALIFORNIA", OR = "OREGON", WA = "WASHINGTON", MN = "MINNESOTA", WI = "WISCONSIN",
-	IA = "IOWA", TN = "TENNESSEE", MS = "MISSISSIPPI", LA = "LOUISIANA",
+	IA = "IOWA", TN = "TENNESSEE", MS = "MISSISSIPPI", LA = "LOUISIANA", MA = "MASSACHUSETTS", NY = "NEW YORK",
+	PA = "PENNSYLVANIA", OH = "OHIO", IN = "INDIANA", SD = "SOUTH DAKOTA", WY = "WYOMING", MT = "MONTANA", ID = "IDAHO",
 }
 
 

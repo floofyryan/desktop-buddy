@@ -99,7 +99,7 @@ const PACIFIC_COAST := [
 		rewards = ["hat_sailor"]},
 	{id = "santa_cruz", name = "Santa Cruz", state = "CA", miles = 375, lat = 36.97, lon = -122.03,
 		region = "pacific", sight = "A seaside boardwalk with a wooden roller coaster", via = [[36.76, -121.75], [36.91, -121.79]],
-		rewards = ["paint_boardwalk"]},
+		rewards = ["surfboard", "paint_boardwalk"]},
 	{id = "san_francisco", name = "San Francisco", state = "CA", miles = 450, lat = 37.77, lon = -122.42, major = true,
 		region = "pacific", sight = "Over the Golden Gate Bridge", via = [[37.1, -122.29], [37.3, -122.4], [37.5, -122.49]],
 		rewards = ["paint_golden_gate"]},

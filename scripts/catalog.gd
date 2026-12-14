@@ -20,6 +20,8 @@ const VEHICLES := [
 		desc = "Drives along the taskbar. Honk with a double-click."},
 	{id = "boat", name = "Sailboat", feet = 12.0, script = "res://scripts/vehicles/boat.gd",
 		desc = "Sails its own little sea."},
+	{id = "surfboard", name = "Surfboard", feet = 15.0, script = "res://scripts/vehicles/surfboard.gd",
+		desc = "Rides its own wave along the taskbar. Double-click to hop."},
 	{id = "plane", name = "Prop Plane", feet = 20.0, script = "res://scripts/vehicles/plane.gd",
 		desc = "Takes off, flies laps of your screen and does loops."},
 	{id = "carpet", name = "Magic Carpet", feet = 25.0, script = "res://scripts/vehicles/carpet.gd",

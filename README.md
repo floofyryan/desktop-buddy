@@ -44,6 +44,7 @@ The trip starts on Route 66: about 2,175 miles through 24 real towns, then on up
 | Bicycle | 6 |
 | Little Car | 10 |
 | Sailboat | 12 |
+| Surfboard | 15 |
 | Prop Plane | 20 |
 | Magic Carpet | 25 |
 | Flying Saucer | 35 |
@@ -91,7 +92,7 @@ The trip starts on Route 66: about 2,175 miles through 24 real towns, then on up
 | San Simeon, CA | 235 | Seafoam paint |
 | Big Sur, CA | 300 | Flower Lei |
 | Monterey, CA | 330 | Sailor Cap |
-| Santa Cruz, CA | 375 | Boardwalk Blue paint |
+| Santa Cruz, CA | 375 | Surfboard, Boardwalk Blue paint |
 | San Francisco, CA | 450 | Golden Gate paint |
 | Bodega Bay, CA | 515 | Raincoat |
 | Mendocino, CA | 610 | Harbor Fog paint |
@@ -109,7 +110,7 @@ The trip starts on Route 66: about 2,175 miles through 24 real towns, then on up
 
 **Choosing your next trip:** at the end of a trip the next one starts by itself, from its own beginning, and you keep everything. Usually that's the next one in the list (after Seattle, Route 66 again from Chicago), but the **Trip** tab's **After <town>:** menu lets you pick any trip to do next, including the one you're on. Each finished trip is counted in **Stats**. Miles are approximate. To change the trips or add another, edit `scripts/route.gd` (`TRIPS`).
 
-**Vehicles:** each one moves differently. On Foot walks along the taskbar; the Skateboard rolls along it and ollies; the Bicycle pedals along and rings its bell; the Little Car drives along it; the Sailboat sails its own little sea; the Prop Plane takes off, flies laps, does loops and lands; the Magic Carpet glides and swoops trailing sparkles; the Flying Saucer hovers anywhere and visits your mouse cursor; the Dragon flaps around and breathes fire.
+**Vehicles:** each one moves differently. On Foot walks along the taskbar; the Skateboard rolls along it and ollies; the Bicycle pedals along and rings its bell; the Little Car drives along it; the Sailboat sails its own little sea; the Surfboard rides its own wave, throwing spray; the Prop Plane takes off, flies laps, does loops and lands; the Magic Carpet glides and swoops trailing sparkles; the Flying Saucer hovers anywhere and visits your mouse cursor; the Dragon flaps around and breathes fire.
 
 **Your character:** the Garage's **Style** tab is a dressing room: your buddy stays in view on the left while you pick their face, hair and outfit on the right. Hover over any hat, outfit or extra to try it on (even ones you haven't unlocked yet) and click to wear it. Face and hair options are all free: 9 skin tones, 14 hair colours, 12 hairstyles (short, buzz cut, spiky, mohawk, side part, curly, afro, bob, long, ponytail, space buns, bald), 6 kinds of eyes, 5 brows, 5 mouths, beards and mustaches, glasses and shades, and rosy cheeks. **Random face** rolls a new one. The tray icon and the map marker show your character too. Hats work with every hairstyle: most squash the hair down (an afro puffs out under the brim), while crowns and bows sit on top of it.
 
@@ -136,7 +137,7 @@ Saves from before the road trip start you as far along the road as you've typed 
 - It says hello, chats about the road ahead, and cheers when you reach a town or unlock something. Pet it and it gets hearts.
 - It remembers where it was on screen and comes back there next time.
 - It breathes, blinks, squashes when it lands and stretches when it jumps, and casts a soft shadow on the taskbar. Fire, sparkles and lights glow.
-- Retro sound effects are generated in code (no audio files). While you type, the vehicle you're riding hums quietly: a car's putter, a boat's put-put, a plane's buzz, a saucer's warble, a bike's ticking freewheel, a skateboard's rumble; it goes up a little at full throttle and fades when you stop. Opening the big map rustles like paper, and zooming blips. Mute everything from the menu, or just the engines with **Engine sounds**.
+- Retro sound effects are generated in code (no audio files). While you type, the vehicle you're riding hums quietly: a car's putter, a boat's put-put, a plane's buzz, a saucer's warble, a bike's ticking freewheel, a skateboard's rumble, a surfboard's rush of water; it goes up a little at full throttle and fades when you stop. Opening the big map rustles like paper, and zooming blips. Mute everything from the menu, or just the engines with **Engine sounds**.
 - On Windows it hides from the **taskbar and Alt-Tab** and has a **tray icon** instead.
 - On a **high-DPI screen** (Windows at 150% or 200%, a Retina Mac, a 4K monitor) the Garage and the big map scale up to match, in steps of 0.5, so text stays readable. If it picks the wrong size, set the `DESKTOP_BUDDY_UI_SCALE` environment variable (for example to `1.5`) before starting it.
 

@@ -17,6 +17,7 @@ const ENGINES := {
 	carpet = {wave = "sine", hz = 880, wobble = 6, volume = 0.12},
 	skateboard = {wave = "noise", rumble = true, volume = 0.3},
 	bike = {wave = "tick", hz = 9, volume = 0.35},
+	surfboard = {wave = "noise", rumble = true, volume = 0.18},
 }
 const ENGINE_DB := -22.0
 

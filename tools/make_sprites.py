@@ -1068,6 +1068,24 @@ def bike_front(pedal):
     return sp
 
 
+# The surfboard: the pilot stands on it, riding a wave
+# (scripts/vehicles/surfboard.gd draws the water and the curl).
+SURF_W, SURF_H = 64, 14
+
+
+def surfboard():
+    sp = Sprite(SURF_W, SURF_H)
+    s = sp.s
+    # The fin under the tail, then the board with a pointed nose and a
+    # stripe down the middle.
+    sp.fill(s.poly([(7, 6), (14, 6), (9, 13)]), "rubber", mode="flat")
+    board = s.poly([(4, 1.5), (40, 0.5), (56, 1.5), (63.5, 3.5), (57, 6), (40, 7), (4, 6.5), (1, 4)])
+    sp.fill(board, "paint", mode="hcyl", radius=2)
+    sp.fill(board & s.rect(3, 3, 59, 4.6), "white", mode="flat", outline=False)
+    sp.put(board & s.rect(3, 1.8, 58, 2.6), PAINT[4], paint=True)
+    return sp
+
+
 BOAT_W, BOAT_H = 64, 44
 
 
@@ -1663,6 +1681,7 @@ def main():
         decal(kind).save_flat(os.path.join(VEHICLES, "decal_%s.png" % kind))
     vehicle("boat", "back", [boat_back()])
     vehicle("boat", "front", [boat_front()])
+    vehicle("surfboard", "front", [surfboard()])
     vehicle("plane", "front", [plane(0), plane(1)])
     vehicle("carpet", "front", [carpet(i * 2 * math.pi / CARPET_FRAMES) for i in range(CARPET_FRAMES)])
     vehicle("spaceship", "front", [spaceship(0), spaceship(1)])

@@ -670,6 +670,7 @@ func _draw() -> void:
 
 	draw_set_transform_matrix(to_window)
 	_draw_particles(true)
+	_scenery.draw_front(self, self)
 	draw_set_transform_matrix(Transform2D.IDENTITY)
 	_draw_text_particles()
 	_draw_odometer()
@@ -677,10 +678,27 @@ func _draw() -> void:
 
 
 func _draw_scenery() -> void:
-	if vehicle.info.id == "boat":  # the boat brings its own sea
+	_scenery.set_region(GameState.current_stop().region)
+	if vehicle.info.id != "boat":  # the boat brings its own sea
+		_scenery_layer.draw_set_transform_matrix(Transform2D(0.0, Vector2(SCALE, SCALE), 0.0, Vector2.ZERO))
+		_scenery.draw(_scenery_layer, self, GameState.current_stop().region, floor_y(), GameState.trip().sign)
+	_draw_headlight()
+
+
+## After dark, a vehicle with a headlight lights up the road ahead: a beam
+## and a glow, behind the vehicle so its lamp sits at the beam's point.
+func _draw_headlight() -> void:
+	var dark := Scenery.darkness(Scenery.hour())
+	if vehicle.headlight == Vector2.ZERO or dark < 0.25 or vehicle.motion == Vehicle.Motion.FALL:
 		return
-	_scenery_layer.draw_set_transform_matrix(Transform2D(0.0, Vector2(SCALE, SCALE), 0.0, Vector2.ZERO))
-	_scenery.draw(_scenery_layer, self, GameState.current_stop().region, floor_y(), GameState.trip().sign)
+	var strength := (dark - 0.25) / 0.75
+	var lamp := vehicle.headlight
+	_scenery_layer.draw_set_transform_matrix(art_transform())
+	_scenery_layer.draw_colored_polygon(PackedVector2Array([lamp + Vector2(0, -1), lamp + Vector2(36, -6),
+			lamp + Vector2(36, 7), lamp + Vector2(0, 1)]), Color(Scenery.LAMP, 0.28 * strength))
+	_scenery_layer.draw_colored_polygon(PackedVector2Array([lamp + Vector2(0, -0.5), lamp + Vector2(22, -2.5),
+			lamp + Vector2(22, 3.5), lamp + Vector2(0, 0.5)]), Color(Scenery.LAMP, 0.22 * strength))
+	_scenery_layer.draw_circle(lamp, 3.0, Color(Scenery.LAMP, 0.35 * strength))
 
 
 ## Draws an image from art/ at `at` (art px), at the art pixel scale.

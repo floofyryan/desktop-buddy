@@ -28,6 +28,7 @@ var pilot_at := Vector2.ZERO  ## top-left of the pilot canvas (16x22 art px)
 var body := Rect2()  ## visible area: keeps it on screen and is the clickable area
 var pivot := Vector2(24, 24)  ## rotation centre
 var exhaust := Vector2.ZERO  ## where smoke and boost flames come out
+var headlight := Vector2.ZERO  ## where its headlight shines from after dark, if it has one
 var speed := 60.0  ## base speed in screen pixels per second
 
 var motion := Motion.FALL

@@ -94,6 +94,22 @@ const FOGGY := {delta = [[0.0, 0.0], [4.0, 0.0], [6.5, 0.8], [9.0, 0.3], [10.5, 
 		forest = [[0.0, 0.5], [5.0, 0.6], [7.0, 1.0], [10.0, 0.6], [12.0, 0.0], [19.0, 0.0], [22.0, 0.5], [24.0, 0.5]],
 		pacific = [[0.0, 0.0], [5.0, 0.0], [7.0, 0.8], [10.0, 0.4], [11.5, 0.0], [24.0, 0.0]]}
 
+## Weather, picked afresh every few hours from the region, the month and the
+## time: how likely rain is in each region, how likely snow is there in the
+## depths of winter, and where it gets hot enough for the air to shimmer.
+const RAINY := {forest = 0.45, pacific = 0.25, newengland = 0.25, delta = 0.25, northwoods = 0.2, plains = 0.12,
+		prairie = 0.08, coast = 0.06}
+const SNOWY := {northwoods = 0.7, newengland = 0.55, rockies = 0.7, badlands = 0.4, plains = 0.35, prairie = 0.3,
+		forest = 0.15}
+const WINTER := {12: 1.0, 1: 1.0, 2: 0.9, 11: 0.4, 3: 0.5}
+const HOT_REGIONS := ["desert"]
+const RAIN := Color(0.72, 0.8, 0.95)
+const SNOWFLAKE := Color(0.97, 0.98, 1.0)
+const SHIMMER := Color(1.0, 0.97, 0.86)
+
+var _weather := "clear"
+var _left := 0.0
+var _floor_y := 0.0
 var _drift := 0.0
 var _shown_drift := 0.0
 var _tint := Color.WHITE
@@ -132,6 +148,32 @@ static func _along(table: Array, at_hour: float):
 	return table[-1][1]
 
 
+## The weather in `region` now: "clear", "rain", "snow" or "heat". The
+## DESKTOP_BUDDY_WEATHER environment variable forces one.
+static func weather(region: String, at_hour: float, date := Time.get_date_dict_from_system()) -> String:
+	var forced := OS.get_environment("DESKTOP_BUDDY_WEATHER")
+	if forced:
+		return forced
+	var winter: float = WINTER.get(date.month, 0.0)
+	var spell := "%d-%d-%d-%d" % [date.year, date.month, date.day, int(at_hour / 4.0)]
+	var roll := (_hash(date.day * 6 + int(at_hour / 4.0), spell + region) % 1000) / 1000.0
+	var snow: float = SNOWY.get(region, 0.0) * winter
+	if roll < snow:
+		return "snow"
+	var rain: float = RAINY.get(region, 0.0) * (1.0 - winter * 0.4)
+	if roll < snow + rain:
+		return "rain"
+	if region in HOT_REGIONS and date.month in [5, 6, 7, 8, 9] and at_hour >= 11.0 and at_hour <= 18.0:
+		return "heat"
+	return "clear"
+
+
+## Sets the weather for the region the buddy is in (called every frame,
+## even when the scenery itself isn't drawn).
+func set_region(region: String) -> void:
+	_weather = weather(region, hour()) if GameState.settings.get("weather", true) else "clear"
+
+
 ## Typing moves the scenery past, the opposite way to where the buddy faces.
 ## `steps` is how far to drift, in walking steps (faster vehicles count for more).
 func advance(steps: float, facing: float) -> void:
@@ -156,8 +198,18 @@ func draw(canvas: CanvasItem, buddy: Buddy, region: String, floor_y: float, sign
 	var now := hour()
 	_tint = daylight(now)
 	_dark = darkness(now)
+	_left = left
+	_floor_y = floor_y
+	if _weather == "rain":
+		_tint *= Color(0.8, 0.84, 0.92)  # overcast
+	elif _weather == "snow":
+		_tint *= Color(0.9, 0.93, 1.0)
 	_draw_props(buddy, region, floor_y, left, width)
 	_draw_road(buddy, floor_y, left, width)
+	if _weather == "snow":
+		_draw_snow_cover(floor_y, width)
+	elif _weather == "heat" and _dark < 0.5:
+		_draw_shimmer(floor_y, left, width)
 	if _dark > 0.5 and region in ["plains", "prairie", "forest", "northwoods", "delta", "newengland"]:
 		_draw_fireflies(buddy, floor_y, left, width)
 	if FOGGY.has(region):
@@ -276,3 +328,59 @@ static func _fade(x: float, width: float) -> float:
 ## A stable pseudo-random number for a slot of road.
 static func _hash(slot: int, region: String) -> int:
 	return absi(hash(str(slot) + region))
+
+
+## Snow lying on the road's edge and the verge, with the odd drift.
+func _draw_snow_cover(floor_y: float, width: float) -> void:
+	var px := 1.0 / Buddy.ART_RES
+	var top := floor_y - 3.0
+	for i in int(width * Buddy.ART_RES):
+		var x := i * px
+		var alpha := _fade(x, width)
+		if alpha <= 0.0:
+			continue
+		var drift := _hash(floori((_left + x) * Buddy.ART_RES / 3.0), "drift") % 4
+		var height := px * (1 + (1 if drift == 0 else 0))
+		_canvas.draw_rect(Rect2(x, top - height, px, height + px), _lit(SNOWFLAKE, alpha * 0.95))
+
+
+## Hot air wavering over the road: faint light ripples drifting up.
+func _draw_shimmer(floor_y: float, left: float, width: float) -> void:
+	var t := _time
+	for row in 4:
+		var y := floor_y - 4.0 - row * 1.5 - fposmod(t * 1.2, 1.5)
+		for i in int(width):
+			var x := float(i)
+			var wave := sin((left + x) * 0.5 + t * 3.0 + row * 1.7)
+			var alpha := clampf(wave - 0.2, 0.0, 1.0) * 0.6 * _fade(x, width) * (1.0 - row / 4.0)
+			if alpha > 0.01:
+				_canvas.draw_rect(Rect2(x, y + snappedf(wave * 0.5, 0.5), 1.0, 0.5), Color(SHIMMER, alpha))
+
+
+## Rain or snow falling in front of everything, over the whole window.
+## Drawn on the buddy (in window art pixels), after the vehicle.
+func draw_front(canvas: CanvasItem, buddy: Buddy) -> void:
+	if _weather != "rain" and _weather != "snow":
+		return
+	var width := Buddy.ART_SIZE.x
+	var bottom := minf(buddy.floor_y() - 2.5, Buddy.ART_SIZE.y)
+	var t := buddy.anim_time
+	var light := daylight(hour())
+	var count := int(width * bottom / (55.0 if _weather == "rain" else 40.0))
+	for k in count:
+		var seed := float(_hash(k, _weather) % 10000)
+		if _weather == "rain":
+			var fall := 85.0 + fmod(seed, 25.0)
+			var y := fposmod(seed * 0.37 + t * fall, bottom + 12.0) - 8.0
+			var x := fposmod(seed * 1.31 - t * 14.0 - _shown_drift * 0.3 + y * 0.18, width)
+			var alpha := 0.45 * _fade(x, width)
+			canvas.draw_line(Vector2(x, y), Vector2(x - 0.7, y + 3.5), Color(RAIN * light, alpha), 0.5)
+			if y > bottom - 4.0:  # a splash on the road
+				canvas.draw_rect(Rect2(snappedf(x, 0.5) - 0.5, bottom - 0.5, 1.5, 0.5), Color(RAIN * light, alpha))
+		else:
+			var fall := 9.0 + fmod(seed, 7.0)
+			var y := fposmod(seed * 0.53 + t * fall, bottom + 4.0) - 2.0
+			var x := fposmod(seed * 1.17 + sin(t * 1.3 + seed) * 2.0 - _shown_drift * 0.3, width)
+			var size := 1.0 if int(seed) % 3 else 0.5
+			canvas.draw_rect(Rect2(snappedf(x, 0.5), snappedf(y, 0.5), size, size),
+					Color(SNOWFLAKE * light, _fade(x, width)))

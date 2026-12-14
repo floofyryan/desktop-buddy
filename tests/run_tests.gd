@@ -22,7 +22,7 @@ func _initialize() -> void:
 		"test_stops_between", "test_after_wraps", "test_add_feet_passes_stops", "test_trip_end_starts_next",
 		"test_choose_next_trip", "test_long_jump_over_trips", "test_migrate_old_save", "test_save_round_trip",
 		"test_backup_recovery", "test_rewards_from_earlier_stops", "test_daily_goal_once_a_day",
-		"test_roadside_event", "test_every_trip_is_sound",
+		"test_roadside_event", "test_every_trip_is_sound", "test_weather",
 	]:
 		_test = test
 		call(test)
@@ -280,3 +280,22 @@ func _cleanup() -> void:
 	for name in DirAccess.get_files_at("user://"):
 		if name.begins_with("test_save.json"):
 			DirAccess.remove_absolute("user://" + name)
+
+
+func test_weather() -> void:
+	var scenery: GDScript = load("res://scripts/scenery.gd")
+	var regions: Array = scenery.REGIONS.keys()
+	var kinds := {}
+	for month in range(1, 13):
+		for day in range(1, 29, 3):
+			for h in range(0, 24, 4):
+				for region in regions:
+					var w: String = scenery.weather(region, h + 1.0, {year = 2026, month = month, day = day})
+					kinds[w] = true
+					check(w in ["clear", "rain", "snow", "heat"], "weather %s is a kind of weather" % w)
+					if w == "snow":
+						check(month in [11, 12, 1, 2, 3] and region != "desert", "snow only in winter, not in the desert (%s %d)" % [region, month])
+					if w == "heat":
+						check(region == "desert" and month in [5, 6, 7, 8, 9], "heat only in a desert summer (%s %d)" % [region, month])
+	check(kinds.size() == 4, "every kind of weather happens sometime (%s)" % [kinds.keys()])
+

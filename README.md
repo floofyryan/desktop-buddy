@@ -45,8 +45,10 @@ The trip starts on Route 66: about 2,175 miles through 24 real towns, then on up
 | Little Car | 10 |
 | Sailboat | 12 |
 | Surfboard | 15 |
+| Paddle Steamer | 18 |
 | Prop Plane | 20 |
 | Magic Carpet | 25 |
+| Snowmobile | 30 |
 | Flying Saucer | 35 |
 | Dragon | 50 |
  The Garage's **Trip** tab has a road map of the route, drawn from real geography (state outlines, coast, lakes, rivers, parks, interstates, towns and summits from [Natural Earth](https://www.naturalearthdata.com)'s public-domain data). On a trip too wide to read at that size (I-90, coast to coast), the small map shows the stretch around your buddy instead, and follows them along. Click it, or **Open big map**, for a large window you can resize or maximise: the map is redrawn sharp at any size, with room for more names. On the big map, scroll (or pinch, or double-click, or use the **+** and **−** buttons) to zoom in up to 6×, drag to move around, and **Reset** to see the whole trip again; zoomed in, more detail fades in: national parks and monuments, interstates with their number signs, every Route 66 stop's name, every river's name, named mountains with their heights, and more and smaller towns the further in you go. Click a stop or a starred sight for a card about it (a stop's card says how far away it is and what it unlocks), and press **Follow me** to keep your buddy in the middle of the map as you travel. It shows the states and their borders, the Pacific coast and Lake Michigan, the Mississippi, Missouri, Rio Grande and Colorado rivers, Great Salt Lake and Lake Mead, the Rockies and other mountains, the deserts and plains, starred sights like the Grand Canyon, Arches, Hoover Dam and Meramec Caverns, and towns and cities around the road. Names never overlap: each finds the nearest free spot, and the less important ones are left off where there's no room. The road you've driven is red, with your buddy (in your look and outfit) where you are now. Below the map is a list of every stop with what it unlocks. On the desktop, a strip of road runs along the taskbar under the buddy, with roadside scenery for the part of the trip you're on: farms in Illinois and Missouri, prairie windmills in Oklahoma and Texas, cacti and mesas in the desert, and palm trees in California. It drifts past as you type.
@@ -108,7 +110,7 @@ The trip starts on Route 66: about 2,175 miles through 24 real towns, then on up
 | Olympia, WA | 1,340 | Starfish decal |
 | Seattle, WA | 1,400 | Flannel Shirt |
 
-**The Great River Road:** after Seattle comes the third trip, about 1,960 miles down the Mississippi from Lake Itasca in Minnesota, where you can walk across it on stepping stones, to Venice, Louisiana, the last town before the Gulf of Mexico. It has its own map, with the road following the river's own bends, scenery (birches and pines in the north woods, then bald cypress with Spanish moss and cotton fields in the delta, with fog on delta mornings), roadside adventures (loons, moose, barges, paddle steamers, crawfish boils), a green pilot's-wheel road sign, and its own rewards: 4 hats, 2 outfits, 2 extras, 3 car decals and 10 paint colours.
+**The Great River Road:** after Seattle comes the third trip, about 1,960 miles down the Mississippi from Lake Itasca in Minnesota, where you can walk across it on stepping stones, to Venice, Louisiana, the last town before the Gulf of Mexico. It has its own map, with the road following the river's own bends, scenery (birches and pines in the north woods, then bald cypress with Spanish moss and cotton fields in the delta, with fog on delta mornings), roadside adventures (loons, moose, barges, paddle steamers, crawfish boils), a green pilot's-wheel road sign, and its own rewards: a Paddle Steamer, 4 hats, 2 outfits, 2 extras, 3 car decals and 10 paint colours.
 
 | Stop | Mile | Unlocks |
 | --- | --- | --- |
@@ -122,7 +124,7 @@ The trip starts on Route 66: about 2,175 miles through 24 real towns, then on up
 | Dubuque, IA | 620 | Paddle Wheel decal |
 | Davenport, IA | 700 | Straw Boater |
 | Burlington, IA | 780 | Muddy River paint |
-| Hannibal, MO | 880 | Riverboat Captain hat |
+| Hannibal, MO | 880 | Paddle Steamer, Riverboat Captain hat |
 | St. Louis, MO | 990 | Steamboat White paint |
 | Cape Girardeau, MO | 1,110 | Mural Teal paint |
 | Cairo, IL | 1,160 | Ohio Green paint |
@@ -135,7 +137,7 @@ The trip starts on Route 66: about 2,175 miles through 24 real towns, then on up
 | New Orleans, LA | 1,890 | Bandleader Jacket |
 | Venice, LA | 1,960 | Fleur-de-lis decal |
 
-**Interstate 90:** after the Gulf comes the fourth and longest trip, about 3,100 miles coast to coast from Boston Harbor to Seattle, on the road that runs the whole way. It goes through the Berkshires and upstate New York, past Niagara Falls and along Lake Erie, back through Chicago, across Wisconsin and the prairie, through the Badlands and the Black Hills, over the Rockies and the Cascades. Its map shows the whole width of the country, with Canada to the north. It has its own scenery (autumn maples, stone walls and white churches in New England, striped buttes in the Badlands, pines and rocks in the Rockies), roadside adventures (lobster rolls, cider and donuts, prairie dogs, fossils, mountain goats, hot springs), a blue Interstate sign, and its own rewards: 4 hats, 2 outfits, 2 extras, 4 car decals and 17 paint colours.
+**Interstate 90:** after the Gulf comes the fourth and longest trip, about 3,100 miles coast to coast from Boston Harbor to Seattle, on the road that runs the whole way. It goes through the Berkshires and upstate New York, past Niagara Falls and along Lake Erie, back through Chicago, across Wisconsin and the prairie, through the Badlands and the Black Hills, over the Rockies and the Cascades. Its map shows the whole width of the country, with Canada to the north. It has its own scenery (autumn maples, stone walls and white churches in New England, striped buttes in the Badlands, pines and rocks in the Rockies), roadside adventures (lobster rolls, cider and donuts, prairie dogs, fossils, mountain goats, hot springs), a blue Interstate sign, and its own rewards: a Snowmobile, 4 hats, 2 outfits, 2 extras, 4 car decals and 17 paint colours.
 
 | Stop | Mile | Unlocks |
 | --- | --- | --- |
@@ -160,7 +162,7 @@ The trip starts on Route 66: about 2,175 miles through 24 real towns, then on up
 | Rapid City, SD | 1,975 | Granite paint |
 | Sheridan, WY | 2,165 | Denim Jacket |
 | Billings, MT | 2,295 | Canteen |
-| Bozeman, MT | 2,435 | Big Sky paint |
+| Bozeman, MT | 2,435 | Snowmobile, Big Sky paint |
 | Butte, MT | 2,520 | Miner's Helmet, Copper paint |
 | Missoula, MT | 2,640 | Lantern |
 | Coeur d'Alene, ID | 2,805 | Huckleberry paint |
@@ -170,7 +172,7 @@ The trip starts on Route 66: about 2,175 miles through 24 real towns, then on up
 
 **Choosing your next trip:** at the end of a trip the next one starts by itself, from its own beginning, and you keep everything. Usually that's the next one in the list (after I-90 reaches Seattle, Route 66 again from Chicago), but the **Trip** tab's **After <town>:** menu lets you pick any trip to do next, including the one you're on. Each finished trip is counted in **Stats**. Miles are approximate. To change the trips or add another, edit `scripts/route.gd` (`TRIPS`).
 
-**Vehicles:** each one moves differently. On Foot walks along the taskbar; the Skateboard rolls along it and ollies; the Bicycle pedals along and rings its bell; the Little Car drives along it; the Sailboat sails its own little sea; the Surfboard rides its own wave, throwing spray; the Prop Plane takes off, flies laps, does loops and lands; the Magic Carpet glides and swoops trailing sparkles; the Flying Saucer hovers anywhere and visits your mouse cursor; the Dragon flaps around and breathes fire.
+**Vehicles:** each one moves differently. On Foot walks along the taskbar; the Skateboard rolls along it and ollies; the Bicycle pedals along and rings its bell; the Little Car drives along it; the Sailboat sails its own little sea; the Surfboard rides its own wave, throwing spray; the Paddle Steamer churns along its own little river with its wheel turning and smoke puffing from its stacks; the Prop Plane takes off, flies laps, does loops and lands; the Magic Carpet glides and swoops trailing sparkles; the Snowmobile zips along the taskbar throwing up snow; the Flying Saucer hovers anywhere and visits your mouse cursor; the Dragon flaps around and breathes fire.
 
 **Your character:** the Garage's **Style** tab is a dressing room: your buddy stays in view on the left while you pick their face, hair and outfit on the right. Hover over any hat, outfit or extra to try it on (even ones you haven't unlocked yet) and click to wear it. Hats, outfits and extras, and the paints and car decals in the **Vehicles** tab, are grouped by the trip they come from, each group with how many of it you've found (it turns green when you have them all). Face and hair options are all free: 9 skin tones, 14 hair colours, 12 hairstyles (short, buzz cut, spiky, mohawk, side part, curly, afro, bob, long, ponytail, space buns, bald), 6 kinds of eyes, 5 brows, 5 mouths, beards and mustaches, glasses and shades, and rosy cheeks. **Random face** rolls a new one. The tray icon and the map marker show your character too. Hats work with every hairstyle: most squash the hair down (an afro puffs out under the brim), while crowns and bows sit on top of it.
 
@@ -197,7 +199,7 @@ Saves from before the road trip start you as far along the road as you've typed 
 - It says hello, chats about the road ahead, and cheers when you reach a town or unlock something. Pet it and it gets hearts.
 - It remembers where it was on screen and comes back there next time.
 - It breathes, blinks, squashes when it lands and stretches when it jumps, and casts a soft shadow on the taskbar. Fire, sparkles and lights glow.
-- Retro sound effects are generated in code (no audio files). While you type, the vehicle you're riding hums quietly: a car's putter, a boat's put-put, a plane's buzz, a saucer's warble, a bike's ticking freewheel, a skateboard's rumble, a surfboard's rush of water; it goes up a little at full throttle and fades when you stop. Opening the big map rustles like paper, and zooming blips. Mute everything from the menu, or just the engines with **Engine sounds**.
+- Retro sound effects are generated in code (no audio files). While you type, the vehicle you're riding hums quietly: a car's putter, a boat's put-put, a plane's buzz, a saucer's warble, a bike's ticking freewheel, a skateboard's rumble, a surfboard's rush of water, a steamer's chuff, a snowmobile's buzz; it goes up a little at full throttle and fades when you stop. Opening the big map rustles like paper, and zooming blips. Mute everything from the menu, or just the engines with **Engine sounds**.
 - The road follows your **clock**: pink at dawn, golden in the evening and blue at night, when barn lofts light up, lighthouses sweep their beams and fireflies blink over the fields. Mornings on the coast and in the redwoods are foggy. (To preview another time, set `DESKTOP_BUDDY_HOUR`, for example to `21.5`.)
 - On Windows it hides from the **taskbar and Alt-Tab** and has a **tray icon** instead.
 - On a **high-DPI screen** (Windows at 150% or 200%, a Retina Mac, a 4K monitor) the Garage and the big map scale up to match, in steps of 0.5, so text stays readable. If it picks the wrong size, choose one under **Size** in the Garage's **Settings** tab (or set the `DESKTOP_BUDDY_UI_SCALE` environment variable, for example to `1.5`, before starting it).

@@ -1322,6 +1322,89 @@ def boat_front():
     return sp
 
 
+# The paddle steamer (Great River Road): a white cabin with two tall
+# stacks behind the pilot, and a red paddle wheel turning at the stern.
+# Same size and waterline as the sailboat, so it shares its little sea.
+def steamer_back():
+    sp = Sprite(BOAT_W, BOAT_H)
+    s = sp.s
+    for x in (23, 29.5):
+        sp.fill(s.rect(x, 2, x + 4, 15), "black", mode="vcyl")
+        sp.fill(s.rect(x - 1, 0.5, x + 5, 3, r=0.5), "gold", mode="hcyl", bias=0.2)
+    sp.fill(s.rect(9, 7.5, 20, 13.5, r=1), "white", mode="vcyl")
+    sp.fill(s.rect(8, 6, 21, 8, r=0.5), "red", mode="hcyl")
+    sp.fill(s.rect(11, 9.5, 18, 11.5), "glass", mode="flat", outline=False)
+    cabin = s.rect(6, 15, 40, 27)
+    sp.fill(cabin, "white", mode="vcyl")
+    sp.fill(s.rect(4, 13, 42, 15.5, r=0.5), "red", mode="hcyl")
+    for x in range(9, 38, 5):
+        sp.fill(s.rect(x, 17.5, x + 2.5, 21.5), "glass", mode="flat", outline=False)
+    sp.put(cabin & s.rect(6, 23.5, 40, 24.3), RAMPS["white"][1])
+    for x in range(7, 40, 3):
+        sp.put(s.line([(x, 24), (x, 26.5)]), RAMPS["white"][1])
+    return sp
+
+
+def steamer_front(turn):
+    sp = Sprite(BOAT_W, BOAT_H)
+    s = sp.s
+    # The stern wheel: a red rim with paddles, turning a third of a gap a frame.
+    cx, cy, r = 8, 31, 7.5
+    sp.fill(s.circle(cx, cy, r) & ~s.circle(cx, cy, r - 2), "red", radius=1)
+    for k in range(8):
+        a = (k + turn / 3.0) * math.pi / 4
+        sp.put(s.line([(cx, cy), (cx + math.cos(a) * (r - 0.5), cy + math.sin(a) * (r - 0.5))], 1.4), RAMPS["wood"][2])
+    sp.fill(s.circle(cx, cy, 1.6), "steel", radius=1)
+    hull = s.poly([(13, 27), (57, 27), (64, 22), (61, 32), (55, 41), (15, 41), (12, 35)])
+    sp.fill(hull, "paint", radius=6)
+    sp.fill(hull & s.rect(0, 33, 64, 35), "white", mode="hcyl", outline_against=s.empty())
+    sp.fill(hull & s.below(38.5), "paint", mode="flat", bias=-0.6, outline=False)
+    sp.fill(s.poly([(12, 26), (57, 26), (64, 20), (64, 23), (58, 29), (12, 29)]), "wood", mode="hcyl")
+    return sp
+
+
+# The snowmobile (I-90): a long hood and windscreen, a rubber track at the
+# back and a ski at the front. Same size and ground line as the car.
+def snowmobile_back():
+    sp = Sprite(CAR_W, CAR_H)
+    s = sp.s
+    sp.fill(s.rect(2, 11, 9, 25, r=3), "black", mode="vcyl")
+    return sp
+
+
+def snowmobile(tread):
+    sp = Sprite(CAR_W, CAR_H)
+    s = sp.s
+    # The ski and its strut.
+    sp.fill(s.rect(43, 29, 46, 37), "black", mode="hcyl")
+    ski = s.poly([(30, 37.5), (57, 37.5), (61, 35.5), (63.5, 32.5), (64, 34), (60, 38.5), (57, 39.7), (30, 39.7)])
+    sp.fill(ski, "steel", mode="hcyl", radius=1)
+    # The track, its lugs creeping along, and the bogie wheels inside it.
+    track = s.rect(2, 28, 34, 39.8, r=5)
+    sp.fill(track, "rubber", mode="hcyl", radius=2)
+    for x in range(4 + tread * 2, 33, 4):
+        sp.put(s.rect(x, 28, x + 1.5, 29.2) & track, RAMPS["rubber"][4])
+        sp.put(s.rect(x, 38.6, x + 1.5, 39.8) & track, RAMPS["rubber"][3])
+    for x in (8, 15, 22, 29):
+        sp.fill(s.circle(x, 34, 2.6), "steel", radius=1.5, bias=0.1)
+    # The body: a seat ridge at the back, then the hood sloping up to the nose.
+    body = s.poly([(1, 27), (3, 21), (22, 21), (30, 23), (46, 18.5), (56, 21), (63, 27), (60, 31), (34, 32),
+                   (1, 31)])
+    sp.fill(body, "paint", mode="hcyl", radius=5)
+    sp.fill(s.rect(2, 17.5, 24, 21.5, r=2), "black", mode="vcyl")
+    sp.put(s.line([(3, 28.5), (58, 28.5)]) & body, RAMPS["white"][3])
+    sp.put(s.line([(3, 29.5), (58, 29.5)]) & body, PAINT[1], paint=True)
+    # Headlight, handlebar and windscreen.
+    sp.fill(s.ellipse(58.5, 23.5, 2.6, 1.8), "gold", radius=1, bias=0.4)
+    sp.put(s.line([(37, 21), (34.5, 14)], 1.2), RAMPS["black"][2])
+    sp.fill(s.rect(32.5, 12.5, 36.5, 14.5, r=0.8), "black", mode="flat")
+    screen = s.poly([(43, 20), (38, 9), (41, 8.5), (46.5, 19)])
+    sp.fill(screen, "glass", mode="vcyl", outline=False)
+    sp.put(edge(screen), RAMPS["black"][3])
+    sp.put(s.line([(42, 17), (40, 11)]), WHITE)
+    return sp
+
+
 PLANE_W, PLANE_H = 72, 32
 
 
@@ -1996,6 +2079,10 @@ def main():
     vehicle("boat", "back", [boat_back()])
     vehicle("boat", "front", [boat_front()])
     vehicle("surfboard", "front", [surfboard()])
+    vehicle("steamer", "back", [steamer_back()])
+    vehicle("steamer", "front", [steamer_front(i) for i in range(3)])
+    vehicle("snowmobile", "back", [snowmobile_back()])
+    vehicle("snowmobile", "front", [snowmobile(0), snowmobile(1)])
     vehicle("plane", "front", [plane(0), plane(1)])
     vehicle("carpet", "front", [carpet(i * 2 * math.pi / CARPET_FRAMES) for i in range(CARPET_FRAMES)])
     vehicle("spaceship", "front", [spaceship(0), spaceship(1)])

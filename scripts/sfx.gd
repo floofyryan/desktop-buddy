@@ -18,6 +18,8 @@ const ENGINES := {
 	skateboard = {wave = "noise", rumble = true, volume = 0.3},
 	bike = {wave = "tick", hz = 9, volume = 0.35},
 	surfboard = {wave = "noise", rumble = true, volume = 0.18},
+	steamer = {wave = "noise", rumble = true, chug = 3, volume = 0.32},
+	snowmobile = {wave = "saw", hz = 85, chug = 22, volume = 0.26},
 }
 const ENGINE_DB := -22.0
 

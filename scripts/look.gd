@@ -46,10 +46,27 @@ static var _textures := {}
 
 ## The texture for art/look/<name>.png, or null if that part has none.
 static func texture(name: String) -> Texture2D:
-	if not _textures.has(name):
-		var path := "res://art/look/%s.png" % name
-		_textures[name] = load(path) if ResourceLoader.exists(path) else null
-	return _textures[name]
+	return _load("res://art/look/%s.png" % name)
+
+
+## Loads (once) every part and outfit texture. Textures loaded for the first
+## time in the middle of drawing can show up blank, so call this early.
+static func load_all() -> void:
+	for part in PARTS:
+		for id in PARTS[part]:
+			for suffix in ["", "_back", "_hat", "_lens"]:
+				texture("%s_%s%s" % [part, id, suffix])
+	texture("blush")
+	for slot in ["hat", "suit", "extra"]:
+		for item in Catalog.SLOTS[slot]:
+			if item.texture:
+				_load(item.texture)
+
+
+static func _load(path: String) -> Texture2D:
+	if not _textures.has(path):
+		_textures[path] = load(path) if ResourceLoader.exists(path) else null
+	return _textures[path]
 
 
 static func skin_color(look: Dictionary) -> Color:
@@ -72,7 +89,7 @@ static func outfit_of(items: Array) -> Dictionary:
 		if item.is_empty() or not item.get("texture"):
 			continue
 		var slot: String = item.id.get_slice("_", 0)
-		outfit[slot] = load(item.texture)
+		outfit[slot] = _load(item.texture)
 		match slot:
 			"hat": outfit.perch = item.get("perch", false)
 			"suit": outfit.suit_tint = item.get("tint", false)

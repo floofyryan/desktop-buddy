@@ -122,6 +122,7 @@ var _tray: StatusIndicator
 
 
 func _ready() -> void:
+	Look.load_all()
 	get_viewport().transparent_bg = true
 	material = ShaderMaterial.new()
 	material.shader = PAINT_SHADER

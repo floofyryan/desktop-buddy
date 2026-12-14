@@ -82,6 +82,8 @@ The trip starts on Route 66: about 2,175 miles through 24 real towns, then on up
 
 **Trip log:** the Garage's **Stats** tab keeps a log of the last 14 days of the trip: how many miles you went each day, from where to where, and the stops you passed.
 
+**Year in review:** the **Stats** tab also has a card for the year: keys typed, miles on the road, towns passed, trips finished, postcards collected and your best day, a bar for each month (the busiest in gold) and your buddy in their outfit. Pick an earlier year from the menu (months are kept for two years), and **Save image** to keep it as a PNG next to your postcards.
+
 **Postcards:** each of the big stops gives you a pixel-art postcard, 22 in all: on Route 66, the skyline on the lake in Chicago, the Gateway Arch, a windmill and an oil pump in the wheat, Cadillac Ranch, balloons over the Sandias, snowy peaks over the pines, and the pier at sunset; up the coast, Bixby Creek Bridge, the Golden Gate in the fog, the redwoods, Haystack Rock and Seattle under Mount Rainier; down the river, stepping stones at the Mississippi's source, the Stone Arch Bridge in Minneapolis, Tom Sawyer's fence in Hannibal, Beale Street at night and the balconies of the French Quarter; on I-90, a tall ship in Boston Harbor, Niagara Falls, the Corn Palace, Mount Rushmore and a fly fisher under Montana's big sky. They're kept in the Garage's **Postcards** tab, with the day you got each one. Click one to see it twice as big, with a note from your buddy on the back, and **Save image** to keep it as a PNG in your Pictures folder (under *Desktop Buddy*).
 
 **The Pacific Coast Highway:** after Santa Monica, the trip carries on north up the coast for about 1,400 miles to Seattle, along Highway 1 and US 101 through Big Sur, San Francisco, the redwoods and the Oregon coast. It has its own map (the Garage switches to it, drawn with the road following the coast), its own roadside scenery (lighthouses, then fir forest and ferns) and roadside adventures (sea otters, banana slugs, whales), and its own rewards: 4 hats, 2 outfits, 3 extras, 3 car decals and 10 paint colours.
@@ -277,7 +279,7 @@ Images are drawn at **2x detail**: one pixel in `art/` is 2 screen pixels, and t
 
 ## Tests
 
-`tests/run_tests.gd` checks the trip maths (passing stops, crossing from one trip into the next, choosing the next trip, very long jumps), moving old saves to the new trip format, saving and loading, recovering from a damaged save, rewards, daily goals, roadside adventures and the weather's rules, and that every trip's stops are in order and their rewards exist. They run without opening a window and never touch your own save:
+`tests/run_tests.gd` checks the trip maths (passing stops, crossing from one trip into the next, choosing the next trip, very long jumps), moving old saves to the new trip format, saving and loading, recovering from a damaged save, rewards, daily goals, roadside adventures, the weather's rules and the year in review, and that every trip's stops are in order and their rewards exist. They run without opening a window and never touch your own save:
 
 ```bash
 godot --headless --path . --import

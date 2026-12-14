@@ -43,6 +43,10 @@ var _stops_list: VBoxContainer
 var _stops_heading: Label
 var _stops_trip := ""  # which trip's stops are listed
 var _small_map: TripMap
+var _year_card: YearCard
+var _year_picker: OptionButton
+var _year_saved: Label
+var _year_show: Button
 var _next_trip_label: Label
 var _next_trip_picker: OptionButton
 var _paint_previews: Array[ShaderMaterial] = []  # tinted with the equipped paint
@@ -812,6 +816,60 @@ func _postcard_message(stop: Dictionary) -> String:
 	return "Dear you, greetings from %s! %s. Wish you were here. Love, your buddy" % [stop.name, stop.get("sight", "")]
 
 
+## The years there's anything to look back on, newest first (always this one).
+func _refresh_years() -> void:
+	var years := {int(GameState.today().left(4)): true}
+	for key in GameState.months:
+		years[int(str(key).left(4))] = true
+	var sorted := years.keys()
+	sorted.sort()
+	sorted.reverse()
+	if _year_picker.item_count == sorted.size():
+		_year_card.queue_redraw()
+		return
+	_year_picker.clear()
+	for year in sorted:
+		_year_picker.add_item(str(year), year)
+	_year_picker.select(maxi(0, sorted.find(_year_card.year)))
+	_year_card.queue_redraw()
+
+
+## Saves the year in review as a PNG next to the postcards: drawn again off
+## screen, at twice the size, so it's crisp whatever the Garage's size.
+func _save_year_card() -> void:
+	var viewport := SubViewport.new()
+	viewport.size = Vector2i(YearCard.CARD_SIZE * 2.0)
+	viewport.transparent_bg = true
+	viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
+	viewport.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST
+	var holder := Control.new()
+	holder.theme = theme
+	holder.scale = Vector2(2, 2)
+	holder.size = YearCard.CARD_SIZE
+	viewport.add_child(holder)
+	var card := YearCard.new()
+	card.year = _year_card.year
+	holder.add_child(card)
+	add_child(viewport)
+	await RenderingServer.frame_post_draw
+	await RenderingServer.frame_post_draw
+	var image := viewport.get_texture().get_image()
+	viewport.queue_free()
+	var folder := OS.get_system_dir(OS.SYSTEM_DIR_PICTURES)
+	folder = folder.path_join("Desktop Buddy") if folder else ProjectSettings.globalize_path("user://postcards")
+	DirAccess.make_dir_recursive_absolute(folder)
+	var path := folder.path_join("My %d road trip.png" % card.year)
+	if image.save_png(path) == OK:
+		_year_saved.text = "Saved as %s" % path
+		_year_show.visible = true
+		for connection in _year_show.pressed.get_connections():
+			_year_show.pressed.disconnect(connection.callable)
+		_year_show.pressed.connect(func(): OS.shell_show_in_file_manager(path))
+		Sfx.play("paper")
+	else:
+		_year_saved.text = "Couldn't save it to %s, sorry." % folder
+
+
 ## Saves the big postcard as a PNG in Pictures/Desktop Buddy (or the save
 ## folder if there's no Pictures folder), at the size it's shown.
 func _save_postcard() -> void:
@@ -915,6 +973,33 @@ func _build_stats_tab(list: VBoxContainer) -> void:
 			GameState.STREAK_MIN_KEYS)
 	chart_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	list.add_child(chart_note)
+
+	_add_heading(list, "Year in review")
+	var year_row := HBoxContainer.new()
+	year_row.add_theme_constant_override("separation", 10)
+	list.add_child(year_row)
+	_year_picker = OptionButton.new()
+	_year_picker.tooltip_text = "Which year to look back on"
+	_year_picker.item_selected.connect(func(index):
+		_year_card.year = _year_picker.get_item_id(index)
+		_year_card.queue_redraw())
+	year_row.add_child(_year_picker)
+	var save_year := Button.new()
+	save_year.text = "Save image"
+	save_year.tooltip_text = "Save this card as a picture in your Pictures folder"
+	save_year.pressed.connect(_save_year_card)
+	year_row.add_child(save_year)
+	_year_show = Button.new()
+	_year_show.text = "Show in folder"
+	_year_show.visible = false
+	year_row.add_child(_year_show)
+	_year_card = YearCard.new()
+	_year_card.year = int(GameState.today().left(4))
+	_year_card.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	list.add_child(_year_card)
+	_year_saved = _dim_label("")
+	_year_saved.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	list.add_child(_year_saved)
 
 	_add_heading(list, "Trip log")
 	_log_empty = _dim_label("Type to get going: each day's drive shows up here.")
@@ -1262,6 +1347,7 @@ func _refresh_goal() -> void:
 
 func _refresh_stats() -> void:
 	_refresh_goal()
+	_refresh_years()
 	var values := {
 		"Keys today": Fmt.with_commas(GameState.keys_today()),
 		"Best day": Fmt.with_commas(GameState.best_day()),
@@ -1394,6 +1480,88 @@ class DayChart extends Control:
 				draw_string(font, Vector2(i * slot, bar.position.y - 4), text, HORIZONTAL_ALIGNMENT_CENTER, slot, 11)
 			draw_string(font, Vector2(i * slot, size.y - 4), days[i].right(2), HORIZONTAL_ALIGNMENT_CENTER, slot, 11,
 					UiTheme.DIM_TEXT)
+
+
+## A year of the trip on one card: the big numbers, a bar for each month
+## and your buddy in their outfit. Drawn the same in the Stats tab and when
+## saved as a picture.
+class YearCard extends Control:
+	const CARD_SIZE := Vector2(480, 330)
+	const MONTHS := "JFMAMJJASOND"
+	const MONTH_NAMES := ["January", "February", "March", "April", "May", "June", "July", "August", "September",
+			"October", "November", "December"]
+	const BAR := Color("8270b0")
+	var year := 2026
+	var _pilot: PilotPreview
+
+	func _ready() -> void:
+		custom_minimum_size = CARD_SIZE
+		size = CARD_SIZE
+		_pilot = PilotPreview.new()
+		_pilot.follow_loadout = true
+		_pilot.zoom = 2
+		_pilot.position = Vector2(CARD_SIZE.x - 92, 14)
+		_pilot.size = Vector2(76, 98)
+		add_child(_pilot)
+		GameState.feet_changed.connect(queue_redraw)
+
+	func _draw() -> void:
+		var font := get_theme_default_font()
+		var bold: Font = UiTheme.FONT_BOLD
+		var review := GameState.year_review(year)
+		var card := StyleBoxFlat.new()
+		card.bg_color = UiTheme.PANEL
+		card.border_color = UiTheme.GOLD
+		card.set_border_width_all(3)
+		card.set_corner_radius_all(12)
+		draw_style_box(card, Rect2(Vector2.ZERO, CARD_SIZE))
+		draw_string(bold, Vector2(20, 42), "My %d road trip" % year, HORIZONTAL_ALIGNMENT_LEFT, -1, 26, UiTheme.GOLD)
+		draw_string(font, Vector2(21, 64), "Desktop Buddy · year in review", HORIZONTAL_ALIGNMENT_LEFT, -1, 13,
+				UiTheme.DIM_TEXT)
+		var miles: int = review.feet / Route.FEET_PER_MILE
+		var best: String = "–" if review.best_day == "" else "%s keys, %s" % [Fmt.with_commas(review.best_keys),
+				_date(review.best_day)]
+		var numbers := [
+			["Keys typed", Fmt.with_commas(review.keys)],
+			["Miles on the road", Fmt.with_commas(miles)],
+			["Towns passed", Fmt.with_commas(review.stops)],
+			["Trips finished", Fmt.with_commas(review.trips)],
+			["Postcards", Fmt.with_commas(review.postcards)],
+			["Best day", best],
+		]
+		for i in numbers.size():
+			var at := Vector2(20 + (i % 2) * 180, 96 + (i / 2) * 44)
+			draw_string(font, at, numbers[i][0], HORIZONTAL_ALIGNMENT_LEFT, -1, 12, UiTheme.DIM_TEXT)
+			var big: String = numbers[i][1]
+			draw_string(bold, at + Vector2(0, 20), big, HORIZONTAL_ALIGNMENT_LEFT, 170 if i < 5 else 270,
+					18 if i < 5 else 14, UiTheme.TEXT)
+		# A bar for each month, the busiest in gold.
+		var chart := Rect2(20, 222, CARD_SIZE.x - 40, 56)
+		var most := 1
+		for keys in review.month_keys:
+			most = maxi(most, keys)
+		var slot := chart.size.x / 12.0
+		for m in 12:
+			var keys: int = review.month_keys[m]
+			var h := chart.size.y * keys / most
+			var color := UiTheme.GOLD if keys > 0 and m == review.busiest_month else BAR
+			var bar := Rect2(chart.position.x + m * slot + slot * 0.15, chart.end.y - h, slot * 0.7, h)
+			if keys > 0:
+				draw_rect(bar, color)
+				draw_rect(Rect2(bar.position, Vector2(bar.size.x, minf(2.0, h))), color.lightened(0.35))
+			else:
+				draw_rect(Rect2(bar.position.x, chart.end.y - 1, bar.size.x, 1), Color(BAR, 0.5))
+			draw_string(font, Vector2(chart.position.x + m * slot, chart.end.y + 15), MONTHS[m], HORIZONTAL_ALIGNMENT_CENTER,
+					slot, 12, UiTheme.DIM_TEXT)
+		var footer := "Busiest month: %s" % MONTH_NAMES[review.busiest_month] if review.keys > 0 \
+				else "Nothing typed yet this year. Off we go!"
+		draw_string(font, Vector2(20, CARD_SIZE.y - 10), footer, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, UiTheme.DIM_TEXT)
+
+	static func _date(day: String) -> String:
+		var parts := day.split("-")
+		if parts.size() != 3:
+			return day
+		return "%s %d" % [MONTH_NAMES[clampi(int(parts[1]) - 1, 0, 11)].left(3), int(parts[2])]
 
 
 ## The player's character (with their look), optionally wearing an outfit,

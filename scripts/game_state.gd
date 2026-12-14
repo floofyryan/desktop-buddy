@@ -36,6 +36,7 @@ signal roadside_event(event: Dictionary, feet: int)
 const SAVE_PATH := "user://save.json"
 const AUTOSAVE_INTERVAL := 10.0
 const HISTORY_DAYS := 60
+const MONTHS_KEPT := 24
 
 const DAILY_BONUS_KEYS := 1000
 const DAILY_BONUS_FEET := 1000
@@ -85,6 +86,9 @@ var postcards := {}
 var trip_log := {}
 ## Days the daily goal was met: "YYYY-MM-DD" -> true.
 var goal_days := {}
+## Totals for each month, for the year in review: "YYYY-MM" -> {keys, feet,
+## stops, trips, best_day, best_keys}. Kept for MONTHS_KEPT months.
+var months := {}
 ## Keys left that go twice as far, from a roadside boost.
 var boost_keys := 0
 ## Where the buddy window was, so it comes back to the same spot. null = never saved.
@@ -139,6 +143,11 @@ func add_keys(count: int) -> void:
 	total_keys += count
 	var day := today()
 	history[day] = history.get(day, 0) + count
+	var month := _month(day)
+	month.keys += count
+	if history[day] > month.best_keys:
+		month.best_keys = history[day]
+		month.best_day = day
 	_combo_samples.append([_now(), count])
 	_dirty = true
 	keys_counted.emit(count)
@@ -304,6 +313,7 @@ func add_feet(amount: int) -> void:
 	_dirty = true
 	if not trip_log.has(day):
 		trip_log[day] = {start = feet - amount, stops = [], from_stop = current_stop().id, from_at = trip_at}
+	_month(day).feet += amount
 	var left := amount
 	while left > 0:
 		var length := Route.trip_feet(trip())
@@ -313,6 +323,7 @@ func add_feet(amount: int) -> void:
 		left -= step
 		for stop in Route.stops_between(trip(), from, trip_at):
 			trip_log[day].stops.append(stop.id)
+			_month(day).stops += 1
 			var rewards := []
 			for id in stop.rewards:
 				if not owns(id):
@@ -344,11 +355,44 @@ func _roadside_event() -> void:
 
 func _start_next_trip() -> void:
 	trips_done[trip_id] = trips_done.get(trip_id, 0) + 1
+	_month().trips += 1
 	trip_id = upcoming_trip().id
 	next_trip_id = ""
 	trip_at = 0
 	_collect_postcard(trip().stops[0])
 	trip_started.emit(trip())
+
+
+## This month's totals (or `day`'s month), made if it's new.
+func _month(day := today()) -> Dictionary:
+	var key := day.left(7)
+	if not months.has(key):
+		months[key] = {keys = 0, feet = 0, stops = 0, trips = 0, best_day = "", best_keys = 0}
+	return months[key]
+
+
+## A year's trip in numbers, for the Stats tab's year in review.
+func year_review(year: int) -> Dictionary:
+	var prefix := str(year)
+	var review := {year = year, keys = 0, feet = 0, stops = 0, trips = 0, best_day = "", best_keys = 0,
+			month_keys = [], busiest_month = 0, postcards = 0}
+	for m in 12:
+		var month: Dictionary = months.get("%s-%02d" % [prefix, m + 1], {})
+		var keys: int = month.get("keys", 0)
+		review.month_keys.append(keys)
+		review.keys += keys
+		review.feet += month.get("feet", 0)
+		review.stops += month.get("stops", 0)
+		review.trips += month.get("trips", 0)
+		if month.get("best_keys", 0) > review.best_keys:
+			review.best_keys = month.best_keys
+			review.best_day = month.best_day
+		if keys > review.month_keys[review.busiest_month]:
+			review.busiest_month = m
+	for id in postcards:
+		if str(postcards[id]).begins_with(prefix):
+			review.postcards += 1
+	return review
 
 
 func _collect_postcard(stop: Dictionary) -> void:
@@ -525,6 +569,7 @@ func save_game() -> void:
 		goal_days = goal_days.keys(),
 		postcards = postcards,
 		trip_log = trip_log,
+		months = months,
 		window_position = [window_position.x, window_position.y] if window_position != null else null,
 	}
 	if _write_safely(JSON.stringify(data, "\t")):
@@ -649,6 +694,27 @@ func load_game() -> void:
 			if day >= oldest and entry is Dictionary:
 				trip_log[day] = {start = int(entry.get("start", 0)), end = int(entry.get("end", 0)),
 						stops = Array(entry.get("stops", [])).map(func(id): return str(id))}
+
+	var oldest_month := shift_day(today(), -MONTHS_KEPT * 31).left(7)
+	var saved_months = data.get("months", {})
+	if saved_months is Dictionary:
+		for key in saved_months:
+			var entry = saved_months[key]
+			if str(key) >= oldest_month and entry is Dictionary:
+				months[str(key)] = {keys = int(entry.get("keys", 0)), feet = int(entry.get("feet", 0)),
+						stops = int(entry.get("stops", 0)), trips = int(entry.get("trips", 0)),
+						best_day = str(entry.get("best_day", "")), best_keys = int(entry.get("best_keys", 0))}
+	if months.is_empty():
+		# A save from before months were kept: start from the days it remembers.
+		for day in history:
+			var month := _month(day)
+			month.keys += history[day]
+			if history[day] > month.best_keys:
+				month.best_keys = history[day]
+				month.best_day = day
+		for day in trip_log:
+			_month(day).feet += maxi(0, trip_log[day].end - trip_log[day].start)
+			_month(day).stops += trip_log[day].stops.size()
 
 	var saved_stats: Dictionary = data.get("stats", {})
 	for key in stats:

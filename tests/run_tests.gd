@@ -22,7 +22,7 @@ func _initialize() -> void:
 		"test_stops_between", "test_after_wraps", "test_add_feet_passes_stops", "test_trip_end_starts_next",
 		"test_choose_next_trip", "test_long_jump_over_trips", "test_migrate_old_save", "test_save_round_trip",
 		"test_backup_recovery", "test_rewards_from_earlier_stops", "test_daily_goal_once_a_day",
-		"test_roadside_event", "test_every_trip_is_sound", "test_weather",
+		"test_roadside_event", "test_every_trip_is_sound", "test_weather", "test_year_review",
 	]:
 		_test = test
 		call(test)
@@ -298,4 +298,29 @@ func test_weather() -> void:
 					if w == "heat":
 						check(region == "desert" and month in [5, 6, 7, 8, 9], "heat only in a desert summer (%s %d)" % [region, month])
 	check(kinds.size() == 4, "every kind of weather happens sometime (%s)" % [kinds.keys()])
+
+
+func test_year_review() -> void:
+	_cleanup()
+	var state := fresh()
+	var year := int(state.today().left(4))
+	var month := int(state.today().substr(5, 2))
+	state.add_keys(400)
+	state.add_feet(Route.trip_feet(state.trip()) + 30 * MILE)
+	var review: Dictionary = state.year_review(year)
+	check(review.keys == 400, "keys this year: %d" % review.keys)
+	check(review.month_keys[month - 1] == 400 and review.busiest_month == month - 1, "this month's bar")
+	check(review.feet == state.feet, "feet this year: %d of %d" % [review.feet, state.feet])
+	check(review.trips == 1, "one trip finished: %d" % review.trips)
+	check(review.stops == Route.TRIPS[0].stops.size() - 1 + Route.stops_between(Route.TRIPS[1], 0, 30 * MILE).size(),
+			"every stop passed: %d" % review.stops)
+	check(review.best_keys == 400 and review.best_day == state.today(), "best day")
+	check(review.postcards >= 1, "postcards this year")
+	check(state.year_review(year - 1).keys == 0, "nothing last year")
+	state.save_game()
+	var loaded := fresh()
+	loaded.load_game()
+	check(loaded.year_review(year) == review, "the year survives saving")
+	state.free()
+	loaded.free()
 

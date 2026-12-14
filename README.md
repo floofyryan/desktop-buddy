@@ -108,7 +108,7 @@ The trip starts on Route 66: about 2,175 miles through 24 real towns, then on up
 | Olympia, WA | 1,340 | Starfish decal |
 | Seattle, WA | 1,400 | Flannel Shirt |
 
-**The Great River Road:** after Seattle comes the third trip, about 1,960 miles down the Mississippi from Lake Itasca in Minnesota, where you can walk across it on stepping stones, to Venice, Louisiana, the last town before the Gulf of Mexico. It has its own map, scenery (birches and pines in the north woods, then bald cypress with Spanish moss and cotton fields in the delta, with fog on delta mornings), roadside adventures (loons, moose, barges, paddle steamers, crawfish boils), a green pilot's-wheel road sign, and its own rewards: 4 hats, 2 outfits, 2 extras, 3 car decals and 10 paint colours.
+**The Great River Road:** after Seattle comes the third trip, about 1,960 miles down the Mississippi from Lake Itasca in Minnesota, where you can walk across it on stepping stones, to Venice, Louisiana, the last town before the Gulf of Mexico. It has its own map, with the road following the river's own bends, scenery (birches and pines in the north woods, then bald cypress with Spanish moss and cotton fields in the delta, with fog on delta mornings), roadside adventures (loons, moose, barges, paddle steamers, crawfish boils), a green pilot's-wheel road sign, and its own rewards: 4 hats, 2 outfits, 2 extras, 3 car decals and 10 paint colours.
 
 | Stop | Mile | Unlocks |
 | --- | --- | --- |

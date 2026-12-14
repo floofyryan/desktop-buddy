@@ -18,6 +18,8 @@ signal item_unlocked(item: Dictionary)
 signal stop_reached(stop: Dictionary, lap: int, rewards: Array)
 signal achievement_unlocked(achievement: Dictionary)
 signal daily_bonus_awarded(amount: int)
+## Got the postcard of one of the trip's big (major) stops.
+signal postcard_collected(stop: Dictionary)
 
 const SAVE_PATH := "user://save.json"
 const AUTOSAVE_INTERVAL := 10.0
@@ -51,6 +53,8 @@ var achievements := {}  # achievement id -> true
 var stats := {throws = 0, max_combo = 0, pets = 0}
 var settings := {muted = false, paused = false, autostart = false}
 var last_bonus_day := ""
+## Postcards from the big stops: stop id -> the day it was collected ("" if unknown).
+var postcards := {}
 ## Where the buddy window was, so it comes back to the same spot. null = never saved.
 var window_position = null
 var combo_tier := 0
@@ -65,6 +69,9 @@ var _feet_fraction := 0.0
 
 func _ready() -> void:
 	load_game()
+	# The first postcard comes with the start of the trip.
+	if not postcards.has(Route.STOPS[0].id):
+		postcards[Route.STOPS[0].id] = today()
 	KeyCounter.keys_typed.connect(add_keys)
 	_check_achievements()
 
@@ -200,6 +207,9 @@ func add_feet(amount: int) -> void:
 				_unlock(id, false)
 				rewards.append(Catalog.find_any(id))
 		stop_reached.emit(passed.stop, passed.lap, rewards)
+		if passed.stop.get("major", false) and not postcards.has(passed.stop.id):
+			postcards[passed.stop.id] = day
+			postcard_collected.emit(passed.stop)
 	feet_changed.emit()
 	_check_achievements()
 
@@ -355,6 +365,7 @@ func save_game() -> void:
 		stats = stats,
 		settings = settings,
 		last_bonus_day = last_bonus_day,
+		postcards = postcards,
 		window_position = [window_position.x, window_position.y] if window_position != null else null,
 	}
 	var file := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
@@ -384,6 +395,10 @@ func load_game() -> void:
 		achievements[id] = true
 	engine_level = clampi(int(data.get("engine_level", 0)), 0, Catalog.ENGINE_LEVELS.size() - 1)
 	last_bonus_day = str(data.get("last_bonus_day", ""))
+	var saved_postcards = data.get("postcards", {})
+	if saved_postcards is Dictionary:
+		for id in saved_postcards:
+			postcards[str(id)] = str(saved_postcards[id])
 	var saved_position = data.get("window_position")
 	if saved_position is Array and saved_position.size() == 2:
 		window_position = Vector2(saved_position[0], saved_position[1])
@@ -422,6 +437,8 @@ func load_game() -> void:
 		if trips_completed() > 0 or Route.feet_at(stop) <= Route.lap_feet(feet):
 			for id in stop.rewards:
 				owned[id] = true
+			if stop.get("major", false) and not postcards.has(stop.id):
+				postcards[stop.id] = ""
 	for level in Catalog.ENGINE_LEVELS.size():
 		if level <= engine_level:
 			owned[Catalog.ENGINE_LEVELS[level].id] = true  # bought before the road trip

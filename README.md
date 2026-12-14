@@ -77,6 +77,8 @@ The trip follows Route 66 for about 2,175 miles through 24 real towns. The best 
 | San Bernardino, CA | 2,100 | Crown |
 | Santa Monica, CA | 2,175 | Dragon, and the end of the trail |
 
+**Postcards:** each of the trip's big stops (Chicago, St. Louis, Oklahoma City, Amarillo, Albuquerque, Flagstaff and Santa Monica) gives you a pixel-art postcard: the skyline on the lake, the Gateway Arch, a windmill and an oil pump in the wheat, Cadillac Ranch, balloons over the Sandias, snowy peaks over the pines, and the pier at sunset. They're kept in the Garage's **Postcards** tab, with the day you got each one.
+
 After Santa Monica you start another lap from Chicago and keep everything. Miles are approximate. To change the route, edit `scripts/route.gd`.
 
 **Vehicles:** each one moves differently. On Foot walks along the taskbar; the Skateboard rolls along it and ollies; the Bicycle pedals along and rings its bell; the Little Car drives along it; the Sailboat sails its own little sea; the Prop Plane takes off, flies laps, does loops and lands; the Magic Carpet glides and swoops trailing sparkles; the Flying Saucer hovers anywhere and visits your mouse cursor; the Dragon flaps around and breathes fire.
@@ -143,6 +145,7 @@ You can also run the counter yourself (`python tools\key_counter.py`). It keeps 
 | `tools/key_counter.py` | System-wide keystroke counter; also hides the window from the taskbar on Windows |
 | `tools/make_sprites.py` | Draws all the pixel art in `art/` |
 | `tools/spritekit.py` | The shape-shading toolkit `make_sprites.py` uses |
+| `tools/make_postcards.py` | Draws the postcards in `art/postcards/` (`python3 tools/make_postcards.py`) |
 | `tools/make_map_geo.py` | Builds `scripts/map_shapes.gd` from Natural Earth map data (`python3 tools/make_map_geo.py`) |
 | `fonts/` | [Pixelify Sans](https://github.com/eifetx/Pixelify-Sans), under the SIL Open Font License (`fonts/OFL.txt`) |
 

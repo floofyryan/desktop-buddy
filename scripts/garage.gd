@@ -38,6 +38,8 @@ var _look_rows := {}  # part -> Label showing the chosen option
 var _swatches: Array = []  # {button, key, index}
 var _blush_toggle: CheckButton
 var _big_map: Window
+var _postcards: Array = []  # {view, stop, note}
+var _postcard_count: Label
 
 
 func _init() -> void:
@@ -110,6 +112,7 @@ func _build_ui() -> void:
 	_build_trip_tab(_add_tab(tabs, "Trip"))
 	_build_style_tab(tabs)
 	_build_vehicle_tab(_add_tab(tabs, "Vehicles"))
+	_build_postcards_tab(_add_tab(tabs, "Postcards"))
 	_build_achievements_tab(_add_tab(tabs, "Achievements"))
 	_build_stats_tab(_add_tab(tabs, "Stats"))
 
@@ -573,6 +576,56 @@ func _refresh_choices(hovered_slot := "", hovered := {}) -> void:
 		_choice_label.text = "%s · %s" % [hovered.name, "Equipped" if on else _status_text(hovered)]
 
 
+## An album of the postcards from the trip's big stops.
+func _build_postcards_tab(list: VBoxContainer) -> void:
+	_postcard_count = _dim_label("")
+	_postcard_count.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	list.add_child(_postcard_count)
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 14)
+	grid.add_theme_constant_override("v_separation", 14)
+	grid.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	list.add_child(grid)
+	for stop in Route.STOPS:
+		if not stop.get("major", false):
+			continue
+		var holder := VBoxContainer.new()
+		holder.add_theme_constant_override("separation", 2)
+		grid.add_child(holder)
+		var view := Postcard.new()
+		view.stop = stop
+		holder.add_child(view)
+		var note := _dim_label("")
+		note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		holder.add_child(note)
+		_postcards.append({view = view, stop = stop, note = note})
+
+
+func _refresh_postcards() -> void:
+	for card in _postcards:
+		var day: String = GameState.postcards.get(card.stop.id, "null")
+		card.view.collected = day != "null"
+		card.view.queue_redraw()
+		if not card.view.collected:
+			card.note.text = "Reach %s (mile %s)" % [card.stop.name, with_commas(card.stop.miles)]
+		elif day == "":
+			card.note.text = Route.label(card.stop)
+		else:
+			card.note.text = "%s · collected %s" % [Route.label(card.stop), _date_text(day)]
+	_postcard_count.text = "%d of %d postcards. Reach each big stop on the trip to get its postcard." % [
+			GameState.postcards.size(), _postcards.size()]
+
+
+## "2026-12-14" -> "Dec 14, 2026".
+static func _date_text(day: String) -> String:
+	var parts := day.split("-")
+	if parts.size() != 3:
+		return day
+	const MONTHS := ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+	return "%s %d, %s" % [MONTHS[clampi(int(parts[1]) - 1, 0, 11)], int(parts[2]), parts[0]]
+
+
 func _build_achievements_tab(list: VBoxContainer) -> void:
 	for ach in Catalog.ACHIEVEMENTS:
 		var reward: String = "+%s ft" % with_commas(ach.feet) if ach.has("feet") else Catalog.find_any(ach.item).name
@@ -798,6 +851,7 @@ func _refresh() -> void:
 		row.status.add_theme_color_override("font_color", DONE_COLOR if done else UiTheme.DIM_TEXT)
 	_update_paint_previews()
 	_refresh_stats()
+	_refresh_postcards()
 
 
 func _refresh_engine_button(button: Button, level: int) -> void:
@@ -852,6 +906,56 @@ static func with_commas(n: int) -> String:
 		out = "," + s.right(3) + out
 		s = s.left(s.length() - 3)
 	return ("-" if n < 0 else "") + s + out
+
+
+## A postcard: the stop's picture (art/postcards/<stop id>.png, from
+## tools/make_postcards.py) at 2x in a white border, with "Greetings from" and
+## a stamp. Not collected yet: a faded, blank card.
+class Postcard extends Control:
+	const ART := Vector2(128, 80)
+	const ZOOM := 2
+	const BORDER := 7.0
+	const CAPTION := 30.0
+	const PAPER := Color("fbf6ea")
+	const INK := Color("3b2f4a")
+	var stop := {}
+	var collected := false
+	var _art: Texture2D
+
+	func _ready() -> void:
+		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		custom_minimum_size = ART * ZOOM + Vector2(BORDER * 2, BORDER + CAPTION)
+		var path := "res://art/postcards/%s.png" % stop.id
+		if ResourceLoader.exists(path):
+			_art = load(path)
+
+	func _draw() -> void:
+		var card := Rect2(Vector2.ZERO, custom_minimum_size)
+		var tilt := Vector2(3, 3)
+		draw_rect(Rect2(card.position + tilt, card.size), Color(0, 0, 0, 0.25))
+		draw_rect(card, PAPER if collected else PAPER.darkened(0.55))
+		draw_rect(card, UiTheme.OUTLINE, false, 2.0)
+		var photo := Rect2(Vector2(BORDER, BORDER), ART * ZOOM)
+		var font := UiTheme.FONT_BOLD
+		if collected and _art:
+			draw_texture_rect(_art, photo, false)
+			draw_rect(photo, INK, false, 1.0)
+			draw_string(font, Vector2(BORDER + 2, photo.end.y + 21), "Greetings from", HORIZONTAL_ALIGNMENT_LEFT, -1, 12,
+					INK.lightened(0.3))
+			var after := BORDER + 8 + font.get_string_size("Greetings from", HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
+			draw_string(font, Vector2(after, photo.end.y + 21), stop.name, HORIZONTAL_ALIGNMENT_LEFT,
+					photo.end.x - 26 - after, 16, Color("b0412e"))
+			# The stamp.
+			var stamp := Rect2(Vector2(photo.end.x - 22, photo.end.y + 5), Vector2(20, 22))
+			draw_rect(stamp, Color("e8d9b8"))
+			draw_rect(stamp.grow(-2), Color("c95a3b"))
+			draw_string(font, stamp.position + Vector2(0, 16), "66", HORIZONTAL_ALIGNMENT_CENTER, stamp.size.x, 12, PAPER)
+		else:
+			draw_rect(photo, Color(0, 0, 0, 0.3))
+			draw_string(font, Vector2(photo.position.x, photo.get_center().y + 8), "?", HORIZONTAL_ALIGNMENT_CENTER,
+					photo.size.x, 32, PAPER.darkened(0.3))
+			draw_string(font, Vector2(BORDER + 2, photo.end.y + 21), "Not collected yet", HORIZONTAL_ALIGNMENT_LEFT, -1, 12,
+					PAPER.darkened(0.35))
 
 
 ## Bar chart of keys typed per day.

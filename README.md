@@ -83,7 +83,7 @@ The trip starts on Route 66: about 2,255 miles through 24 real towns, then on up
 | San Bernardino, CA | 2,179 | Crown |
 | Santa Monica, CA | 2,254 | Dragon, and the end of the trail |
 
-**Trip log:** the Garage's **Stats** tab keeps a log of the last 14 days of the trip: how many miles you went each day, from where to where, and the stops you passed.
+**Road-trip journal:** the Garage's **Stats** tab writes up the last 14 days of the trip as a diary: how many miles you went each day and on what, from where to where, the towns you stopped in and what was there, what you unlocked, the weather on the road, what happened by the roadside and how many keys you typed. **Save as text** saves the whole journal (up to 60 days) as a text file, and **Save as picture** the last week on a page, both next to your postcards.
 
 **Where I've been:** the **Stats** tab draws every trip on one map of the lower 48: the roads you've driven in red, the ones still to drive dotted, a stamp at each postcard stop you've collected and a dot where you are now, with your miles, trips, states and postcards counted up. **Save image** saves it as a picture next to your postcards.
 

@@ -313,8 +313,8 @@ func add_feet(amount: int) -> void:
 		feet_today = 0
 	feet_today += amount
 	_dirty = true
-	if not trip_log.has(day):
-		trip_log[day] = {start = feet - amount, stops = [], from_stop = current_stop().id, from_at = trip_at}
+	var entry := _log_day(day, feet - amount)
+	entry.vehicles[loadout.vehicle] = entry.vehicles.get(loadout.vehicle, 0) + amount
 	var month := _month(day)
 	month.feet += amount
 	month.vehicles[loadout.vehicle] = month.vehicles.get(loadout.vehicle, 0) + amount
@@ -348,6 +348,7 @@ func add_feet(amount: int) -> void:
 func _roadside_event() -> void:
 	var event := Roadside.pick(current_stop().region)
 	stats.roadside += 1
+	_log_day(today()).events.append(event.id)
 	var bonus := 0
 	if event.kind == "boost":
 		boost_keys += event.keys
@@ -365,6 +366,27 @@ func _start_next_trip() -> void:
 	trip_at = 0
 	_collect_postcard(trip().stops[0])
 	trip_started.emit(trip())
+
+
+## The trip log's entry for `day` (see trip_log), started if it's new:
+## where the day's drive began, what was ridden, unlocked, met by the road
+## and what the weather did, for the day's line in the road-trip journal.
+func _log_day(day: String, start := feet) -> Dictionary:
+	if not trip_log.has(day):
+		trip_log[day] = {start = start, end = start, stops = [], from_stop = current_stop().id, from_at = trip_at,
+				to_stop = current_stop().id, to_at = trip_at, to_trip = trip_id, vehicles = {}, unlocked = [],
+				events = [], weather = []}
+	return trip_log[day]
+
+
+## Notes the weather on the road today (once each kind), for the journal.
+func note_weather(kind: String) -> void:
+	if kind == "clear" or not trip_log.has(today()):
+		return
+	var seen: Array = trip_log[today()].weather
+	if kind not in seen:
+		seen.append(kind)
+		_dirty = true
 
 
 ## This month's totals (or `day`'s month), made if it's new.
@@ -493,6 +515,9 @@ func paint_color(time: float) -> Color:
 func _unlock(id: String, announce := true) -> void:
 	owned[id] = true
 	_dirty = true
+	var unlocked: Array = _log_day(today()).unlocked
+	if id not in unlocked:
+		unlocked.append(id)
 	# Engines install themselves.
 	for level in Catalog.ENGINE_LEVELS.size():
 		if Catalog.ENGINE_LEVELS[level].id == id:
@@ -731,8 +756,19 @@ func load_game() -> void:
 		for day in saved_log:
 			var entry = saved_log[day]
 			if day >= oldest and entry is Dictionary:
+				var strings := func(key: String) -> Array:
+					var list = entry.get(key, [])
+					return Array(list).map(func(item): return str(item)) if list is Array else []
+				var rides := {}
+				var saved_rides = entry.get("vehicles", {})
+				if saved_rides is Dictionary:
+					for id in saved_rides:
+						rides[str(id)] = int(saved_rides[id])
 				trip_log[day] = {start = int(entry.get("start", 0)), end = int(entry.get("end", 0)),
-						stops = Array(entry.get("stops", [])).map(func(id): return str(id))}
+						stops = strings.call("stops"), from_stop = str(entry.get("from_stop", "")),
+						from_at = int(entry.get("from_at", 0)), to_stop = str(entry.get("to_stop", "")),
+						to_at = int(entry.get("to_at", 0)), to_trip = str(entry.get("to_trip", "")), vehicles = rides,
+						unlocked = strings.call("unlocked"), events = strings.call("events"), weather = strings.call("weather")}
 
 	var oldest_month := shift_day(today(), -MONTHS_KEPT * 31).left(7)
 	var saved_months = data.get("months", {})

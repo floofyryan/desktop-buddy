@@ -55,6 +55,8 @@ var _year_card: YearCard
 var _year_picker: OptionButton
 var _year_saved: Label
 var _year_show: Button
+var _journal_saved: Label
+var _journal_show: Button
 var _travel_map: TravelMap
 var _travel_saved: Label
 var _travel_show: Button
@@ -1075,6 +1077,26 @@ func _save_image(card: Control, card_size: Vector2, file_name: String, note: Lab
 		note.text = "Couldn't save it to %s, sorry." % folder
 
 
+## Saves the whole road-trip journal as a text file next to the pictures.
+func _save_journal_text() -> void:
+	var folder := OS.get_system_dir(OS.SYSTEM_DIR_PICTURES)
+	folder = folder.path_join("Desktop Buddy") if folder else ProjectSettings.globalize_path("user://postcards")
+	DirAccess.make_dir_recursive_absolute(folder)
+	var path := folder.path_join("Road-trip journal.txt")
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	if file == null:
+		_journal_saved.text = "Couldn't save it to %s, sorry." % folder
+		return
+	file.store_string(Journal.as_text(GameState.trip_log, GameState.history))
+	file.close()
+	_journal_saved.text = "Saved as %s" % path
+	_journal_show.visible = true
+	for connection in _journal_show.pressed.get_connections():
+		_journal_show.pressed.disconnect(connection.callable)
+	_journal_show.pressed.connect(func(): OS.shell_show_in_file_manager(path))
+	Sfx.play("paper")
+
+
 ## Saves the big postcard as a PNG in Pictures/Desktop Buddy (or the save
 ## folder if there's no Pictures folder), at the size it's shown.
 func _save_postcard() -> void:
@@ -1232,8 +1254,29 @@ func _build_stats_tab(list: VBoxContainer) -> void:
 	_year_saved.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	list.add_child(_year_saved)
 
-	_add_heading(list, "Trip log")
-	_log_empty = _dim_label("Type to get going: each day's drive shows up here.")
+	_add_heading(list, "Road-trip journal")
+	var journal_row := HBoxContainer.new()
+	journal_row.add_theme_constant_override("separation", 8)
+	list.add_child(journal_row)
+	var save_text := Button.new()
+	save_text.text = "Save as text"
+	save_text.tooltip_text = "Save the whole journal as a text file in your Pictures folder"
+	save_text.pressed.connect(_save_journal_text)
+	journal_row.add_child(save_text)
+	var save_picture := Button.new()
+	save_picture.text = "Save as picture"
+	save_picture.tooltip_text = "Save the last week of the journal as a picture in your Pictures folder"
+	save_picture.pressed.connect(func():
+		_save_image(JournalCard.new(), JournalCard.card_size(), "Road-trip journal.png", _journal_saved, _journal_show))
+	journal_row.add_child(save_picture)
+	_journal_show = Button.new()
+	_journal_show.text = "Show"
+	_journal_show.visible = false
+	journal_row.add_child(_journal_show)
+	_journal_saved = _dim_label("")
+	_journal_saved.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	list.add_child(_journal_saved)
+	_log_empty = _dim_label("Type to get going: each day's drive is written up here.")
 	list.add_child(_log_empty)
 	for i in LOG_DAYS:
 		var box := VBoxContainer.new()
@@ -1263,24 +1306,9 @@ func _refresh_log() -> void:
 		var when := "Today" if day == GameState.today() else _date_text(day)
 		if day == GameState.shift_day(GameState.today(), -1):
 			when = "Yesterday"
-		row.title.text = "%s · %s mi" % [when, Fmt.miles_text(entry.end - entry.start)]
-		# Days logged before trips were kept don't say where they went.
-		var from := Route.find(entry.get("from_stop", ""))
-		var to := Route.find(entry.get("to_stop", ""))
-		var text := ""
-		if not from.is_empty() and not to.is_empty():
-			text = "Around %s" % Route.label(from) if from.id == to.id and entry.stops.is_empty() \
-					else "%s to %s" % [Route.label(from), Route.label(to)]
-			if Route.trip_of(from).id == entry.get("to_trip", ""):
-				text += " · mile %s to %s" % [Fmt.miles_text(entry.from_at), Fmt.miles_text(entry.to_at)]
-		if not entry.stops.is_empty():
-			var names := []
-			for id in entry.stops:
-				var stop := Route.find(id)
-				if not stop.is_empty():
-					names.append(stop.name)
-			text += (" · " if text else "") + "Stopped in " + ", ".join(names)
-		row.detail.text = text
+		row.title.text = "%s · %s mi" % [when if when in ["Today", "Yesterday"] else Journal.title(day),
+				Fmt.miles_text(entry.end - entry.start)]
+		row.detail.text = Journal.day_text(entry, GameState.history.get(day, 0))
 
 
 ## Text and window sizes for the Settings tab; 0 is "match the screen".
@@ -1715,6 +1743,59 @@ class DayChart extends Control:
 ## A year of the trip on one card: the big numbers, a bar for each month
 ## and your buddy in their outfit. Drawn the same in the Stats tab and when
 ## saved as a picture.
+## The last week of the road-trip journal on a page, to save as a picture.
+class JournalCard extends Control:
+	const WIDTH := 480.0
+	const MARGIN := 24.0
+	const DAYS := 7
+	const PAPER := Color("fbf3df")
+	const INK := Color("3b2a4a")
+	const RULE := Color("c9b48a")
+
+	static func _days() -> Array:
+		var days := GameState.trip_log.keys()
+		days.sort()
+		return days.slice(maxi(0, days.size() - DAYS))
+
+	## How tall the page is with the days it holds.
+	static func card_size() -> Vector2:
+		var font: Font = UiTheme.FONT
+		var height := 96.0
+		for day in _days():
+			var text := Journal.day_text(GameState.trip_log[day], GameState.history.get(day, 0))
+			height += 30.0 + font.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, WIDTH - 2 * MARGIN, 13).y
+		return Vector2(WIDTH, maxf(height + 14.0, 160.0))
+
+	func _ready() -> void:
+		size = card_size()
+
+	func _draw() -> void:
+		var font: Font = UiTheme.FONT
+		var bold: Font = UiTheme.FONT_BOLD
+		var page := StyleBoxFlat.new()
+		page.bg_color = PAPER
+		page.border_color = RULE
+		page.set_border_width_all(3)
+		page.set_corner_radius_all(10)
+		draw_style_box(page, Rect2(Vector2.ZERO, size))
+		draw_string(bold, Vector2(MARGIN, 44), "My road-trip journal", HORIZONTAL_ALIGNMENT_LEFT, -1, 24, INK)
+		draw_string(font, Vector2(MARGIN + 1, 66), "Desktop Buddy · %s" % GameState.trip().name,
+				HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(INK, 0.6))
+		var y := 96.0
+		var days := _days()
+		if days.is_empty():
+			draw_string(font, Vector2(MARGIN, y + 16), "Nothing yet: type to get going!", HORIZONTAL_ALIGNMENT_LEFT, -1,
+					13, INK)
+		for day in days:
+			draw_line(Vector2(MARGIN, y), Vector2(WIDTH - MARGIN, y), RULE, 1.0)
+			draw_string(bold, Vector2(MARGIN, y + 20), Journal.title(day), HORIZONTAL_ALIGNMENT_LEFT, -1, 14,
+					Color("8c3328"))
+			var text := Journal.day_text(GameState.trip_log[day], GameState.history.get(day, 0))
+			draw_multiline_string(font, Vector2(MARGIN, y + 38), text, HORIZONTAL_ALIGNMENT_LEFT,
+					WIDTH - 2 * MARGIN, 13, -1, INK)
+			y += 30.0 + font.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, WIDTH - 2 * MARGIN, 13).y
+
+
 class YearCard extends Control:
 	const CARD_SIZE := Vector2(480, 372)
 	const MONTHS := "JFMAMJJASOND"

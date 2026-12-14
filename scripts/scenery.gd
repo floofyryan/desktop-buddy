@@ -351,6 +351,7 @@ func set_region(region: String) -> void:
 	_holiday = holiday(date)
 	_month = date.month
 	_weather = weather(region, hour(), date) if GameState.settings.get("weather", true) else "clear"
+	GameState.note_weather(_weather)
 
 
 ## Typing moves the scenery past, the opposite way to where the buddy faces.

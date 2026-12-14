@@ -44,6 +44,11 @@ const HEART := Color("f2557a")
 
 ## The odometer shows how far you've walked while you type, then fades.
 const ODOMETER_SHOW := 4.0
+## A green town sign for a town along the road: how long it shows, and how
+## long after one before the next (on a fast stretch they come thick).
+const TOWN_SIGN_SHOW := 5.0
+const TOWN_SIGN_GAP := 30.0
+const TOWN_SIGN_GREEN := Color("1f6b45")
 const CHATTER_INTERVAL := Vector2(240.0, 540.0)
 
 const OUTLINE := Color("2a1d36")
@@ -115,6 +120,11 @@ var _speech := ""
 var _speech_time := 0.0
 var _bubble_style := StyleBoxFlat.new()
 var _odometer_style := StyleBoxFlat.new()
+var _town_sign := {}  ## the town on the sign (Route.town_info), shown or waiting
+var _town_sign_time := 0.0
+var _town_sign_wait := 0.0  ## how long it may still wait for a speech bubble to go
+var _town_sign_since := TOWN_SIGN_GAP
+var _town_style := StyleBoxFlat.new()
 var _last_hitbox := PackedVector2Array()
 
 var _menu := PopupMenu.new()
@@ -149,6 +159,8 @@ func _ready() -> void:
 		apply_position()
 	_chatter_timer = randf_range(CHATTER_INTERVAL.x, CHATTER_INTERVAL.y)
 
+	_town_style.set_border_width_all(2)
+	_town_style.set_corner_radius_all(4)
 	_bubble_style.bg_color = BUBBLE
 	_bubble_style.border_color = OUTLINE
 	_bubble_style.set_border_width_all(2)
@@ -188,6 +200,7 @@ func _ready() -> void:
 		say(text, 4.0)
 		Sfx.play("coin" if event.kind == "feet" else "whee"))
 	GameState.goal_halfway.connect(func(): say("Halfway to today's goal!", 3.0))
+	GameState.town_reached.connect(_on_town_reached)
 	GameState.daily_goal_reached.connect(func(bonus, days):
 		var text := "Daily goal done! +%s ft" % Fmt.with_commas(bonus)
 		if days > 1:
@@ -574,6 +587,64 @@ func _update_effects(delta: float) -> void:
 	_odometer_bump = maxf(_odometer_bump - delta * 6.0, 0.0)
 
 	_speech_time -= delta
+	_update_town_sign(delta)
+
+
+func _on_town_reached(town: Dictionary) -> void:
+	if not GameState.settings.town_signs or _town_sign_since < TOWN_SIGN_GAP or _town_sign_time > 0.0:
+		return
+	_town_sign = town
+	_town_sign_wait = 8.0
+	_town_sign_since = 0.0
+
+
+## A sign waits for any speech bubble to finish, as they'd cover each other.
+func _update_town_sign(delta: float) -> void:
+	_town_sign_since += delta
+	if _town_sign_time > 0.0:
+		_town_sign_time = maxf(_town_sign_time - delta, 0.0)
+	elif _town_sign_wait > 0.0:
+		_town_sign_wait -= delta
+		if _speech_time <= 0.0 and state != State.ASLEEP:
+			_town_sign_wait = 0.0
+			_town_sign_time = TOWN_SIGN_SHOW
+
+
+## The town's name and population on a green sign, like the ones at the
+## edge of every town.
+func _draw_town_sign() -> void:
+	if _town_sign_time <= 0.0 or _town_sign.is_empty():
+		return
+	# Slides down into place, and fades at the end.
+	var shown := TOWN_SIGN_SHOW - _town_sign_time
+	var alpha := clampf(_town_sign_time * 2.0, 0.0, 1.0) * clampf(shown * 4.0, 0.0, 1.0)
+	var font: Font = FONT
+	var name := town_sign_text(_town_sign)
+	var population := "POP. %s" % Fmt.with_commas(_town_sign.population) if _town_sign.population > 0 else ""
+	var name_width := font.get_string_size(name, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
+	var pop_width := font.get_string_size(population, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x
+	var size := Vector2(maxf(name_width, pop_width) + 16.0, 34.0 if population != "" else 22.0)
+	var window_width := ART_SIZE.x * SCALE
+	size.x = minf(size.x, window_width - 4.0)
+	var head := _head_position() * SCALE
+	var box := Rect2(Vector2(clampf(head.x - size.x / 2.0, 2.0, window_width - size.x - 2.0),
+			maxf(head.y - size.y - 30.0 - (1.0 - clampf(shown * 4.0, 0.0, 1.0)) * 8.0, 2.0)), size)
+	_town_style.bg_color = Color(TOWN_SIGN_GREEN, 0.95 * alpha)
+	_town_style.border_color = Color(1, 1, 1, alpha)
+	draw_style_box(_town_style, box)
+	draw_string(font, box.position + Vector2(0, 16.0), name, HORIZONTAL_ALIGNMENT_CENTER, box.size.x, 13,
+			Color(1, 1, 1, alpha))
+	if population != "":
+		draw_string(font, box.position + Vector2(0, 29.0), population, HORIZONTAL_ALIGNMENT_CENTER, box.size.x, 10,
+				Color(1, 1, 1, 0.85 * alpha))
+
+
+## What a town's sign says: its name, and its state if known.
+static func town_sign_text(town: Dictionary) -> String:
+	var text: String = town.name.to_upper()
+	if town.state != "":
+		text += ", " + town.state
+	return text
 
 
 func _update_blink(delta: float) -> void:
@@ -702,7 +773,10 @@ func _draw() -> void:
 	_scenery.draw_front(self, self)
 	draw_set_transform_matrix(Transform2D.IDENTITY)
 	_draw_text_particles()
-	_draw_odometer()
+	if _town_sign_time > 0.0:
+		_draw_town_sign()  # in the odometer's place
+	else:
+		_draw_odometer()
 	_draw_speech()
 
 

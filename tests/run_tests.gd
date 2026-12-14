@@ -23,7 +23,7 @@ func _initialize() -> void:
 		"test_choose_next_trip", "test_long_jump_over_trips", "test_migrate_old_save", "test_remap_after_miles_change", "test_save_round_trip",
 		"test_backup_recovery", "test_rewards_from_earlier_stops", "test_daily_goal_once_a_day",
 		"test_roadside_event", "test_every_trip_is_sound", "test_weather", "test_holidays", "test_year_review",
-		"test_see_the_usa_needs_every_trip", "test_garage_filter", "test_travel_map", "test_states", "test_road_signs", "test_stop_card", "test_journal", "test_roads_and_towns",
+		"test_see_the_usa_needs_every_trip", "test_garage_filter", "test_travel_map", "test_states", "test_road_signs", "test_stop_card", "test_journal", "test_roads_and_towns", "test_town_signs",
 	]:
 		_test = test
 		call(test)
@@ -595,3 +595,45 @@ func test_roads_and_towns() -> void:
 	check(not boxes.hits(Rect2(25, 15, 10, 10)), "boxes: an erased box is gone")
 	boxes.clear()
 	check(boxes.size() == 0 and not boxes.hits(Rect2(120, 120, 5, 5)), "boxes: cleared")
+
+
+func test_town_signs() -> void:
+	check(MapShapes.state_at(41.88, -87.63) == "ILLINOIS" and MapShapes.state_at(44.39, -68.2) == "MAINE",
+			"states from a place: Chicago, Bar Harbor")
+	check(MapShapes.state_at(30.0, -40.0) == "", "no state in the middle of the Atlantic")
+	check(Route.state_code("MAINE") == "ME" and Route.state_code("ATLANTIS") == "", "a state's two letters")
+	var unknown := 0
+	var started := Time.get_ticks_msec()
+	for i in MapShapes.route_towns().size():
+		if Route.town_info(i).state == "":
+			unknown += 1
+	check(unknown * 100 < MapShapes.route_towns().size(), "nearly every town along the road has its state (%d don't)" % unknown)
+	print("  states for every town: %d ms" % (Time.get_ticks_msec() - started))
+	var buddy := load("res://scripts/buddy.gd")
+	check(buddy.town_sign_text({name = "Wiscasset", state = "ME", population = 3732}) == "WISCASSET, ME", "a town's sign")
+	check(buddy.town_sign_text({name = "Somewhere", state = "", population = 0}) == "SOMEWHERE", "a town's sign with no state")
+
+	var state := fresh()
+	var passed := []
+	state.town_reached.connect(func(town): passed.append(town))
+	var marks: Array = Route.town_marks()[state.trip_id]
+	# Past the towns where you start, up to just beyond one along the road.
+	var target: Array = []
+	for i in range(1, marks.size() - 1):
+		if marks[i][0] > 5 * Route.FEET_PER_MILE and marks[i][0] - marks[i - 1][0] > 2100 and marks[i + 1][0] - marks[i][0] > 2100:
+			target = marks[i]
+			break
+	state.add_feet(target[0] - 2000)
+	passed.clear()
+	state.add_feet(2001)
+	check(passed.size() == 1 and passed[0].name == MapShapes.route_towns()[target[1]][0],
+			"passing %s tells of it: %s" % [MapShapes.route_towns()[target[1]][0], passed])
+	passed.clear()
+	state.add_feet(1)
+	check(passed.is_empty() or passed[0].name != MapShapes.route_towns()[target[1]][0], "and only once")
+	var stop_names := Route.TRIPS[0].stops.map(func(stop): return stop.name)
+	var town_names := []
+	state.town_reached.connect(func(town): town_names.append(town.name))
+	state.add_feet(Route.feet_at(Route.TRIPS[0].stops[3]) - state.trip_at)
+	check(town_names.all(func(name): return not stop_names.has(name)), "towns named like a stop are left to the stop")
+	state.free()

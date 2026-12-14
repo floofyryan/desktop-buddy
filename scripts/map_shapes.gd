@@ -42,6 +42,50 @@ const ROUTE_TOWNS_DATA := "res://data/route_towns.json"
 static var _route_towns: Array = []
 
 
+## How far off a state's outline, in degrees, a place still counts as in it.
+const NEAR_STATE := 0.15
+static var _state_shapes := []  # [name, bounds, [PackedVector2Array, ...]]
+
+
+## The name of the state (as in STATES) at a latitude and longitude, or "".
+static func state_at(lat: float, lon: float) -> String:
+	if _state_shapes.is_empty():
+		for state in STATES:
+			var rings := []
+			var bounds := Rect2()
+			for part in state.parts:
+				var ring := PackedVector2Array()
+				ring.resize(part.size() / 2)
+				for i in ring.size():
+					ring[i] = Vector2(part[i * 2], part[i * 2 + 1])
+				rings.append(ring)
+				var box := Rect2(ring[0], Vector2.ZERO)
+				for p in ring:
+					box = box.expand(p)
+				bounds = box if bounds.size == Vector2.ZERO else bounds.merge(box)
+			_state_shapes.append([state.name, bounds, rings])
+	var at := Vector2(lon, lat)
+	for shape in _state_shapes:
+		if shape[1].grow(0.01).has_point(at):
+			for ring in shape[2]:
+				if Geometry2D.is_point_in_polygon(at, ring):
+					return shape[0]
+	# On the coast the map's outline is rough, and a town can fall just in the
+	# sea: take the nearest state, if it's close.
+	var nearest := ""
+	var best := NEAR_STATE
+	for shape in _state_shapes:
+		if not shape[1].grow(NEAR_STATE).has_point(at):
+			continue
+		for ring in shape[2]:
+			for i in ring.size():
+				var p := Geometry2D.get_closest_point_to_segment(at, ring[i], ring[(i + 1) % ring.size()])
+				if p.distance_to(at) < best:
+					best = p.distance_to(at)
+					nearest = shape[0]
+	return nearest
+
+
 static func route_towns() -> Array:
 	if _route_towns.is_empty():
 		var file := FileAccess.open(ROUTE_TOWNS_DATA, FileAccess.READ)

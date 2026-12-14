@@ -898,6 +898,10 @@ const STATE_NAMES := {
 	PA = "PENNSYLVANIA", OH = "OHIO", IN = "INDIANA", SD = "SOUTH DAKOTA", WY = "WYOMING", MT = "MONTANA", ID = "IDAHO",
 	VA = "VIRGINIA", NC = "NORTH CAROLINA", AL = "ALABAMA", FL = "FLORIDA",
 	NV = "NEVADA", UT = "UTAH", CT = "CONNECTICUT", RI = "RHODE ISLAND", NH = "NEW HAMPSHIRE", ME = "MAINE",
+	# And the rest, for towns near the road just over a state line.
+	AK = "ALASKA", AR = "ARKANSAS", CO = "COLORADO", DE = "DELAWARE", GA = "GEORGIA", HI = "HAWAII",
+	KY = "KENTUCKY", MD = "MARYLAND", MI = "MICHIGAN", NE = "NEBRASKA", NJ = "NEW JERSEY", ND = "NORTH DAKOTA",
+	SC = "SOUTH CAROLINA", VT = "VERMONT", WV = "WEST VIRGINIA", DC = "DISTRICT OF COLUMBIA",
 }
 
 
@@ -1029,6 +1033,23 @@ static func all_roads() -> Array:
 			if not entry.trips.has(trip):
 				entry.trips.append(trip)
 	return roads
+
+
+## A town along the road, by its index in MapShapes.route_towns(): {name,
+## state (its two letters, or "" if it can't be told), population (0 if
+## unknown)}.
+static func town_info(index: int) -> Dictionary:
+	var town: Array = MapShapes.route_towns()[index]
+	var state := MapShapes.state_at(town[1], town[2])
+	return {name = town[0], state = state_code(state), population = int(town[3])}
+
+
+## A state's two letters from its name on the map, e.g. "MAINE" -> "ME".
+static func state_code(map_name: String) -> String:
+	for code in STATE_NAMES:
+		if STATE_NAMES[code] == map_name:
+			return code
+	return ""
 
 
 ## How many different things are named in `marks` across every trip.

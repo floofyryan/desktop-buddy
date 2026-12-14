@@ -32,6 +32,8 @@ signal daily_goal_reached(bonus: int, streak: int)
 signal postcard_collected(stop: Dictionary)
 ## Something happened by the road (see scripts/roadside.gd); `feet` is its bonus.
 signal roadside_event(event: Dictionary, feet: int)
+## A town along the road just passed: {name, state, population} (Route.town_info).
+signal town_reached(town: Dictionary)
 
 const SAVE_PATH := "user://save.json"
 const AUTOSAVE_INTERVAL := 10.0
@@ -78,7 +80,7 @@ var achievements := {}  # achievement id -> true
 var stats := {throws = 0, max_combo = 0, pets = 0, roadside = 0}
 ## ui_scale 0 means "match the screen" (see UiTheme.ui_scale).
 var settings := {muted = false, paused = false, autostart = false, daily_goal = 2500, engine_sounds = true,
-		chatty = true, roadside = true, weather = true, stop_card = true, ui_scale = 0.0}
+		chatty = true, roadside = true, weather = true, stop_card = true, town_signs = true, ui_scale = 0.0}
 var last_bonus_day := ""
 ## Postcards from the big stops: stop id -> the day it was collected ("" if unknown).
 var postcards := {}
@@ -324,12 +326,16 @@ func add_feet(amount: int) -> void:
 	month.feet += amount
 	month.vehicles[loadout.vehicle] = month.vehicles.get(loadout.vehicle, 0) + amount
 	var left := amount
+	var passed_town := -1
 	while left > 0:
 		var length := Route.trip_feet(trip())
 		var step := mini(left, length - trip_at)
 		var from := trip_at
 		trip_at += step
 		left -= step
+		var town := _last_town_between(from, trip_at)
+		if town >= 0:
+			passed_town = town
 		for stop in Route.stops_between(trip(), from, trip_at):
 			trip_log[day].stops.append(stop.id)
 			_month(day).stops += 1
@@ -347,8 +353,28 @@ func add_feet(amount: int) -> void:
 	trip_log[day].to_at = trip_at
 	trip_log[day].to_trip = trip_id
 	feet_changed.emit()
+	if passed_town >= 0:
+		town_reached.emit(Route.town_info(passed_town))
 	if not _checks_held:
 		_check_achievements()
+
+
+## The last town along the road (its index in MapShapes.route_towns()) that's
+## after `from` and up to `to` on this trip, or -1. Towns that share a name
+## with one of the trip's stops are left to the stop.
+func _last_town_between(from: int, to: int) -> int:
+	var marks: Array = Route.town_marks().get(trip_id, [])
+	var first := marks.bsearch_custom([from, null], func(x, y): return x[0] <= y[0])
+	var last := marks.bsearch_custom([to, null], func(x, y): return x[0] <= y[0])
+	if first >= last:
+		return -1
+	var stops := {}
+	for stop in trip().stops:
+		stops[stop.name] = true
+	for i in range(last - 1, first - 1, -1):
+		if not stops.has(MapShapes.route_towns()[marks[i][1]][0]):
+			return marks[i][1]
+	return -1
 
 
 func _roadside_event() -> void:

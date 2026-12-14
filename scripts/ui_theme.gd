@@ -95,8 +95,8 @@ static func _tab(color: Color) -> StyleBoxFlat:
 	box.corner_radius_top_right = 8
 	box.border_width_bottom = 0
 	box.set_content_margin_all(8)
-	box.content_margin_left = 14
-	box.content_margin_right = 14
+	box.content_margin_left = 9
+	box.content_margin_right = 9
 	return box
 
 
@@ -108,6 +108,11 @@ static func ui_scale(screen: int) -> float:
 	var forced := OS.get_environment("DESKTOP_BUDDY_UI_SCALE").to_float()
 	if forced > 0.0:
 		return clampf(forced, 0.5, 4.0)
+	# The Garage's Settings tab can pick a size too.
+	var tree := Engine.get_main_loop() as SceneTree
+	var state := tree.root.get_node_or_null("GameState") if tree else null
+	if state and state.settings.get("ui_scale", 0.0) > 0.0:
+		return state.settings.ui_scale
 	var scale := DisplayServer.screen_get_scale(screen)
 	if scale <= 1.0:
 		var dpi := DisplayServer.screen_get_dpi(screen)

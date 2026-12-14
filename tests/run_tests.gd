@@ -165,6 +165,8 @@ func test_save_round_trip() -> void:
 	state.add_feet(Route.trip_feet(state.trip()) + 30 * MILE)
 	state.choose_next_trip("route66")
 	state.settings.daily_goal = 5000
+	state.settings.ui_scale = 1.5
+	state.settings.chatty = false
 	state.save_game()
 	var loaded := fresh()
 	loaded.load_game()
@@ -173,6 +175,8 @@ func test_save_round_trip() -> void:
 	check(loaded.trips_done == {"route66": 1}, "trips done: %s" % [loaded.trips_done])
 	check(loaded.next_trip_id == state.next_trip_id and loaded.upcoming_trip().id == "route66", "the chosen next trip")
 	check(loaded.settings.daily_goal == 5000, "a number setting")
+	check(loaded.settings.ui_scale == 1.5 and loaded.settings.ui_scale is float, "a fractional setting")
+	check(loaded.settings.chatty == false, "a yes/no setting")
 	check(loaded.postcards.has("santa_monica"), "postcards")
 	check(loaded.owns("dragon") and loaded.owns("paint_sunset"), "rewards")
 	check(not loaded.recovered_from_backup, "read the save itself")
@@ -241,6 +245,10 @@ func test_roadside_event() -> void:
 	state.add_keys(5)
 	check(events.size() == 1 and state.stats.roadside == 1, "one roadside event: %s" % [events])
 	check(state._keys_to_event >= Roadside.EVERY_MIN_KEYS, "the next one a while off")
+	state.settings.roadside = false
+	state._keys_to_event = 1
+	state.add_keys(5)
+	check(events.size() == 1, "none when they're switched off")
 	state.free()
 
 

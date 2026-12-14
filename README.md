@@ -124,7 +124,7 @@ Some items are **achievement rewards** instead (Golden Helmet, Flower Crown, Cap
 - **Daily bonus:** +1,000 ft after your first 1,000 keys each day.
 - **Daily goal:** pick how many keys you'd like to type each day (1,000 to 20,000) in the Garage's **Stats** tab. The buddy cheers when you're halfway, and reaching it gives bonus feet worth a tenth of the goal's keys, plus 10% more for every day in a row you've met it (up to double). Met days turn green in the 14-day chart.
 - **Roadside adventures:** every few thousand keys something happens by the road: pie at a diner, a free fill-up, a hitchhiker who knows a shortcut, bison on the prairie, a roadrunner in the desert, oranges on the coast. Some give bonus feet; others (a tailwind, a long downhill) make your next few hundred keys go twice as far. They're listed in `scripts/roadside.gd`.
-- **Achievements:** 17 of them, for total keys, your best day, day streaks (500+ keys a day), daily-goal streaks, typing speed, petting and throwing your buddy, roadside adventures, collecting and finishing each trip. Some give bonus feet. See the Garage's **Achievements** tab.
+- **Achievements:** 17 of them, for total keys, your best day, day streaks (500+ keys a day), daily-goal streaks, typing speed, petting and throwing your buddy, roadside adventures, collecting and finishing each trip. Some give bonus feet. See the Garage's **Awards** tab.
 - **Typing speed:** keep up 3+ keys a second for a few seconds to start **cruising**, or 6+ for **full throttle**. The buddy speeds up and its vehicle shoots boost flames (these don't add distance).
 
 The **Stats** tab shows keys today, best day, streak, miles driven and a 14-day chart.
@@ -139,7 +139,8 @@ Saves from before the road trip start you as far along the road as you've typed 
 - It breathes, blinks, squashes when it lands and stretches when it jumps, and casts a soft shadow on the taskbar. Fire, sparkles and lights glow.
 - Retro sound effects are generated in code (no audio files). While you type, the vehicle you're riding hums quietly: a car's putter, a boat's put-put, a plane's buzz, a saucer's warble, a bike's ticking freewheel, a skateboard's rumble, a surfboard's rush of water; it goes up a little at full throttle and fades when you stop. Opening the big map rustles like paper, and zooming blips. Mute everything from the menu, or just the engines with **Engine sounds**.
 - On Windows it hides from the **taskbar and Alt-Tab** and has a **tray icon** instead.
-- On a **high-DPI screen** (Windows at 150% or 200%, a Retina Mac, a 4K monitor) the Garage and the big map scale up to match, in steps of 0.5, so text stays readable. If it picks the wrong size, set the `DESKTOP_BUDDY_UI_SCALE` environment variable (for example to `1.5`) before starting it.
+- On a **high-DPI screen** (Windows at 150% or 200%, a Retina Mac, a 4K monitor) the Garage and the big map scale up to match, in steps of 0.5, so text stays readable. If it picks the wrong size, choose one under **Size** in the Garage's **Settings** tab (or set the `DESKTOP_BUDDY_UI_SCALE` environment variable, for example to `1.5`, before starting it).
+- The Garage's **Settings** tab has everything in one place: mute, engine sounds, pausing the trip, roadside adventures on or off, whether the buddy chats now and then, Start with Windows, the size of the Garage and big map, and a button that opens the save folder.
 
 ## How typing is counted
 

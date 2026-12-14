@@ -54,6 +54,10 @@ var _postcard_count: Label
 var _log_rows: Array = []  # {box, title, detail}, newest day first
 var _log_empty: Label
 var _goal_picker: OptionButton
+## Settings tab: setting key -> its CheckBox.
+var _setting_boxes := {}
+var _size_picker: OptionButton
+var _shown_scale := 0.0
 var _goal_bar: ProgressBar
 var _goal_label: Label
 var _goal_note: Label
@@ -132,8 +136,9 @@ func _build_ui() -> void:
 	_build_style_tab(tabs)
 	_build_vehicle_tab(_add_tab(tabs, "Vehicles"))
 	_build_postcards_tab(_add_tab(tabs, "Postcards"))
-	_build_achievements_tab(_add_tab(tabs, "Achievements"))
+	_build_achievements_tab(_add_tab(tabs, "Awards"))
 	_build_stats_tab(_add_tab(tabs, "Stats"))
+	_build_settings_tab(_add_tab(tabs, "Settings"))
 
 	var footer := HBoxContainer.new()
 	layout.add_child(footer)
@@ -809,6 +814,77 @@ func _refresh_log() -> void:
 		row.detail.text = text
 
 
+## Text and window sizes for the Settings tab; 0 is "match the screen".
+const UI_SIZES := [0.0, 1.0, 1.5, 2.0, 2.5, 3.0]
+
+
+func _build_settings_tab(list: VBoxContainer) -> void:
+	_add_heading(list, "Sound")
+	_setting_box(list, "muted", "Mute all sounds")
+	_setting_box(list, "engine_sounds", "Engine sounds while you type")
+	_add_heading(list, "Trip")
+	_setting_box(list, "paused", "Pause the trip (typing doesn't move you)")
+	_setting_box(list, "roadside", "Roadside adventures")
+	list.add_child(_dim_label("Your daily goal is in the Stats tab."))
+	_add_heading(list, "Buddy")
+	_setting_box(list, "chatty", "Chat now and then (it still talks about stops and rewards)")
+	if Autostart.is_supported():
+		_setting_box(list, "autostart", "Start with Windows")
+	_add_heading(list, "Size")
+	var size_row := HBoxContainer.new()
+	size_row.add_theme_constant_override("separation", 12)
+	list.add_child(size_row)
+	_size_picker = OptionButton.new()
+	for size in UI_SIZES:
+		_size_picker.add_item("Match the screen" if size == 0.0 else "%d%%" % int(size * 100))
+	_size_picker.item_selected.connect(func(index): GameState.set_setting("ui_scale", UI_SIZES[index]))
+	size_row.add_child(_size_picker)
+	var size_note := _dim_label("How big the Garage and the big map are drawn. Bigger suits a high-DPI screen.")
+	size_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	size_note.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	size_row.add_child(size_note)
+	_add_heading(list, "Save")
+	var save_row := HBoxContainer.new()
+	save_row.add_theme_constant_override("separation", 12)
+	list.add_child(save_row)
+	var folder := Button.new()
+	folder.text = "Open save folder"
+	folder.pressed.connect(func(): OS.shell_open(ProjectSettings.globalize_path("user://")))
+	save_row.add_child(folder)
+	var save_note := _dim_label("save.json is your trip; save.json.bak is the save before it, kept in case.")
+	save_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	save_note.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	save_row.add_child(save_note)
+
+
+func _setting_box(list: VBoxContainer, key: String, text: String) -> void:
+	var box := CheckBox.new()
+	box.text = text
+	box.toggled.connect(func(on: bool):
+		if on == GameState.settings[key]:
+			return
+		if key == "autostart" and not Autostart.set_enabled(on):
+			box.set_pressed_no_signal(not on)
+			return
+		GameState.set_setting(key, on))
+	list.add_child(box)
+	_setting_boxes[key] = box
+
+
+func _refresh_settings() -> void:
+	for key in _setting_boxes:
+		_setting_boxes[key].set_pressed_no_signal(GameState.settings[key])
+	_size_picker.select(maxi(0, UI_SIZES.find(GameState.settings.ui_scale)))
+	# A new size takes effect straight away.
+	var scale := UiTheme.ui_scale(current_screen)
+	if visible and _shown_scale > 0.0 and scale != _shown_scale:
+		UiTheme.fit_window(self, BASE_SIZE, BASE_MIN_SIZE)
+		move_to_center()
+		if _big_map and _big_map.visible:
+			_open_big_map()
+	_shown_scale = scale
+
+
 func _add_tab(tabs: TabContainer, tab_name: String) -> VBoxContainer:
 	var scroll := ScrollContainer.new()
 	scroll.name = tab_name
@@ -1005,6 +1081,7 @@ func _refresh() -> void:
 	_refresh_stats()
 	_refresh_postcards()
 	_refresh_log()
+	_refresh_settings()
 
 
 func _refresh_engine_button(button: Button, level: int) -> void:

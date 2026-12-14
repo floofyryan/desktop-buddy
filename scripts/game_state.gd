@@ -75,7 +75,9 @@ var engine_level := 0
 var history := {}  # "YYYY-MM-DD" -> keys typed that day
 var achievements := {}  # achievement id -> true
 var stats := {throws = 0, max_combo = 0, pets = 0, roadside = 0}
-var settings := {muted = false, paused = false, autostart = false, daily_goal = 2500, engine_sounds = true}
+## ui_scale 0 means "match the screen" (see UiTheme.ui_scale).
+var settings := {muted = false, paused = false, autostart = false, daily_goal = 2500, engine_sounds = true,
+		chatty = true, roadside = true, ui_scale = 0.0}
 var last_bonus_day := ""
 ## Postcards from the big stops: stop id -> the day it was collected ("" if unknown).
 var postcards := {}
@@ -150,7 +152,8 @@ func add_keys(count: int) -> void:
 	_keys_to_event -= count
 	if _keys_to_event <= 0:
 		_keys_to_event = Roadside.next_gap()
-		_roadside_event()
+		if settings.roadside:
+			_roadside_event()
 
 	_check_goal(day, history[day] - count, history[day])
 
@@ -653,7 +656,12 @@ func load_game() -> void:
 	var saved_settings: Dictionary = data.get("settings", {})
 	for key in settings:
 		var value = saved_settings.get(key, settings[key])
-		settings[key] = int(value) if settings[key] is int else bool(value)
+		if settings[key] is int:
+			settings[key] = int(value)
+		elif settings[key] is float:
+			settings[key] = float(value)
+		else:
+			settings[key] = bool(value)
 	if not settings.daily_goal in DAILY_GOALS:
 		settings.daily_goal = 2500
 	for day in data.get("goal_days", []):

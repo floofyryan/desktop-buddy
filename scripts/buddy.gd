@@ -212,7 +212,8 @@ func _process(delta: float) -> void:
 			_chatter_timer -= delta
 			if _chatter_timer <= 0.0:
 				_chatter_timer = randf_range(CHATTER_INTERVAL.x, CHATTER_INTERVAL.y)
-				say((CHATTER + vehicle.chatter() + _trip_chatter()).pick_random())
+				if GameState.settings.chatty:
+					say((CHATTER + vehicle.chatter() + _trip_chatter()).pick_random())
 		State.DRAG:
 			_process_drag()
 		State.ASLEEP:

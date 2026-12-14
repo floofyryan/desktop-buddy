@@ -115,6 +115,13 @@ func _ready() -> void:
 				_zoom = 2.5
 			queue_redraw())
 		_zoom_buttons.add_child(_follow_button)
+		var save := Button.new()
+		save.text = "Save"
+		save.tooltip_text = "Save the map as you see it as a picture in your Pictures folder"
+		save.custom_minimum_size = Vector2(0, 30)
+		save.focus_mode = Control.FOCUS_NONE
+		save.pressed.connect(save_image)
+		_zoom_buttons.add_child(save)
 		for button in [["+", "Zoom in", 1.5], ["−", "Zoom out", 1.0 / 1.5], ["Reset", "Show the whole trip", 0.0]]:
 			var b := Button.new()
 			b.text = button[0]
@@ -131,6 +138,45 @@ func _ready() -> void:
 					zoom_by(factor, _area / 2.0))
 			_zoom_buttons.add_child(b)
 		add_child(_zoom_buttons)
+
+
+## Saves the map as it's shown (without its buttons) as a PNG in
+## Pictures/Desktop Buddy, and says where for a few seconds.
+func save_image() -> void:
+	_zoom_buttons.visible = false
+	var card_shown := _card != null and _card.visible
+	if _card:
+		_card.visible = false
+	await RenderingServer.frame_post_draw
+	await RenderingServer.frame_post_draw
+	var shot := get_viewport().get_texture().get_image()
+	var area := Rect2i(get_window().get_final_transform() * get_global_rect())
+	area = area.intersection(Rect2i(Vector2i.ZERO, shot.get_size()))
+	_zoom_buttons.visible = true
+	if _card:
+		_card.visible = card_shown
+	var folder := OS.get_system_dir(OS.SYSTEM_DIR_PICTURES)
+	folder = folder.path_join("Desktop Buddy") if folder else ProjectSettings.globalize_path("user://postcards")
+	DirAccess.make_dir_recursive_absolute(folder)
+	var path := folder.path_join("%s map.png" % _trip.get("name", "Trip"))
+	var note := Label.new()
+	note.add_theme_color_override("font_color", INK)
+	note.add_theme_font_size_override("font_size", 13)
+	var box := StyleBoxFlat.new()
+	box.bg_color = PAPER
+	box.border_color = PAPER_EDGE
+	box.set_border_width_all(2)
+	box.set_corner_radius_all(6)
+	box.set_content_margin_all(6)
+	note.add_theme_stylebox_override("normal", box)
+	if shot.get_region(area).save_png(path) == OK:
+		note.text = "Saved as %s" % path
+		Sfx.play("paper")
+	else:
+		note.text = "Couldn't save it to %s, sorry." % folder
+	note.position = Vector2(14, size.y - 64)
+	add_child(note)
+	get_tree().create_timer(4.0).timeout.connect(note.queue_free)
 
 
 ## Back to the whole trip.

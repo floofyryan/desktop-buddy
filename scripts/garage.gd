@@ -15,6 +15,8 @@ const DRESSING_ZOOM := 5
 const OUTFIT_SLOTS := ["hat", "suit", "extra"]
 const PAINT_SHADER := preload("res://scripts/paint.gdshader")
 const DONE_COLOR := UiTheme.GREEN
+## How many days the trip log in the Stats tab shows.
+const LOG_DAYS := 14
 
 var _trip_label: Label
 var _summary_label: Label
@@ -40,6 +42,8 @@ var _blush_toggle: CheckButton
 var _big_map: Window
 var _postcards: Array = []  # {view, stop, note}
 var _postcard_count: Label
+var _log_rows: Array = []  # {box, title, detail}, newest day first
+var _log_empty: Label
 
 
 func _init() -> void:
@@ -617,13 +621,14 @@ func _refresh_postcards() -> void:
 			GameState.postcards.size(), _postcards.size()]
 
 
-## "2026-12-14" -> "Dec 14, 2026".
+## "2026-12-14" -> "Dec 14" (with the year if it isn't this year).
 static func _date_text(day: String) -> String:
 	var parts := day.split("-")
 	if parts.size() != 3:
 		return day
 	const MONTHS := ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
-	return "%s %d, %s" % [MONTHS[clampi(int(parts[1]) - 1, 0, 11)], int(parts[2]), parts[0]]
+	var text := "%s %d" % [MONTHS[clampi(int(parts[1]) - 1, 0, 11)], int(parts[2])]
+	return text if GameState.today().begins_with(parts[0]) else "%s, %s" % [text, parts[0]]
 
 
 func _build_achievements_tab(list: VBoxContainer) -> void:
@@ -669,6 +674,52 @@ func _build_stats_tab(list: VBoxContainer) -> void:
 	_chart.custom_minimum_size = Vector2(0, 200)
 	list.add_child(_chart)
 	list.add_child(_dim_label("Days with %d+ keys keep your streak going." % GameState.STREAK_MIN_KEYS))
+
+	_add_heading(list, "Trip log")
+	_log_empty = _dim_label("Type to get going: each day's drive shows up here.")
+	list.add_child(_log_empty)
+	for i in LOG_DAYS:
+		var box := VBoxContainer.new()
+		box.add_theme_constant_override("separation", 0)
+		list.add_child(box)
+		var title := Label.new()
+		box.add_child(title)
+		var detail := _dim_label("")
+		detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		box.add_child(detail)
+		_log_rows.append({box = box, title = title, detail = detail})
+
+
+## One line per day of the trip log, newest first.
+func _refresh_log() -> void:
+	var days := GameState.trip_log.keys()
+	days.sort()
+	days.reverse()
+	_log_empty.visible = days.is_empty()
+	for i in _log_rows.size():
+		var row: Dictionary = _log_rows[i]
+		row.box.visible = i < days.size()
+		if i >= days.size():
+			continue
+		var day: String = days[i]
+		var entry: Dictionary = GameState.trip_log[day]
+		var when := "Today" if day == GameState.today() else _date_text(day)
+		if day == GameState.shift_day(GameState.today(), -1):
+			when = "Yesterday"
+		row.title.text = "%s · %s mi" % [when, miles_text(entry.end - entry.start)]
+		var from := Route.current_stop(entry.start)
+		var to := Route.current_stop(entry.end)
+		var text := "Around %s" % Route.label(from) if from.id == to.id and entry.stops.is_empty() \
+				else "%s to %s" % [Route.label(from), Route.label(to)]
+		text += " · mile %s to %s" % [miles_text(Route.lap_feet(entry.start)), miles_text(Route.lap_feet(entry.end))]
+		if not entry.stops.is_empty():
+			var names := []
+			for id in entry.stops:
+				for stop in Route.STOPS:
+					if stop.id == id:
+						names.append(stop.name)
+			text += " · Stopped in " + ", ".join(names)
+		row.detail.text = text
 
 
 func _add_tab(tabs: TabContainer, tab_name: String) -> VBoxContainer:
@@ -852,6 +903,7 @@ func _refresh() -> void:
 	_update_paint_previews()
 	_refresh_stats()
 	_refresh_postcards()
+	_refresh_log()
 
 
 func _refresh_engine_button(button: Button, level: int) -> void:

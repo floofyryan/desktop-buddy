@@ -55,6 +55,8 @@ var settings := {muted = false, paused = false, autostart = false}
 var last_bonus_day := ""
 ## Postcards from the big stops: stop id -> the day it was collected ("" if unknown).
 var postcards := {}
+## The trip day by day: "YYYY-MM-DD" -> {start, end (feet), stops (ids passed)}.
+var trip_log := {}
 ## Where the buddy window was, so it comes back to the same spot. null = never saved.
 var window_position = null
 var combo_tier := 0
@@ -200,7 +202,11 @@ func add_feet(amount: int) -> void:
 		feet_today = 0
 	feet_today += amount
 	_dirty = true
+	if not trip_log.has(day):
+		trip_log[day] = {start = from, end = from, stops = []}
+	trip_log[day].end = feet
 	for passed in Route.stops_between(from, feet):
+		trip_log[day].stops.append(passed.stop.id)
 		var rewards := []
 		for id in passed.stop.rewards:
 			if not owns(id):
@@ -366,6 +372,7 @@ func save_game() -> void:
 		settings = settings,
 		last_bonus_day = last_bonus_day,
 		postcards = postcards,
+		trip_log = trip_log,
 		window_position = [window_position.x, window_position.y] if window_position != null else null,
 	}
 	var file := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
@@ -409,6 +416,14 @@ func load_game() -> void:
 	for day in saved_history:
 		if day >= oldest:
 			history[day] = int(saved_history[day])
+
+	var saved_log = data.get("trip_log", {})
+	if saved_log is Dictionary:
+		for day in saved_log:
+			var entry = saved_log[day]
+			if day >= oldest and entry is Dictionary:
+				trip_log[day] = {start = int(entry.get("start", 0)), end = int(entry.get("end", 0)),
+						stops = Array(entry.get("stops", [])).map(func(id): return str(id))}
 
 	var saved_stats: Dictionary = data.get("stats", {})
 	for key in stats:

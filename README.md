@@ -77,6 +77,8 @@ The trip follows Route 66 for about 2,175 miles through 24 real towns. The best 
 | San Bernardino, CA | 2,100 | Crown |
 | Santa Monica, CA | 2,175 | Dragon, and the end of the trail |
 
+**Trip log:** the Garage's **Stats** tab keeps a log of the last 14 days of the trip: how many miles you went each day, from where to where, and the stops you passed.
+
 **Postcards:** each of the trip's big stops (Chicago, St. Louis, Oklahoma City, Amarillo, Albuquerque, Flagstaff and Santa Monica) gives you a pixel-art postcard: the skyline on the lake, the Gateway Arch, a windmill and an oil pump in the wheat, Cadillac Ranch, balloons over the Sandias, snowy peaks over the pines, and the pier at sunset. They're kept in the Garage's **Postcards** tab, with the day you got each one.
 
 After Santa Monica you start another lap from Chicago and keep everything. Miles are approximate. To change the route, edit `scripts/route.gd`.

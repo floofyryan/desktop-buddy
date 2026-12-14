@@ -10,6 +10,13 @@ Keeps towns within NEAR_KM of a trip's road, with their population (0 where
 Overture has none), Overture's prominence (higher is more important), and
 where each trip passes them: [[trip id, mile], ...], for the towns-passed
 achievements. Each entry is [name, lat, lon, population, prominence, passes].
+
+Also writes data/route_town_marks.json, the same passes by trip: {trip id:
+[mile, town index, mile, town index, ...]} in order, which the game reads at
+start-up for the achievements without loading all the towns. To write just
+that from route_towns.json:
+
+    python3 tools/road_routes/fetch_towns.py --marks
 """
 import json
 import math
@@ -24,6 +31,7 @@ import shapely
 S = os.environ.get('ROAD_CACHE', 'road_cache')
 RELEASE = 'overturemaps-us-west-2/release/2026-11-18.0/theme=divisions/type=division/'
 OUT = os.path.join(os.path.dirname(__file__), '..', '..', 'data', 'route_towns.json')
+MARKS_OUT = os.path.join(os.path.dirname(__file__), '..', '..', 'data', 'route_town_marks.json')
 BOX = (-126.0, -64.0, 23.0, 50.0)  # west, east, south, north
 NEAR_KM = 5.0
 fs = pafs.S3FileSystem(anonymous=True, region='us-west-2')
@@ -120,8 +128,24 @@ def main():
     with open(OUT, 'w') as f:
         f.write('[\n' + ',\n'.join(json.dumps(t) for t in out) + '\n]\n')
     print('wrote', len(out), 'towns to', os.path.normpath(OUT))
+    write_marks(out)
+
+
+def write_marks(towns):
+    marks = {}
+    for i, town in enumerate(towns):
+        for trip_id, mile in town[5]:
+            marks.setdefault(trip_id, []).append((mile, i))
+    with open(MARKS_OUT, 'w') as f:
+        f.write('{\n' + ',\n'.join('%s: %s' % (json.dumps(trip_id), json.dumps([v for mark in sorted(marks[trip_id]) for v in mark]))
+                                   for trip_id in sorted(marks)) + '\n}\n')
+    print('wrote the passes of', len(marks), 'trips to', os.path.normpath(MARKS_OUT))
 
 
 if __name__ == '__main__':
-    import shapely.ops
-    main()
+    import sys
+    if sys.argv[1:] == ['--marks']:
+        write_marks(json.load(open(OUT)))
+    else:
+        import shapely.ops
+        main()

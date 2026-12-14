@@ -52,6 +52,9 @@ const LANDMARK_FILL := Color("f2b544")
 
 
 var _head := BuddyHead.new()
+## The ring that pulses round you: drawn on its own, so the map itself only
+## redraws when something on it changes.
+var _pulse := Pulse.new()
 var _buddy_box := Rect2()
 ## How much bigger than its usual size the map is drawn (it gets more detail
 ## and bigger, sharper text when there's room), and its size before that.
@@ -97,15 +100,23 @@ var _card: PanelContainer
 var _card_about := {}
 var _zoom_buttons: HBoxContainer
 ## Boxes already used this frame: placed labels and things they mustn't cover.
-var _taken: Array[Rect2] = []
+var _taken := Boxes.new()
 ## Little boxes along the road, which map labels keep off.
-var _road_boxes: Array[Rect2] = []
+var _road_boxes := Boxes.new()
+var _town_spots := PackedVector2Array()
+var _town_spots_for := []
+## Text sizes already measured, for this map scale: font size -> text -> size.
+var _text_sizes := {}
+var _text_sizes_k := 0.0
 ## Names already on the map this frame, so none is written twice.
 var _labelled := {}
 
 
 func _ready() -> void:
+	add_child(_pulse)
 	add_child(_head)
+	for changed in [GameState.feet_changed, GameState.trip_started, GameState.settings_changed]:
+		changed.connect(queue_redraw)
 	clip_contents = true
 	if zoomable:
 		mouse_default_cursor_shape = Control.CURSOR_DRAG
@@ -304,6 +315,8 @@ func _click(at: Vector2) -> void:
 	_card.show()
 	Sfx.play("pick")
 	queue_redraw()
+	# Its size is only known once its labels are laid out.
+	_place_card.call_deferred()
 
 
 ## What a hotspot is about, as a name that stays the same from frame to frame.
@@ -372,11 +385,6 @@ func _clamp_view() -> void:
 	var whole := Rect2(_base(NORTH, WEST), Vector2.ZERO).expand(_base(SOUTH, EAST))
 	_pan.x = clampf(_pan.x, whole.end.x * (1.0 - _zoom), whole.position.x * (1.0 - _zoom))
 	_pan.y = clampf(_pan.y, whole.end.y * (1.0 - _zoom), whole.position.y * (1.0 - _zoom))
-
-
-func _process(_delta: float) -> void:
-	if is_visible_in_tree():
-		queue_redraw()  # the marker pulses
 
 
 func _draw() -> void:
@@ -477,10 +485,10 @@ func _draw() -> void:
 				last[road[0]] = at
 
 	# You are here.
-	var pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() / 250.0)
 	_head.visible = _inside(here, 8.0)
-	if _head.visible:
-		draw_arc(here, 10.0 + pulse * 4.0, 0, TAU, 48, Color(ROAD, 0.7 - pulse * 0.5), 2.0, true)
+	_pulse.visible = _head.visible
+	_pulse.position = here * _k
+	_pulse.scale = Vector2(_k, _k)
 	# The buddy is pixel art, so it's only ever scaled by whole steps.
 	var head_scale := maxf(1.0, roundf(_k))
 	_head.scale = Vector2(head_scale, head_scale)
@@ -1026,12 +1034,19 @@ func _label_towns(font: Font) -> void:
 			least = step[1]
 	if least == INF:
 		return
-	for town in MapShapes.route_towns():
+	var towns := MapShapes.route_towns()
+	var spots := _route_town_spots()
+	# The part of the map on show, before zooming and moving, to skip the
+	# thousands of towns out of view cheaply.
+	var pad := 6.0 + 4.0
+	var view := Rect2((Vector2(pad, pad) - _pan) / _zoom, (_area - Vector2(pad, pad) * 2.0) / _zoom)
+	for i in towns.size():
+		var town: Array = towns[i]
 		if town[4] < least:
 			break
-		if named.has(town[0]):
+		if not view.has_point(spots[i]) or named.has(town[0]):
 			continue
-		var at := _place(town[1], town[2])
+		var at := spots[i] * _zoom + _pan
 		if not _inside(at, 4.0):
 			continue
 		# These towns are on the road, so their dots can be too.
@@ -1042,6 +1057,17 @@ func _label_towns(font: Font) -> void:
 			draw_circle(at, 1.2, Color(INK, 0.5), true, -1.0, true)
 			_taken.append(dot)
 			named[town[0]] = true
+
+
+## Where each of MapShapes.route_towns() is, before zooming and moving;
+## worked out once for each size of map and trip.
+func _route_town_spots() -> PackedVector2Array:
+	if _town_spots_for != [_area, _trip.get("id")]:
+		_town_spots_for = [_area, _trip.get("id")]
+		_town_spots.clear()
+		for town in MapShapes.route_towns():
+			_town_spots.append(_base(town[1], town[2]))
+	return _town_spots
 
 
 ## Interstate numbers on little blue signs, a few for each road on show.
@@ -1168,6 +1194,18 @@ func _place_label(font: Font, text: String, font_size: int, color: Color, spots:
 
 
 func _text_size(font: Font, text: String, font_size: int) -> Vector2:
+	if _text_sizes_k != _k:
+		_text_sizes_k = _k
+		_text_sizes.clear()
+	if not _text_sizes.has(font_size):
+		_text_sizes[font_size] = {}
+	var known: Dictionary = _text_sizes[font_size]
+	if not known.has(text):
+		known[text] = _measure(font, text, font_size)
+	return known[text]
+
+
+func _measure(font: Font, text: String, font_size: int) -> Vector2:
 	var width := 0.0
 	var lines := text.split("\n")
 	var real_size := roundi(font_size * _k)
@@ -1198,10 +1236,7 @@ func _cover(box: Rect2) -> float:
 		return INF
 	var map := Rect2(Vector2(6, 6), _area - Vector2(12, 12))
 	var total := (box.get_area() - map.intersection(box).get_area()) * 10.0
-	for taken in _taken:
-		total += taken.intersection(box).get_area()
-	for mark in _road_boxes:
-		total += mark.intersection(box).get_area() * 0.5
+	total += _taken.cover(box) + _road_boxes.cover(box) * 0.5
 	# You're drawn on top of everything, so a name under you can't be read.
 	total += _buddy_box.intersection(box).get_area() * 20.0
 	return total
@@ -1211,14 +1246,7 @@ func _cover(box: Rect2) -> float:
 func _fits(box: Rect2, avoid_road: bool) -> bool:
 	if _area.x < 20.0 or _area.y < 20.0 or not Rect2(Vector2(6, 6), _area - Vector2(12, 12)).encloses(box):
 		return false
-	for taken in _taken:
-		if taken.intersects(box):
-			return false
-	if avoid_road:
-		for mark in _road_boxes:
-			if mark.intersects(box):
-				return false
-	return true
+	return not _taken.hits(box) and not (avoid_road and _road_boxes.hits(box))
 
 
 ## How far a kind of detail that starts at zoom `from` has faded in.
@@ -1366,6 +1394,87 @@ func _draw_compass(at: Vector2) -> void:
 
 ## The top 32 rows of the buddy (head and shoulders), drawn with the paint
 ## shader so their skin, hair and clothes colours show.
+## Boxes on the map, filed by the squares of a grid they touch, so asking
+## whether a label would cover any of them only looks at those nearby: zoomed
+## in there are thousands, and each label tries a dozen spots.
+class Boxes:
+	const CELL := 32.0
+	var _boxes: Array[Rect2] = []
+	var _live := PackedByteArray()
+	var _cells := {}  # Vector2i -> [index into _boxes, ...]
+	## The last query each box was counted in, so one in several squares
+	## counts once.
+	var _seen := PackedInt32Array()
+	var _query := 0
+
+	func append(box: Rect2) -> void:
+		var index := _boxes.size()
+		_boxes.append(box)
+		_live.append(1)
+		_seen.append(0)
+		for cell in _cells_of(box):
+			if not _cells.has(cell):
+				_cells[cell] = []
+			_cells[cell].append(index)
+
+	func erase(box: Rect2) -> void:
+		for i in _boxes.size():
+			if _live[i] and _boxes[i] == box:
+				_live[i] = 0
+				return
+
+	func clear() -> void:
+		_boxes.clear()
+		_live.clear()
+		_seen.clear()
+		_cells.clear()
+
+	func size() -> int:
+		return _boxes.size()
+
+	## Whether `box` overlaps any of them.
+	func hits(box: Rect2) -> bool:
+		for cell in _cells_of(box):
+			for i in _cells.get(cell, []):
+				if _live[i] and _boxes[i].intersects(box):
+					return true
+		return false
+
+	## How much of them `box` covers, in all.
+	func cover(box: Rect2) -> float:
+		_query += 1
+		var total := 0.0
+		for cell in _cells_of(box):
+			for i in _cells.get(cell, []):
+				if _live[i] and _seen[i] != _query:
+					_seen[i] = _query
+					total += _boxes[i].intersection(box).get_area()
+		return total
+
+	func _cells_of(box: Rect2) -> Array[Vector2i]:
+		var cells: Array[Vector2i] = []
+		var from := Vector2i((box.position / CELL).floor())
+		var to := Vector2i((box.end / CELL).floor())
+		for x in range(from.x, to.x + 1):
+			for y in range(from.y, to.y + 1):
+				cells.append(Vector2i(x, y))
+		return cells
+
+
+## The ring round you on the map, pulsing.
+class Pulse extends Control:
+	func _ready() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _process(_delta: float) -> void:
+		if is_visible_in_tree():
+			queue_redraw()
+
+	func _draw() -> void:
+		var pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() / 250.0)
+		draw_arc(Vector2.ZERO, 10.0 + pulse * 4.0, 0, TAU, 48, Color(ROAD, 0.7 - pulse * 0.5), 2.0, true)
+
+
 class BuddyHead extends Control:
 	const CROP := 32.0
 

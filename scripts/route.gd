@@ -974,8 +974,13 @@ static func feet_at(stop: Dictionary) -> int:
 
 
 ## Where a trip goes on to each road, in feet into the trip: [[feet, road], ...]
-## in order, from each stop's `roads` (the leg into it).
+## in order, from each stop's `roads` (the leg into it). Kept per trip, as
+## it's asked after every key.
 static func road_marks(trip: Dictionary) -> Array:
+	var length := trip_feet(trip)
+	var kept: Array = _road_marks.get(trip.id, [])
+	if not kept.is_empty() and kept[0] == length:
+		return kept[1]
 	var marks := []
 	for i in range(1, trip.stops.size()):
 		var a: Dictionary = trip.stops[i - 1]
@@ -983,25 +988,30 @@ static func road_marks(trip: Dictionary) -> Array:
 		for road in b.get("roads", []):
 			marks.append([feet_at(a) + int((feet_at(b) - feet_at(a)) * float(road[1])), str(road[0])])
 	marks.sort_custom(func(x, y): return x[0] < y[0])
+	_road_marks[trip.id] = [length, marks]
 	return marks
 
 
+static var _road_marks := {}
+const TOWN_MARKS_DATA := "res://data/route_town_marks.json"
 static var _town_marks := {}
 
 
 ## Where each trip passes the towns along its road: trip id -> [[feet, town
-## index in MapShapes.route_towns()], ...] in order.
+## index in MapShapes.route_towns()], ...] in order. From
+## data/route_town_marks.json, so start-up needn't read all the towns.
 static func town_marks() -> Dictionary:
 	if _town_marks.is_empty():
-		var towns := MapShapes.route_towns()
-		for i in towns.size():
-			var town: Array = towns[i]
-			for pass_by in (town[5] if town.size() > 5 else []):
-				if not _town_marks.has(pass_by[0]):
-					_town_marks[pass_by[0]] = []
-				_town_marks[pass_by[0]].append([int(float(pass_by[1]) * FEET_PER_MILE), i])
-		for id in _town_marks:
-			_town_marks[id].sort_custom(func(x, y): return x[0] < y[0])
+		var file := FileAccess.open(TOWN_MARKS_DATA, FileAccess.READ)
+		var parsed = JSON.parse_string(file.get_as_text()) if file else null
+		if parsed is Dictionary:
+			for id in parsed:
+				var flat: Array = parsed[id]
+				var marks := []
+				marks.resize(flat.size() / 2)
+				for i in marks.size():
+					marks[i] = [int(flat[i * 2] * FEET_PER_MILE), int(flat[i * 2 + 1])]
+				_town_marks[id] = marks
 	return _town_marks
 
 

@@ -364,7 +364,7 @@ You can also run the counter yourself (`python tools\key_counter.py`). It keeps 
 | `tools/spritekit.py` | The shape-shading toolkit `make_sprites.py` uses |
 | `tools/make_postcards.py` | Draws the postcards in `art/postcards/` (`python3 tools/make_postcards.py`) |
 | `tools/make_map_geo.py` | Builds `data/map_shapes.json` from Natural Earth map data (`python3 tools/make_map_geo.py`), plus hand-drawn Florida Keys, which are too small for the data |
-| `tools/road_routes/` | Routes every trip along the real roads (historic Route 66, the Great River Road, I-90, Skyline Drive, the Blue Ridge and Natchez Trace parkways, the coast highways, the Overseas Highway, canyon country's byways) using Overture Maps road data, and writes the road's points and the numbered roads each leg takes into `scripts/route.gd` (steps in `fetch.py`); `fetch_towns.py` writes the small towns along the roads to `data/route_towns.json` |
+| `tools/road_routes/` | Routes every trip along the real roads (historic Route 66, the Great River Road, I-90, Skyline Drive, the Blue Ridge and Natchez Trace parkways, the coast highways, the Overseas Highway, canyon country's byways) using Overture Maps road data, and writes the road's points and the numbered roads each leg takes into `scripts/route.gd` (steps in `fetch.py`); `fetch_towns.py` writes the small towns along the roads to `data/route_towns.json` (read only when the big map is zoomed in), and where each trip passes them to `data/route_town_marks.json` (read at start-up for the towns achievements) |
 | `tests/run_tests.gd` | Tests for the trip maths, saves, backups and rewards |
 | `fonts/` | [Pixelify Sans](https://github.com/eifetx/Pixelify-Sans), under the SIL Open Font License (`fonts/OFL.txt`) |
 

@@ -552,3 +552,30 @@ func test_roads_and_towns() -> void:
 	var total := Catalog.goal_of(Catalog.ACHIEVEMENTS.filter(func(ach): return ach.id == "roads_all")[0])
 	check(total > 40, "every numbered road on the map (%d)" % total)
 	state.free()
+
+	# The marks read at start-up agree with the towns' own passes.
+	var towns_data := MapShapes.route_towns()
+	var marks := Route.town_marks()
+	var agree := marks.size() == Route.TRIPS.size()
+	var count := 0
+	for id in marks:
+		for mark in marks[id]:
+			count += 1
+			var passes: Array = towns_data[mark[1]][5].filter(func(each): return each[0] == id)
+			agree = agree and passes.size() == 1 and mark[0] == int(float(passes[0][1]) * Route.FEET_PER_MILE)
+	var expected := 0
+	for town in towns_data:
+		expected += town[5].size()
+	check(agree and count == expected, "route_town_marks.json matches route_towns.json (%d passes)" % count)
+
+	# The big map's label boxes, filed by grid square.
+	var boxes = load("res://scripts/trip_map.gd").Boxes.new()
+	boxes.append(Rect2(10, 10, 20, 10))
+	boxes.append(Rect2(100, 100, 80, 80))  # across several squares
+	check(boxes.hits(Rect2(25, 15, 10, 10)) and not boxes.hits(Rect2(40, 40, 10, 10)), "boxes: overlaps found, others not")
+	check(not boxes.hits(Rect2(30, 10, 5, 5)), "boxes: only touching isn't covering")
+	check(is_equal_approx(boxes.cover(Rect2(90, 90, 200, 200)), 6400.0), "boxes: a box in several squares counts once")
+	boxes.erase(Rect2(10, 10, 20, 10))
+	check(not boxes.hits(Rect2(25, 15, 10, 10)), "boxes: an erased box is gone")
+	boxes.clear()
+	check(boxes.size() == 0 and not boxes.hits(Rect2(120, 120, 5, 5)), "boxes: cleared")

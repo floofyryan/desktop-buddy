@@ -105,6 +105,8 @@ var _dirty := false
 var _autosave_timer := 0.0
 ## The part of a foot left over when the stride isn't a whole number.
 var _feet_fraction := 0.0
+## While typing is counted, add_feet leaves the achievements to add_keys.
+var _checks_held := false
 var _keys_to_event := Roadside.next_gap()
 
 
@@ -140,6 +142,8 @@ func _notification(what: int) -> void:
 func add_keys(count: int) -> void:
 	if settings.paused or count <= 0:
 		return
+	# Achievements are checked once, at the end, rather than after each step.
+	_checks_held = true
 	total_keys += count
 	var day := today()
 	history[day] = history.get(day, 0) + count
@@ -172,6 +176,7 @@ func add_keys(count: int) -> void:
 		last_bonus_day = day
 		daily_bonus_awarded.emit(DAILY_BONUS_FEET)
 		add_feet(DAILY_BONUS_FEET)
+	_checks_held = false
 	_check_achievements()
 
 
@@ -342,7 +347,8 @@ func add_feet(amount: int) -> void:
 	trip_log[day].to_at = trip_at
 	trip_log[day].to_trip = trip_id
 	feet_changed.emit()
-	_check_achievements()
+	if not _checks_held:
+		_check_achievements()
 
 
 func _roadside_event() -> void:
@@ -454,7 +460,7 @@ func roads_driven() -> int:
 	return _count_passed("roads", func(trip): return Route.road_marks(trip))
 
 
-## How many of the towns along the roads (data/route_towns.json) you've
+## How many of the towns along the roads (data/route_town_marks.json) you've
 ## passed, on the trips you've finished and so far on this one.
 func towns_passed() -> int:
 	return _count_passed("towns", func(trip): return Route.town_marks().get(trip.id, []))
@@ -621,8 +627,14 @@ func _check_achievements() -> void:
 	var changed := true
 	while changed:
 		changed = false
+		# Some stats are asked by several achievements: work each out once.
+		var values := {}
 		for ach in Catalog.ACHIEVEMENTS:
-			if achievements.has(ach.id) or stat_value(ach.stat) < Catalog.goal_of(ach):
+			if achievements.has(ach.id):
+				continue
+			if not values.has(ach.stat):
+				values[ach.stat] = stat_value(ach.stat)
+			if values[ach.stat] < Catalog.goal_of(ach):
 				continue
 			achievements[ach.id] = true
 			_dirty = true

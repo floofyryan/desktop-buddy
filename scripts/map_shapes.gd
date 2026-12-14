@@ -33,6 +33,24 @@ static var TOWNS: Array = _data.towns
 static var SUMMITS: Array = _data.summits
 
 
+## Small towns along the trips' roads (data/route_towns.json, made by
+## tools/road_routes/fetch_towns.py from Overture Maps): name, lat, lon,
+## population (0 if unknown) and prominence, most prominent first. Loaded the
+## first time the map is zoomed in far enough to name them.
+const ROUTE_TOWNS_DATA := "res://data/route_towns.json"
+static var _route_towns: Array = []
+
+
+static func route_towns() -> Array:
+	if _route_towns.is_empty():
+		var file := FileAccess.open(ROUTE_TOWNS_DATA, FileAccess.READ)
+		if file:
+			var parsed = JSON.parse_string(file.get_as_text())
+			if parsed is Array:
+				_route_towns = parsed
+	return _route_towns
+
+
 static func _load() -> Dictionary:
 	var json: JSON = load(DATA)
 	var data: Dictionary = json.data

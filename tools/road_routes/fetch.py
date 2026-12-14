@@ -7,6 +7,7 @@ The whole job, from the project folder (pip install pyarrow shapely):
     python3 tools/road_routes/fetch.py          # about 3 minutes, ~500 MB cache
     python3 tools/road_routes/route_roads.py    # writes road_cache/vias_all.json
     python3 tools/road_routes/write_vias.py road_cache/vias_all.json
+    python3 tools/road_routes/fetch_towns.py    # data/route_towns.json
 
 ROAD_CACHE sets the cache folder (default ./road_cache). Each trip's roads are
 picked in route_roads.py's PREFER table.

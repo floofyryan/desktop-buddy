@@ -74,8 +74,13 @@ const HIGHWAYS_FROM := 1.6
 const RIVER_NAMES_FROM := 1.8
 const SUMMITS_FROM := 2.2
 const HIGHWAY_NAMES_FROM := 2.5
+## Zoomed in this far, the road shows the number of each road it takes.
+const ROAD_NUMBERS_FROM := 2.0
 ## Towns shown at each zoom: [zoom, smallest population].
 const TOWNS_FROM := [[1.6, 150000], [2.5, 40000], [3.5, 10000], [5.0, 0]]
+## And zoomed in further, the small towns along the road, by their
+## prominence in tools/road_routes/fetch_towns.py's data (most have 9).
+const ROUTE_TOWNS_FROM := [[2.5, 30], [3.0, 20], [4.0, 9]]
 ## How far the map is zoomed in, and how far it's moved, in map units.
 var _zoom := 1.0
 var _pan := Vector2.ZERO
@@ -449,12 +454,27 @@ func _draw() -> void:
 		draw_circle(points[i], r, VISITED if visited else PAPER, true, -1.0, true)
 		_taken.append(Rect2(points[i] - Vector2(r + 2, r + 2), Vector2(r + 2, r + 2) * 2.0))
 
-	# Road signs along the road, like a real road map.
-	for i in range(1, points.size() - 1, 4):
-		var mid := _point_along(segments[i], 0.5)
-		if points[i].distance_to(points[i + 1]) > 28.0 and _inside(mid, 10.0):
-			_draw_shield(mid - Vector2(7, 8), 0.5)
-			_taken.append(Rect2(mid - Vector2(8, 9), Vector2(17, 18)))
+	# Road signs along the road, like a real road map: the trip's own sign now
+	# and then, or zoomed in, the number of each road it takes.
+	if _zoom < ROAD_NUMBERS_FROM:
+		for i in range(1, points.size() - 1, 4):
+			var mid := _point_along(segments[i], 0.5)
+			if points[i].distance_to(points[i + 1]) > 28.0 and _inside(mid, 10.0):
+				_draw_shield(mid - Vector2(7, 8), 0.5)
+				_taken.append(Rect2(mid - Vector2(8, 9), Vector2(17, 18)))
+	else:
+		var last := {}
+		for i in segments.size():
+			for road in _stops[i + 1].get("roads", []):
+				var at := _point_along(segments[i], road[1])
+				if not _inside(at, 10.0) or (last.has(road[0]) and last[road[0]].distance_to(at) < 160.0):
+					continue
+				var box := _road_sign_box(font, road[0], at)
+				if not _fits(box.grow(1.0), false):
+					continue
+				_draw_road_sign(font, road[0], box)
+				_taken.append(box.grow(2.0))
+				last[road[0]] = at
 
 	# You are here.
 	var pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() / 250.0)
@@ -670,6 +690,71 @@ func _title() -> String:
 
 func _title_width(font: Font, title: String) -> float:
 	return _text_size(font, title, 16).x + 56.0
+
+
+## What a road's sign says: "I-15" -> "15", "UT 12" -> "12", and a road
+## known by its name by its initials ("Blue Ridge Parkway" -> "BRP").
+static func road_sign_text(road: String) -> String:
+	if road.begins_with("I-"):
+		return road.trim_prefix("I-")
+	if road.contains("66"):
+		return "66"
+	var words := road.split(" ")
+	if words.size() == 2 and words[1].is_valid_int():
+		return words[1]
+	return "".join(Array(words).map(func(word: String): return word.left(1)))
+
+
+## What kind of sign a road has: interstate, us (a US highway), state (a
+## state route's oval) or name (a brown sign, for parkways and historic roads).
+static func road_sign_kind(road: String) -> String:
+	if road.begins_with("I-"):
+		return "interstate"
+	if road.begins_with("US ") and road.trim_prefix("US ").is_valid_int():
+		return "us"
+	var words := road.split(" ")
+	if words.size() == 2 and words[0].length() == 2 and words[0] == words[0].to_upper() and words[1].is_valid_int():
+		return "state"
+	return "name"
+
+
+func _road_sign_box(font: Font, road: String, at: Vector2) -> Rect2:
+	var dims := Vector2(maxf(13.0, _text_size(font, road_sign_text(road), 7).x + 6.0), 13.0)
+	return Rect2(at - dims / 2.0, dims)
+
+
+## A road's number on its own kind of sign, like on a real road map.
+func _draw_road_sign(font: Font, road: String, box: Rect2) -> void:
+	var kind := road_sign_kind(road)
+	var ink := Color.WHITE if kind in ["interstate", "name"] else Color.BLACK
+	var p := box.position
+	var w := box.size.x
+	var h := box.size.y
+	var edge := _fine(1.0)
+	if kind == "interstate" or kind == "us":
+		var shape := PackedVector2Array([p, p + Vector2(w * 0.5, h * 0.08), p + Vector2(w, 0), p + Vector2(w, h * 0.55),
+				p + Vector2(w * 0.5, h), p + Vector2(0, h * 0.55)])
+		draw_colored_polygon(shape, SIGN if kind == "interstate" else Color.WHITE)
+		if kind == "interstate":
+			draw_colored_polygon(PackedVector2Array([p, p + Vector2(w * 0.5, h * 0.08), p + Vector2(w, 0),
+					p + Vector2(w, h * 0.22), p + Vector2(0, h * 0.22)]), Color("d6404c"))
+		shape.append(shape[0])
+		draw_polyline(shape, Color.WHITE if kind == "interstate" else Color.BLACK, edge, true)
+	elif kind == "state":
+		# An oval: a circle squashed sideways (the map is drawn _k times bigger).
+		draw_set_transform(box.get_center() * _k, 0.0, Vector2(_k * w / h, _k))
+		draw_circle(Vector2.ZERO, h * 0.5, Color.WHITE, true, -1.0, true)
+		draw_circle(Vector2.ZERO, h * 0.5, Color.BLACK, false, edge * h / w, true)
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2(_k, _k))
+	else:
+		var sign := StyleBoxFlat.new()
+		sign.bg_color = Color("6e4a2c")
+		sign.border_color = Color.WHITE
+		sign.set_border_width_all(1)
+		sign.set_corner_radius_all(2)
+		draw_style_box(sign, box)
+	_text(font, Vector2(p.x, p.y + 1.0 + font.get_ascent(roundi(7 * _k)) / _k), road_sign_text(road),
+			HORIZONTAL_ALIGNMENT_CENTER, w, 7, ink)
 
 
 ## A little road sign with the trip's number (a Route 66 shield).
@@ -932,6 +1017,29 @@ func _label_towns(font: Font) -> void:
 		var font_size := 9 if town[2] >= 100000 else 8
 		if _place_label(font, town[0], font_size, Color(INK, 0.6), _around(font, town[0], font_size, at, 3.0, [0.0]), true, false, true):
 			draw_circle(at, 2.0 if town[2] >= 100000 else 1.5, Color(INK, 0.55), true, -1.0, true)
+			_taken.append(dot)
+			named[town[0]] = true
+	# Zoomed right in, the little towns the road goes through.
+	var least := INF
+	for step in ROUTE_TOWNS_FROM:
+		if _zoom >= step[0]:
+			least = step[1]
+	if least == INF:
+		return
+	for town in MapShapes.route_towns():
+		if town[4] < least:
+			break
+		if named.has(town[0]):
+			continue
+		var at := _place(town[1], town[2])
+		if not _inside(at, 4.0):
+			continue
+		# These towns are on the road, so their dots can be too.
+		var dot := Rect2(at - Vector2(2, 2), Vector2(4, 4))
+		if not _fits(dot, false):
+			continue
+		if _place_label(font, town[0], 7, Color(INK, 0.55), _around(font, town[0], 7, at, 2.5, [0.0]), true, false, true):
+			draw_circle(at, 1.2, Color(INK, 0.5), true, -1.0, true)
 			_taken.append(dot)
 			named[town[0]] = true
 

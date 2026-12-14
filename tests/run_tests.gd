@@ -23,7 +23,7 @@ func _initialize() -> void:
 		"test_choose_next_trip", "test_long_jump_over_trips", "test_migrate_old_save", "test_remap_after_miles_change", "test_save_round_trip",
 		"test_backup_recovery", "test_rewards_from_earlier_stops", "test_daily_goal_once_a_day",
 		"test_roadside_event", "test_every_trip_is_sound", "test_weather", "test_holidays", "test_year_review",
-		"test_see_the_usa_needs_every_trip", "test_garage_filter", "test_travel_map", "test_states",
+		"test_see_the_usa_needs_every_trip", "test_garage_filter", "test_travel_map", "test_states", "test_road_signs",
 	]:
 		_test = test
 		call(test)
@@ -407,6 +407,24 @@ func test_travel_map() -> void:
 	check(st_louis[-1].distance_to(Vector2(-90.2, 38.63)) < 0.1, "St. Louis's mile ends at St. Louis: %s" % st_louis[-1])
 	var halfway: PackedVector2Array = travel.driven_line(route66, sl + 10 * MILE)
 	check(halfway.size() > st_louis.size() and halfway[-1].x < st_louis[-1].x, "a bit past St. Louis, heading west")
+
+
+func test_road_signs() -> void:
+	var map := load("res://scripts/trip_map.gd")
+	for case in [["I-15", "15", "interstate"], ["US 89", "89", "us"], ["UT 12", "12", "state"], ["CA 1", "1", "state"],
+			["Historic 66", "66", "name"], ["Blue Ridge Parkway", "BRP", "name"], ["Great River Road", "GRR", "name"]]:
+		check(map.road_sign_text(case[0]) == case[1] and map.road_sign_kind(case[0]) == case[2],
+				"%s: %s on a %s sign, got %s %s" % [case[0], case[1], case[2], map.road_sign_text(case[0]), map.road_sign_kind(case[0])])
+	# Every leg knows its roads, each a little way along it.
+	for trip in Route.TRIPS:
+		for stop in trip.stops.slice(1):
+			var roads: Array = stop.get("roads", [])
+			check(not roads.is_empty(), "roads into %s" % stop.id)
+			for road in roads:
+				check(road[0] is String and road[1] >= 0.0 and road[1] <= 1.0, "a road along the leg into %s" % stop.id)
+	var towns := MapShapes.route_towns()
+	check(towns.size() > 1000, "towns along the roads: %d" % towns.size())
+	check(towns.any(func(town): return town[0] == "Tropic"), "Tropic, on the way to Bryce")
 
 
 func test_states() -> void:

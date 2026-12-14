@@ -1,5 +1,8 @@
 """Writes via points from vias_all.json into scripts/route.gd, replacing each
-stop's `via` (or adding one after its `sight`)."""
+stop's `via` (or adding one after its `sight`), and each stop's `roads`: the
+numbered roads the leg into it runs on. With --roads-only, only the roads.
+
+Usage: write_vias.py road_cache/vias_all.json [--roads-only]"""
 import json
 import os
 import re
@@ -7,6 +10,7 @@ import sys
 
 ROUTE = os.path.join(os.path.dirname(__file__), '..', '..', 'scripts', 'route.gd')
 vias = json.load(open(sys.argv[1]))
+roads_only = '--roads-only' in sys.argv
 text = open(ROUTE).read()
 
 
@@ -44,8 +48,28 @@ def fmt(points):
     return 'via = [' + '\n\t\t\t'.join(lines) + ']'
 
 
+def set_roads(text, stop_id, roads):
+    """Puts `roads = [...]` just before the stop's rewards, replacing any already there."""
+    at = text.index('{id = "%s",' % stop_id)
+    end = match(text, at, '{', '}')
+    body = text[at:end + 1]
+    if 'roads = [' in body:
+        r = body.index('roads = [')
+        r_end = match(body, r + 8, '[', ']')
+        body = re.sub(r',\s*$', '', body[:r]) + body[r_end + 1:]
+    if roads:
+        items = ', '.join('["%s", %s]' % (name, ('%.2f' % where).rstrip('0').rstrip('.')) for name, where in roads)
+        r = body.index('rewards = [')
+        body = body[:r] + 'roads = [%s],\n\t\t' % items + body[r:]
+    return text[:at] + body + text[end + 1:]
+
+
 count = 0
 for trip, stops in vias.items():
+    for stop_id, roads in stops.pop('_roads', {}).items():
+        text = set_roads(text, stop_id, roads)
+    if roads_only:
+        continue
     for stop_id, (lat, lon) in stops.pop('_at', {}).items():
         at = text.index('{id = "%s",' % stop_id)
         end = match(text, at, '{', '}')

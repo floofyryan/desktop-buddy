@@ -1,0 +1,112 @@
+"""Fetches the towns along every trip's road from Overture Maps' divisions
+(localities: cities, towns, villages and hamlets) and writes data/route_towns.json,
+the small towns the big map names along the road when zoomed in.
+
+From the project folder, after dump_trips.gd (see fetch.py):
+
+    python3 tools/road_routes/fetch_towns.py
+
+Keeps towns within NEAR_KM of a trip's road, with their population (0 where
+Overture has none) and Overture's prominence (higher is more important).
+"""
+import json
+import math
+import os
+import pickle
+from concurrent.futures import ThreadPoolExecutor
+
+import pyarrow.fs as pafs
+import pyarrow.parquet as pq
+import shapely
+
+S = os.environ.get('ROAD_CACHE', 'road_cache')
+RELEASE = 'overturemaps-us-west-2/release/2026-11-18.0/theme=divisions/type=division/'
+OUT = os.path.join(os.path.dirname(__file__), '..', '..', 'data', 'route_towns.json')
+BOX = (-126.0, -64.0, 23.0, 50.0)  # west, east, south, north
+NEAR_KM = 5.0
+fs = pafs.S3FileSystem(anonymous=True, region='us-west-2')
+
+
+def localities():
+    cache = S + '/localities.pkl'
+    if os.path.exists(cache):
+        return pickle.load(open(cache, 'rb'))
+    path = [f.path for f in fs.get_file_info(pafs.FileSelector(RELEASE)) if f.path.endswith('.parquet')][0]
+    with fs.open_input_file(path) as f:
+        md = pq.ParquetFile(f).metadata
+    columns = {md.schema.column(i).path: i for i in range(len(md.schema))}
+
+    def overlaps(r):
+        rg = md.row_group(r)
+        stat = lambda name, which: getattr(rg.column(columns[name]).statistics, which)
+        return not (stat('bbox.xmax', 'max') < BOX[0] or stat('bbox.xmin', 'min') > BOX[1]
+                    or stat('bbox.ymax', 'max') < BOX[2] or stat('bbox.ymin', 'min') > BOX[3])
+
+    def read(r):
+        with fs.open_input_file(path) as f:
+            t = pq.ParquetFile(f).read_row_group(r, columns=['subtype', 'class', 'country', 'names', 'population',
+                                                            'cartography', 'geometry'])
+        rows = []
+        cols = {name: t.column(name).to_pylist() for name in t.column_names}
+        for i in range(t.num_rows):
+            if cols['subtype'][i] != 'locality' or cols['country'][i] != 'US':
+                continue
+            name = (cols['names'][i] or {}).get('primary')
+            if not name:
+                continue
+            p = shapely.from_wkb(cols['geometry'][i])
+            if p.geom_type != 'Point':
+                continue
+            rows.append((name, round(p.y, 4), round(p.x, 4), cols['population'][i] or 0,
+                         ((cols['cartography'][i] or {}).get('prominence') or 0), cols['class'][i] or ''))
+        return rows
+
+    groups = [r for r in range(md.num_row_groups) if overlaps(r)]
+    print(len(groups), 'row groups', flush=True)
+    out = []
+    with ThreadPoolExecutor(12) as ex:
+        for rows in ex.map(read, groups):
+            out.extend(rows)
+    pickle.dump(out, open(cache, 'wb'))
+    return out
+
+
+def km(a, b):
+    k = math.cos(math.radians((a[0] + b[0]) / 2))
+    return math.hypot((a[1] - b[1]) * k, a[0] - b[0]) * 111.2
+
+
+def main():
+    towns = localities()
+    print(len(towns), 'US localities')
+    trips = json.load(open(S + '/trips.json'))
+    lines = []
+    for trip in trips:
+        pts = []
+        for stop in trip['stops']:
+            pts.extend([tuple(v) for v in stop['via']])
+            pts.append((stop['lat'], stop['lon']))
+        lines.append(shapely.LineString([(lon, lat) for lat, lon in pts]))
+    roads = shapely.unary_union(lines)
+    near = roads.buffer(NEAR_KM / 90.0)  # a rough first cut, in degrees
+    stop_names = {(s['id']) for t in trips for s in t['stops']}
+    kept = {}
+    for name, lat, lon, pop, prominence, kind in towns:
+        if not near.contains(shapely.Point(lon, lat)):
+            continue
+        nearest = shapely.ops.nearest_points(roads, shapely.Point(lon, lat))[0]
+        if km((lat, lon), (nearest.y, nearest.x)) > NEAR_KM:
+            continue
+        key = (name, round(lat, 1), round(lon, 1))
+        if key not in kept or kept[key][3] < pop:
+            kept[key] = [name, lat, lon, pop, prominence]
+    out = sorted(kept.values(), key=lambda t: (-t[4], -t[3], t[0]))
+    os.makedirs(os.path.dirname(OUT), exist_ok=True)
+    with open(OUT, 'w') as f:
+        f.write('[\n' + ',\n'.join(json.dumps(t) for t in out) + '\n]\n')
+    print('wrote', len(out), 'towns to', os.path.normpath(OUT))
+
+
+if __name__ == '__main__':
+    import shapely.ops
+    main()

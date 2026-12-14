@@ -1,5 +1,6 @@
 """Routes each trip leg along real roads (Overture Maps segments, fetched by
-fetch.py) and prints/writes via points. Usage: route_roads.py [trip ...]"""
+fetch.py) and prints/writes via points, and the numbered roads each leg runs
+on (for the signs along the road on the big map). Usage: route_roads.py [trip ...]"""
 import collections
 import glob
 import heapq
@@ -108,8 +109,9 @@ def build(trip_id):
             pos[a] = line[0]
             pos[b] = line[-1]
             w = max(length, 1e-4) * cost
-            adj[a].append((b, w, line, good))
-            adj[b].append((a, w, line[::-1], good))
+            label = road_label(prefs, name, refs, good)
+            adj[a].append((b, w, line, good, label))
+            adj[b].append((a, w, line[::-1], good, label))
             if good:
                 pref_nodes.update((a, b))
     return adj, pos, pref_nodes, len(rows)
@@ -139,27 +141,84 @@ def dijkstra(adj, start, goal, box):
             break
         if d > dist[n]:
             continue
-        for m, w, line, good in adj[n]:
+        for m, w, line, good, label in adj[n]:
             x, y = line[-1]
             if not (box[0] <= x <= box[1] and box[2] <= y <= box[3]):
                 continue
             nd = d + w
             if nd < dist.get(m, 1e18):
                 dist[m] = nd
-                back[m] = (n, line, good)
+                back[m] = (n, line, good, label)
                 heapq.heappush(heap, (nd, m))
     if goal not in back:
         return None
     lines, share, n = [], [0.0, 0.0], goal
     while n != start:
-        p, line, good = back[n]
-        lines.append(line)
-        share[0 if good else 1] += sum(km(a, b) for a, b in zip(line, line[1:]))
+        p, line, good, label = back[n]
+        length = sum(km(a, b) for a, b in zip(line, line[1:]))
+        lines.append((line, length, label))
+        share[0 if good else 1] += length
         n = p
     path = []
-    for line in reversed(lines):
+    runs = []
+    for line, length, label in reversed(lines):
         path.extend(line if not path else line[1:])
-    return path, share
+        runs.append((length, label))
+    return path, share, runs
+
+
+def road_label(prefs, name, refs, good):
+    """The road's name for its sign: "I-15", "US 89", "UT 12", or the name of
+    a road that has no number (a parkway); None for an unnumbered street."""
+    def fmt(net, ref):
+        if not net:
+            return None
+        ref = ref or ''
+        if net == 'US:I':
+            return 'I-' + ref
+        if net == 'US:US':
+            return 'US ' + ref
+        if net == 'US:US:Historic':
+            return 'Historic ' + ref
+        if net == 'US:GRR':
+            return 'Great River Road'
+        if net.startswith('US:') and len(net) == 5 and ref:
+            return net[3:] + ' ' + ref
+        return None
+    for pref in prefs:
+        if pref[0] == 'name':
+            if pref[1] in name and good:
+                return pref[1]
+            continue
+        for net, ref in refs:
+            if net == pref[0] and (pref[1] is None or ref == pref[1]) and fmt(net, ref):
+                return fmt(net, ref)
+    for rank in ('US:I', 'US:US'):
+        for net, ref in refs:
+            if net == rank and ref:
+                return fmt(net, ref)
+    for net, ref in refs:
+        if fmt(net, ref or ''):
+            return fmt(net, ref or '')
+    return None
+
+
+def leg_roads(runs, least=0.12):
+    """The roads a leg runs on, in order, each with how far along the leg the
+    middle of its stretch is (0 to 1). Short stretches are left out."""
+    total = sum(length for length, _ in runs) or 1e-9
+    merged = []
+    for length, label in runs:
+        if merged and merged[-1][1] == label:
+            merged[-1][0] += length
+        else:
+            merged.append([length, label])
+    out, at = [], 0.0
+    for length, label in merged:
+        if label and length / total >= least and length >= 4.0:
+            out.append([label, round((at + length / 2) / total, 2)])
+        at += length
+    return out
 
 
 def route_trip(trip_id, tolerance):
@@ -171,6 +230,7 @@ def route_trip(trip_id, tolerance):
     prev_end = None
     moved = {}
     legs = []
+    roads = {}
     for a, b in zip(stops, stops[1:]):
         pa, pb = (a['lon'], a['lat']), (b['lon'], b['lat'])
         sa = prev_end or nearest(pos, pref_nodes, pa, 12) or nearest(pos, all_nodes, pa, 25)
@@ -192,7 +252,8 @@ def route_trip(trip_id, tolerance):
             report.append('%s -> %s: NO ROUTE' % (a['id'], b['id']))
             prev_end = None
             continue
-        path, share = got
+        path, share, runs = got
+        roads[b['id']] = leg_roads(runs)
         if a['id'] not in moved:
             moved[a['id']] = pos[sa]
         moved[b['id']] = pos[sb]
@@ -222,6 +283,7 @@ def route_trip(trip_id, tolerance):
         pts = list(LineString(path).simplify(tolerance).coords)[1:-1] if len(path) > 1 else []
         result[stop_id] = [[round(y, 3), round(x, 3)] for x, y in pts]
     result['_at'] = {k: [round(v[1], 3), round(v[0], 3)] for k, v in moved.items()}
+    result['_roads'] = roads
     return result, report, count
 
 

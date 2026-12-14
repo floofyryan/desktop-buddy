@@ -121,8 +121,16 @@ const BANK_GRASS := Color("5f9e4e")
 const BANK_EARTH := Color("7a5a3f")
 const BANK_STONE := Color("a39a8c")
 
+## On holidays, some props by the road are swapped for one of these.
+const HOLIDAY_PROPS := {winter = "snowman", halloween = "pumpkin", fourth = "flag"}
+const HOLIDAY_CHANCE := 4  ## one prop in this many
+## String lights in the holidays: red, green, gold and blue bulbs.
+const BULBS := [Color("ff4a4a"), Color("5ee05e"), Color("ffd54a"), Color("5ab4ff")]
+const FIREWORKS := [Color("ff5a5a"), Color("ffffff"), Color("5aa8ff"), Color("ffd54a")]
+
 var _weather := "clear"
 var _season := "summer"
+var _holiday := ""  ## see holiday()
 var _loaded := {}  ## seasonal and snow art, loaded the first time it's needed
 var _left := 0.0
 var _floor_y := 0.0
@@ -171,7 +179,24 @@ static func date_now() -> Dictionary:
 	var forced := OS.get_environment("DESKTOP_BUDDY_MONTH")
 	if forced:
 		date.month = clampi(forced.to_int(), 1, 12)
+	var forced_day := OS.get_environment("DESKTOP_BUDDY_DAY")
+	if forced_day:
+		date.day = clampi(forced_day.to_int(), 1, 31)
 	return date
+
+
+## The holiday on a date, if any: "winter" from December 15 to New Year's Day
+## (snowmen, and string lights on the trees, fences and cabins), "halloween"
+## for the last two weeks of October (pumpkins that glow after dark) and
+## "fourth" around the Fourth of July (flags, and fireworks at night).
+static func holiday(date: Dictionary) -> String:
+	if date.month == 12 and date.day >= 15 or date.month == 1 and date.day == 1:
+		return "winter"
+	if date.month == 10 and date.day >= 18:
+		return "halloween"
+	if date.month == 7 and date.day >= 3 and date.day <= 5:
+		return "fourth"
+	return ""
 
 
 ## The season for a month: blossom in April and May, leaves turning from
@@ -224,6 +249,7 @@ static func weather(region: String, at_hour: float, date := date_now()) -> Strin
 func set_region(region: String) -> void:
 	var date := date_now()
 	_season = season(date.month)
+	_holiday = holiday(date)
 	_weather = weather(region, hour(), date) if GameState.settings.get("weather", true) else "clear"
 
 
@@ -258,6 +284,8 @@ func draw(canvas: CanvasItem, buddy: Buddy, region: String, floor_y: float, sign
 		_tint *= Color(0.8, 0.84, 0.92)  # overcast
 	elif _weather == "snow":
 		_tint *= Color(0.9, 0.93, 1.0)
+	if _holiday == "fourth" and _dark > 0.5 and _weather != "rain":
+		_draw_fireworks(floor_y, width)
 	_draw_props(buddy, region, floor_y, left, width)
 	if afloat:
 		_draw_bank(floor_y, left, width)
@@ -296,6 +324,8 @@ func _draw_props(buddy: Buddy, region: String, floor_y: float, left: float, widt
 			if pick < 0:
 				prop = _sign if name == "sign" else name
 				break
+		if _holiday != "" and name_is_ground(prop) and (roll / 31) % HOLIDAY_CHANCE == 0:
+			prop = HOLIDAY_PROPS[_holiday]
 		var texture := _art(prop + _season_suffix(prop))
 		var size := texture.get_size() / Buddy.ART_RES
 		var x := slot * SLOT + float((roll / 7) % 6) - left
@@ -307,12 +337,80 @@ func _draw_props(buddy: Buddy, region: String, floor_y: float, left: float, widt
 		if _weather == "snow":
 			_canvas.draw_texture_rect(_art(prop + _season_suffix(prop) + "_snow"), Rect2(at, size), false,
 					_lit(Color.WHITE, alpha))
+		if _holiday == "winter":
+			_draw_bulbs(prop, at, alpha, slot)
+		if prop == "pumpkin" and _dark > 0.3:
+			var flicker := 0.85 + 0.15 * sin(_time * 9.0 + slot)
+			_canvas.draw_circle(at + Vector2(3.5, 3.2), 3.5, Color(LAMP, 0.3 * alpha * _dark * flicker))
+			_canvas.draw_rect(Rect2(at + Vector2(2.2, 2.0), Vector2(3.0, 2.6)), Color(1.0, 0.6, 0.2, 0.55 * alpha * _dark * flicker))
 		if _dark > 0.3:
 			if WINDOWS.has(prop):
 				var window: Rect2 = WINDOWS[prop]
 				_canvas.draw_rect(Rect2(at + window.position, window.size), Color(LAMP, alpha * _dark))
 			if LAMPS.has(prop):
 				_draw_beam(buddy, at + LAMPS[prop], alpha * _dark, slot)
+
+
+## Whether a prop stands by the road on its own (not the trip's sign, and
+## not a building), so a holiday prop can take its place.
+static func name_is_ground(prop: String) -> bool:
+	return not prop.begins_with("sign") and prop not in ["barn", "church", "lighthouse", "silo", "cabin", "windmill"]
+
+
+## The holidays' string lights, on firs, fences, walls and cabins: bulbs that
+## twinkle by day and glow after dark.
+func _draw_bulbs(prop: String, at: Vector2, alpha: float, slot: int) -> void:
+	var spots := []
+	match prop:
+		"fir":
+			for i in 5:
+				var y := (12.0 + 7.5 * i) / 2.0 - 0.5
+				var half := (4.0 + 2.0 * i) / 2.0 - 0.5
+				for k in range(i + 2):
+					spots.append(Vector2(5.5 - half + 2.0 * half * k / float(i + 1), y - 0.3 * sin(k * 2.1)))
+		"fence":
+			for k in 7:
+				spots.append(Vector2(0.75 + k * 1.75, 1.6 + 0.6 * sin(k * PI / 3.0)))
+		"stonewall":
+			for k in 6:
+				spots.append(Vector2(1.5 + k * 1.9, 0.8 + 0.3 * sin(k * 1.7)))
+		"cabin":
+			for k in 7:
+				var t := k / 6.0
+				spots.append(Vector2(lerpf(0.5, 13.5, t), lerpf(6.0, 2.0, sin(t * PI / 2.0))))
+		_:
+			return
+	for k in spots.size():
+		var color: Color = BULBS[(k + slot) % BULBS.size()]
+		var twinkle := 0.6 + 0.4 * sin(_time * 2.5 + k * 1.3 + slot)
+		var spot: Vector2 = at + spots[k]
+		if _dark > 0.3:
+			_canvas.draw_circle(spot + Vector2(0.25, 0.25), 1.2, Color(color, 0.3 * alpha * _dark * twinkle))
+		_canvas.draw_rect(Rect2(spot, Vector2(0.5, 0.5)), Color(color.lightened(0.3 * _dark), alpha * lerpf(0.75, 1.0, twinkle)))
+
+
+## Fireworks over the road on the night of the Fourth: rockets climb, burst
+## into a ring of sparks and fade, a few at a time.
+func _draw_fireworks(floor_y: float, width: float) -> void:
+	for n in 3:
+		var period := 2.6 + n * 0.4
+		var cycle := floori((_time + n * 0.9) / period)
+		var t := fmod(_time + n * 0.9, period) / period
+		var x := float(_hash(cycle * 3 + n, "firework") % int(width - 12.0)) + 6.0
+		var top := 6.0 + float(_hash(cycle * 5 + n, "height") % 10)
+		var color: Color = FIREWORKS[(cycle + n) % FIREWORKS.size()]
+		if t < 0.3:
+			var y := lerpf(floor_y - 4.0, top, t / 0.3)
+			_canvas.draw_rect(Rect2(x, y, 0.5, 1.5), Color(LAMP, 0.9 * _dark))
+		else:
+			var burst := (t - 0.3) / 0.7
+			var radius := 2.0 + burst * 7.0
+			var fade := (1.0 - burst) * _dark
+			for k in 12:
+				var dir := Vector2.from_angle(TAU * k / 12.0 + cycle)
+				var spark := Vector2(x, top) + dir * radius + Vector2(0, burst * burst * 3.0)
+				_canvas.draw_rect(Rect2(spark, Vector2(0.5, 0.5)), Color(color, fade))
+				_canvas.draw_circle(spark + Vector2(0.25, 0.25), 1.0, Color(color, 0.2 * fade))
 
 
 ## A lighthouse's lamp and its beam sweeping round: long when it points

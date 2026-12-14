@@ -2238,6 +2238,60 @@ def cabin():
     return sp
 
 
+# Holiday props (scripts/scenery.gd puts them by the road on the day).
+
+def snowman():
+    sp = prop(16, 24)
+    s = sp.s
+    ground_shadow(sp, 8, 6)
+    sp.fill(s.circle(8, 18, 5.6), "white", radius=4)
+    sp.fill(s.circle(8, 10.2, 4.2), "white", radius=3)
+    sp.fill(s.circle(8, 4.6, 3.2), "white", radius=2)
+    sp.fill(s.rect(5, 0, 11, 2.6) | s.rect(3.8, 2.2, 12.2, 3.2), "black", mode="flat")
+    sp.px([(7, 4), (9, 4)], OUTLINE)
+    sp.put(s.poly([(8, 5), (11.5, 5.6), (8, 6.2)]), RAMPS["orange"][3])
+    sp.fill(s.rect(4.5, 7.2, 11.5, 8.6), "red", mode="hcyl")
+    sp.fill(s.rect(9.5, 7.5, 11.2, 12), "red", mode="flat")
+    for y in (9.5, 12, 14.5):
+        sp.px([(8, y)], OUTLINE)
+    sp.put(s.line([(4, 10), (0.5, 6.5)], 0.8), RAMPS["wood"][1])
+    sp.put(s.line([(12, 10), (15.5, 7)], 0.8), RAMPS["wood"][1])
+    return sp
+
+
+def pumpkin():
+    sp = prop(14, 11)
+    s = sp.s
+    ground_shadow(sp, 7, 6)
+    body = s.ellipse(4.5, 6.5, 4, 4) | s.ellipse(9.5, 6.5, 4, 4) | s.ellipse(7, 6.5, 4.5, 4.2)
+    sp.fill(body, "orange", radius=3)
+    for x in (4.8, 9.2):
+        sp.put(body & s.rect(x, 3, x + 0.6, 10) & ~edge(body), RAMPS["orange"][1])
+    sp.fill(s.rect(6.3, 0.5, 7.8, 3), "green", mode="flat")
+    # A carved face (lit from inside after dark: see LAMPS in scenery.gd).
+    face = s.poly([(4, 5), (5.8, 5), (4.9, 3.9)]) | s.poly([(8.2, 5), (10, 5), (9.1, 3.9)]) | \
+        s.poly([(4, 7.2), (10, 7.2), (9, 9), (5, 9)])
+    sp.put(face, RAMPS["brown"][0])
+    return sp
+
+
+def flag():
+    """Stars and stripes on a flagpole, for the Fourth of July."""
+    sp = prop(18, 40)
+    s = sp.s
+    sp.fill(s.rect(1.5, 1.5, 3, 40), "steel", mode="vcyl")
+    sp.fill(s.circle(2.25, 1.2, 1.2), "gold", radius=1)
+    cloth = s.poly([(3, 3), (17, 3.5), (17, 13.5), (3, 13)])
+    sp.fill(cloth, "white", mode="flat", outline=False)
+    for i in range(0, 7):
+        y = 3 + i * 1.5
+        sp.put(cloth & s.rect(3, y, 18, y + 0.75), RAMPS["red"][2])
+    sp.put(cloth & s.rect(3, 3, 9.5, 8.2), RAMPS["blue"][2])
+    sp.px([(5, 4), (7, 4), (6, 5), (8, 5), (5, 6), (7, 6)], WHITE)
+    sp.put(edge(cloth), OUTLINE)
+    return sp
+
+
 SNOW = rgba("f4f8ff")
 SNOW_SHADE = rgba("c9dcf2")
 
@@ -2271,7 +2325,7 @@ SCENERY = {
     "sign101": sign101, "fir": fir, "fern": fern, "lighthouse": lighthouse,
     "birch": birch, "cypress": cypress, "cotton": cotton, "sign_grr": sign_grr,
     "maple": maple, "church": church, "stonewall": stonewall, "sign90": sign90,
-    "sign_brp": sign_brp, "cabin": cabin,
+    "sign_brp": sign_brp, "cabin": cabin, "snowman": snowman, "pumpkin": pumpkin, "flag": flag,
 }
 
 

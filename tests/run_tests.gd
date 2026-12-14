@@ -22,7 +22,8 @@ func _initialize() -> void:
 		"test_stops_between", "test_after_wraps", "test_add_feet_passes_stops", "test_trip_end_starts_next",
 		"test_choose_next_trip", "test_long_jump_over_trips", "test_migrate_old_save", "test_save_round_trip",
 		"test_backup_recovery", "test_rewards_from_earlier_stops", "test_daily_goal_once_a_day",
-		"test_roadside_event", "test_every_trip_is_sound", "test_weather", "test_year_review",
+		"test_roadside_event", "test_every_trip_is_sound", "test_weather", "test_holidays", "test_year_review",
+		"test_see_the_usa_needs_every_trip",
 	]:
 		_test = test
 		call(test)
@@ -323,6 +324,22 @@ func test_weather() -> void:
 			check(ResourceLoader.exists("res://art/scenery/%s_%s.png" % [prop, season]), "%s in %s" % [prop, season])
 	for prop in scenery.PROPS:
 		check(ResourceLoader.exists("res://art/scenery/%s_snow.png" % prop), "snow on %s" % prop)
+
+
+
+func test_holidays() -> void:
+	var scenery: GDScript = load("res://scripts/scenery.gd")
+	var on := func(month, day): return scenery.holiday({year = 2026, month = month, day = day})
+	check(on.call(12, 24) == "winter" and on.call(12, 15) == "winter" and on.call(1, 1) == "winter", "winter holidays")
+	check(on.call(12, 14) == "" and on.call(1, 2) == "", "not before or after")
+	check(on.call(10, 31) == "halloween" and on.call(10, 1) == "", "Halloween")
+	check(on.call(7, 4) == "fourth" and on.call(7, 6) == "", "the Fourth")
+	for holiday in scenery.HOLIDAY_PROPS:
+		var prop: String = scenery.HOLIDAY_PROPS[holiday]
+		check(ResourceLoader.exists("res://art/scenery/%s.png" % prop), "%s art" % prop)
+		check(ResourceLoader.exists("res://art/scenery/%s_snow.png" % prop), "snow on %s" % prop)
+	check(not scenery.name_is_ground("sign66") and not scenery.name_is_ground("barn") and scenery.name_is_ground("tree"),
+			"holiday props replace trees, not signs or buildings")
 
 
 func test_year_review() -> void:

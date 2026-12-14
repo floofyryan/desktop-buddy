@@ -836,18 +836,22 @@ func _refresh_years() -> void:
 
 ## Saves the year in review as a PNG next to the postcards: drawn again off
 ## screen, at twice the size, so it's crisp whatever the Garage's size.
-func _save_year_card() -> void:
+##
+## As a postcard (`as_postcard`), it's YearPostcard instead: the year on the
+## back of a postcard of a favourite stop, handy to share.
+func _save_year_card(as_postcard := false) -> void:
+	var card_size: Vector2 = YearPostcard.CARD_SIZE if as_postcard else YearCard.CARD_SIZE
 	var viewport := SubViewport.new()
-	viewport.size = Vector2i(YearCard.CARD_SIZE * 2.0)
+	viewport.size = Vector2i(card_size * 2.0)
 	viewport.transparent_bg = true
 	viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
 	viewport.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST
 	var holder := Control.new()
 	holder.theme = theme
 	holder.scale = Vector2(2, 2)
-	holder.size = YearCard.CARD_SIZE
+	holder.size = card_size
 	viewport.add_child(holder)
-	var card := YearCard.new()
+	var card: Control = YearPostcard.new() if as_postcard else YearCard.new()
 	card.year = _year_card.year
 	holder.add_child(card)
 	add_child(viewport)
@@ -858,7 +862,7 @@ func _save_year_card() -> void:
 	var folder := OS.get_system_dir(OS.SYSTEM_DIR_PICTURES)
 	folder = folder.path_join("Desktop Buddy") if folder else ProjectSettings.globalize_path("user://postcards")
 	DirAccess.make_dir_recursive_absolute(folder)
-	var path := folder.path_join("My %d road trip.png" % card.year)
+	var path := folder.path_join(("My %d road trip postcard.png" if as_postcard else "My %d road trip.png") % card.year)
 	if image.save_png(path) == OK:
 		_year_saved.text = "Saved as %s" % path
 		_year_show.visible = true
@@ -989,6 +993,11 @@ func _build_stats_tab(list: VBoxContainer) -> void:
 	save_year.tooltip_text = "Save this card as a picture in your Pictures folder"
 	save_year.pressed.connect(_save_year_card)
 	year_row.add_child(save_year)
+	var save_postcard := Button.new()
+	save_postcard.text = "Save as postcard"
+	save_postcard.tooltip_text = "Save the year as a postcard of your favourite stop, handy for sharing"
+	save_postcard.pressed.connect(_save_year_card.bind(true))
+	year_row.add_child(save_postcard)
 	_year_show = Button.new()
 	_year_show.text = "Show in folder"
 	_year_show.visible = false
@@ -1572,6 +1581,91 @@ class YearCard extends Control:
 		if parts.size() != 3:
 			return day
 		return "%s %d" % [MONTH_NAMES[clampi(int(parts[1]) - 1, 0, 11)].left(3), int(parts[2])]
+
+
+## The year in review as a postcard to share: on the left the picture of the
+## year's favourite stop (the last postcard collected that year, or the start
+## of the first trip) with "Greetings from the road", on the right the back of
+## the card, with a stamp of your buddy and the year's numbers written in.
+class YearPostcard extends Control:
+	const CARD_SIZE := Vector2(640, 380)
+	const PAPER := Color("fbf6ea")
+	const INK := Color("3b2f4a")
+	const RED := Color("b0412e")
+	const PHOTO := Rect2(18, 18, 384, 240)
+	var year := 2026
+	var _art: Texture2D
+	var _stop := {}
+	var _pilot: PilotPreview
+
+	func _ready() -> void:
+		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		custom_minimum_size = CARD_SIZE
+		size = CARD_SIZE
+		_stop = favourite_stop(year)
+		var path := "res://art/postcards/%s.png" % _stop.get("id", "")
+		_art = load(path) if ResourceLoader.exists(path) else null
+		_pilot = PilotPreview.new()
+		_pilot.follow_loadout = true
+		_pilot.zoom = 2
+		_pilot.position = Vector2(CARD_SIZE.x - 100, 26)
+		_pilot.size = Vector2(76, 96)
+		add_child(_pilot)
+
+	## The stop to picture: the last postcard collected in `year`, else the
+	## start of the first trip.
+	static func favourite_stop(for_year: int) -> Dictionary:
+		var best := ""
+		var best_day := ""
+		for id in GameState.postcards:
+			var day: String = GameState.postcards[id]
+			if day.left(4) == str(for_year) and day >= best_day and not Route.find(id).is_empty():
+				best = id
+				best_day = day
+		return Route.find(best) if best != "" else Route.TRIPS[0].stops[0]
+
+	func _draw() -> void:
+		var font := get_theme_default_font()
+		var bold: Font = UiTheme.FONT_BOLD
+		var review := GameState.year_review(year)
+		var card := Rect2(Vector2.ZERO, CARD_SIZE)
+		draw_rect(card, PAPER)
+		draw_rect(card, UiTheme.OUTLINE, false, 3.0)
+		# The picture side.
+		if _art:
+			draw_texture_rect(_art, PHOTO, false)
+		draw_rect(PHOTO, INK, false, 2.0)
+		draw_string(bold, Vector2(PHOTO.position.x + 2, PHOTO.end.y + 34), "Greetings from the road!",
+				HORIZONTAL_ALIGNMENT_LEFT, -1, 26, RED)
+		draw_string(font, Vector2(PHOTO.position.x + 2, PHOTO.end.y + 58),
+				"Pictured: %s · my %d with Desktop Buddy" % [Route.label(_stop), year], HORIZONTAL_ALIGNMENT_LEFT,
+				PHOTO.size.x, 13, INK.lightened(0.3))
+		# The back: a dividing line, the stamp and the numbers on address lines.
+		var back_x := PHOTO.end.x + 18
+		draw_line(Vector2(back_x - 9, 18), Vector2(back_x - 9, CARD_SIZE.y - 18), Color(INK, 0.35), 2.0)
+		var stamp := Rect2(_pilot.position - Vector2(6, 8), _pilot.size + Vector2(12, 14))
+		draw_rect(stamp, Color("e8d9b8"))
+		draw_rect(stamp.grow(-3), Color("8fb8d8"))
+		for i in 7:
+			var y := stamp.position.y + 4 + i * (stamp.size.y - 8) / 6.0
+			draw_circle(Vector2(stamp.position.x, y), 2.5, PAPER)
+			draw_circle(Vector2(stamp.end.x, y), 2.5, PAPER)
+		draw_string(bold, Vector2(back_x, 52), str(year), HORIZONTAL_ALIGNMENT_LEFT, -1, 32, INK)
+		draw_string(font, Vector2(back_x, 72), "road trip", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, INK.lightened(0.3))
+		var miles: int = review.feet / Route.FEET_PER_MILE
+		var lines := [
+			["%s miles" % Fmt.with_commas(miles), "on the road"],
+			["%s keys" % Fmt.with_commas(review.keys), "typed"],
+			["%s towns" % Fmt.with_commas(review.stops), "%d trips finished" % review.trips],
+			["%s postcards" % Fmt.with_commas(review.postcards), "collected"],
+			[YearCard._ride(review), "favourite ride"],
+		]
+		for i in lines.size():
+			var y := 152.0 + i * 44.0
+			draw_string(bold, Vector2(back_x, y), lines[i][0], HORIZONTAL_ALIGNMENT_LEFT, CARD_SIZE.x - back_x - 16,
+					17 if lines[i][0].length() < 20 else 13, INK)
+			draw_string(font, Vector2(back_x, y + 16), lines[i][1], HORIZONTAL_ALIGNMENT_LEFT, -1, 12, INK.lightened(0.35))
+			draw_line(Vector2(back_x, y + 22), Vector2(CARD_SIZE.x - 18, y + 22), Color(INK, 0.2), 1.0)
 
 
 ## The player's character (with their look), optionally wearing an outfit,

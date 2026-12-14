@@ -136,7 +136,7 @@ Saves from before the road trip start you as far along the road as you've typed 
 - It says hello, chats about the road ahead, and cheers when you reach a town or unlock something. Pet it and it gets hearts.
 - It remembers where it was on screen and comes back there next time.
 - It breathes, blinks, squashes when it lands and stretches when it jumps, and casts a soft shadow on the taskbar. Fire, sparkles and lights glow.
-- Retro sound effects are generated in code (no audio files). Mute them from the menu.
+- Retro sound effects are generated in code (no audio files). While you type, the vehicle you're riding hums quietly: a car's putter, a boat's put-put, a plane's buzz, a saucer's warble, a bike's ticking freewheel, a skateboard's rumble; it goes up a little at full throttle and fades when you stop. Opening the big map rustles like paper, and zooming blips. Mute everything from the menu, or just the engines with **Engine sounds**.
 - On Windows it hides from the **taskbar and Alt-Tab** and has a **tray icon** instead.
 
 ## How typing is counted

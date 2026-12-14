@@ -105,6 +105,7 @@ func _ready() -> void:
 		_follow_button.focus_mode = Control.FOCUS_NONE
 		_follow_button.custom_minimum_size = Vector2(0, 30)
 		_follow_button.toggled.connect(func(on: bool):
+			Sfx.play("pick")
 			_following = on
 			if on and _zoom < 2.0:
 				_zoom = 2.5
@@ -119,6 +120,8 @@ func _ready() -> void:
 			var factor: float = button[2]
 			b.pressed.connect(func():
 				if factor == 0.0:
+					if _zoom > 1.0:
+						Sfx.play("zoom_out")
 					reset_view()
 				else:
 					zoom_by(factor, _area / 2.0))
@@ -146,6 +149,8 @@ func zoom_by(factor: float, at: Vector2) -> void:
 	if _following:
 		at = _position_of(Route.lap_feet(GameState.feet))
 	var zoom := clampf(_zoom * factor, 1.0, MAX_ZOOM)
+	if not is_equal_approx(zoom, _zoom) and absf(factor - 1.0) > 0.15:
+		Sfx.play("zoom_in" if zoom > _zoom else "zoom_out")
 	_pan = at - (at - _pan) * (zoom / _zoom)
 	_zoom = zoom
 	_clamp_view()

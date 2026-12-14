@@ -175,6 +175,7 @@ func _open_big_map() -> void:
 		width = mini(width, int(height * 1.25))
 	_big_map.size = Vector2i(width, height)
 	_big_map.show()
+	Sfx.play("paper")
 	_big_map.move_to_center()
 	_big_map.grab_focus()
 

@@ -14,7 +14,7 @@ extends Node2D
 ##   Right-click    menu (also on the tray icon)
 
 enum State { ACTIVE, DRAG, ASLEEP }
-enum MenuItem { GARAGE, PAUSE, MUTE, AUTOSTART, QUIT }
+enum MenuItem { GARAGE, PAUSE, MUTE, ENGINE, AUTOSTART, QUIT }
 
 ## 1 art pixel = SCALE screen pixels. The window is ART_SIZE art pixels.
 ## Vehicles are laid out on a 48x48 grid; DESIGN_OFFSET centres that grid in
@@ -194,6 +194,10 @@ func _process(delta: float) -> void:
 	_update_blink(delta)
 	_squash_velocity += (-_squash * SQUASH_STIFFNESS - _squash_velocity * SQUASH_DAMPING) * delta
 	_squash += _squash_velocity * delta
+	# The engine hums while you type and the buddy is on the move.
+	var engine_on := state == State.ACTIVE and vehicle.is_moving() and heat > 0.05
+	Sfx.set_engine(vehicle.info.id, clampf(heat * 2.0, 0.0, 1.0) if engine_on else 0.0,
+			1.0 + 0.12 * GameState.combo_tier)
 
 	match state:
 		State.ACTIVE:
@@ -558,6 +562,7 @@ func _build_menu() -> void:
 	_menu.add_separator()
 	_menu.add_check_item("Pause the trip", MenuItem.PAUSE)
 	_menu.add_check_item("Mute sounds", MenuItem.MUTE)
+	_menu.add_check_item("Engine sounds", MenuItem.ENGINE)
 	if Autostart.is_supported():
 		_menu.add_check_item("Start with Windows", MenuItem.AUTOSTART)
 	_menu.add_separator()
@@ -570,6 +575,7 @@ func _build_menu() -> void:
 func _refresh_menu() -> void:
 	_menu.set_item_checked(_menu.get_item_index(MenuItem.PAUSE), GameState.settings.paused)
 	_menu.set_item_checked(_menu.get_item_index(MenuItem.MUTE), GameState.settings.muted)
+	_menu.set_item_checked(_menu.get_item_index(MenuItem.ENGINE), GameState.settings.engine_sounds)
 	if Autostart.is_supported():
 		_menu.set_item_checked(_menu.get_item_index(MenuItem.AUTOSTART), GameState.settings.autostart)
 
@@ -583,6 +589,8 @@ func _on_menu_item(id: int) -> void:
 			say("Taking a break." if GameState.settings.paused else "Back on the road!")
 		MenuItem.MUTE:
 			GameState.set_setting("muted", not GameState.settings.muted)
+		MenuItem.ENGINE:
+			GameState.set_setting("engine_sounds", not GameState.settings.engine_sounds)
 		MenuItem.AUTOSTART:
 			var enable: bool = not GameState.settings.autostart
 			if Autostart.set_enabled(enable):

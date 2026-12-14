@@ -62,7 +62,7 @@ var engine_level := 0
 var history := {}  # "YYYY-MM-DD" -> keys typed that day
 var achievements := {}  # achievement id -> true
 var stats := {throws = 0, max_combo = 0, pets = 0, roadside = 0}
-var settings := {muted = false, paused = false, autostart = false, daily_goal = 2500}
+var settings := {muted = false, paused = false, autostart = false, daily_goal = 2500, engine_sounds = true}
 var last_bonus_day := ""
 ## Postcards from the big stops: stop id -> the day it was collected ("" if unknown).
 var postcards := {}

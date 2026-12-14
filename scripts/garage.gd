@@ -7,7 +7,8 @@ extends Window
 const PILOT_IDLE := preload("res://art/pilot_idle.png")
 ## Previews are shown at a whole-number scale so pixels stay square; this
 ## box fits every sprite at 2x.
-const PREVIEW_SIZE := Vector2(160, 88)
+## Vehicle previews: 3x for most vehicles (the dragon is 80 image pixels wide).
+const PREVIEW_SIZE := Vector2(240, 144)
 ## Character previews: the 32x44 buddy at 4x, with room above for crowns.
 const PILOT_PREVIEW_SIZE := Vector2(160, 188)
 const PAINT_SHADER := preload("res://scripts/paint.gdshader")
@@ -32,7 +33,7 @@ var _blush_toggle: CheckButton
 func _init() -> void:
 	title = "Garage"
 	theme = UiTheme.make()
-	size = Vector2i(560, 640)
+	size = Vector2i(640, 680)
 	min_size = Vector2i(420, 420)
 	visible = false
 	close_requested.connect(hide)
@@ -279,7 +280,10 @@ func _build_vehicle_tab(list: VBoxContainer) -> void:
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	list.add_child(hint)
 	for item in Catalog.VEHICLES:
-		var layers = PilotPreview.new() if item.id == "feet" else _vehicle_layers(item.id, null)
+		var layers = _vehicle_layers(item.id, null)
+		if item.id == "feet":
+			layers = PilotPreview.new()
+			layers.custom_minimum_size = PREVIEW_SIZE  # the same size as the vehicles
 		_add_item_row(list, "vehicle", item, layers, "%s ft per key · %s" % [_number(item.feet), item.desc])
 
 	_add_heading(list, "Paint (all vehicles)")
@@ -383,7 +387,8 @@ func _add_row(list: VBoxContainer, title_text: String, subtitle: String, layers)
 	row.add_theme_constant_override("separation", 12)
 	list.add_child(row)
 	if layers is Control:
-		layers.custom_minimum_size = PILOT_PREVIEW_SIZE if layers is PilotPreview else PREVIEW_SIZE
+		if layers.custom_minimum_size == Vector2.ZERO:
+			layers.custom_minimum_size = PILOT_PREVIEW_SIZE if layers is PilotPreview else PREVIEW_SIZE
 		row.add_child(_card(layers))
 	elif not layers.is_empty():
 		row.add_child(_make_preview(layers))

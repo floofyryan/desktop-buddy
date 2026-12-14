@@ -1486,7 +1486,7 @@ class DayChart extends Control:
 ## and your buddy in their outfit. Drawn the same in the Stats tab and when
 ## saved as a picture.
 class YearCard extends Control:
-	const CARD_SIZE := Vector2(480, 330)
+	const CARD_SIZE := Vector2(480, 372)
 	const MONTHS := "JFMAMJJASOND"
 	const MONTH_NAMES := ["January", "February", "March", "April", "May", "June", "July", "August", "September",
 			"October", "November", "December"]
@@ -1527,16 +1527,19 @@ class YearCard extends Control:
 			["Towns passed", Fmt.with_commas(review.stops)],
 			["Trips finished", Fmt.with_commas(review.trips)],
 			["Postcards", Fmt.with_commas(review.postcards)],
+			["Longest streak", "–" if review.streak == 0 else ("1 day" if review.streak == 1 else "%d days" % review.streak)],
 			["Best day", best],
+			["Favourite ride", _ride(review)],
 		]
 		for i in numbers.size():
 			var at := Vector2(20 + (i % 2) * 180, 96 + (i / 2) * 44)
 			draw_string(font, at, numbers[i][0], HORIZONTAL_ALIGNMENT_LEFT, -1, 12, UiTheme.DIM_TEXT)
 			var big: String = numbers[i][1]
-			draw_string(bold, at + Vector2(0, 20), big, HORIZONTAL_ALIGNMENT_LEFT, 170 if i < 5 else 270,
-					18 if i < 5 else 14, UiTheme.TEXT)
+			var long := i >= 6
+			draw_string(bold, at + Vector2(0, 20), big, HORIZONTAL_ALIGNMENT_LEFT, 175 if i % 2 == 0 else 270,
+					18 if not long else 14, UiTheme.TEXT)
 		# A bar for each month, the busiest in gold.
-		var chart := Rect2(20, 222, CARD_SIZE.x - 40, 56)
+		var chart := Rect2(20, 264, CARD_SIZE.x - 40, 56)
 		var most := 1
 		for keys in review.month_keys:
 			most = maxi(most, keys)
@@ -1556,6 +1559,13 @@ class YearCard extends Control:
 		var footer := "Busiest month: %s" % MONTH_NAMES[review.busiest_month] if review.keys > 0 \
 				else "Nothing typed yet this year. Off we go!"
 		draw_string(font, Vector2(20, CARD_SIZE.y - 10), footer, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, UiTheme.DIM_TEXT)
+
+	## "Little Car, 1,234 mi": the vehicle that went furthest this year.
+	static func _ride(review: Dictionary) -> String:
+		if review.favourite == "":
+			return "–"
+		var name: String = Catalog.find("vehicle", review.favourite).get("name", review.favourite)
+		return "%s, %s mi" % [name, Fmt.with_commas(review.favourite_feet / Route.FEET_PER_MILE)]
 
 	static func _date(day: String) -> String:
 		var parts := day.split("-")

@@ -148,6 +148,8 @@ func add_keys(count: int) -> void:
 	if history[day] > month.best_keys:
 		month.best_keys = history[day]
 		month.best_day = day
+	if history[day] >= STREAK_MIN_KEYS and history[day] - count < STREAK_MIN_KEYS:
+		month.streak = maxi(month.streak, streak())
 	_combo_samples.append([_now(), count])
 	_dirty = true
 	keys_counted.emit(count)
@@ -313,7 +315,9 @@ func add_feet(amount: int) -> void:
 	_dirty = true
 	if not trip_log.has(day):
 		trip_log[day] = {start = feet - amount, stops = [], from_stop = current_stop().id, from_at = trip_at}
-	_month(day).feet += amount
+	var month := _month(day)
+	month.feet += amount
+	month.vehicles[loadout.vehicle] = month.vehicles.get(loadout.vehicle, 0) + amount
 	var left := amount
 	while left > 0:
 		var length := Route.trip_feet(trip())
@@ -367,7 +371,7 @@ func _start_next_trip() -> void:
 func _month(day := today()) -> Dictionary:
 	var key := day.left(7)
 	if not months.has(key):
-		months[key] = {keys = 0, feet = 0, stops = 0, trips = 0, best_day = "", best_keys = 0}
+		months[key] = {keys = 0, feet = 0, stops = 0, trips = 0, best_day = "", best_keys = 0, streak = 0, vehicles = {}}
 	return months[key]
 
 
@@ -375,7 +379,8 @@ func _month(day := today()) -> Dictionary:
 func year_review(year: int) -> Dictionary:
 	var prefix := str(year)
 	var review := {year = year, keys = 0, feet = 0, stops = 0, trips = 0, best_day = "", best_keys = 0,
-			month_keys = [], busiest_month = 0, postcards = 0}
+			month_keys = [], busiest_month = 0, postcards = 0, streak = 0, vehicles = {}, favourite = "",
+			favourite_feet = 0}
 	for m in 12:
 		var month: Dictionary = months.get("%s-%02d" % [prefix, m + 1], {})
 		var keys: int = month.get("keys", 0)
@@ -389,6 +394,14 @@ func year_review(year: int) -> Dictionary:
 			review.best_day = month.best_day
 		if keys > review.month_keys[review.busiest_month]:
 			review.busiest_month = m
+		review.streak = maxi(review.streak, month.get("streak", 0))
+		var rides: Dictionary = month.get("vehicles", {})
+		for id in rides:
+			review.vehicles[id] = review.vehicles.get(id, 0) + rides[id]
+	for id in review.vehicles:
+		if review.vehicles[id] > review.favourite_feet:
+			review.favourite = id
+			review.favourite_feet = review.vehicles[id]
 	for id in postcards:
 		if str(postcards[id]).begins_with(prefix):
 			review.postcards += 1
@@ -703,7 +716,12 @@ func load_game() -> void:
 			if str(key) >= oldest_month and entry is Dictionary:
 				months[str(key)] = {keys = int(entry.get("keys", 0)), feet = int(entry.get("feet", 0)),
 						stops = int(entry.get("stops", 0)), trips = int(entry.get("trips", 0)),
-						best_day = str(entry.get("best_day", "")), best_keys = int(entry.get("best_keys", 0))}
+						best_day = str(entry.get("best_day", "")), best_keys = int(entry.get("best_keys", 0)),
+						streak = int(entry.get("streak", 0)), vehicles = {}}
+				var rides = entry.get("vehicles", {})
+				if rides is Dictionary:
+					for id in rides:
+						months[str(key)].vehicles[str(id)] = int(rides[id])
 	if months.is_empty():
 		# A save from before months were kept: start from the days it remembers.
 		for day in history:

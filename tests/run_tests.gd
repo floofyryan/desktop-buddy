@@ -1,0 +1,269 @@
+extends SceneTree
+## Tests for the trip maths and saving. Run them with:
+##   godot --headless --path . --script res://tests/run_tests.gd
+## (after `godot --headless --path . --import` the first time). Exits with 1
+## if anything fails. Each test gets a fresh GameState that isn't in the
+## scene tree. Godot still starts the game's autoloads, but GameState sees
+## it was started by a script and uses a throwaway save, so your own save is
+## never touched.
+
+const TEST_SAVE := "user://test_save.json"
+const MILE := Route.FEET_PER_MILE
+
+var _failures := 0
+var _checks := 0
+var _test := ""
+var _game_state: GDScript
+
+
+func _initialize() -> void:
+	_game_state = load("res://scripts/game_state.gd")
+	for test in [
+		"test_stops_between", "test_after_wraps", "test_add_feet_passes_stops", "test_trip_end_starts_next",
+		"test_choose_next_trip", "test_long_jump_over_trips", "test_migrate_old_save", "test_save_round_trip",
+		"test_backup_recovery", "test_rewards_from_earlier_stops", "test_daily_goal_once_a_day",
+		"test_roadside_event", "test_every_trip_is_sound",
+	]:
+		_test = test
+		call(test)
+	_cleanup()
+	print("%d checks, %d failed" % [_checks, _failures])
+	quit(1 if _failures > 0 else 0)
+
+
+func check(ok: bool, what: String) -> void:
+	_checks += 1
+	if not ok:
+		_failures += 1
+		printerr("FAIL %s: %s" % [_test, what])
+
+
+## A new game, with every achievement already won so their bonus feet don't
+## upset the distances.
+func fresh() -> Node:
+	var state: Node = _game_state.new()
+	state.save_path = TEST_SAVE
+	for ach in Catalog.ACHIEVEMENTS:
+		state.achievements[ach.id] = true
+	return state
+
+
+func ids(stops: Array) -> Array:
+	return stops.map(func(stop): return stop.id)
+
+
+# --- Route ----------------------------------------------------------------------
+
+func test_stops_between() -> void:
+	var route66 := Route.find_trip("route66")
+	var passed := ids(Route.stops_between(route66, 0, 300 * MILE))
+	check(passed.front() == "cicero", "the first stop after the start is Cicero, got %s" % passed.front())
+	check(passed.back() == "st_louis", "St. Louis at exactly mile 300 counts, got %s" % passed.back())
+	check(not "chicago" in passed, "the start isn't reached by driving")
+	check(Route.stops_between(route66, 300 * MILE, 300 * MILE).is_empty(), "no distance, no stops")
+	check(ids(Route.stops_between(route66, 299 * MILE, 301 * MILE)) == ["st_louis"], "just St. Louis")
+	check(Route.next_stop(route66, 300 * MILE).id == "rolla", "after St. Louis comes Rolla")
+	check(Route.current_stop(route66, 300 * MILE).id == "st_louis", "at St. Louis")
+
+
+func test_after_wraps() -> void:
+	for i in Route.TRIPS.size():
+		var expected: Dictionary = Route.TRIPS[(i + 1) % Route.TRIPS.size()]
+		check(Route.after(Route.TRIPS[i].id).id == expected.id, "%s is followed by %s" % [Route.TRIPS[i].id, expected.id])
+	check(Route.find_trip("no such trip").id == Route.TRIPS[0].id, "an unknown trip is the first")
+
+
+# --- Driving --------------------------------------------------------------------
+
+func test_add_feet_passes_stops() -> void:
+	var state := fresh()
+	var reached := []
+	state.stop_reached.connect(func(stop, _drive, _rewards): reached.append(stop.id))
+	state.add_feet(46 * MILE)
+	check(reached == ["cicero", "willowbrook", "joliet"], "stops on the way, in order: %s" % [reached])
+	check(state.owns("car"), "Joliet's reward, the car, is unlocked")
+	check(state.trip_at == 46 * MILE and state.feet == 46 * MILE, "46 miles along")
+	check(state.trip_log[state.today()].stops == ["cicero", "willowbrook", "joliet"], "the day's log lists the stops")
+	state.free()
+
+
+func test_trip_end_starts_next() -> void:
+	var state := fresh()
+	state.trip_at = Route.trip_feet(state.trip()) - 100
+	var started := []
+	var reached := []
+	state.trip_started.connect(func(trip): started.append(trip.id))
+	state.stop_reached.connect(func(stop, _drive, _rewards): reached.append(stop.id))
+	state.add_feet(1000)
+	check(reached == ["santa_monica"], "Santa Monica reached: %s" % [reached])
+	check(started == ["pacific"], "then on to the Pacific Coast Highway: %s" % [started])
+	check(state.trip_id == "pacific" and state.trip_at == 900, "900 ft up the coast, at %d" % state.trip_at)
+	check(state.trips_done == {"route66": 1}, "Route 66 counted as driven: %s" % [state.trips_done])
+	check(state.stat_value("drove_route66") == 1 and state.trips_completed() == 1, "trip stats")
+	check(state.postcards.has("santa_monica"), "Santa Monica's postcard")
+	state.free()
+
+
+func test_choose_next_trip() -> void:
+	var state := fresh()
+	check(state.upcoming_trip().id == "pacific", "the coast is next by default")
+	state.choose_next_trip("route66")
+	check(state.upcoming_trip().id == "route66", "chose Route 66 again")
+	state.trip_at = Route.trip_feet(state.trip()) - 10
+	state.add_feet(20)
+	check(state.trip_id == "route66" and state.trip_at == 10, "back on Route 66")
+	check(state.next_trip_id == "", "the choice is used up")
+	check(state.trips_done.get("route66") == 1, "and counted")
+	state.choose_next_trip("pacific")
+	check(state.next_trip_id == "", "choosing the usual next trip stores nothing")
+	state.free()
+
+
+func test_long_jump_over_trips() -> void:
+	var state := fresh()
+	var total := 0
+	for trip in Route.TRIPS:
+		total += Route.trip_feet(trip)
+	var reached := []
+	state.stop_reached.connect(func(stop, _drive, _rewards): reached.append(stop.id))
+	state.add_feet(total * 2 + 7 * MILE)
+	for trip in Route.TRIPS:
+		check(state.trips_done.get(trip.id) == 2, "%s driven twice" % trip.id)
+	check(state.trip_id == Route.TRIPS[0].id and state.trip_at == 7 * MILE, "7 miles into the first trip again")
+	var expected := 0
+	for trip in Route.TRIPS:
+		expected += (trip.stops.size() - 1) * 2
+	expected += 1  # Cicero again
+	check(reached.size() == expected, "every stop passed each time: %d of %d" % [reached.size(), expected])
+	check(reached.count("cicero") == 3, "Cicero three times")
+	state.free()
+
+
+# --- Saving ---------------------------------------------------------------------
+
+func test_migrate_old_save() -> void:
+	var r66 := Route.trip_feet(Route.find_trip("route66"))
+	var pch := Route.trip_feet(Route.find_trip("pacific"))
+	var state := fresh()
+	state.feet = r66 + 455 * MILE
+	state._load_trip({feet = state.feet})
+	check(state.trip_id == "pacific" and state.trip_at == 455 * MILE, "on the coast at mile 455")
+	check(state.trips_done == {"route66": 1}, "Route 66 done once: %s" % [state.trips_done])
+	state.free()
+
+	state = fresh()
+	state.feet = (r66 + pch) * 2 + 100 * MILE
+	state._load_trip({feet = state.feet})
+	check(state.trip_id == "route66" and state.trip_at == 100 * MILE, "third time on Route 66")
+	check(state.trips_done == {"route66": 2, "pacific": 2}, "each twice: %s" % [state.trips_done])
+	state.free()
+
+
+func test_save_round_trip() -> void:
+	_cleanup()
+	var state := fresh()
+	state.add_feet(Route.trip_feet(state.trip()) + 30 * MILE)
+	state.choose_next_trip("route66")
+	state.settings.daily_goal = 5000
+	state.save_game()
+	var loaded := fresh()
+	loaded.load_game()
+	check(loaded.feet == state.feet, "feet")
+	check(loaded.trip_id == "pacific" and loaded.trip_at == 30 * MILE, "trip and place")
+	check(loaded.trips_done == {"route66": 1}, "trips done: %s" % [loaded.trips_done])
+	check(loaded.next_trip_id == state.next_trip_id and loaded.upcoming_trip().id == "route66", "the chosen next trip")
+	check(loaded.settings.daily_goal == 5000, "a number setting")
+	check(loaded.postcards.has("santa_monica"), "postcards")
+	check(loaded.owns("dragon") and loaded.owns("paint_sunset"), "rewards")
+	check(not loaded.recovered_from_backup, "read the save itself")
+	state.free()
+	loaded.free()
+
+
+func test_backup_recovery() -> void:
+	_cleanup()
+	var state := fresh()
+	state.add_feet(100)
+	state.save_game()
+	state.add_feet(100)
+	state.save_game()
+	check(FileAccess.file_exists(TEST_SAVE + ".bak"), "the first save is kept as the backup")
+	check(not FileAccess.file_exists(TEST_SAVE + ".tmp"), "no temporary file left")
+	var file := FileAccess.open(TEST_SAVE, FileAccess.WRITE)
+	file.store_string("{ \"feet\": 2")  # cut off mid-save
+	file.close()
+	var loaded := fresh()
+	loaded.load_game()
+	check(loaded.recovered_from_backup, "loaded from the backup")
+	check(loaded.feet == 100, "with the backup's distance, got %d" % loaded.feet)
+	var kept := DirAccess.get_files_at("user://") as Array
+	check(kept.any(func(name): return name.begins_with("test_save.json.damaged-")), "the damaged save is kept aside")
+	state.free()
+	loaded.free()
+
+
+func test_rewards_from_earlier_stops() -> void:
+	_cleanup()
+	var state := fresh()
+	state.add_feet(301 * MILE)
+	state.owned.erase("boat")  # as if St. Louis's reward were added in an update
+	state.save_game()
+	var loaded := fresh()
+	loaded.load_game()
+	check(loaded.owns("boat"), "St. Louis's reward collected on load")
+	check(not loaded.owns("suit_racer"), "but not Rolla's, still ahead")
+	state.free()
+	loaded.free()
+
+
+# --- Typing -------------------------------------------------------------------
+
+func test_daily_goal_once_a_day() -> void:
+	var state := fresh()
+	state.settings.daily_goal = 1000
+	var bonuses := []
+	state.daily_goal_reached.connect(func(bonus, _days): bonuses.append(bonus))
+	state.add_keys(999)
+	check(bonuses.is_empty(), "not yet")
+	state.add_keys(1)
+	check(bonuses.size() == 1 and bonuses[0] > 0, "goal reached once: %s" % [bonuses])
+	state.add_keys(5000)
+	check(bonuses.size() == 1, "and only once a day")
+	check(state.goal_streak() == 1, "a streak of one day")
+	state.free()
+
+
+func test_roadside_event() -> void:
+	var state := fresh()
+	var events := []
+	state.roadside_event.connect(func(event, _feet): events.append(event.id))
+	state._keys_to_event = 1
+	state.add_keys(5)
+	check(events.size() == 1 and state.stats.roadside == 1, "one roadside event: %s" % [events])
+	check(state._keys_to_event >= Roadside.EVERY_MIN_KEYS, "the next one a while off")
+	state.free()
+
+
+# --- Data -----------------------------------------------------------------------
+
+func test_every_trip_is_sound() -> void:
+	var seen := {}
+	for trip in Route.TRIPS:
+		var miles := -1
+		for stop in trip.stops:
+			check(not seen.has(stop.id), "stop id %s is used once" % stop.id)
+			seen[stop.id] = true
+			check(stop.miles > miles, "%s comes after the stop before it" % stop.id)
+			miles = stop.miles
+			check(Route.STATE_NAMES.has(stop.state), "%s's state %s has a map name" % [stop.id, stop.state])
+			for id in stop.rewards:
+				check(not Catalog.find_any(id).is_empty(), "%s's reward %s is in the catalog" % [stop.id, id])
+			if stop.get("major", false):
+				check(ResourceLoader.exists("res://art/postcards/%s.png" % stop.id), "%s has a postcard" % stop.id)
+		check(trip.stops[0].miles == 0, "%s starts at mile 0" % trip.id)
+
+
+func _cleanup() -> void:
+	for name in DirAccess.get_files_at("user://"):
+		if name.begins_with("test_save.json"):
+			DirAccess.remove_absolute("user://" + name)

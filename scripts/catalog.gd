@@ -130,7 +130,8 @@ const ENGINE_LEVELS := [
 	{id = "engine_3", name = "Rocket Engine", multiplier = 2.5},
 ]
 
-## stat is one of: total_keys, best_day, streak, max_combo, throws, pets, items_owned, vehicles_owned, trips.
+## stat is one of: total_keys, best_day, streak, max_combo, throws, pets, items_owned, vehicles_owned,
+## trips (all trips finished), or drove_<trip id> (times that trip was finished).
 ## A goal of -1 means "all of them" (only for vehicles_owned).
 ## Rewards are either bonus feet on the trip or an item.
 const ACHIEVEMENTS := [
@@ -148,8 +149,8 @@ const ACHIEVEMENTS := [
 	{id = "goal_7", name = "Goal Getter", desc = "Meet your daily goal 7 days in a row", stat = "goal_streak", goal = 7, feet = 10000},
 	{id = "roadside_25", name = "Roadside Regular", desc = "Have 25 roadside adventures", stat = "roadside", goal = 25, feet = 5000},
 	{id = "items_15", name = "Collector", desc = "Unlock 15 items", stat = "items_owned", goal = 15, feet = 10000},
-	{id = "trip_1", name = "End of the Trail", desc = "Drive all of Route 66, Chicago to Santa Monica", stat = "trips", goal = 1, feet = 25000},
-	{id = "trip_2", name = "Coast to the Sound", desc = "Drive the Pacific Coast Highway, Santa Monica to Seattle", stat = "trips", goal = 2, feet = 50000},
+	{id = "trip_1", name = "End of the Trail", desc = "Drive all of Route 66, Chicago to Santa Monica", stat = "drove_route66", goal = 1, feet = 25000},
+	{id = "trip_2", name = "Coast to the Sound", desc = "Drive the Pacific Coast Highway, Santa Monica to Seattle", stat = "drove_pacific", goal = 1, feet = 50000},
 	{id = "all_vehicles", name = "Full Garage", desc = "Own every vehicle", stat = "vehicles_owned", goal = -1, item = "suit_royal"},
 ]
 

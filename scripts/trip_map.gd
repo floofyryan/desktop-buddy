@@ -147,7 +147,7 @@ func _follow(on: bool) -> void:
 ## Following, it zooms around your buddy instead.
 func zoom_by(factor: float, at: Vector2) -> void:
 	if _following:
-		at = _position_of(Route.lap_feet(GameState.feet))
+		at = _position_of(GameState.trip_at)
 	var zoom := clampf(_zoom * factor, 1.0, MAX_ZOOM)
 	if not is_equal_approx(zoom, _zoom) and absf(factor - 1.0) > 0.15:
 		Sfx.play("zoom_in" if zoom > _zoom else "zoom_out")
@@ -270,12 +270,12 @@ func _card_lines(spot: Dictionary) -> Array:
 		return [[sight[0], LANDMARK, 15, true], ["Sight near the road", Color(INK, 0.6), 11, false],
 				[sight[2], INK, 12, false]]
 	var stop: Dictionary = spot.stop
-	var feet := Route.lap_feet(GameState.feet)
+	var feet := GameState.trip_at
 	var at := Route.feet_at(stop)
 	var where := "Mile %s" % _thousands(stop.miles)
 	if at <= feet:
 		where += " · visited"
-	elif stop.id == Route.next_stop(GameState.feet).id:
+	elif stop.id == GameState.next_stop().id:
 		where += " · next stop, %s miles to go" % _thousands(ceili(Route.miles(at - feet)))
 	else:
 		where += " · %s miles ahead" % _thousands(ceili(Route.miles(at - feet)))
@@ -326,12 +326,12 @@ func _draw() -> void:
 	# Everything below is laid out for a map about 600 wide; a bigger map is
 	# drawn scaled up, with text drawn at its real size so it stays crisp.
 	# Not quite in step with the map's size, so a big map has room for more.
-	if Route.trip(GameState.feet).id != _trip.get("id"):
-		_set_trip(Route.trip(GameState.feet))
+	if GameState.trip_id != _trip.get("id"):
+		_set_trip(GameState.trip())
 	_k = clampf(1.0 + (minf(size.x / 600.0, size.y / 290.0) * 0.8 - 1.0) * 0.65, 1.0, 3.0)
 	_area = size / _k
 	if _following:
-		var here_now := _position_of(Route.lap_feet(GameState.feet))
+		var here_now := _position_of(GameState.trip_at)
 		_pan += _area / 2.0 - here_now
 	_clamp_view()
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2(_k, _k))
@@ -348,14 +348,14 @@ func _draw() -> void:
 	_road_boxes.clear()
 	_hotspots.clear()
 	_labelled.clear()
-	_taken.append(Rect2(10, 8, _title_width(font, "%s · %s to %s" % [_trip.name, _trip.from, _trip.to]), 42))  # the title
+	_taken.append(Rect2(10, 8, _title_width(font, _title()), 42))  # the title
 	_taken.append(Rect2(_area.x - 46, _area.y - 52, 40, 46))  # the compass
 	if zoomable:
 		_taken.append(Rect2(10, _area.y - 24, 280, 18))  # the hint
 		_taken.append(Rect2(_area.x - (_zoom_buttons.size.x / _k) - 20, 8, _zoom_buttons.size.x / _k + 12, 34))  # the zoom buttons
 	_draw_geography(font)
 
-	var feet := Route.lap_feet(GameState.feet)
+	var feet := GameState.trip_at
 	var points := PackedVector2Array()
 	for stop in _stops:
 		points.append(_place(stop.lat, stop.lon))
@@ -381,7 +381,7 @@ func _draw() -> void:
 			draw_polyline(line, ROAD_OUTLINE, 6.0, true)
 			draw_polyline(line, ROAD, 3.0, true)
 
-	var next := Route.next_stop(GameState.feet)
+	var next := GameState.next_stop()
 	for i in _stops.size():
 		var stop: Dictionary = _stops[i]
 		var visited := Route.feet_at(stop) <= feet
@@ -453,13 +453,10 @@ func _draw() -> void:
 	title_box.border_color = PAPER_EDGE
 	title_box.set_border_width_all(2)
 	title_box.set_corner_radius_all(6)
-	var title := "%s · %s to %s" % [_trip.name, _trip.from, _trip.to]
+	var title := _title()
 	draw_style_box(title_box, Rect2(10, 8, _title_width(font, title), 42))
 	_draw_shield(Vector2(16, 14))
 	_text(font, Vector2(52, 34), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, INK)
-	var lap := Route.lap(GameState.feet)
-	if lap > 1:
-		_text(font, Vector2(52, 52), "Lap %d" % lap, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(INK, 0.7))
 	if zoomable:
 		_text(font, Vector2(14, _area.y - 12), "Scroll or double-click to zoom · drag to move around",
 				HORIZONTAL_ALIGNMENT_LEFT, -1, 9, PAPER, 3)
@@ -568,6 +565,13 @@ func _draw_dashed(from: Vector2, to: Vector2, color: Color) -> void:
 		if _inside(from.lerp(to, d / length), 3.0) and _inside(from.lerp(to, minf(d + dash, length) / length), 3.0):
 			draw_line(from.lerp(to, d / length), from.lerp(to, minf(d + dash, length) / length), color, 2.0, true)
 		d += dash * 2.0
+
+
+## e.g. "Route 66 · Chicago to Santa Monica", with "· drive 2" the second time.
+func _title() -> String:
+	var title := "%s · %s to %s" % [_trip.name, _trip.from, _trip.to]
+	var drive: int = GameState.trips_done.get(_trip.id, 0) + 1
+	return title + (" · drive %d" % drive if drive > 1 else "")
 
 
 func _title_width(font: Font, title: String) -> float:

@@ -46,6 +46,8 @@ jobs:
         run: |
           godot=~/godot/Godot_v${GODOT_VERSION}-stable_linux.x86_64
           $godot --headless --path . --import
+          # The trip, save and reward tests; a failure stops the build.
+          $godot --headless --path . --script res://tests/run_tests.gd
           mkdir -p build/windows
           $godot --headless --path . --export-release "Windows Desktop" build/windows/DesktopBuddy.exe
           test -s build/windows/DesktopBuddy.exe

@@ -2,7 +2,10 @@ extends Node
 ## Autoload: the road trip, unlocks, loadout, typing stats and achievements.
 ## Every key typed moves you along the trip (scripts/route.gd) by your stride:
 ## the feet per key of the best vehicle you've unlocked.
-## Everything is saved to user://save.json.
+## Everything is saved to user://save.json. Each save is written to a
+## temporary file first and the last good save is kept as save.json.bak, so a
+## crash mid-save or a damaged file doesn't lose the trip: loading falls back
+## to the backup, and a damaged file is kept aside rather than saved over.
 
 signal feet_changed
 signal loadout_changed
@@ -15,7 +18,10 @@ signal combo_changed(tier: int)
 ## An item unlocked by an achievement (trip rewards come with stop_reached).
 signal item_unlocked(item: Dictionary)
 ## Arrived at a stop on the trip; `rewards` are the items it just unlocked.
-signal stop_reached(stop: Dictionary, lap: int, rewards: Array)
+## `drive` counts the times you've driven this trip, 1 the first time.
+signal stop_reached(stop: Dictionary, drive: int, rewards: Array)
+## Finished one trip and set off on the next (see Route.TRIPS).
+signal trip_started(trip: Dictionary)
 signal achievement_unlocked(achievement: Dictionary)
 signal daily_bonus_awarded(amount: int)
 ## Typed half of today's goal (settings.daily_goal keys).
@@ -49,8 +55,15 @@ const COMBO_KPS := 3.0
 const COMBO_KPS_2 := 6.0
 const COMBO_NAMES := ["", "Cruising", "Full throttle"]
 
-## Feet travelled on the trip: your stride per key typed, plus bonuses.
+## Feet travelled on all the trips: your stride per key typed, plus bonuses.
 var feet := 0
+## The trip you're on (an id in Route.TRIPS) and how far into it, in feet.
+var trip_id: String = Route.TRIPS[0].id
+var trip_at := 0
+## The trip to take after this one ("" for the next in the usual order).
+var next_trip_id := ""
+## How many times each trip has been driven to the end: trip id -> count.
+var trips_done := {}
 ## Feet travelled today, for the Garage.
 var feet_today := 0
 var feet_today_day := ""
@@ -75,6 +88,10 @@ var boost_keys := 0
 ## Where the buddy window was, so it comes back to the same spot. null = never saved.
 var window_position = null
 var combo_tier := 0
+## Where the game is saved (tests use another file).
+var save_path := SAVE_PATH
+## Loaded from the backup because the save was damaged.
+var recovered_from_backup := false
 
 var _combo_samples: Array = []  # [seconds, count]
 var _combo_time := 0.0
@@ -86,6 +103,10 @@ var _keys_to_event := Roadside.next_gap()
 
 
 func _ready() -> void:
+	if get_tree().get_script() != null:
+		# Started by a script such as tests/run_tests.gd, not as the game:
+		# keep away from the real save.
+		save_path = "user://script_run_save.json"
 	load_game()
 	# The first postcard comes with the start of the trip.
 	var start: Dictionary = Route.TRIPS[0].stops[0]
@@ -240,11 +261,37 @@ func best_vehicle() -> Dictionary:
 	return best
 
 
-## Moves along the trip, stopping off at every stop passed on the way.
+## The trip you're on.
+func trip() -> Dictionary:
+	return Route.find_trip(trip_id)
+
+
+## The trip you'll take after this one.
+func upcoming_trip() -> Dictionary:
+	if next_trip_id != "" and Route.find_trip(next_trip_id).id == next_trip_id:
+		return Route.find_trip(next_trip_id)
+	return Route.after(trip_id)
+
+
+func choose_next_trip(id: String) -> void:
+	next_trip_id = "" if id == Route.after(trip_id).id else id
+	_dirty = true
+	feet_changed.emit()
+
+
+func current_stop() -> Dictionary:
+	return Route.current_stop(trip(), trip_at)
+
+
+func next_stop() -> Dictionary:
+	return Route.next_stop(trip(), trip_at)
+
+
+## Moves along the trip, stopping off at every stop passed on the way, and
+## on to the next trip at the end of one.
 func add_feet(amount: int) -> void:
 	if amount <= 0:
 		return
-	var from := feet
 	feet += amount
 	var day := today()
 	if feet_today_day != day:
@@ -253,25 +300,35 @@ func add_feet(amount: int) -> void:
 	feet_today += amount
 	_dirty = true
 	if not trip_log.has(day):
-		trip_log[day] = {start = from, end = from, stops = []}
+		trip_log[day] = {start = feet - amount, stops = [], from_stop = current_stop().id, from_at = trip_at}
+	var left := amount
+	while left > 0:
+		var length := Route.trip_feet(trip())
+		var step := mini(left, length - trip_at)
+		var from := trip_at
+		trip_at += step
+		left -= step
+		for stop in Route.stops_between(trip(), from, trip_at):
+			trip_log[day].stops.append(stop.id)
+			var rewards := []
+			for id in stop.rewards:
+				if not owns(id):
+					_unlock(id, false)
+					rewards.append(Catalog.find_any(id))
+			stop_reached.emit(stop, trips_done.get(trip_id, 0) + 1, rewards)
+			_collect_postcard(stop)
+		if trip_at >= length:
+			_start_next_trip()
 	trip_log[day].end = feet
-	for passed in Route.stops_between(from, feet):
-		trip_log[day].stops.append(passed.stop.id)
-		var rewards := []
-		for id in passed.stop.rewards:
-			if not owns(id):
-				_unlock(id, false)
-				rewards.append(Catalog.find_any(id))
-		stop_reached.emit(passed.stop, passed.lap, rewards)
-		if passed.stop.get("major", false) and not postcards.has(passed.stop.id):
-			postcards[passed.stop.id] = day
-			postcard_collected.emit(passed.stop)
+	trip_log[day].to_stop = current_stop().id
+	trip_log[day].to_at = trip_at
+	trip_log[day].to_trip = trip_id
 	feet_changed.emit()
 	_check_achievements()
 
 
 func _roadside_event() -> void:
-	var event := Roadside.pick(Route.current_stop(feet).region)
+	var event := Roadside.pick(current_stop().region)
 	stats.roadside += 1
 	var bonus := 0
 	if event.kind == "boost":
@@ -282,8 +339,26 @@ func _roadside_event() -> void:
 	add_feet(bonus)
 
 
+func _start_next_trip() -> void:
+	trips_done[trip_id] = trips_done.get(trip_id, 0) + 1
+	trip_id = upcoming_trip().id
+	next_trip_id = ""
+	trip_at = 0
+	_collect_postcard(trip().stops[0])
+	trip_started.emit(trip())
+
+
+func _collect_postcard(stop: Dictionary) -> void:
+	if stop.get("major", false) and not postcards.has(stop.id):
+		postcards[stop.id] = today()
+		postcard_collected.emit(stop)
+
+
 func trips_completed() -> int:
-	return Route.trips_completed(feet)
+	var total := 0
+	for id in trips_done:
+		total += trips_done[id]
+	return total
 
 
 func today_feet() -> int:
@@ -391,6 +466,8 @@ func stat_value(stat: String) -> int:
 			return owned.keys().filter(func(id): return not id.begins_with("engine_")).size()
 		"trips":
 			return trips_completed()
+		var other when other.begins_with("drove_"):
+			return trips_done.get(other.trim_prefix("drove_"), 0)
 		"vehicles_owned":
 			return Catalog.VEHICLES.filter(func(v): return owns(v.id)).size()
 	return 0
@@ -425,6 +502,10 @@ func set_setting(key: String, value) -> void:
 func save_game() -> void:
 	var data := {
 		feet = feet,
+		trip_id = trip_id,
+		trip_at = trip_at,
+		next_trip_id = next_trip_id,
+		trips_done = trips_done,
 		feet_today = feet_today,
 		feet_today_day = feet_today_day,
 		total_keys = total_keys,
@@ -443,21 +524,93 @@ func save_game() -> void:
 		trip_log = trip_log,
 		window_position = [window_position.x, window_position.y] if window_position != null else null,
 	}
-	var file := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
-	if file == null:
-		push_error("Could not save game: %s" % error_string(FileAccess.get_open_error()))
-		return
-	file.store_string(JSON.stringify(data, "\t"))
-	_dirty = false
+	if _write_safely(JSON.stringify(data, "\t")):
+		_dirty = false
 	_autosave_timer = 0.0
 
 
-func load_game() -> void:
-	if not FileAccess.file_exists(SAVE_PATH):
+## Writes the save to a temporary file, keeps the current save (if it's good)
+## as the backup, then puts the new one in its place.
+func _write_safely(text: String) -> bool:
+	var temp := save_path + ".tmp"
+	var file := FileAccess.open(temp, FileAccess.WRITE)
+	if file == null:
+		push_error("Could not save game: %s" % error_string(FileAccess.get_open_error()))
+		return false
+	file.store_string(text)
+	file.close()
+	if _read_save(temp).is_empty():
+		push_error("Could not save game: the new save didn't read back.")
+		return false
+	var dir := DirAccess.open(save_path.get_base_dir())
+	if not _read_save(save_path).is_empty():
+		dir.copy(save_path, save_path + ".bak")
+	if FileAccess.file_exists(save_path):
+		dir.remove(save_path)
+	var error := dir.rename(temp, save_path)
+	if error != OK:
+		push_error("Could not save game: %s" % error_string(error))
+		return false
+	return true
+
+
+## The save at `path` as a dictionary, or {} if it's missing or damaged.
+func _read_save(path: String) -> Dictionary:
+	if not FileAccess.file_exists(path):
+		return {}
+	var data = JSON.parse_string(FileAccess.get_file_as_string(path))
+	return data if data is Dictionary else {}
+
+
+## Where you are on which trip. Saves from before trips were kept had only
+## the total distance, over Route 66 then the Pacific Coast Highway, again
+## and again: work out the same place from that.
+func _load_trip(data: Dictionary) -> void:
+	if data.has("trip_id"):
+		trip_id = Route.find_trip(str(data.trip_id)).id
+		trip_at = clampi(int(data.get("trip_at", 0)), 0, Route.trip_feet(trip()) - 1)
+		next_trip_id = str(data.get("next_trip_id", ""))
+		var done = data.get("trips_done", {})
+		if done is Dictionary:
+			for id in done:
+				trips_done[str(id)] = int(done[id])
 		return
-	var data = JSON.parse_string(FileAccess.get_file_as_string(SAVE_PATH))
-	if not data is Dictionary:
-		push_error("Save file is corrupt; starting fresh.")
+	var order := ["route66", "pacific"]
+	var cycle := 0
+	for id in order:
+		cycle += Route.trip_feet(Route.find_trip(id))
+	var rounds := feet / cycle
+	var left := feet % cycle
+	for id in order:
+		trips_done[id] = rounds
+	for id in order:
+		var length := Route.trip_feet(Route.find_trip(id))
+		if left < length:
+			trip_id = id
+			trip_at = left
+			break
+		left -= length
+		trips_done[id] += 1
+	for id in trips_done.keys():
+		if trips_done[id] == 0:
+			trips_done.erase(id)
+
+
+func load_game() -> void:
+	var data := _read_save(save_path)
+	if data.is_empty() and FileAccess.file_exists(save_path):
+		# Damaged: keep it aside so it isn't saved over, then try the backups.
+		var aside := "%s.damaged-%d" % [save_path, int(Time.get_unix_time_from_system())]
+		DirAccess.open(save_path.get_base_dir()).copy(save_path, aside)
+		push_error("Save file is damaged (kept as %s); loading the backup." % aside)
+	if data.is_empty():
+		# A save that was written but not yet moved into place, then the backup.
+		for spare in [save_path + ".tmp", save_path + ".bak"]:
+			data = _read_save(spare)
+			if not data.is_empty():
+				recovered_from_backup = FileAccess.file_exists(save_path)
+				break
+	if data.is_empty():
 		return
 
 	total_keys = int(data.get("total_keys", 0))
@@ -521,11 +674,13 @@ func load_game() -> void:
 	if not data.has("feet"):
 		add_feet(int(float(data.get("steps", total_keys)) * 2.5))
 		feet_today = 0
+	_load_trip(data)
 	# Collect rewards from stops already passed that weren't there when they
 	# went by (e.g. stops added in an update).
-	for trip in Route.TRIPS:
-		for stop in trip.stops:
-			if not Route.passed(feet, stop):
+	for each in Route.TRIPS:
+		for stop in each.stops:
+			var passed: bool = trips_done.get(each.id, 0) > 0 or (each.id == trip_id and Route.feet_at(stop) <= trip_at)
+			if not passed:
 				continue
 			for id in stop.rewards:
 				owned[id] = true

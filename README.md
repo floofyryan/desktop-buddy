@@ -107,7 +107,7 @@ The trip starts on Route 66: about 2,175 miles through 24 real towns, then on up
 | Olympia, WA | 1,340 | Starfish decal |
 | Seattle, WA | 1,400 | Flannel Shirt |
 
-After Seattle you start another lap from Chicago and keep everything. Miles are approximate. To change the trips or add another, edit `scripts/route.gd` (`TRIPS`).
+**Choosing your next trip:** at the end of a trip the next one starts by itself, from its own beginning, and you keep everything. Usually that's the next one in the list (after Seattle, Route 66 again from Chicago), but the **Trip** tab's **After <town>:** menu lets you pick any trip to do next, including the one you're on. Each finished trip is counted in **Stats**. Miles are approximate. To change the trips or add another, edit `scripts/route.gd` (`TRIPS`).
 
 **Vehicles:** each one moves differently. On Foot walks along the taskbar; the Skateboard rolls along it and ollies; the Bicycle pedals along and rings its bell; the Little Car drives along it; the Sailboat sails its own little sea; the Prop Plane takes off, flies laps, does loops and lands; the Magic Carpet glides and swoops trailing sparkles; the Flying Saucer hovers anywhere and visits your mouse cursor; the Dragon flaps around and breathes fire.
 
@@ -179,9 +179,10 @@ You can also run the counter yourself (`python tools\key_counter.py`). It keeps 
 | `tools/spritekit.py` | The shape-shading toolkit `make_sprites.py` uses |
 | `tools/make_postcards.py` | Draws the postcards in `art/postcards/` (`python3 tools/make_postcards.py`) |
 | `tools/make_map_geo.py` | Builds `scripts/map_shapes.gd` from Natural Earth map data (`python3 tools/make_map_geo.py`) |
+| `tests/run_tests.gd` | Tests for the trip maths, saves, backups and rewards |
 | `fonts/` | [Pixelify Sans](https://github.com/eifetx/Pixelify-Sans), under the SIL Open Font License (`fonts/OFL.txt`) |
 
-Progress is saved to Godot's user data folder as `save.json` (on Windows: `%APPDATA%\Godot\app_userdata\Desktop Buddy`). When run from the editor, the Garage has a **+10 miles (debug)** button.
+Progress is saved to Godot's user data folder as `save.json` (on Windows: `%APPDATA%\Godot\app_userdata\Desktop Buddy`). Each save is written to `save.json.tmp` and read back first, and the previous good save is kept as `save.json.bak`, so a crash or power cut mid-save can't lose your trip. If `save.json` is ever damaged, it's set aside as `save.json.damaged-<time>` and the backup is loaded instead (the buddy tells you). When run from the editor, the Garage has a **+10 miles (debug)** button.
 
 ## Art
 
@@ -206,6 +207,17 @@ Images are drawn at **2x detail**: one pixel in `art/` is 2 screen pixels, and t
 - **Paint:** add a colour to `PAINTS`.
 - **Vehicle:** add art as `art/vehicles/<id>_front0_paint.png` / `_lines.png` (more frames: `front1`, ...; a `back` layer is drawn behind the pilot). Write `scripts/vehicles/<id>.gd` extending `Vehicle` (copy `car.gd` for something that drives, or `dragon.gd` for something that flies), and add it to `VEHICLES`. Vehicles are laid out on a 48×48 grid of art pixels (96×96 image pixels).
 - **Achievement:** add an entry to `ACHIEVEMENTS` with a stat, a goal and a reward.
+
+## Tests
+
+`tests/run_tests.gd` checks the trip maths (passing stops, crossing from one trip into the next, choosing the next trip, very long jumps), moving old saves to the new trip format, saving and loading, recovering from a damaged save, rewards, daily goals and roadside adventures, and that every trip's stops are in order and their rewards exist. They run without opening a window and never touch your own save:
+
+```bash
+godot --headless --path . --import
+godot --headless --path . --script res://tests/run_tests.gd
+```
+
+It prints each failure and `N checks, N failed`, and exits with 1 if anything failed. (One test damages a save on purpose, so a `Save file is damaged` error in the output is expected.) The Windows build runs them first and stops if any fail.
 
 ## Building it yourself
 

@@ -9,10 +9,11 @@ class_name Route
 ## upgrades "engine_1" to "engine_3"). Miles are approximate driving distances
 ## from the start of that trip; lat/lon place the stop on the map in the Garage.
 ##
-## The trips follow on from each other (TRIPS, in order). After the last one,
-## you start over from the first (a new lap); you keep everything you've
-## unlocked. `feet` is always the whole distance travelled; `lap_feet` is how
-## far into the current trip that is.
+## GameState keeps which trip you're on (`trip_id`) and how far into it
+## (`trip_at`, in feet). When you finish one, the next is the one you picked
+## in the Garage, or else the one after it in TRIPS (the first after the
+## last); you keep everything you've unlocked. These functions work on a trip
+## and a distance into it.
 ##
 ## `via` lists points [lat, lon] the road goes through on the way to a stop,
 ## so the map's road follows the coast.
@@ -141,7 +142,7 @@ const PACIFIC_COAST := [
 		rewards = ["suit_flannel"]},
 ]
 
-## The trips, in the order you drive them. `bounds` are the map's edges in
+## The trips, in their usual order. `bounds` are the map's edges in
 ## degrees [west, east, north, south]; `lon_scale` is how much narrower a
 ## degree of longitude is than one of latitude there; `shield` is the road
 ## sign on the map; `pacific` is where to write "Pacific Ocean" [lat, lon].
@@ -161,45 +162,27 @@ const STATE_NAMES := {
 
 
 ## How long a trip is.
+
+
+## A trip by its id (the first trip if there's no such trip).
+static func find_trip(id: String) -> Dictionary:
+	for trip in TRIPS:
+		if trip.id == id:
+			return trip
+	return TRIPS[0]
+
+
+## The trip after this one in the usual order (the first after the last).
+static func after(id: String) -> Dictionary:
+	for i in TRIPS.size():
+		if TRIPS[i].id == id:
+			return TRIPS[(i + 1) % TRIPS.size()]
+	return TRIPS[0]
+
+
+## How long a trip is.
 static func trip_feet(trip: Dictionary) -> int:
 	return trip.stops[-1].miles * FEET_PER_MILE
-
-
-## One time through every trip.
-static func cycle_feet() -> int:
-	var total := 0
-	for trip in TRIPS:
-		total += trip_feet(trip)
-	return total
-
-
-## Which trip (index into TRIPS) `feet` is on.
-static func trip_index(feet: int) -> int:
-	var at := feet % cycle_feet()
-	for i in TRIPS.size():
-		if at < trip_feet(TRIPS[i]):
-			return i
-		at -= trip_feet(TRIPS[i])
-	return TRIPS.size() - 1
-
-
-static func trip(feet: int) -> Dictionary:
-	return TRIPS[trip_index(feet)]
-
-
-## The stops of the trip `feet` is on.
-static func stops(feet: int) -> Array:
-	return trip(feet).stops
-
-
-## The trip's length in miles.
-static func total_miles(feet: int) -> int:
-	return trip(feet).stops[-1].miles
-
-
-## How many trips have been driven to the end.
-static func trips_completed(feet: int) -> int:
-	return feet / cycle_feet() * TRIPS.size() + trip_index(feet)
 
 
 ## Feet from the start of a stop's trip.
@@ -216,58 +199,40 @@ static func label(stop: Dictionary) -> String:
 	return "%s, %s" % [stop.name, stop.state]
 
 
-## How far into the current trip `feet` is.
-static func lap_feet(feet: int) -> int:
-	var at := feet % cycle_feet()
-	for i in trip_index(feet):
-		at -= trip_feet(TRIPS[i])
-	return at
-
-
-## Which time round all the trips this is, from 1.
-static func lap(feet: int) -> int:
-	return feet / cycle_feet() + 1
-
-
-## The last stop passed (or the start) on the current trip.
-static func current_stop(feet: int) -> Dictionary:
-	var at := lap_feet(feet)
-	var list := stops(feet)
-	var current: Dictionary = list[0]
-	for stop in list:
+## The last stop passed (or the start) `at` feet into a trip.
+static func current_stop(trip: Dictionary, at: int) -> Dictionary:
+	var current: Dictionary = trip.stops[0]
+	for stop in trip.stops:
 		if feet_at(stop) <= at:
 			current = stop
 	return current
 
 
-## The next stop ahead on the current trip.
-static func next_stop(feet: int) -> Dictionary:
-	var at := lap_feet(feet)
-	var list := stops(feet)
-	for stop in list:
+## The next stop ahead `at` feet into a trip (the end once you're there).
+static func next_stop(trip: Dictionary, at: int) -> Dictionary:
+	for stop in trip.stops:
 		if feet_at(stop) > at:
 			return stop
-	return list[-1]
+	return trip.stops[-1]
+
+
+## The stops reached going from `from` to `to` feet into a trip, in order.
+## The start isn't counted (you're there when the trip begins).
+static func stops_between(trip: Dictionary, from: int, to: int) -> Array:
+	return trip.stops.slice(1).filter(func(stop): return feet_at(stop) > from and feet_at(stop) <= to)
 
 
 ## Whether a stop is the end of its trip.
 static func is_trip_end(stop: Dictionary) -> bool:
-	for t in TRIPS:
-		if t.stops[-1].id == stop.id:
-			return true
-	return false
-
-
-## The trip after the one `feet` is on (the first again after the last).
-static func next_trip(feet: int) -> Dictionary:
-	return TRIPS[(trip_index(feet) + 1) % TRIPS.size()]
+	return trip_of(stop).stops[-1].id == stop.id
 
 
 ## The trip a stop is on.
 static func trip_of(stop: Dictionary) -> Dictionary:
-	for t in TRIPS:
-		if stop in t.stops:
-			return t
+	for trip in TRIPS:
+		for other in trip.stops:
+			if other.id == stop.id:
+				return trip
 	return TRIPS[0]
 
 
@@ -278,8 +243,8 @@ static func map_aspect(trip: Dictionary) -> float:
 
 ## The stop with this id, on any trip, or {}.
 static func find(id: String) -> Dictionary:
-	for t in TRIPS:
-		for stop in t.stops:
+	for trip in TRIPS:
+		for stop in trip.stops:
 			if stop.id == id:
 				return stop
 	return {}
@@ -287,49 +252,8 @@ static func find(id: String) -> Dictionary:
 
 ## The stop whose rewards include `id`, or {} if it isn't a trip reward.
 static func stop_for(id: String) -> Dictionary:
-	for t in TRIPS:
-		for stop in t.stops:
+	for trip in TRIPS:
+		for stop in trip.stops:
 			if id in stop.rewards:
 				return stop
 	return {}
-
-
-## Every stop on every trip with how far into a lap it is: [{stop, at, trip}].
-## Each trip's start is left out (it's where the trip before ended).
-static func _cycle_stops() -> Array:
-	var list := []
-	var offset := 0
-	for i in TRIPS.size():
-		for stop in TRIPS[i].stops.slice(1):
-			list.append({stop = stop, at = offset + feet_at(stop), trip = i})
-		offset += trip_feet(TRIPS[i])
-	return list
-
-
-## Stops reached by going from `from` feet to `to` feet, in order, as
-## [{stop, lap, point}]. A trip's start isn't counted: arriving at the end of
-## one trip starts the next there.
-static func stops_between(from: int, to: int) -> Array:
-	var total := cycle_feet()
-	var passed := []
-	for entry in _cycle_stops():
-		var at: int = entry.at
-		# The first time this stop comes up after `from`.
-		var point := (floori(float(from - at) / total) + 1) * total + at
-		while point <= to:
-			passed.append({stop = entry.stop, lap = point / total + (0 if at == total else 1), point = point})
-			point += total
-	passed.sort_custom(func(a, b): return a.point < b.point)
-	return passed
-
-
-## Whether `feet` has gone past `stop` at some point (this lap or before).
-static func passed(feet: int, stop: Dictionary) -> bool:
-	if feet >= cycle_feet():
-		return true
-	var offset := 0
-	for t in TRIPS:
-		if stop in t.stops:
-			return offset + feet_at(stop) <= feet
-		offset += trip_feet(t)
-	return false

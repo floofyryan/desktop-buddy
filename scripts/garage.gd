@@ -42,6 +42,8 @@ var _stops_list: VBoxContainer
 var _stops_heading: Label
 var _stops_trip := ""  # which trip's stops are listed
 var _small_map: TripMap
+var _next_trip_label: Label
+var _next_trip_picker: OptionButton
 var _paint_previews: Array[ShaderMaterial] = []  # tinted with the equipped paint
 var _look_rows := {}  # part -> Label showing the chosen option
 var _swatches: Array = []  # {button, key, index}
@@ -171,12 +173,12 @@ func _open_big_map() -> void:
 		map.zoomable = true
 		margin.add_child(map)
 		add_child(_big_map)
-	_big_map.title = "%s map" % Route.trip(GameState.feet).name
+	_big_map.title = "%s map" % GameState.trip().name
 	var screen := DisplayServer.screen_get_usable_rect(DisplayServer.window_get_current_screen(get_window_id()))
 	var scale := UiTheme.ui_scale(DisplayServer.window_get_current_screen(get_window_id()))
 	var width := mini(int(screen.size.x * 0.9), int(1800 * scale))
 	var height := mini(int(width * 0.5), int(screen.size.y * 0.9))
-	if Route.map_aspect(Route.trip(GameState.feet)) < 1.2:
+	if Route.map_aspect(GameState.trip()) < 1.2:
 		height = int(screen.size.y * 0.9)
 		width = mini(width, int(height * 1.25))
 	# On a high-DPI screen the same share of the screen, with its contents scaled.
@@ -204,6 +206,17 @@ func _build_trip_tab(list: VBoxContainer) -> void:
 	bigger.size_flags_horizontal = Control.SIZE_SHRINK_END
 	bigger.pressed.connect(_open_big_map)
 	list.add_child(bigger)
+	var next_row := HBoxContainer.new()
+	next_row.add_theme_constant_override("separation", 10)
+	list.add_child(next_row)
+	_next_trip_label = Label.new()
+	next_row.add_child(_next_trip_label)
+	_next_trip_picker = OptionButton.new()
+	for trip in Route.TRIPS:
+		_next_trip_picker.add_item("%s, %s to %s" % [trip.name, trip.from, trip.to])
+	_next_trip_picker.tooltip_text = "Which trip to take when you finish this one"
+	_next_trip_picker.item_selected.connect(func(index): GameState.choose_next_trip(Route.TRIPS[index].id))
+	next_row.add_child(_next_trip_picker)
 	_add_heading(list, "Stops")
 	_stops_heading = list.get_child(list.get_child_count() - 1)
 	_stops_list = VBoxContainer.new()
@@ -213,7 +226,7 @@ func _build_trip_tab(list: VBoxContainer) -> void:
 
 ## Lists the stops of the trip you're on, with what each unlocks.
 func _build_stop_rows() -> void:
-	var trip := Route.trip(GameState.feet)
+	var trip := GameState.trip()
 	_stops_trip = trip.id
 	# A tall trip (up the coast) gets a taller map.
 	_small_map.custom_minimum_size.y = 280 if Route.map_aspect(trip) > 1.2 else 480
@@ -777,18 +790,22 @@ func _refresh_log() -> void:
 		if day == GameState.shift_day(GameState.today(), -1):
 			when = "Yesterday"
 		row.title.text = "%s · %s mi" % [when, miles_text(entry.end - entry.start)]
-		var from := Route.current_stop(entry.start)
-		var to := Route.current_stop(entry.end)
-		var text := "Around %s" % Route.label(from) if from.id == to.id and entry.stops.is_empty() \
-				else "%s to %s" % [Route.label(from), Route.label(to)]
-		text += " · mile %s to %s" % [miles_text(Route.lap_feet(entry.start)), miles_text(Route.lap_feet(entry.end))]
+		# Days logged before trips were kept don't say where they went.
+		var from := Route.find(entry.get("from_stop", ""))
+		var to := Route.find(entry.get("to_stop", ""))
+		var text := ""
+		if not from.is_empty() and not to.is_empty():
+			text = "Around %s" % Route.label(from) if from.id == to.id and entry.stops.is_empty() \
+					else "%s to %s" % [Route.label(from), Route.label(to)]
+			if Route.trip_of(from).id == entry.get("to_trip", ""):
+				text += " · mile %s to %s" % [miles_text(entry.from_at), miles_text(entry.to_at)]
 		if not entry.stops.is_empty():
 			var names := []
 			for id in entry.stops:
 				var stop := Route.find(id)
 				if not stop.is_empty():
 					names.append(stop.name)
-			text += " · Stopped in " + ", ".join(names)
+			text += (" · " if text else "") + "Stopped in " + ", ".join(names)
 		row.detail.text = text
 
 
@@ -922,14 +939,14 @@ func _update_paint_previews() -> void:
 func _refresh() -> void:
 	if _trip_label == null:
 		return
-	if Route.trip(GameState.feet).id != _stops_trip:
+	if GameState.trip().id != _stops_trip:
 		_build_stop_rows()
-	var feet := Route.lap_feet(GameState.feet)
-	var next := Route.next_stop(GameState.feet)
+	var feet := GameState.trip_at
+	var next := GameState.next_stop()
 	_trip_label.text = "%s ft travelled" % with_commas(GameState.feet)
 	var feet_left: int = Route.feet_at(next) - feet
 	var summary := "Mile %s of %s · Next stop: %s in %s ft · Today: %s ft" % [miles_text(feet),
-			with_commas(Route.total_miles(GameState.feet)), Route.label(next), with_commas(feet_left),
+			with_commas(GameState.trip().stops[-1].miles), Route.label(next), with_commas(feet_left),
 			with_commas(GameState.today_feet())]
 	if GameState.combo_tier > 0:
 		summary += " · %s!" % GameState.COMBO_NAMES[GameState.combo_tier]
@@ -944,13 +961,19 @@ func _refresh() -> void:
 		var best := GameState.best_vehicle()
 		var how := "on foot" if best.id == "feet" else "with the %s" % best.name.to_lower()
 		_status_label.text = "Every key you type, anywhere, moves you %s ft along %s (%s). Unlock faster rides to go farther per key." % [stride_text(),
-				Route.trip(GameState.feet).name, how]
+				GameState.trip().name, how]
 	else:
 		_status_label.text = "Key counter isn't connected, so typing won't move you along. See README.md."
 
+	_next_trip_label.text = "After %s:" % GameState.trip().to
+	var upcoming := GameState.upcoming_trip()
+	for i in Route.TRIPS.size():
+		if Route.TRIPS[i].id == upcoming.id:
+			_next_trip_picker.select(i)
+
 	for row in _stop_rows:
 		var at: int = Route.feet_at(row.stop)
-		var stops := Route.stops(GameState.feet)
+		var stops: Array = GameState.trip().stops
 		var index := stops.find(row.stop)
 		var from: int = Route.feet_at(stops[maxi(index - 1, 0)])
 		var visited := at <= feet or (index == 0)

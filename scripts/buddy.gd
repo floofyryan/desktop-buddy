@@ -185,6 +185,8 @@ func _ready() -> void:
 	pos = pos.clamp(bounds.position, bounds.end)
 	apply_position()
 	say(_greeting())
+	if GameState.recovered_from_backup:
+		get_tree().create_timer(3.0).timeout.connect(say.bind("Our save got damaged, but I had a backup. Phew!", 5.0))
 
 
 func _process(delta: float) -> void:
@@ -388,19 +390,19 @@ func _on_combo_changed(tier: int) -> void:
 
 
 func _on_feet_changed() -> void:
-	var next := Route.next_stop(GameState.feet)
-	var miles_left := (Route.feet_at(next) - Route.lap_feet(GameState.feet)) / Route.FEET_PER_MILE
+	var next := GameState.next_stop()
+	var miles_left := (Route.feet_at(next) - GameState.trip_at) / Route.FEET_PER_MILE
 	if miles_left < ALMOST_THERE_MILES and _almost_there != next.id and _speech_time <= 0.0:
 		_almost_there = next.id
 		say("Almost in %s!" % next.name)
 
 
-func _on_stop_reached(stop: Dictionary, lap: int, rewards: Array) -> void:
+func _on_stop_reached(stop: Dictionary, drive: int, rewards: Array) -> void:
 	var text := "Welcome to %s!" % Route.label(stop)
 	var trip_end := Route.is_trip_end(stop)
 	if trip_end:
 		text = "We made it to %s! End of %s!" % [stop.name, Route.trip_of(stop).name]
-	elif lap > 1 and rewards.is_empty():
+	elif drive > 1 and rewards.is_empty():
 		text = "Back in %s!" % Route.label(stop)
 	if not rewards.is_empty():
 		text += " Unlocked: %s" % ", ".join(rewards.map(func(item): return item.name))
@@ -410,16 +412,15 @@ func _on_stop_reached(stop: Dictionary, lap: int, rewards: Array) -> void:
 	_celebrate(text, "achievement" if trip_end else "unlock")
 	_speech_time = 6.0
 	if trip_end:
-		var next := Route.trip(GameState.feet)
-		var line := "Next up: %s, %s to %s!" % [next.name, next.from, next.to]
-		if Route.trip_index(GameState.feet) == 0:
-			line = "Back to %s for another lap!" % next.from
-		get_tree().create_timer(6.5).timeout.connect(say.bind(line))
+		get_tree().create_timer(6.5).timeout.connect(func():
+			var next := GameState.trip()
+			var again: bool = GameState.trips_done.get(next.id, 0) > 0
+			say("%s %s, %s to %s!" % ["Off on" if not again else "Back on", next.name, next.from, next.to]))
 
 
 func _trip_chatter() -> Array:
-	var next := Route.next_stop(GameState.feet)
-	var miles_left := Garage.miles_text(Route.feet_at(next) - Route.lap_feet(GameState.feet))
+	var next := GameState.next_stop()
+	var miles_left := Garage.miles_text(Route.feet_at(next) - GameState.trip_at)
 	return ["Next stop: %s!" % Route.label(next), "%s miles to %s." % [miles_left, next.name], next.sight + "!",
 			"%s feet so far!" % Garage.with_commas(GameState.feet)]
 
@@ -613,9 +614,9 @@ func _update_tray(delta: float) -> void:
 	_tray_timer -= delta
 	if _tray and _tray_timer <= 0.0:
 		_tray_timer = 2.0
-		var next := Route.next_stop(GameState.feet)
+		var next := GameState.next_stop()
 		_tray.tooltip = "Desktop Buddy: %s ft travelled on %s. Next stop: %s" % [Garage.with_commas(GameState.feet),
-				Route.trip(GameState.feet).name, Route.label(next)]
+				GameState.trip().name, Route.label(next)]
 
 
 # --- Drawing ----------------------------------------------------------------
@@ -624,7 +625,7 @@ func _draw() -> void:
 	var to_window := Transform2D(0.0, Vector2(SCALE, SCALE), 0.0, Vector2.ZERO)
 	draw_set_transform_matrix(to_window)
 	if vehicle.info.id != "boat":  # the boat brings its own sea
-		_scenery.draw(self, Route.current_stop(GameState.feet).region, floor_y())
+		_scenery.draw(self, GameState.current_stop().region, floor_y())
 	_draw_shadow()
 	_draw_particles(false)
 

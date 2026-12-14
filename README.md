@@ -228,9 +228,10 @@ You can also run the counter yourself (`python tools\key_counter.py`). It keeps 
 | `scripts/scenery.gd` | The road and roadside props behind the buddy |
 | `scripts/trip_map.gd` | The route map in the Garage's Trip tab |
 | `scripts/map_geo.gd` | What goes on the map besides its shapes: names, mountains, sights, cities |
-| `scripts/map_shapes.gd` | The map's state outlines, coast, lakes and rivers (made by `tools/make_map_geo.py`) |
+| `scripts/map_shapes.gd` | The map's state outlines, coast, lakes and rivers (made by `tools/make_map_geo.py`), stored as packed number arrays to keep them small |
 | `scripts/game_state.gd` | Trip progress, stats, combos, achievements, save/load (autoload) |
-| `scripts/garage.gd` | The Garage window |
+| `scripts/garage.gd` | The Garage window. It's loaded the first time you open it, not at start-up, and freed again a few minutes after you close it, so the buddy stays small in memory while you work |
+| `scripts/fmt.gd` | Number formatting (feet with commas, miles) shared by the buddy and the Garage |
 | `scripts/look.gd` | Character options (skin, hair, face) and drawing the buddy in layers |
 | `scripts/ui_theme.gd` | The Garage's look: colours, buttons, tabs and font |
 | `scripts/paint.gdshader` | Recolours vehicle paint while keeping its shading |

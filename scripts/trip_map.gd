@@ -1080,18 +1080,20 @@ func _shapes() -> Dictionary:
 func _base_shapes() -> Dictionary:
 	if _base_cache.get("area") == _area:
 		return _base_cache
-	var shape := func(points: Array, extra) -> Array:
+	# MapShapes' lines are flat: longitude, latitude, longitude, latitude, ...
+	var shape := func(points: PackedFloat32Array, extra) -> Array:
 		var placed := PackedVector2Array()
-		for p in points:
-			placed.append(_base(p[1], p[0]))
+		placed.resize(points.size() / 2)
+		for i in placed.size():
+			placed[i] = _base(points[i * 2 + 1], points[i * 2])
 		var bounds := Rect2(placed[0], Vector2.ZERO)
 		for p in placed:
 			bounds = bounds.expand(p)
 		return [placed, bounds, extra]
 	var box: Array = MapShapes.BOX
 	# The sea runs on west of the map data, out into the Pacific.
-	var cache := {area = _area, sea = [shape.call([[-180.0, box[1]], [box[2], box[1]], [box[2], box[3]],
-			[-180.0, box[3]]], "sea")], land = [], states = [], lakes = [], coasts = [], rivers = []}
+	var cache := {area = _area, sea = [shape.call(PackedFloat32Array([-180.0, box[1], box[2], box[1], box[2], box[3],
+			-180.0, box[3]]), "sea")], land = [], states = [], lakes = [], coasts = [], rivers = []}
 	for ring in MapShapes.LAND:
 		cache.land.append(shape.call(ring, "land"))
 	for state in MapShapes.STATES:

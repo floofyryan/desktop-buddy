@@ -164,6 +164,21 @@ def gd(value):
     return str(value)
 
 
+def pts(points, indent="\t\t\t"):
+    """A line or ring of [lon, lat] points as a flat PackedFloat32Array
+    (lon, lat, lon, lat, ...): far smaller in memory than an array of pairs."""
+    flat = [gd(float(v)) for p in points for v in p]
+    out, line = [], "PackedFloat32Array(["
+    for i, v in enumerate(flat):
+        chunk = v + (", " if i < len(flat) - 1 else "")
+        if len(line) + len(chunk) > 110 and line.strip():
+            out.append(line.rstrip())
+            line = indent
+        line += chunk
+    out.append(line + "])")
+    return "\n".join(out)
+
+
 def wrap(text, indent="\t\t\t"):
     """Breaks a long line of points after commas, about 110 characters wide."""
     out, line = [], ""
@@ -301,36 +316,38 @@ def main():
         "class_name MapShapes",
         "## The trip map's state outlines, coast, lakes and rivers, from Natural",
         "## Earth's public-domain map data. Made by tools/make_map_geo.py: don't",
-        "## edit by hand. Points are [longitude, latitude].",
+        "## edit by hand. Lines and outlines are PackedFloat32Arrays of longitude,",
+        "## latitude, longitude, latitude, ... (static vars, not consts: Godot 4.4 can't",
+        "## make a constant of a packed array).",
         "",
         "## name, tint (0-3, so neighbours differ), whether Route 66 passes through,",
         "## whether it's in the US, and its outlines.",
-        "const STATES := [",
+        "static var STATES := [",
     ]
     for s in sorted(states, key=lambda s: s["name"]):
         out.append('\t{name = "%s", tint = %d, route = %s, us = %s, parts = %s},' % (
             s["name"].upper() if s["us"] else s["name"], s["tint"], str(s["name"] in ROUTE_STATES).lower(),
-            str(s["us"]).lower(), wrap(gd(s["parts"]))))
+            str(s["us"]).lower(), "[" + ", ".join(pts(part) for part in s["parts"]) + "]"))
     out += ["]", "", "## The area these shapes cover, [west, south, east, north]: sea, apart from the land.",
-            "const BOX := %s" % gd(list(BOX)), "", "## Land, including what's beyond the US.", "const LAND := ["]
+            "const BOX := %s" % gd(list(BOX)), "", "## Land, including what's beyond the US.", "static var LAND := ["]
     for ring in land:
-        out.append("\t%s," % wrap(gd(ring)))
-    out += ["]", "", "## The sea's edge.", "const COASTS := ["]
+        out.append("\t%s," % pts(ring))
+    out += ["]", "", "## The sea's edge.", "static var COASTS := ["]
     for c in coasts:
-        out.append("\t%s," % wrap(gd(c)))
-    out += ["]", "", "## Lakes: name and outline.", "const LAKES := ["]
+        out.append("\t%s," % pts(c))
+    out += ["]", "", "## Lakes: name and outline.", "static var LAKES := ["]
     for lake in lakes:
-        out.append('\t{name = "%s", points = %s},' % (lake["name"], wrap(gd(lake["points"]))))
-    out += ["]", "", "## Rivers: name, how thick to draw it, and its course.", "const RIVERS := ["]
+        out.append('\t{name = "%s", points = %s},' % (lake["name"], pts(lake["points"])))
+    out += ["]", "", "## Rivers: name, how thick to draw it, and its course.", "static var RIVERS := ["]
     for river in rivers:
         out.append('\t{name = "%s", width = %s, points = %s},' % (river["name"], gd(float(river["width"])),
-                                                                  wrap(gd(river["points"]))))
-    out += ["]", "", "## Interstates: number and course.", "const HIGHWAYS := ["]
+                                                                  pts(river["points"])))
+    out += ["]", "", "## Interstates: number and course.", "static var HIGHWAYS := ["]
     for road in highways:
-        out.append('\t{name = "%s", points = %s},' % (road["name"], wrap(gd(road["points"]))))
-    out += ["]", "", "## National parks and monuments: short name and outline.", "const PARKS := ["]
+        out.append('\t{name = "%s", points = %s},' % (road["name"], pts(road["points"])))
+    out += ["]", "", "## National parks and monuments: short name and outline.", "static var PARKS := ["]
     for park in parks:
-        out.append('\t{name = "%s", points = %s},' % (park["name"], wrap(gd(park["points"]))))
+        out.append('\t{name = "%s", points = %s},' % (park["name"], pts(park["points"])))
     out += ["]", "", "## Towns and cities, biggest first: name, [lat, lon], population.", "const TOWNS := ["]
     for town in towns:
         out.append('\t["%s", %s, %d],' % (town[0], gd([round(town[1], 2), round(town[2], 2)]), town[3]))

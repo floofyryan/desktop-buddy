@@ -254,7 +254,7 @@ func _build_stop_rows() -> void:
 		text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(text)
 		var name_label := Label.new()
-		name_label.text = "%s · mile %s" % [Route.label(stop), with_commas(stop.miles)]
+		name_label.text = "%s · mile %s" % [Route.label(stop), Fmt.with_commas(stop.miles)]
 		text.add_child(name_label)
 		var details: String = stop.sight
 		if not stop.rewards.is_empty():
@@ -576,7 +576,7 @@ func _build_vehicle_tab(list: VBoxContainer) -> void:
 			art.custom_minimum_size = PREVIEW_SIZE
 		else:
 			art = _layer_stack(_vehicle_layers(item.id, null), PREVIEW_SIZE)
-		grid.add_child(_tile("vehicle", item, art, "%s ft per key · %s" % [_number(item.feet), item.desc]))
+		grid.add_child(_tile("vehicle", item, art, "%s ft per key · %s" % [Fmt.number(item.feet), item.desc]))
 
 	_add_heading(list, "Paint and decals")
 	var row := HBoxContainer.new()
@@ -724,7 +724,7 @@ func _refresh_postcards() -> void:
 		card.view.collected = day != "null"
 		card.view.queue_redraw()
 		if not card.view.collected:
-			card.note.text = "Reach %s · mile %s of %s" % [card.stop.name, with_commas(card.stop.miles),
+			card.note.text = "Reach %s · mile %s of %s" % [card.stop.name, Fmt.with_commas(card.stop.miles),
 					Route.trip_of(card.stop).name]
 		elif day == "":
 			card.note.text = Route.label(card.stop)
@@ -789,7 +789,7 @@ func _open_postcard(stop: Dictionary) -> void:
 	_big_card.queue_redraw()
 	_card_window.title = "Postcard from %s" % Route.label(stop)
 	var day: String = GameState.postcards.get(stop.id, "")
-	var where := "Mile %s of %s." % [with_commas(stop.miles), Route.trip_of(stop).name]
+	var where := "Mile %s of %s." % [Fmt.with_commas(stop.miles), Route.trip_of(stop).name]
 	_card_note.text = "%s\n\n%s%s" % [_postcard_message(stop), "Collected %s · " % _date_text(day) if day else "", where]
 	_card_saved.text = ""
 	_card_show.visible = false
@@ -846,7 +846,7 @@ static func _date_text(day: String) -> String:
 
 func _build_achievements_tab(list: VBoxContainer) -> void:
 	for ach in Catalog.ACHIEVEMENTS:
-		var reward: String = "+%s ft" % with_commas(ach.feet) if ach.has("feet") else Catalog.find_any(ach.item).name
+		var reward: String = "+%s ft" % Fmt.with_commas(ach.feet) if ach.has("feet") else Catalog.find_any(ach.item).name
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 12)
 		list.add_child(row)
@@ -877,7 +877,7 @@ func _build_stats_tab(list: VBoxContainer) -> void:
 	list.add_child(goal_row)
 	_goal_picker = OptionButton.new()
 	for goal in GameState.DAILY_GOALS:
-		_goal_picker.add_item("%s keys" % with_commas(goal))
+		_goal_picker.add_item("%s keys" % Fmt.with_commas(goal))
 	_goal_picker.tooltip_text = "How many keys you'd like to type each day"
 	_goal_picker.item_selected.connect(func(index): GameState.set_setting("daily_goal", GameState.DAILY_GOALS[index]))
 	goal_row.add_child(_goal_picker)
@@ -946,7 +946,7 @@ func _refresh_log() -> void:
 		var when := "Today" if day == GameState.today() else _date_text(day)
 		if day == GameState.shift_day(GameState.today(), -1):
 			when = "Yesterday"
-		row.title.text = "%s · %s mi" % [when, miles_text(entry.end - entry.start)]
+		row.title.text = "%s · %s mi" % [when, Fmt.miles_text(entry.end - entry.start)]
 		# Days logged before trips were kept don't say where they went.
 		var from := Route.find(entry.get("from_stop", ""))
 		var to := Route.find(entry.get("to_stop", ""))
@@ -955,7 +955,7 @@ func _refresh_log() -> void:
 			text = "Around %s" % Route.label(from) if from.id == to.id and entry.stops.is_empty() \
 					else "%s to %s" % [Route.label(from), Route.label(to)]
 			if Route.trip_of(from).id == entry.get("to_trip", ""):
-				text += " · mile %s to %s" % [miles_text(entry.from_at), miles_text(entry.to_at)]
+				text += " · mile %s to %s" % [Fmt.miles_text(entry.from_at), Fmt.miles_text(entry.to_at)]
 		if not entry.stops.is_empty():
 			var names := []
 			for id in entry.stops:
@@ -1171,15 +1171,15 @@ func _refresh() -> void:
 		_build_stop_rows()
 	var feet := GameState.trip_at
 	var next := GameState.next_stop()
-	_trip_label.text = "%s ft travelled" % with_commas(GameState.feet)
+	_trip_label.text = "%s ft travelled" % Fmt.with_commas(GameState.feet)
 	var feet_left: int = Route.feet_at(next) - feet
-	var summary := "Mile %s of %s · Next stop: %s in %s ft · Today: %s ft" % [miles_text(feet),
-			with_commas(GameState.trip().stops[-1].miles), Route.label(next), with_commas(feet_left),
-			with_commas(GameState.today_feet())]
+	var summary := "Mile %s of %s · Next stop: %s in %s ft · Today: %s ft" % [Fmt.miles_text(feet),
+			Fmt.with_commas(GameState.trip().stops[-1].miles), Route.label(next), Fmt.with_commas(feet_left),
+			Fmt.with_commas(GameState.today_feet())]
 	if GameState.combo_tier > 0:
 		summary += " · %s!" % GameState.COMBO_NAMES[GameState.combo_tier]
 	if GameState.boost_keys > 0:
-		summary += " · Double distance: %s keys left" % with_commas(GameState.boost_keys)
+		summary += " · Double distance: %s keys left" % Fmt.with_commas(GameState.boost_keys)
 	if not GameState.goal_days.has(GameState.today()):
 		summary += " · Goal: %d%%" % int(100.0 * GameState.keys_today() / GameState.settings.daily_goal)
 	_summary_label.text = summary
@@ -1188,7 +1188,7 @@ func _refresh() -> void:
 	elif KeyCounter.connected:
 		var best := GameState.best_vehicle()
 		var how := "on foot" if best.id == "feet" else "with the %s" % best.name.to_lower()
-		_status_label.text = "Every key you type, anywhere, moves you %s ft along %s (%s). Unlock faster rides to go farther per key." % [stride_text(),
+		_status_label.text = "Every key you type, anywhere, moves you %s ft along %s (%s). Unlock faster rides to go farther per key." % [Fmt.stride_text(),
 				GameState.trip().name, how]
 	else:
 		_status_label.text = "Key counter isn't connected, so typing won't move you along. See README.md."
@@ -1211,7 +1211,7 @@ func _refresh() -> void:
 			row.status.text = "Visited" if index > 0 or GameState.feet > 0 else "Start"
 			row.status.add_theme_color_override("font_color", DONE_COLOR)
 		else:
-			row.status.text = "%s mi to go" % miles_text(at - feet)
+			row.status.text = "%s mi to go" % Fmt.miles_text(at - feet)
 			row.status.add_theme_color_override("font_color", UiTheme.GOLD if row.stop.id == next.id else UiTheme.DIM_TEXT)
 
 	for row in _tiles:
@@ -1225,7 +1225,7 @@ func _refresh() -> void:
 		var goal := Catalog.goal_of(ach)
 		var value := mini(GameState.stat_value(ach.stat), goal)
 		var done := GameState.achievements.has(ach.id)
-		row.progress.text = "%s / %s" % [with_commas(value), with_commas(goal)]
+		row.progress.text = "%s / %s" % [Fmt.with_commas(value), Fmt.with_commas(goal)]
 		row.status.text = "Done!" if done else "%d%%" % int(100.0 * value / goal)
 		row.bar.value = 100.0 * value / goal
 		row.bar.add_theme_stylebox_override("fill", UiTheme._box(DONE_COLOR if done else UiTheme.GOLD, 0, 4))
@@ -1247,31 +1247,31 @@ func _refresh_goal() -> void:
 	var keys := GameState.keys_today()
 	var done := GameState.goal_days.has(GameState.today())
 	_goal_picker.select(GameState.DAILY_GOALS.find(goal))
-	_goal_label.text = "Today: %s / %s keys%s" % [with_commas(keys), with_commas(goal), " · Done!" if done else ""]
+	_goal_label.text = "Today: %s / %s keys%s" % [Fmt.with_commas(keys), Fmt.with_commas(goal), " · Done!" if done else ""]
 	_goal_label.add_theme_color_override("font_color", DONE_COLOR if done else UiTheme.TEXT)
 	_goal_bar.value = 100.0 * mini(keys, goal) / goal
 	_goal_bar.add_theme_stylebox_override("fill", UiTheme._box(DONE_COLOR if done else UiTheme.GOLD, 0, 4))
 	var days := GameState.goal_streak()
 	var bonus := int(goal * GameState.GOAL_BONUS_SHARE * GameState.stride() * minf(1.0 + 0.1 * days, 2.0))
 	var note := "Goal streak: %s. " % _days(days)
-	note += "Tomorrow's goal is worth +%s ft." % with_commas(bonus) if done else "Reaching it today is worth +%s ft." % with_commas(bonus)
+	note += "Tomorrow's goal is worth +%s ft." % Fmt.with_commas(bonus) if done else "Reaching it today is worth +%s ft." % Fmt.with_commas(bonus)
 	_goal_note.text = note + " Every day in a row adds 10% more, up to double."
 
 
 func _refresh_stats() -> void:
 	_refresh_goal()
 	var values := {
-		"Keys today": with_commas(GameState.keys_today()),
-		"Best day": with_commas(GameState.best_day()),
+		"Keys today": Fmt.with_commas(GameState.keys_today()),
+		"Best day": Fmt.with_commas(GameState.best_day()),
 		"Streak": _days(GameState.streak()),
-		"All-time keys": with_commas(GameState.total_keys),
-		"Feet per key": stride_text(),
-		"Feet travelled": with_commas(GameState.feet),
-		"Miles travelled": miles_text(GameState.feet),
+		"All-time keys": Fmt.with_commas(GameState.total_keys),
+		"Feet per key": Fmt.stride_text(),
+		"Feet travelled": Fmt.with_commas(GameState.feet),
+		"Miles travelled": Fmt.miles_text(GameState.feet),
 		"Trips completed": str(GameState.trips_completed()),
 		"Top speed": GameState.COMBO_NAMES[GameState.stats.max_combo] if GameState.stats.max_combo > 0 else "-",
-		"Throws": with_commas(GameState.stats.throws),
-		"Roadside stops": with_commas(GameState.stats.roadside),
+		"Throws": Fmt.with_commas(GameState.stats.throws),
+		"Roadside stops": Fmt.with_commas(GameState.stats.roadside),
 		"Items unlocked": str(GameState.stat_value("items_owned")),
 		"Achievements": "%d / %d" % [GameState.achievements.size(), Catalog.ACHIEVEMENTS.size()],
 	}
@@ -1282,31 +1282,6 @@ func _refresh_stats() -> void:
 
 static func _days(n: int) -> String:
 	return "1 day" if n == 1 else "%d days" % n
-
-
-## Your stride, e.g. "2.5" or "10".
-static func stride_text() -> String:
-	return _number(GameState.stride())
-
-
-## 2.5 -> "2.5", 10.0 -> "10".
-static func _number(value: float) -> String:
-	return ("%.1f" % value).trim_suffix(".0")
-
-
-## Feet as miles with one decimal place, e.g. "1,234.5".
-static func miles_text(feet: int) -> String:
-	var tenths := feet * 10 / Route.FEET_PER_MILE
-	return "%s.%d" % [with_commas(tenths / 10), tenths % 10]
-
-
-static func with_commas(n: int) -> String:
-	var s := str(absi(n))
-	var out := ""
-	while s.length() > 3:
-		out = "," + s.right(3) + out
-		s = s.left(s.length() - 3)
-	return ("-" if n < 0 else "") + s + out
 
 
 ## A postcard: the stop's picture (art/postcards/<stop id>.png, from

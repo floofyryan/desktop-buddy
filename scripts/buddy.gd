@@ -66,7 +66,9 @@ const PILOT_IDLE := preload("res://art/pilot_idle.png")
 const PILOT_BREATHE := preload("res://art/pilot_breathe.png")
 
 const PAINT_SHADER := preload("res://scripts/paint.gdshader")
-const Garage := preload("res://scripts/garage.gd")
+## The Garage is loaded the first time it opens, not at start-up: it brings
+## the whole map (scripts/map_shapes.gd) with it.
+const GARAGE_PATH := "res://scripts/garage.gd"
 const FONT := preload("res://fonts/PixelifySans-SemiBold.ttf")
 
 const CHATTER := ["Nice typing!", "Keep it up!", "What are we working on?", "*hums*", "Get your kicks on Route 66!",
@@ -116,7 +118,9 @@ var _odometer_style := StyleBoxFlat.new()
 var _last_hitbox := PackedVector2Array()
 
 var _menu := PopupMenu.new()
-var _garage := Garage.new()
+var _garage: Window
+var _garage_idle := 0
+const GARAGE_FREE_AFTER_MINUTES := 3
 var _tray: StatusIndicator
 
 @onready var _window := get_window()
@@ -153,7 +157,11 @@ func _ready() -> void:
 
 	_menu.theme = UiTheme.make()
 	_build_menu()
-	add_child(_garage)
+	var garage_timer := Timer.new()
+	garage_timer.wait_time = 60.0
+	garage_timer.timeout.connect(_check_garage_idle)
+	add_child(garage_timer)
+	garage_timer.start()
 	if DisplayServer.has_feature(DisplayServer.FEATURE_STATUS_INDICATOR):
 		_tray = StatusIndicator.new()
 		_update_tray_icon()
@@ -175,16 +183,16 @@ func _ready() -> void:
 		get_tree().create_timer(4.5).timeout.connect(func(): _celebrate("New postcard from %s!" % stop.name, "postcard")))
 	GameState.roadside_event.connect(func(event, feet):
 		var text: String = event.text + (" Double distance for %d keys!" % event.keys if event.kind == "boost"
-				else " +%s ft" % Garage.with_commas(feet))
+				else " +%s ft" % Fmt.with_commas(feet))
 		say(text, 4.0)
 		Sfx.play("coin" if event.kind == "feet" else "whee"))
 	GameState.goal_halfway.connect(func(): say("Halfway to today's goal!", 3.0))
 	GameState.daily_goal_reached.connect(func(bonus, days):
-		var text := "Daily goal done! +%s ft" % Garage.with_commas(bonus)
+		var text := "Daily goal done! +%s ft" % Fmt.with_commas(bonus)
 		if days > 1:
 			text += " (%d days in a row!)" % days
 		_celebrate(text, "achievement"))
-	GameState.daily_bonus_awarded.connect(func(amount): _celebrate("Daily bonus: +%s ft!" % Garage.with_commas(amount), "coin"))
+	GameState.daily_bonus_awarded.connect(func(amount): _celebrate("Daily bonus: +%s ft!" % Fmt.with_commas(amount), "coin"))
 	_apply_loadout()
 	var bounds := bounds()
 	pos = pos.clamp(bounds.position, bounds.end)
@@ -415,7 +423,7 @@ func _on_stop_reached(stop: Dictionary, drive: int, rewards: Array) -> void:
 		text += " Unlocked: %s" % ", ".join(rewards.map(func(item): return item.name))
 		if rewards.any(func(item): return item.get("id") == GameState.best_vehicle().id \
 				or str(item.get("id")).begins_with("engine_")):
-			text += ". Now %s ft per key!" % Garage.stride_text()
+			text += ". Now %s ft per key!" % Fmt.stride_text()
 	_celebrate(text, "achievement" if trip_end else "unlock")
 	_speech_time = 6.0
 	if trip_end:
@@ -427,9 +435,9 @@ func _on_stop_reached(stop: Dictionary, drive: int, rewards: Array) -> void:
 
 func _trip_chatter() -> Array:
 	var next := GameState.next_stop()
-	var miles_left := Garage.miles_text(Route.feet_at(next) - GameState.trip_at)
+	var miles_left := Fmt.miles_text(Route.feet_at(next) - GameState.trip_at)
 	return ["Next stop: %s!" % Route.label(next), "%s miles to %s." % [miles_left, next.name], next.sight + "!",
-			"%s feet so far!" % Garage.with_commas(GameState.feet)]
+			"%s feet so far!" % Fmt.with_commas(GameState.feet)]
 
 
 func _celebrate(text: String, sound: String) -> void:
@@ -588,10 +596,33 @@ func _refresh_menu() -> void:
 		_menu.set_item_checked(_menu.get_item_index(MenuItem.AUTOSTART), GameState.settings.autostart)
 
 
+func open_garage() -> void:
+	_garage_idle = 0
+	if _garage == null:
+		_garage = load(GARAGE_PATH).new()
+		add_child(_garage)
+	_garage.open()
+
+
+## Called every minute: once the Garage and its windows (big map, postcards)
+## have been closed for a few minutes, free it, so the buddy goes back to its
+## small idle footprint. It's built again the next time it opens.
+func _check_garage_idle() -> void:
+	if _garage == null:
+		return
+	var in_use := _garage.visible
+	for window in _garage.find_children("*", "Window", true, false):
+		in_use = in_use or window.visible
+	_garage_idle = 0 if in_use else _garage_idle + 1
+	if _garage_idle >= GARAGE_FREE_AFTER_MINUTES:
+		_garage.queue_free()
+		_garage = null
+
+
 func _on_menu_item(id: int) -> void:
 	match id:
 		MenuItem.GARAGE:
-			_garage.open()
+			open_garage()
 		MenuItem.PAUSE:
 			GameState.set_setting("paused", not GameState.settings.paused)
 			say("Taking a break." if GameState.settings.paused else "Back on the road!")
@@ -612,7 +643,7 @@ func _on_menu_item(id: int) -> void:
 
 func _on_tray_pressed(button: int, at: Vector2i) -> void:
 	if button == MOUSE_BUTTON_LEFT:
-		_garage.open()
+		open_garage()
 	else:
 		_menu.popup(Rect2i(at, Vector2i.ZERO))
 
@@ -622,7 +653,7 @@ func _update_tray(delta: float) -> void:
 	if _tray and _tray_timer <= 0.0:
 		_tray_timer = 2.0
 		var next := GameState.next_stop()
-		_tray.tooltip = "Desktop Buddy: %s ft travelled on %s. Next stop: %s" % [Garage.with_commas(GameState.feet),
+		_tray.tooltip = "Desktop Buddy: %s ft travelled on %s. Next stop: %s" % [Fmt.with_commas(GameState.feet),
 				GameState.trip().name, Route.label(next)]
 
 
@@ -750,7 +781,7 @@ func _draw_odometer() -> void:
 	var alpha := clampf(_odometer_time * 2.0, 0.0, 1.0)
 	var font: Font = FONT
 	var font_size := 13
-	var text := "%s ft" % Garage.with_commas(GameState.feet)
+	var text := "%s ft" % Fmt.with_commas(GameState.feet)
 	var text_width := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
 	var icon_width := FOOTPRINTS[0].length() * 2.0
 	var size := Vector2(icon_width + text_width + 18.0, 20.0)

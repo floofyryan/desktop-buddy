@@ -30,6 +30,15 @@ const EVENTS := [
 	{id = "chowder", kind = "feet", keys = 200, regions = ["forest", "pacific"], text = "Hot clam chowder at a harbor shack!"},
 	{id = "log_truck", kind = "boost", keys = 250, regions = ["forest"], text = "Drafting behind a logging truck!"},
 	{id = "breeze", kind = "boost", keys = 250, regions = ["coast", "pacific"], text = "A cool sea breeze at your back!"},
+	{id = "loon", kind = "feet", keys = 100, regions = ["northwoods"], text = "A loon calls across the lake!"},
+	{id = "moose", kind = "feet", keys = 150, regions = ["northwoods"], text = "A moose wading in the shallows!"},
+	{id = "walleye", kind = "feet", keys = 200, regions = ["northwoods"], text = "Fresh walleye at a lakeside shack!"},
+	{id = "eagle", kind = "boost", keys = 200, regions = ["northwoods", "plains"], text = "A bald eagle soars alongside!"},
+	{id = "barge", kind = "boost", keys = 250, regions = ["plains", "delta"], text = "Racing a string of barges down the river!"},
+	{id = "catfish", kind = "feet", keys = 200, regions = ["delta"], text = "Fried catfish and hush puppies!"},
+	{id = "steamboat", kind = "boost", keys = 300, regions = ["delta"], text = "A paddle steamer toots hello as you pass!"},
+	{id = "crawfish", kind = "feet", keys = 150, regions = ["delta"], text = "Invited to a crawfish boil!"},
+	{id = "heron", kind = "feet", keys = 80, regions = ["delta"], text = "A heron fishing in the bayou!"},
 ]
 
 

@@ -4,7 +4,7 @@ and rivers, from Natural Earth's public-domain map data
 
 Usage: python3 tools/make_map_geo.py [folder with the .geojson files]
 Without a folder the files are downloaded. The shapes are cut to the area
-around Route 66 and simplified to about a kilometre, fine enough for the big
+around the trips and simplified to about a kilometre, fine enough for the big
 map zoomed all the way in.
 """
 
@@ -37,7 +37,7 @@ PARK_SHORTHAND = [" NM & PRES", " N PRES", " NRA", " NM"]
 OUT = os.path.join(os.path.dirname(__file__), "..", "scripts", "map_shapes.gd")
 
 # Everything the map could show, with room to spare: [west, south, east, north].
-BOX = (-126.0, 27.0, -82.0, 49.0)
+BOX = (-126.0, 27.0, -74.0, 49.0)
 ROUTE_STATES = {"California", "Arizona", "New Mexico", "Texas", "Oklahoma", "Kansas", "Missouri", "Illinois"}
 # Rivers worth drawing, and how much: 2 the big ones, 1 the rest.
 RIVERS = {

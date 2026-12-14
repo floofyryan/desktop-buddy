@@ -255,6 +255,7 @@ func test_roadside_event() -> void:
 # --- Data -----------------------------------------------------------------------
 
 func test_every_trip_is_sound() -> void:
+	var scenery: GDScript = load("res://scripts/scenery.gd")  # loaded late: it needs the autoloads
 	var seen := {}
 	for trip in Route.TRIPS:
 		var miles := -1
@@ -269,6 +270,10 @@ func test_every_trip_is_sound() -> void:
 			if stop.get("major", false):
 				check(ResourceLoader.exists("res://art/postcards/%s.png" % stop.id), "%s has a postcard" % stop.id)
 		check(trip.stops[0].miles == 0, "%s starts at mile 0" % trip.id)
+		check(scenery.PROPS.has(trip.sign), "%s's road sign %s is drawn" % [trip.id, trip.sign])
+		check(Catalog.ACHIEVEMENTS.any(func(ach): return ach.stat == "drove_" + trip.id), "%s has an achievement" % trip.id)
+		for stop in trip.stops:
+			check(scenery.REGIONS.has(stop.region), "%s's region %s has scenery" % [stop.id, stop.region])
 
 
 func _cleanup() -> void:

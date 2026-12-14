@@ -649,7 +649,7 @@ func _draw_scenery() -> void:
 	if vehicle.info.id == "boat":  # the boat brings its own sea
 		return
 	_scenery_layer.draw_set_transform_matrix(Transform2D(0.0, Vector2(SCALE, SCALE), 0.0, Vector2.ZERO))
-	_scenery.draw(_scenery_layer, self, GameState.current_stop().region, floor_y())
+	_scenery.draw(_scenery_layer, self, GameState.current_stop().region, floor_y(), GameState.trip().sign)
 
 
 ## Draws an image from art/ at `at` (art px), at the art pixel scale.

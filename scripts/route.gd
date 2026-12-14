@@ -1,6 +1,7 @@
 class_name Route
 ## The road trips: first Route 66, from Chicago to the Santa Monica Pier, then
-## the Pacific Coast Highway, from Santa Monica up the coast to Seattle.
+## the Pacific Coast Highway, from Santa Monica up the coast to Seattle, then
+## the Great River Road down the Mississippi, from its source to the Gulf.
 ##
 ## Distance is measured in feet. Every key you type moves you along by the
 ## stride of the best vehicle you've unlocked (Catalog.VEHICLES, `feet`): a
@@ -142,26 +143,76 @@ const PACIFIC_COAST := [
 		rewards = ["suit_flannel"]},
 ]
 
+## The Great River Road: down the Mississippi from Lake Itasca, where you can
+## walk across it, to Venice, Louisiana, the last town before the Gulf.
+const GREAT_RIVER := [
+	{id = "itasca", name = "Lake Itasca", state = "MN", miles = 0, lat = 47.24, lon = -95.21, major = true,
+		region = "northwoods", sight = "Stepping stones across the Mississippi, right where it starts", rewards = []},
+	{id = "bemidji", name = "Bemidji", state = "MN", miles = 30, lat = 47.47, lon = -94.88,
+		region = "northwoods", sight = "Paul Bunyan and Babe the Blue Ox", rewards = ["hat_trapper"]},
+	{id = "grand_rapids", name = "Grand Rapids", state = "MN", miles = 120, lat = 47.24, lon = -93.53,
+		region = "northwoods", sight = "Loons calling on the lakes", rewards = ["paint_lake"]},
+	{id = "brainerd", name = "Brainerd", state = "MN", miles = 200, lat = 46.36, lon = -94.20,
+		region = "northwoods", sight = "Pines, lakes and a fishing pier", rewards = ["extra_rod"]},
+	{id = "minneapolis", name = "Minneapolis", state = "MN", miles = 330, lat = 44.98, lon = -93.27, major = true,
+		region = "northwoods", sight = "St. Anthony Falls, the only waterfall on the Mississippi", rewards = ["suit_parka"]},
+	{id = "red_wing", name = "Red Wing", state = "MN", miles = 390, lat = 44.56, lon = -92.53,
+		region = "plains", sight = "Bluffs over the river, and a giant boot", rewards = ["paint_bluff"]},
+	{id = "la_crosse", name = "La Crosse", state = "WI", miles = 500, lat = 43.80, lon = -91.24,
+		region = "plains", sight = "Barges pushing past the bluffs", rewards = ["paint_brick"]},
+	{id = "dubuque", name = "Dubuque", state = "IA", miles = 620, lat = 42.50, lon = -90.66,
+		region = "plains", sight = "The steepest, shortest railway in the world", rewards = ["decal_paddle"]},
+	{id = "davenport", name = "Davenport", state = "IA", miles = 700, lat = 41.52, lon = -90.58,
+		region = "plains", sight = "Where the river runs east to west", rewards = ["hat_boater"]},
+	{id = "burlington", name = "Burlington", state = "IA", miles = 780, lat = 40.81, lon = -91.11,
+		region = "plains", sight = "Snake Alley, the crookedest street anywhere", rewards = ["paint_river"]},
+	{id = "hannibal", name = "Hannibal", state = "MO", miles = 880, lat = 39.71, lon = -91.36, major = true,
+		region = "plains", sight = "Mark Twain's boyhood home, and Tom Sawyer's fence", rewards = ["hat_captain"]},
+	{id = "river_st_louis", name = "St. Louis", state = "MO", miles = 990, lat = 38.63, lon = -90.20,
+		region = "plains", sight = "Under the Gateway Arch again, by the river this time", rewards = ["paint_steamboat"]},
+	{id = "cape_girardeau", name = "Cape Girardeau", state = "MO", miles = 1110, lat = 37.31, lon = -89.52,
+		region = "plains", sight = "A floodwall painted with the town's history", rewards = ["paint_mural"]},
+	{id = "cairo", name = "Cairo", state = "IL", miles = 1160, lat = 37.00, lon = -89.18,
+		region = "delta", sight = "Where the Ohio River joins the Mississippi", rewards = ["paint_ohio"]},
+	{id = "memphis", name = "Memphis", state = "TN", miles = 1330, lat = 35.15, lon = -90.05, major = true,
+		region = "delta", sight = "The blues on Beale Street", rewards = ["decal_notes"]},
+	{id = "clarksdale", name = "Clarksdale", state = "MS", miles = 1410, lat = 34.20, lon = -90.57,
+		region = "delta", sight = "The crossroads of the blues", rewards = ["hat_fedora"]},
+	{id = "greenville", name = "Greenville", state = "MS", miles = 1530, lat = 33.41, lon = -91.06,
+		region = "delta", sight = "Cotton fields as far as you can see", rewards = ["paint_delta"]},
+	{id = "vicksburg", name = "Vicksburg", state = "MS", miles = 1620, lat = 32.35, lon = -90.88,
+		region = "delta", sight = "Riverboats below the bluffs", rewards = ["paint_magnolia"]},
+	{id = "natchez", name = "Natchez", state = "MS", miles = 1700, lat = 31.56, lon = -91.40,
+		region = "delta", sight = "Old mansions high above the river", rewards = ["paint_bayou"]},
+	{id = "baton_rouge", name = "Baton Rouge", state = "LA", miles = 1800, lat = 30.45, lon = -91.19,
+		region = "delta", sight = "The tallest state capitol in the country", rewards = ["extra_beads"]},
+	{id = "new_orleans", name = "New Orleans", state = "LA", miles = 1890, lat = 29.95, lon = -90.07, major = true,
+		region = "delta", sight = "Jazz and beignets in the French Quarter", rewards = ["suit_bandleader"]},
+	{id = "venice", name = "Venice", state = "LA", miles = 1960, lat = 29.28, lon = -89.35,
+		region = "delta", sight = "The end of the road, where the river meets the Gulf", via = [[29.6, -89.8]],
+		rewards = ["decal_fleur"]},
+]
+
 ## The trips, in their usual order. `bounds` are the map's edges in
 ## degrees [west, east, north, south]; `lon_scale` is how much narrower a
 ## degree of longitude is than one of latitude there; `shield` is the road
-## sign on the map; `pacific` is where to write "Pacific Ocean" [lat, lon].
+## sign on the map and `sign` the one by the road (scripts/scenery.gd); `seas` are the names to write on the water, [text, [lat, lon]].
 const TRIPS := [
-	{id = "route66", name = "Route 66", from = "Chicago", to = "Santa Monica", shield = "66",
-		bounds = [-119.6, -86.8, 42.4, 33.4], lon_scale = 0.8, pacific = [33.55, -119.45], stops = ROUTE_66},
-	{id = "pacific", name = "Pacific Coast Highway", from = "Santa Monica", to = "Seattle", shield = "101",
-		bounds = [-125.4, -116.2, 48.4, 33.6], lon_scale = 0.74, pacific = [38.5, -126.4], stops = PACIFIC_COAST},
+	{id = "route66", name = "Route 66", from = "Chicago", to = "Santa Monica", shield = "66", sign = "sign66",
+		bounds = [-119.6, -86.8, 42.4, 33.4], lon_scale = 0.8, seas = [["PACIFIC\nOCEAN", [33.55, -119.45]]], stops = ROUTE_66},
+	{id = "pacific", name = "Pacific Coast Highway", from = "Santa Monica", to = "Seattle", shield = "101", sign = "sign101",
+		bounds = [-125.4, -116.2, 48.4, 33.6], lon_scale = 0.74, seas = [["PACIFIC\nOCEAN", [38.5, -126.4]]], stops = PACIFIC_COAST},
+	{id = "river", name = "Great River Road", from = "Lake Itasca", to = "the Gulf", shield = "GRR", sign = "sign_grr",
+		bounds = [-98.6, -84.6, 48.4, 28.4], lon_scale = 0.79, seas = [["Gulf of Mexico", [28.75, -90.9]]], stops = GREAT_RIVER},
 ]
 
 ## State names as the map has them, for each stop's state.
 const STATE_NAMES := {
 	IL = "ILLINOIS", MO = "MISSOURI", KS = "KANSAS", OK = "OKLAHOMA", TX = "TEXAS", NM = "NEW MEXICO",
-	AZ = "ARIZONA", CA = "CALIFORNIA", OR = "OREGON", WA = "WASHINGTON",
+	AZ = "ARIZONA", CA = "CALIFORNIA", OR = "OREGON", WA = "WASHINGTON", MN = "MINNESOTA", WI = "WISCONSIN",
+	IA = "IOWA", TN = "TENNESSEE", MS = "MISSISSIPPI", LA = "LOUISIANA",
 }
 
-
-
-## How long a trip is.
 
 
 ## A trip by its id (the first trip if there's no such trip).

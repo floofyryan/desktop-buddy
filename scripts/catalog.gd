@@ -50,6 +50,10 @@ const HATS := [
 	{id = "hat_sailor", name = "Sailor Cap", texture = "res://art/hat_sailor.png"},
 	{id = "hat_ranger", name = "Ranger Hat", texture = "res://art/hat_ranger.png"},
 	{id = "hat_fisher", name = "Rain Hat", texture = "res://art/hat_fisher.png"},
+	{id = "hat_trapper", name = "Trapper Hat", texture = "res://art/hat_trapper.png"},
+	{id = "hat_boater", name = "Straw Boater", texture = "res://art/hat_boater.png"},
+	{id = "hat_captain", name = "Riverboat Captain", texture = "res://art/hat_captain.png"},
+	{id = "hat_fedora", name = "Fedora", texture = "res://art/hat_fedora.png"},
 ]
 
 ## The default jumpsuit is part of the pilot sprite; the others are drawn over it.
@@ -72,6 +76,8 @@ const SUITS := [
 	{id = "suit_royal", name = "Royal Robe", texture = "res://art/suit_royal.png"},
 	{id = "suit_raincoat", name = "Raincoat", texture = "res://art/suit_raincoat.png"},
 	{id = "suit_flannel", name = "Flannel Shirt", texture = "res://art/suit_flannel.png"},
+	{id = "suit_parka", name = "Parka", texture = "res://art/suit_parka.png"},
+	{id = "suit_bandleader", name = "Bandleader Jacket", texture = "res://art/suit_bandleader.png"},
 ]
 
 ## Accessories. "behind" ones are drawn behind the pilot.
@@ -86,6 +92,8 @@ const EXTRAS := [
 	{id = "extra_lei", name = "Flower Lei", texture = "res://art/extra_lei.png"},
 	{id = "extra_camera", name = "Camera", texture = "res://art/extra_camera.png"},
 	{id = "extra_binoculars", name = "Binoculars", texture = "res://art/extra_binoculars.png"},
+	{id = "extra_rod", name = "Fishing Rod", texture = "res://art/extra_rod.png", behind = true},
+	{id = "extra_beads", name = "Mardi Gras Beads", texture = "res://art/extra_beads.png"},
 ]
 
 ## Paint applies to whichever vehicle you're using. "rainbow" cycles colours.
@@ -108,6 +116,16 @@ const PAINTS := [
 	{id = "paint_dune", name = "Sand Dune", color = "dcbf86"},
 	{id = "paint_deep", name = "Deep Sea", color = "24508a"},
 	{id = "paint_evergreen", name = "Evergreen", color = "2f6b3a"},
+	{id = "paint_lake", name = "Lake Blue", color = "3d7cc9"},
+	{id = "paint_bluff", name = "Bluff Ochre", color = "c9893d"},
+	{id = "paint_brick", name = "Brick Red", color = "a8452e"},
+	{id = "paint_river", name = "Muddy River", color = "8a7a52"},
+	{id = "paint_steamboat", name = "Steamboat White", color = "e6e0cf"},
+	{id = "paint_mural", name = "Mural Teal", color = "2e9c97"},
+	{id = "paint_ohio", name = "Ohio Green", color = "5f8f3e"},
+	{id = "paint_delta", name = "Delta Gold", color = "d9a830"},
+	{id = "paint_magnolia", name = "Magnolia Pink", color = "e8a3b5"},
+	{id = "paint_bayou", name = "Bayou Green", color = "4a6b3a"},
 	{id = "paint_rainbow", name = "Rainbow", color = "rainbow"},
 ]
 
@@ -120,6 +138,9 @@ const DECALS := [
 	{id = "decal_wave", name = "Big Wave", texture = "res://art/vehicles/decal_wave.png"},
 	{id = "decal_star", name = "Starfish", texture = "res://art/vehicles/decal_star.png"},
 	{id = "decal_mountain", name = "Snowy Peaks", texture = "res://art/vehicles/decal_mountain.png"},
+	{id = "decal_paddle", name = "Paddle Wheel", texture = "res://art/vehicles/decal_paddle.png"},
+	{id = "decal_notes", name = "Blue Notes", texture = "res://art/vehicles/decal_notes.png"},
+	{id = "decal_fleur", name = "Fleur-de-lis", texture = "res://art/vehicles/decal_fleur.png"},
 ]
 
 ## Speeds up every vehicle and multiplies your feet per key, installed as soon
@@ -153,6 +174,7 @@ const ACHIEVEMENTS := [
 	{id = "items_15", name = "Collector", desc = "Unlock 15 items", stat = "items_owned", goal = 15, feet = 10000},
 	{id = "trip_1", name = "End of the Trail", desc = "Drive all of Route 66, Chicago to Santa Monica", stat = "drove_route66", goal = 1, feet = 25000},
 	{id = "trip_2", name = "Coast to the Sound", desc = "Drive the Pacific Coast Highway, Santa Monica to Seattle", stat = "drove_pacific", goal = 1, feet = 50000},
+	{id = "trip_3", name = "Old Man River", desc = "Drive the Great River Road, Lake Itasca to the Gulf", stat = "drove_river", goal = 1, feet = 50000},
 	{id = "all_vehicles", name = "Full Garage", desc = "Own every vehicle", stat = "vehicles_owned", goal = -1, item = "suit_royal"},
 ]
 

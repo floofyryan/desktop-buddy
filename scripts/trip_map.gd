@@ -697,7 +697,8 @@ func _draw_geography_labels(font: Font) -> void:
 			_map_label(font, state.name, 11, Color(INK, 0.45), _state_label_spot(state.name))
 		else:
 			neighbours.append(state.name)
-	_map_label(font, "PACIFIC\nOCEAN", 9, WATER_TEXT, _trip.pacific)
+	for sea in _trip.seas:
+		_map_label(font, sea[0], 9, WATER_TEXT, sea[1])
 	_map_label(font, "Lake\nMichigan", 9, WATER_TEXT, MapGeo.LAKE_LABEL)
 	for lake in MapGeo.LAKE_LABELS:
 		_map_label(font, lake[0], 8, WATER_TEXT, lake[1])

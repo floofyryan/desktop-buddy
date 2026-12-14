@@ -608,7 +608,47 @@ def hat_fisher(sp):
     sp.px([(12, 8), (13, 7)], RAMPS["gold"][4])
 
 
+# The Great River Road.
+
+def hat_boater(sp):
+    s = sp.s
+    sp.fill(s.rect(9.5, 7, 23.5, 13.5, r=1), "cream", mode="vcyl", texture=0.25, seed=41)
+    sp.fill(s.rect(9.5, 10.2, 23.5, 12.6), "red", mode="hcyl", outline=False)
+    sp.fill(s.ellipse(16.5, 13.8, 14, 2), "cream", bias=0.05, texture=0.25, seed=42)
+    sp.px([(11, 8), (12, 8), (13, 8)], RAMPS["cream"][4])
+
+
+def hat_captain(sp):
+    s = sp.s
+    sp.fill(s.ellipse(16.5, 10.5, 11.5, 4.5) | s.rect(7, 10, 26, 14.5, r=1), "white")
+    sp.fill(s.rect(7, 11.5, 26, 14.5), "black", mode="hcyl", outline=False)
+    sp.fill(s.ellipse(26, 15.4, 5.5, 1.7), "black", bias=-0.2)
+    sp.put(s.rect(22, 14, 30, 14.8) & s.ellipse(26, 15.4, 5.5, 1.7), RAMPS["gold"][3])
+    sp.fill(s.circle(16.5, 12.8, 1.7), "gold", radius=1)
+    sp.px([(16, 12)], RAMPS["gold"][4])
+
+
+def hat_trapper(sp):
+    s = sp.s
+    sp.fill(s.ellipse(16.5, 14, 10.8, 9.5) & s.above(14), "brown")
+    sp.fill(s.rect(6.5, 13, 11.5, 23, r=2.2), "cream", mode="flat", texture=0.35, seed=43)
+    sp.fill(s.rect(5.5, 11.5, 27.5, 16, r=2), "cream", mode="hcyl", texture=0.35, seed=44)
+    sp.px([(14, 7), (15, 6), (19, 7)], RAMPS["brown"][3])
+
+
+def hat_fedora(sp):
+    s = sp.s
+    sp.fill(s.rect(9.5, 5.5, 23.5, 13.5, r=3), "black", mode="vcyl")
+    sp.put(s.rect(15, 5.5, 18, 7.5) & ~edge(s.rect(9.5, 5.5, 23.5, 13.5, r=3)), RAMPS["black"][1])  # the pinch
+    sp.fill(s.rect(9, 10.5, 24, 12.8), "red", mode="hcyl", outline=False)
+    sp.fill(s.ellipse(16.5, 13.6, 12.5, 2.2), "black", bias=0.05)
+
+
 HATS = {
+    "hat_boater": hat_boater,
+    "hat_captain": hat_captain,
+    "hat_trapper": hat_trapper,
+    "hat_fedora": hat_fedora,
     "hat_cowboy": hat_cowboy,
     "hat_visor": hat_visor,
     "hat_sailor": hat_sailor,
@@ -777,7 +817,28 @@ def flannel_after(sp, s, torso, arm):
         sp.put(arm & s.rect(20, y, 26, y + 1) & ~edge(arm), RAMPS["black"][2])
 
 
+def parka_details(sp, s):
+    sp.fill(s.ellipse(16.7, 28.4, 8.8, 3), "cream", radius=2, texture=0.35, seed=45)
+    sp.px([(17, y) for y in range(31, 38)], RAMPS["steel"][3])
+    for y in (31, 34, 37):
+        sp.put(s.rect(10.5, y, 23, y + 0.6) & s.rect(10, 28, 23.5, 38, r=3), RAMPS["orange"][1])
+
+
+def bandleader_details(sp, s):
+    for y in (30, 33, 36):
+        sp.put(s.rect(13.5, y, 20.5, y + 0.7), RAMPS["gold"][3])
+        sp.px([(13, y), (21, y)], RAMPS["gold"][4])
+    sp.fill(s.ellipse(16.7, 28.4, 7.5, 2.2), "gold", radius=1.5, bias=0.1)
+
+
+def bandleader_after(sp, s, torso, arm):
+    sp.fill(arm & s.rect(19, 27.5, 26, 29.8), "gold", mode="flat")
+    sp.px([(20, 30), (22, 30), (24, 30)], RAMPS["gold"][2])
+
+
 SUITS = {
+    "suit_parka": lambda sp: suit(sp, "orange", details=parka_details),
+    "suit_bandleader": lambda sp: suit(sp, "navy", details=bandleader_details, after=bandleader_after),
     "suit_raincoat": lambda sp: suit(sp, "gold", details=raincoat_details),
     "suit_flannel": lambda sp: suit(sp, "red", details=flannel_details, after=flannel_after),
     "suit_hoodie": lambda sp: suit(sp, "paint", details=hoodie_details),
@@ -875,7 +936,28 @@ def extra_binoculars(sp):
         sp.fill(s.rect(x - 1.5, 35.5, x + 1.5, 37, r=0.5), "black", mode="flat")
 
 
+def extra_rod(sp):
+    s = sp.s
+    # Over the shoulder, behind the pilot, with the line and a bobber hanging.
+    sp.put(s.line([(9, 37), (1, 4)], width=1.2), RAMPS["wood"][2])
+    sp.fill(s.circle(8, 33, 1.6), "steel", radius=1)
+    sp.put(s.line([(1.2, 4.5), (1.2, 15)]), "ffffff", alpha=0.6)
+    sp.fill(s.circle(1.5, 16.5, 1.3), "red", radius=1)
+    sp.put(s.rect(0, 16.5, 3, 18), RAMPS["white"][3])
+
+
+def extra_beads(sp):
+    s = sp.s
+    colors = ["purple", "green", "gold"]
+    for strand, (dip, base) in enumerate([(2.0, 29.2), (4.2, 29.8)]):
+        for i, x in enumerate(range(10, 25, 2)):
+            y = base + dip * math.sin((x - 10) / 14 * math.pi)
+            sp.fill(s.circle(x + 0.5 + strand, y, 1.05), colors[(i + strand) % 3], radius=1, bias=0.2)
+
+
 EXTRAS = {
+    "extra_rod": extra_rod,
+    "extra_beads": extra_beads,
     "extra_lei": extra_lei,
     "extra_camera": extra_camera,
     "extra_binoculars": extra_binoculars,
@@ -988,6 +1070,25 @@ def decal(kind):
         points = [(25 + (4.8 if i % 2 == 0 else 2.0) * math.cos(-math.pi / 2 + i * math.pi / 5),
                    26 + (4.8 if i % 2 == 0 else 2.0) * math.sin(-math.pi / 2 + i * math.pi / 5)) for i in range(10)]
         sp.fill(s.poly(points), "white", radius=2)
+    elif kind == "paddle":
+        wheel_shape = s.circle(25, 26, 4.8) & ~s.circle(25, 26, 3.6)
+        for i in range(4):
+            a = i * math.pi / 4
+            wheel_shape |= s.line([(25 - 4.2 * math.cos(a), 26 - 4.2 * math.sin(a)),
+                                   (25 + 4.2 * math.cos(a), 26 + 4.2 * math.sin(a))])
+        sp.fill(wheel_shape & side, "white", mode="flat")
+        sp.fill(s.circle(25, 26, 1.3), "red", mode="flat", outline=False)
+    elif kind == "notes":
+        notes = s.ellipse(22, 29, 1.8, 1.3) | s.ellipse(29, 28, 1.8, 1.3) | s.rect(23, 22, 24, 29) | \
+            s.rect(30, 21, 31, 28) | s.poly([(23, 22), (31, 21), (31, 22.8), (23, 23.8)]) | \
+            s.ellipse(38, 27, 1.8, 1.3) | s.rect(39, 21.5, 40, 27) | s.poly([(40, 21.5), (42.5, 24), (40, 23.5)])
+        sp.fill(notes & side, "white", mode="flat")
+    elif kind == "fleur":
+        fleur = s.poly([(25, 20.5), (27, 24), (25, 28.5), (23, 24)]) | \
+            s.poly([(24, 27.5), (19.5, 22.5), (18.8, 25), (20.5, 27.8)]) | \
+            s.poly([(26, 27.5), (30.5, 22.5), (31.2, 25), (29.5, 27.8)]) | s.rect(21.5, 27, 28.5, 28.6) | \
+            s.poly([(23.5, 28.6), (26.5, 28.6), (25, 31.5)])
+        sp.fill(fleur & side, "gold", mode="flat")
     elif kind == "mountain":
         peaks = s.poly([(30, 31), (38, 22.5), (42, 26.5), (48, 21), (58, 31)]) & side
         sp.fill(peaks, "white", mode="flat")
@@ -1653,12 +1754,69 @@ def pole():
     return sp
 
 
+def birch():
+    """A white birch, for the north woods."""
+    sp = prop(18, 40)
+    s = sp.s
+    ground_shadow(sp, 9, 5)
+    trunk = s.poly([(8, 40), (10.8, 40), (10.2, 10), (8.6, 10)])
+    sp.fill(trunk, "white", mode="vcyl")
+    for x, y in [(9, 14), (10, 19), (8, 24), (10, 29), (9, 34), (8, 37)]:
+        sp.px([(x, y), (x + 1, y)], RAMPS["black"][2])
+    leaves(sp, [(9, 9, 6), (4.5, 13, 4), (14, 12, 4.5), (9, 4, 4)], ramp="green", seed=81, clump=1.8)
+    return sp
+
+
+def cypress():
+    """A bald cypress with Spanish moss, for the delta."""
+    sp = prop(30, 44)
+    s = sp.s
+    ground_shadow(sp, 15, 11)
+    trunk = s.poly([(8, 44), (22, 44), (18, 37), (17, 16), (13, 16), (12, 37)])
+    sp.fill(trunk, "wood", mode="vcyl", texture=0.3, seed=82)
+    for x in (4, 26):
+        sp.fill(s.poly([(x - 1.5, 44), (x, 40), (x + 1.5, 44)]), "wood", mode="flat")
+    leaves(sp, [(15, 10, 8), (7, 14, 5.5), (23, 13, 6), (15, 4, 5.5)], ramp="green", seed=83, clump=1.6)
+    for i, x in enumerate((5, 9, 12, 19, 22, 26)):
+        length = 6 + (i * 3) % 5
+        sp.put(s.line([(x, 14), (x + 0.4, 14 + length)]), "9aa889")
+        sp.put(s.line([(x + 0.8, 15), (x + 1, 14 + length * 0.7)]), "6f7d62")
+    return sp
+
+
+def cotton():
+    sp = prop(14, 12)
+    s = sp.s
+    for tip in [(3, 3), (7, 1), (11, 3)]:
+        sp.put(s.line([(7, 12), tip]), RAMPS["brown"][2])
+    sp.fill(s.ellipse(4, 7, 2.2, 1.2) | s.ellipse(10.5, 7.5, 2.2, 1.2), "leaf", mode="flat", outline=False)
+    for x, y in [(3, 3), (7, 1.5), (11, 3), (5, 6)]:
+        sp.fill(s.circle(x, y, 1.6), "white", radius=1, bias=0.15)
+    return sp
+
+
+def sign_grr():
+    """The Great River Road's green sign with a white pilot's wheel."""
+    sp = prop(16, 28)
+    s = sp.s
+    sp.fill(s.rect(7, 12, 9.5, 28), "wood", mode="vcyl")
+    sp.fill(s.rect(1, 0, 15, 13, r=1), "green", mode="flat")
+    wheel_shape = s.circle(8, 6.5, 3.8) & ~s.circle(8, 6.5, 2.7) | s.circle(8, 6.5, 1.1)
+    for i in range(8):
+        a = i * math.pi / 4
+        wheel_shape |= s.line([(8 + 2.5 * math.cos(a), 6.5 + 2.5 * math.sin(a)),
+                               (8 + 5.2 * math.cos(a), 6.5 + 5.2 * math.sin(a))])
+    sp.put(wheel_shape & s.rect(1.5, 0.5, 14.5, 12.5), "ffffff")
+    return sp
+
+
 SCENERY = {
     "tree": tree, "fence": fence, "corn": corn, "hay": hay, "barn": barn, "silo": silo,
     "windmill": windmill, "grass": grass, "pumpjack": pumpjack,
     "saguaro": saguaro, "barrel_cactus": barrel_cactus, "rock": rock, "mesa": mesa, "tumbleweed": tumbleweed,
     "palm": palm, "bush": bush, "sign66": sign66, "pole": pole,
     "sign101": sign101, "fir": fir, "fern": fern, "lighthouse": lighthouse,
+    "birch": birch, "cypress": cypress, "cotton": cotton, "sign_grr": sign_grr,
 }
 
 
@@ -1677,7 +1835,7 @@ def main():
     vehicle("bike", "front", [bike_front(0), bike_front(1)])
     vehicle("car", "back", [car_back()])
     vehicle("car", "front", [car(0.0), car(math.pi / 4)])
-    for kind in ("stripes", "number", "flames", "wave", "star", "mountain"):
+    for kind in ("stripes", "number", "flames", "wave", "star", "mountain", "paddle", "notes", "fleur"):
         decal(kind).save_flat(os.path.join(VEHICLES, "decal_%s.png" % kind))
     vehicle("boat", "back", [boat_back()])
     vehicle("boat", "front", [boat_front()])

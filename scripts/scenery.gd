@@ -15,8 +15,11 @@ extends RefCounted
 const PROPS := {
 	"barn": preload("res://art/scenery/barn.png"),
 	"barrel_cactus": preload("res://art/scenery/barrel_cactus.png"),
+	"birch": preload("res://art/scenery/birch.png"),
 	"bush": preload("res://art/scenery/bush.png"),
 	"corn": preload("res://art/scenery/corn.png"),
+	"cotton": preload("res://art/scenery/cotton.png"),
+	"cypress": preload("res://art/scenery/cypress.png"),
 	"fence": preload("res://art/scenery/fence.png"),
 	"fern": preload("res://art/scenery/fern.png"),
 	"fir": preload("res://art/scenery/fir.png"),
@@ -31,21 +34,26 @@ const PROPS := {
 	"saguaro": preload("res://art/scenery/saguaro.png"),
 	"sign66": preload("res://art/scenery/sign66.png"),
 	"sign101": preload("res://art/scenery/sign101.png"),
+	"sign_grr": preload("res://art/scenery/sign_grr.png"),
 	"silo": preload("res://art/scenery/silo.png"),
 	"tree": preload("res://art/scenery/tree.png"),
 	"tumbleweed": preload("res://art/scenery/tumbleweed.png"),
 	"windmill": preload("res://art/scenery/windmill.png"),
 }
 
-## Which props grow where, with how often each turns up.
+## Which props grow where, with how often each turns up. "sign" is the road
+## sign of the trip you're on (`sign` in Route.TRIPS).
 const REGIONS := {
-	"plains": {tree = 4, fence = 3, corn = 3, hay = 2, barn = 1, silo = 1, pole = 2, sign66 = 1},
-	"prairie": {windmill = 2, grass = 4, pumpjack = 1, fence = 2, hay = 1, pole = 2, sign66 = 1},
-	"desert": {saguaro = 3, barrel_cactus = 3, rock = 3, mesa = 1, tumbleweed = 2, pole = 1, sign66 = 1},
-	"coast": {palm = 4, bush = 3, pole = 1, sign66 = 1},
+	"plains": {tree = 4, fence = 3, corn = 3, hay = 2, barn = 1, silo = 1, pole = 2, sign = 1},
+	"prairie": {windmill = 2, grass = 4, pumpjack = 1, fence = 2, hay = 1, pole = 2, sign = 1},
+	"desert": {saguaro = 3, barrel_cactus = 3, rock = 3, mesa = 1, tumbleweed = 2, pole = 1, sign = 1},
+	"coast": {palm = 4, bush = 3, pole = 1, sign = 1},
 	# The Pacific Coast Highway: palms and lighthouses, then fir forest up north.
-	"pacific": {palm = 3, bush = 3, rock = 2, lighthouse = 1, pole = 1, sign101 = 1},
-	"forest": {fir = 6, fern = 3, rock = 1, lighthouse = 1, pole = 1, sign101 = 1},
+	"pacific": {palm = 3, bush = 3, rock = 2, lighthouse = 1, pole = 1, sign = 1},
+	"forest": {fir = 6, fern = 3, rock = 1, lighthouse = 1, pole = 1, sign = 1},
+	# The Great River Road: pines and birches up north, cypress and cotton in the delta.
+	"northwoods": {fir = 4, birch = 4, fern = 2, rock = 1, pole = 1, sign = 1},
+	"delta": {cypress = 4, cotton = 3, bush = 2, tree = 1, pole = 1, sign = 1},
 }
 
 const SLOT := 11.0  ## art px between possible props
@@ -73,7 +81,9 @@ const FOG := Color(0.9, 0.93, 0.97)
 const WINDOWS := {barn = Rect2(8.75, 5.25, 2.5, 2.25)}
 const LAMPS := {lighthouse = Vector2(4.0, 4.5)}
 ## How foggy each region gets, by hour.
-const FOGGY := {forest = [[0.0, 0.5], [5.0, 0.6], [7.0, 1.0], [10.0, 0.6], [12.0, 0.0], [19.0, 0.0], [22.0, 0.5], [24.0, 0.5]],
+const FOGGY := {delta = [[0.0, 0.0], [4.0, 0.0], [6.5, 0.8], [9.0, 0.3], [10.5, 0.0], [24.0, 0.0]],
+		northwoods = [[0.0, 0.0], [5.0, 0.0], [7.0, 0.5], [9.0, 0.0], [24.0, 0.0]],
+		forest = [[0.0, 0.5], [5.0, 0.6], [7.0, 1.0], [10.0, 0.6], [12.0, 0.0], [19.0, 0.0], [22.0, 0.5], [24.0, 0.5]],
 		pacific = [[0.0, 0.0], [5.0, 0.0], [7.0, 0.8], [10.0, 0.4], [11.5, 0.0], [24.0, 0.0]]}
 
 var _drift := 0.0
@@ -81,6 +91,7 @@ var _shown_drift := 0.0
 var _tint := Color.WHITE
 var _dark := 0.0  ## 0 in the day, 1 at night
 var _canvas: CanvasItem
+var _sign := "sign66"
 var _time := 0.0
 
 
@@ -126,11 +137,12 @@ func update(delta: float) -> void:
 ## Draws in window art pixels on `canvas`, a layer behind the buddy without
 ## its paint shader, so the light can tint everything. floor_y is where the
 ## taskbar is.
-func draw(canvas: CanvasItem, buddy: Buddy, region: String, floor_y: float) -> void:
+func draw(canvas: CanvasItem, buddy: Buddy, region: String, floor_y: float, sign := "sign66") -> void:
 	if floor_y - 3.0 >= Buddy.ART_SIZE.y:
 		return  # The road is below the window.
 	var width := Buddy.ART_SIZE.x
 	_canvas = canvas
+	_sign = sign
 	_time = buddy.anim_time
 	var left := buddy.pos.x / Buddy.SCALE + _shown_drift  # world x of the window's left edge
 	var now := hour()
@@ -138,7 +150,7 @@ func draw(canvas: CanvasItem, buddy: Buddy, region: String, floor_y: float) -> v
 	_dark = darkness(now)
 	_draw_props(buddy, region, floor_y, left, width)
 	_draw_road(buddy, floor_y, left, width)
-	if _dark > 0.5 and region in ["plains", "prairie", "forest"]:
+	if _dark > 0.5 and region in ["plains", "prairie", "forest", "northwoods", "delta"]:
 		_draw_fireflies(buddy, floor_y, left, width)
 	if FOGGY.has(region):
 		var fog: float = _along(FOGGY[region], now)
@@ -165,7 +177,7 @@ func _draw_props(buddy: Buddy, region: String, floor_y: float, left: float, widt
 		for name in weights:
 			pick -= weights[name]
 			if pick < 0:
-				texture = PROPS[name]
+				texture = PROPS[_sign if name == "sign" else name]
 				break
 		var size := texture.get_size() / Buddy.ART_RES
 		var x := slot * SLOT + float((roll / 7) % 6) - left

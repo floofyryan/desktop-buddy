@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Draws the postcards you collect at Route 66's big stops: art/postcards/<stop id>.png.
+"""Draws the postcards you collect at the trips' big stops: art/postcards/<stop id>.png.
 
 Run it after changing anything here:  python3 tools/make_postcards.py
 (needs numpy and Pillow, like make_sprites.py)
@@ -13,7 +13,7 @@ import os
 
 import numpy as np
 
-from make_sprites import fern, fir, lighthouse, palm, pumpjack, saguaro, sign66, sign101, windmill
+from make_sprites import birch, cypress, fern, fir, lighthouse, palm, pumpjack, saguaro, sign66, sign101, windmill
 from spritekit import OUTLINE, RAMPS, Sprite, edge
 
 W, H = 128, 80
@@ -396,11 +396,160 @@ def seattle():
     return sp
 
 
+def itasca():
+    """The Mississippi's source: a little stream over stepping stones, out of the lake."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["8fc3e8", "a9d2ee", "c8e2f2", "e2f0f4"], 0, 40)
+    cloud(sp, 30, 10, 1.0)
+    cloud(sp, 100, 14, 0.7)
+    # The far shore of pines, then the lake.
+    for i, x in enumerate(range(-2, 132, 6)):
+        pine(sp, x, 40, 14 + (i * 5) % 7, seed=60 + i)
+    water(sp, 40, 52, ["3e7bb0", "5e98c8", "b8dcf0"], seed=61)
+    ground(sp, 52, "leaf", seed=62)
+    # The stream winding towards us, and its stepping stones.
+    stream = s.poly([(54, 52), (74, 52), (80, 60), (92, H + 1), (56, H + 1), (60, 62)])
+    sp.put(stream, "6a9fcf")
+    sp.put(stream & s.rect(0, 52, W, 53.5), "b8dcf0")
+    for x, y, r in ((62, 56, 2.6), (70, 61, 3), (64, 67, 3.2), (76, 72, 3.4), (68, 77, 3.4)):
+        sp.fill(s.ellipse(x, y, r, r * 0.55), "steel", radius=2, bias=0.1)
+    # The post that marks the spot.
+    sp.fill(s.rect(36, 56, 50, 65, r=1), "wood", mode="flat")
+    sp.put(s.rect(38, 59, 48, 60) | s.rect(38, 62, 46, 63), RAMPS["cream"][3])
+    sp.fill(s.rect(42, 65, 44, 72), "wood", mode="vcyl")
+    stamp(sp, birch(), 14, 72)
+    stamp(sp, fir(), 112, 74)
+    return sp
+
+
+def minneapolis():
+    """The Stone Arch Bridge and St. Anthony Falls, with the city behind."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["f2b27a", "f6c996", "f7dcb2", "f4e8cc"], 0, 46)
+    sun(sp, 26, 30, 6)
+    for i, (x0, top, x1) in enumerate([(56, 22, 64), (64, 14, 72), (73, 26, 80), (82, 18, 90), (92, 28, 100),
+                                       (101, 22, 108), (110, 30, 118)]):
+        building(sp, x0, top, x1, 46, "navy" if i % 2 else "steel", windows="ffe2a0", seed=70 + i, lit=0.3)
+    water(sp, 46, H, ["3b6f9c", "4f86b4", "a8cde6"], seed=71)
+    # The falls: a step of white water across the river.
+    sp.put(s.rect(-1, 50, W + 1, 54), "eaf4fb")
+    for x in range(0, W, 3):
+        sp.put(s.rect(x, 54, x + 1.5, 57), "c8e0f0")
+    # The bridge: a long curve of stone arches.
+    deck = 40
+    sp.fill(s.rect(-1, deck, W + 1, deck + 4), "cream", mode="hcyl")
+    for x in range(4, W, 18):
+        pier = s.rect(x, deck + 4, x + 18, 62) & ~s.ellipse(x + 9, 62, 7, 13)
+        sp.fill(pier, "cream", mode="flat", texture=0.3, seed=x)
+    sp.put(s.rect(-1, deck - 1, W + 1, deck), RAMPS["cream"][1])
+    return sp
+
+
+def hannibal():
+    """Tom Sawyer's fence, half whitewashed, and a riverboat on the Mississippi."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["9cc8ea", "b6d8ef", "d2e7f2", "ecf4f2"], 0, 44)
+    cloud(sp, 90, 12, 1.2)
+    # The far bank and the river.
+    sp.fill(s.poly([(-1, 40), (30, 34), (70, 38), (110, 32), (W + 1, 36), (W + 1, 44), (-1, 44)]), "leaf",
+            mode="flat", outline=False, texture=0.4, seed=80)
+    water(sp, 44, 56, ["7d6c50", "998764", "d6c08e"], seed=81)
+    # The paddle steamer, its red wheel at the back and two tall stacks.
+    sp.fill(s.rect(70, 48, 108, 52, r=1), "white", mode="flat")
+    sp.fill(s.rect(74, 43, 102, 48), "white", mode="flat")
+    sp.fill(s.rect(78, 39, 96, 43), "white", mode="flat")
+    sp.fill(s.rect(82, 26, 84.5, 39) | s.rect(88, 26, 90.5, 39), "black", mode="flat")
+    paddle = s.circle(66, 47, 4.5) & ~s.circle(66, 47, 3.3)
+    for i in range(4):
+        a = i * math.pi / 4
+        paddle |= s.line([(66 - 4 * math.cos(a), 47 - 4 * math.sin(a)), (66 + 4 * math.cos(a), 47 + 4 * math.sin(a))])
+    sp.put(paddle, RAMPS["red"][2])
+    sp.put(s.rect(70, 51, 108, 52), RAMPS["red"][2])
+    cloud(sp, 80, 22, 0.5, "e6e6ea", "c8c8d0")
+    # The grassy yard and the fence: whitewashed on the left, bare wood on the right.
+    ground(sp, 56, "green", seed=82)
+    for i, x in enumerate(range(4, 124, 6)):
+        plank = s.poly([(x, 74), (x, 60), (x + 2.5, 57), (x + 5, 60), (x + 5, 74)])
+        sp.fill(plank, "white" if i < 11 else "wood", mode="flat")
+    sp.fill(s.rect(0, 63, W, 64.5) | s.rect(0, 70, W, 71.5), "wood", mode="flat", outline=False)
+    sp.put(s.rect(0, 63, 66, 64.5) | s.rect(0, 70, 66, 71.5), RAMPS["white"][2])
+    # The bucket and brush.
+    sp.fill(s.rect(70, 72, 77, 78, r=1), "steel", mode="vcyl")
+    sp.put(s.rect(70, 72, 77, 73.5), "ffffff")
+    sp.put(s.line([(76, 72), (82, 64)], width=1.2), RAMPS["wood"][2])
+    return sp
+
+
+def memphis():
+    """Beale Street at night: neon signs, a guitar and a blues club."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["1c1838", "2a2550", "3d3368", "54407a"], 0, 50)
+    for x, y in ((10, 6), (30, 12), (52, 4), (80, 9), (104, 5), (120, 14)):
+        sp.px([(x, y)], "fff6c8")
+    # The street of brick buildings with lit windows.
+    for i, (x0, top, x1) in enumerate([(-2, 22, 26), (26, 16, 52), (52, 26, 76), (76, 18, 102), (102, 24, 130)]):
+        building(sp, x0, top, x1, 66, "brown" if i % 2 else "red", windows="ffd27a", seed=90 + i, lit=0.2)
+    sp.fill(s.rect(-1, 66, W + 1, H + 1), "black", mode="flat", outline=False, texture=0.3, seed=91)
+    sp.put(s.rect(-1, 66, W + 1, 67), RAMPS["black"][3])
+    # Neon: the street sign, a glowing guitar and a club's lights.
+    sp.fill(s.rect(30, 26, 48, 33, r=1), "black", mode="flat")
+    sp.put(edge(s.rect(30, 26, 48, 33, r=1)), "4ef0ff")
+    sp.put(s.rect(33, 29, 45, 30), "ff7ad9")
+    body = s.circle(88, 42, 5) | s.circle(88, 35, 3.6)
+    sp.put(s.circle(88, 39, 9), "ff7ad9", alpha=0.25)
+    sp.put(edge(body), "ff7ad9")
+    sp.put(s.rect(87.4, 20, 88.6, 33), "ffd84a")
+    sp.put(s.rect(86, 19, 90, 22), "ffd84a")
+    for x in range(56, 74, 3):
+        sp.px([(x, 34)], "ffd84a" if x % 2 else "4ef0ff")
+    # Reflections on the wet street.
+    sp.put(s.rect(86, 68, 90, 70) | s.rect(87, 72, 89, 74), "ff7ad9", alpha=0.5)
+    sp.put(s.rect(34, 69, 44, 70), "4ef0ff", alpha=0.5)
+    return sp
+
+
+def new_orleans():
+    """The French Quarter: iron balconies, ferns and a jazz trumpet."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["7fb6e0", "9ccbea", "bfe0f2", "e4f1f4"], 0, 40)
+    cloud(sp, 104, 10, 0.9)
+    # Townhouses in bright colours.
+    for i, (x0, x1, ramp) in enumerate([(-2, 30, "pink"), (30, 64, "gold"), (64, 98, "cyan"), (98, 130, "orange")]):
+        sp.fill(s.rect(x0, 8 + (i % 2) * 4, x1, 74), ramp, mode="flat", texture=0.15, seed=100 + i)
+        for x in range(x0 + 5, x1 - 4, 9):
+            for y in (20, 50):
+                sp.fill(s.rect(x, y, x + 5, y + 11, r=1), "navy", mode="flat")
+                sp.put(s.rect(x - 1, y - 1.5, x + 6, y), "ffffff")
+    # Two storeys of wrought-iron balconies.
+    for y in (34, 64):
+        sp.put(s.rect(-1, y, W + 1, y + 1.2), RAMPS["black"][1])
+        for x in range(0, W, 3):
+            sp.put(s.rect(x, y - 6, x + 0.8, y), RAMPS["black"][1])
+        for x in range(1, W, 6):
+            sp.put(s.circle(x + 1.5, y - 3, 1.4) & ~s.circle(x + 1.5, y - 3, 0.6), RAMPS["black"][1])
+    # Hanging ferns.
+    for x in (12, 48, 82, 116):
+        sp.fill(s.ellipse(x, 37.5, 4, 2.4), "leaf", mode="flat", texture=0.4, seed=x)
+    sp.fill(s.rect(-1, 74, W + 1, H + 1), "steel", mode="flat", outline=False, texture=0.3, seed=105)
+    # A trumpet, and the notes it's playing.
+    sp.fill(s.poly([(40, 70), (62, 66), (66, 62), (67, 73), (62, 70)]), "gold", radius=2)
+    sp.fill(s.rect(46, 66, 50, 70), "gold", mode="flat")
+    for x, y in ((72, 52), (80, 46), (88, 54)):
+        sp.put(s.ellipse(x, y, 1.8, 1.3) | s.rect(x + 1, y - 6, x + 2, y), "ffffff")
+    return sp
+
+
 POSTCARDS = {
     "chicago": chicago, "st_louis": st_louis, "okc": oklahoma_city, "amarillo": amarillo,
     "albuquerque": albuquerque, "flagstaff": flagstaff, "santa_monica": santa_monica,
     "big_sur": big_sur, "san_francisco": san_francisco, "eureka": eureka, "cannon_beach": cannon_beach,
-    "seattle": seattle,
+    "seattle": seattle, "itasca": itasca, "minneapolis": minneapolis, "hannibal": hannibal, "memphis": memphis,
+    "new_orleans": new_orleans,
 }
 
 

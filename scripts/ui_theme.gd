@@ -37,6 +37,18 @@ static func make() -> Theme:
 	theme.set_color("font_pressed_color", "Button", GOLD)
 	theme.set_color("font_disabled_color", "Button", Color(TEXT, 0.4))
 
+	# Page buttons: the row of rounded chips that picks a page within a tab.
+	theme.set_type_variation("PageButton", "Button")
+	theme.set_stylebox("normal", "PageButton", _chip(Color("2f2546"), OUTLINE))
+	theme.set_stylebox("hover", "PageButton", _chip(Color("3f3160"), Color("6b5a96")))
+	theme.set_stylebox("pressed", "PageButton", _chip(CARD, GOLD))
+	theme.set_stylebox("hover_pressed", "PageButton", _chip(CARD_HOVER, GOLD))
+	theme.set_color("font_color", "PageButton", DIM_TEXT)
+	theme.set_color("font_pressed_color", "PageButton", GOLD)
+	theme.set_color("font_hover_pressed_color", "PageButton", GOLD)
+	theme.set_font("font", "PageButton", FONT_BOLD)
+	theme.set_font_size("font_size", "PageButton", 15)
+
 	# Tabs.
 	theme.set_stylebox("panel", "TabContainer", _box(PANEL, 2, 8, 12))
 	theme.set_stylebox("tab_selected", "TabContainer", _tab(PANEL))
@@ -90,6 +102,16 @@ static func _button(color: Color, lip: Color, pressed := false) -> StyleBoxFlat:
 	box.content_margin_right = 12
 	box.content_margin_top = 8 if pressed else 6
 	box.content_margin_bottom = 4 if pressed else 6
+	return box
+
+
+static func _chip(color: Color, border: Color) -> StyleBoxFlat:
+	var box := _box(color, 2, 14)
+	box.border_color = border
+	box.content_margin_left = 12
+	box.content_margin_right = 12
+	box.content_margin_top = 4
+	box.content_margin_bottom = 4
 	return box
 
 

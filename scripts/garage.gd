@@ -7,16 +7,14 @@ extends Window
 const PILOT_IDLE := preload("res://art/pilot_idle.png")
 ## Previews are shown at a whole-number scale so pixels stay square.
 ## Vehicle tiles: 3x for most vehicles (the dragon is 80 image pixels wide).
-const PREVIEW_SIZE := Vector2(240, 144)
+const PREVIEW_SIZE := Vector2(160, 96)
 ## Outfit tiles: the 32x44 buddy at 3x, with room above for crowns.
-const TILE_PILOT_SIZE := Vector2(100, 146)
 ## The dressing-room preview in the Style tab: 5x.
-const DRESSING_ZOOM := 5
 const OUTFIT_SLOTS := ["hat", "suit", "extra"]
 const PAINT_SHADER := preload("res://scripts/paint.gdshader")
 const DONE_COLOR := UiTheme.GREEN
 ## The window's size at 1x; it's scaled up on high-DPI screens.
-const BASE_SIZE := Vector2i(640, 680)
+const BASE_SIZE := Vector2i(740, 720)
 const BASE_MIN_SIZE := Vector2i(420, 420)
 ## How many days the trip log in the Stats tab shows.
 const LOG_DAYS := 14
@@ -45,6 +43,14 @@ var _filter_sections: Array = []
 var _filter_empty := {}  # scope -> "Nothing matches" label
 var _dressing: PilotPreview  # the big preview in the Style tab
 var _try_label: Label
+var _detail_name: Label
+var _detail_button: Button
+## The outfit item the panel by the preview is about (the last one clicked).
+var _detail_slot := "hat"
+var _detail_item := {}
+var _look_tiles: Array = []  # {tile, part, value, hover}: the Buddy tab's pictures
+## scope -> the sub-pages its filter searches, to show one with matches.
+var _page_sets := {}
 var _car_decal: TextureRect  # on the paint preview car
 var _choice_label: Label
 var _paint_try = null  # the paint id being hovered, or null
@@ -70,10 +76,11 @@ var _travel_map: TravelMap
 var _travel_saved: Label
 var _travel_show: Button
 var _next_trip_label: Label
+var _next_trip_page: VBoxContainer
+var _how_far_label: Label
 var _tabs: TabContainer
 var _trip_cards: Array = []
 var _paint_previews: Array[ShaderMaterial] = []  # tinted with the equipped paint
-var _look_rows := {}  # part -> Label showing the chosen option
 var _swatches: Array = []  # {button, key, index}
 var _blush_toggle: CheckButton
 var _big_map: Window
@@ -169,12 +176,7 @@ func _keep_wide_enough() -> void:
 func open_trip_choice() -> void:
 	open()
 	_tabs.current_tab = 0
-	await get_tree().process_frame
-	var scroll := _next_trip_label.get_parent()
-	while scroll and not scroll is ScrollContainer:
-		scroll = scroll.get_parent()
-	if scroll:
-		scroll.ensure_control_visible(_next_trip_label)
+	_show_page(_next_trip_page)
 
 
 # --- Layout -------------------------------------------------------------------
@@ -197,7 +199,7 @@ func _build_ui() -> void:
 
 	_trip_label = Label.new()
 	_trip_label.add_theme_font_override("font", UiTheme.FONT_BOLD)
-	_trip_label.add_theme_font_size_override("font_size", 30)
+	_trip_label.add_theme_font_size_override("font_size", 24)
 	_trip_label.add_theme_color_override("font_color", UiTheme.GOLD)
 	_trip_label.add_theme_color_override("font_outline_color", UiTheme.OUTLINE)
 	_trip_label.add_theme_constant_override("outline_size", 6)
@@ -216,9 +218,10 @@ func _build_ui() -> void:
 	tabs.use_hidden_tabs_for_min_size = true  # as wide as the widest page, whichever is shown
 	layout.add_child(tabs)
 	_build_trip_tab(_add_tab(tabs, "Trip"))
+	_build_buddy_tab(tabs)
 	_build_style_tab(tabs)
 	_build_vehicle_tab(_add_tab(tabs, "Vehicles"))
-	_build_postcards_tab(_add_tab(tabs, "Postcards"))
+	_build_postcards_tab(_add_tab(tabs, "Collection"))
 	_build_achievements_tab(_add_tab(tabs, "Awards"))
 	_build_stats_tab(_add_tab(tabs, "Stats"))
 	_build_settings_tab(_add_tab(tabs, "Settings"))
@@ -310,6 +313,8 @@ func _open_big_map() -> void:
 
 
 func _build_trip_tab(list: VBoxContainer) -> void:
+	var pages := _sub_pages(list, ["Map", "Stops", "Next trip", "Trip log"])
+	var map_page: VBoxContainer = pages[0]
 	var map := TripMap.new()
 	_small_map = map
 	map.close_up = true
@@ -319,20 +324,32 @@ func _build_trip_tab(list: VBoxContainer) -> void:
 	map.gui_input.connect(func(event: InputEvent):
 		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 			_open_big_map())
-	list.add_child(map)
+	map_page.add_child(map)
+	var map_row := HBoxContainer.new()
+	map_row.add_theme_constant_override("separation", 10)
+	map_page.add_child(map_row)
+	_how_far_label = _dim_label("")
+	_how_far_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_how_far_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	map_row.add_child(_how_far_label)
 	var bigger := Button.new()
 	bigger.text = "Open big map"
-	bigger.size_flags_horizontal = Control.SIZE_SHRINK_END
+	bigger.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	bigger.pressed.connect(_open_big_map)
-	list.add_child(bigger)
-	_add_heading(list, "Next trip")
+	map_row.add_child(bigger)
+
+	_stops_heading = _add_heading(pages[1], "Stops")
+	_stops_list = VBoxContainer.new()
+	pages[1].add_child(_stops_list)
+
+	_next_trip_page = pages[2]
 	_next_trip_label = _dim_label("")
 	_next_trip_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	list.add_child(_next_trip_label)
+	pages[2].add_child(_next_trip_label)
 	var cards := HFlowContainer.new()
 	cards.add_theme_constant_override("h_separation", 10)
 	cards.add_theme_constant_override("v_separation", 10)
-	list.add_child(cards)
+	pages[2].add_child(cards)
 	_trip_cards.clear()
 	for trip in Route.TRIPS:
 		var card := TripCard.new()
@@ -341,13 +358,9 @@ func _build_trip_tab(list: VBoxContainer) -> void:
 		card.picked.connect(_on_trip_card_picked.bind(trip))
 		cards.add_child(card)
 		_trip_cards.append(card)
-	_add_heading(list, "Trip log")
+
 	_trip_log_list = VBoxContainer.new()
-	list.add_child(_trip_log_list)
-	_add_heading(list, "Stops")
-	_stops_heading = list.get_child(list.get_child_count() - 1)
-	_stops_list = VBoxContainer.new()
-	list.add_child(_stops_list)
+	pages[3].add_child(_trip_log_list)
 	_build_stop_rows()
 
 
@@ -592,38 +605,149 @@ func _build_stop_rows() -> void:
 		_stop_rows.append({stop = stop, status = status, bar = bar})
 
 
-## The dressing room: your buddy stays in view on the left while you change
-## their face, hair and outfit on the right. Hovering an item tries it on.
-func _build_style_tab(tabs: TabContainer) -> void:
+## Your buddy: skin, hair and face, each choice shown as a picture of your
+## buddy with it. Everything here is free.
+func _build_buddy_tab(tabs: TabContainer) -> void:
 	var root := HBoxContainer.new()
-	root.name = "Style"
+	root.name = "Buddy"
 	root.add_theme_constant_override("separation", 14)
 	tabs.add_child(root)
 
 	var left := VBoxContainer.new()
 	left.add_theme_constant_override("separation", 8)
 	root.add_child(left)
-	_dressing = PilotPreview.new()
-	_dressing.follow_loadout = true
-	_dressing.zoom = DRESSING_ZOOM
-	_dressing.custom_minimum_size = Vector2(32 * DRESSING_ZOOM + 16, 44 * DRESSING_ZOOM + 40)
-	left.add_child(_card(_dressing))
-	_try_label = _dim_label("")
-	_try_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_try_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_try_label.custom_minimum_size = Vector2(0, 40)
-	left.add_child(_try_label)
+	var preview := PilotPreview.new()
+	preview.follow_loadout = true
+	preview.zoom = 4
+	preview.custom_minimum_size = Vector2(32 * 4 + 16, 44 * 4 + 24)
+	left.add_child(_card(preview))
+	var note := _dim_label("Click a picture to change your buddy. It's all free.")
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	note.custom_minimum_size.x = 32 * 4 + 16
+	left.add_child(note)
 	var shuffle := Button.new()
-	shuffle.text = "Random face"
-	shuffle.tooltip_text = "A new random skin, hair and face (your outfit stays)"
+	shuffle.text = "Surprise me"
+	shuffle.tooltip_text = "A random skin, hair and face (your outfit stays)"
 	shuffle.pressed.connect(func():
 		GameState.replace_look(Look.random())
 		Sfx.play("pick"))
 	left.add_child(shuffle)
 	var reset := Button.new()
-	reset.text = "Reset face"
+	reset.text = "Back to the start"
+	reset.tooltip_text = "The look your buddy started with"
 	reset.pressed.connect(func(): GameState.replace_look(Look.DEFAULT))
 	left.add_child(reset)
+
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	root.add_child(scroll)
+	var list := VBoxContainer.new()
+	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	list.add_theme_constant_override("separation", 8)
+	scroll.add_child(list)
+	var pages := _sub_pages(list, ["Skin", "Hair", "Hair colour", "Eyes", "Brows", "Mouth", "Beard", "Glasses"])
+	var skins := _look_flow(pages[0])
+	for i in Look.SKIN_TONES.size():
+		skins.add_child(_look_tile("skin", i, "Skin %d" % (i + 1)))
+	_blush_toggle = CheckButton.new()
+	_blush_toggle.text = "Rosy cheeks"
+	_blush_toggle.toggled.connect(func(on): GameState.set_look("blush", on))
+	pages[0].add_child(_blush_toggle)
+	var hair_colours := _look_flow(pages[2])
+	for i in Look.HAIR_COLORS.size():
+		hair_colours.add_child(_look_tile("hair_color", i, "Colour %d" % (i + 1)))
+	var part_pages := {hair = pages[1], eyes = pages[3], brows = pages[4], mouth = pages[5], beard = pages[6], glasses = pages[7]}
+	for part in part_pages:
+		var flow := _look_flow(part_pages[part])
+		for id in Look.PARTS[part]:
+			flow.add_child(_look_tile(part, id, Look.PARTS[part][id]))
+	pages[6].add_child(_dim_label("Beards are the hair colour."))
+
+
+func _look_flow(page: VBoxContainer) -> HFlowContainer:
+	var flow := HFlowContainer.new()
+	flow.add_theme_constant_override("h_separation", 8)
+	flow.add_theme_constant_override("v_separation", 8)
+	page.add_child(flow)
+	return flow
+
+
+## A picture of your buddy's head with one choice (part = value), to click.
+func _look_tile(part: String, value, title: String) -> PanelContainer:
+	var tile := PanelContainer.new()
+	tile.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	tile.tooltip_text = title
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 0)
+	tile.add_child(box)
+	var head := PilotPreview.new()
+	head.head_only = true
+	head.look_override = {part: value}
+	head.custom_minimum_size = Vector2(76, 70)
+	box.add_child(head)
+	var name_label := Label.new()
+	name_label.text = title
+	name_label.add_theme_font_size_override("font_size", 13)
+	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	name_label.custom_minimum_size.x = 76
+	name_label.clip_text = true
+	box.add_child(name_label)
+	_ignore_mouse(box)
+	var row := {tile = tile, part = part, value = value, hover = false}
+	tile.gui_input.connect(func(event: InputEvent):
+		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+			GameState.set_look(part, value)
+			Sfx.play("pick"))
+	tile.mouse_entered.connect(func():
+		row.hover = true
+		_style_look_tile(row))
+	tile.mouse_exited.connect(func():
+		row.hover = false
+		_style_look_tile(row))
+	_look_tiles.append(row)
+	return tile
+
+
+func _style_look_tile(row: Dictionary) -> void:
+	var chosen: bool = GameState.look[row.part] == row.value
+	var box := UiTheme._box(UiTheme.CARD_HOVER if row.hover else UiTheme.CARD, 3 if chosen else 2, 8, 4)
+	box.border_color = UiTheme.GOLD if chosen else UiTheme.OUTLINE
+	row.tile.add_theme_stylebox_override("panel", box)
+
+
+## The wardrobe: your buddy in view on the left with the item you're looking
+## at, and every hat, outfit and extra as a slot to click on the right.
+func _build_style_tab(tabs: TabContainer) -> void:
+	var root := HBoxContainer.new()
+	root.name = "Outfits"
+	root.add_theme_constant_override("separation", 14)
+	tabs.add_child(root)
+
+	var left := VBoxContainer.new()
+	left.add_theme_constant_override("separation", 6)
+	left.custom_minimum_size.x = 32 * 4 + 16
+	root.add_child(left)
+	_dressing = PilotPreview.new()
+	_dressing.follow_loadout = true
+	_dressing.zoom = 4
+	_dressing.custom_minimum_size = Vector2(32 * 4 + 16, 44 * 4 + 24)
+	left.add_child(_card(_dressing))
+	_detail_name = Label.new()
+	_detail_name.add_theme_font_override("font", UiTheme.FONT_BOLD)
+	_detail_name.add_theme_color_override("font_color", UiTheme.GOLD)
+	_detail_name.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_detail_name.custom_minimum_size.x = 32 * 4 + 16
+	left.add_child(_detail_name)
+	_try_label = _dim_label("")
+	_try_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_try_label.custom_minimum_size.x = 32 * 4 + 16
+	left.add_child(_try_label)
+	_detail_button = Button.new()
+	_detail_button.pressed.connect(func():
+		if not _detail_item.is_empty():
+			_choose(_detail_slot, _detail_item))
+	left.add_child(_detail_button)
 
 	var right := VBoxContainer.new()
 	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -638,35 +762,16 @@ func _build_style_tab(tabs: TabContainer) -> void:
 	list.add_theme_constant_override("separation", 6)
 	scroll.add_child(list)
 	_add_empty_note(list, "style")
-
-	var face := VBoxContainer.new()
-	face.add_theme_constant_override("separation", 6)
-	list.add_child(face)
-	_filter_sections.append({nodes = [face], items = [], scope = "style"})
-	_add_heading(face, "Face and hair")
-	face.add_child(_dim_label("Skin"))
-	face.add_child(_swatch_grid("skin", Look.SKIN_TONES, 9))
-	face.add_child(_dim_label("Hair colour"))
-	face.add_child(_swatch_grid("hair_color", Look.HAIR_COLORS, 7))
-	for part in ["hair", "eyes", "brows", "mouth", "beard", "glasses"]:
-		face.add_child(_part_picker(part))
-	_blush_toggle = CheckButton.new()
-	_blush_toggle.text = "Rosy cheeks"
-	_blush_toggle.toggled.connect(func(on): GameState.set_look("blush", on))
-	face.add_child(_blush_toggle)
-
-	_filter_sections.append({nodes = [_add_heading(list, "Hats")], items = Catalog.HATS, scope = "style"})
-	_add_outfit_groups(list, "hat", Catalog.HATS)
-	var clothes := _add_heading(list, "Clothes")
+	var pages := _sub_pages(list, ["Hats", "Clothes", "Extras"])
+	_add_outfit_groups(pages[0], "hat", Catalog.HATS)
 	var hint := _dim_label("\"Any colour\" clothes come in the colour picked here:")
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	list.add_child(hint)
-	var colours := _swatch_grid("clothes", Look.CLOTHES_COLORS, 7)
-	list.add_child(colours)
-	_filter_sections.append({nodes = [clothes, hint, colours], items = Catalog.SUITS, scope = "style"})
-	_add_outfit_groups(list, "suit", Catalog.SUITS)
-	_filter_sections.append({nodes = [_add_heading(list, "Extras")], items = Catalog.EXTRAS, scope = "style"})
-	_add_outfit_groups(list, "extra", Catalog.EXTRAS)
+	pages[1].add_child(hint)
+	pages[1].add_child(_swatch_grid("clothes", Look.CLOTHES_COLORS, 7))
+	_add_outfit_groups(pages[1], "suit", Catalog.SUITS)
+	_add_outfit_groups(pages[2], "extra", Catalog.EXTRAS)
+	_page_sets["style"] = pages
+	_show_details("hat", GameState.equipped("hat"))
 
 
 ## Items grouped by where they come from: [title, items], first what you
@@ -712,15 +817,48 @@ func _add_outfit_groups(list: VBoxContainer, slot: String, items: Array) -> void
 		_filter_sections.append({nodes = [label, grid], items = group[1], scope = "style"})
 
 
-func _outfit_grid(slot: String, items: Array) -> GridContainer:
-	var grid := _grid(3)
+func _outfit_grid(slot: String, items: Array) -> HFlowContainer:
+	var flow := HFlowContainer.new()
+	flow.add_theme_constant_override("h_separation", 6)
+	flow.add_theme_constant_override("v_separation", 6)
 	for item in items:
-		var preview := PilotPreview.new()
-		preview.follow_loadout = true
-		preview.wearing = {slot: item}
-		preview.custom_minimum_size = TILE_PILOT_SIZE
-		grid.add_child(_tile(slot, item, preview))
-	return grid
+		flow.add_child(_slot(slot, item))
+	return flow
+
+
+## One item as an inventory slot: a small picture of your buddy wearing it,
+## faded with a padlock while it's locked and edged in gold while worn.
+## Click to wear it; the panel on the left says more.
+func _slot(slot: String, item: Dictionary) -> PanelContainer:
+	var tile := PanelContainer.new()
+	tile.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	tile.tooltip_text = item.name
+	var preview := PilotPreview.new()
+	preview.follow_loadout = true
+	preview.wearing = {slot: item}
+	preview.head_only = slot == "hat"
+	preview.custom_minimum_size = Vector2(64, 72)
+	tile.add_child(preview)
+	var badge := SlotBadge.new()
+	badge.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	preview.add_child(badge)
+	_ignore_mouse(tile)
+	tile.mouse_filter = Control.MOUSE_FILTER_STOP
+	var row := {tile = tile, slot = slot, item = item, status = null, art = preview, badge = badge, hover = false}
+	tile.gui_input.connect(func(event: InputEvent):
+		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+			_choose(slot, item))
+	tile.mouse_entered.connect(func():
+		row.hover = true
+		_style_tile(row)
+		_try_on(slot, item))
+	tile.mouse_exited.connect(func():
+		row.hover = false
+		_style_tile(row)
+		_try_on(slot, {}))
+	_tiles.append(row)
+	_filter_items.append({node = tile, item = item, scope = "style"})
+	return tile
 
 
 func _grid(columns: int) -> GridContainer:
@@ -785,6 +923,8 @@ func _ignore_mouse(node: Node) -> void:
 
 ## Equips an item if it's unlocked.
 func _choose(slot: String, item: Dictionary) -> void:
+	if slot in OUTFIT_SLOTS:
+		_show_details(slot, item)
 	if GameState.owns(item.id):
 		if GameState.loadout[slot] != item.id:
 			GameState.equip(slot, item.id)
@@ -800,7 +940,7 @@ func _choose(slot: String, item: Dictionary) -> void:
 		elif not award.is_empty():
 			why = "Not yet: the %s comes with the %s award." % [item.name, award.name]
 		if slot in OUTFIT_SLOTS and _try_label:
-			_try_label.text = why
+			_try_label.text = why + "\n" + _try_label.text
 		elif _choice_label:
 			_choice_label.text = why
 
@@ -824,26 +964,61 @@ func _style_tile(row: Dictionary) -> void:
 	box.border_color = UiTheme.GOLD if equipped else UiTheme.OUTLINE
 	row.tile.add_theme_stylebox_override("panel", box)
 	row.art.modulate.a = 1.0 if owned else 0.45
-	row.status.text = ("Riding" if row.slot == "vehicle" else "Wearing") if equipped else _status_text(row.item)
-	row.status.add_theme_color_override("font_color", UiTheme.GOLD if equipped else UiTheme.DIM_TEXT)
+	if row.has("badge"):
+		row.badge.locked = not owned
+		row.badge.worn = equipped
+		row.badge.queue_redraw()
+	if row.status:
+		row.status.text = ("Riding" if row.slot == "vehicle" else "Wearing") if equipped else _status_text(row.item)
+		row.status.add_theme_color_override("font_color", UiTheme.GOLD if equipped else UiTheme.DIM_TEXT)
 
 
-## Shows an outfit item on the big preview while the mouse is over it.
+## Shows an outfit item on the big preview while the mouse is over it, and
+## says about it in the panel below; then back to the one last clicked.
 func _try_on(slot: String, item: Dictionary) -> void:
 	if not slot in OUTFIT_SLOTS or _dressing == null:
 		return
 	if item.is_empty():
 		_dressing.wearing.erase(slot)
-		_try_label.text = ""
+		_show_details(_detail_slot, _detail_item)
 	else:
 		_dressing.wearing[slot] = item
-		if GameState.loadout[slot] == item.id:
-			_try_label.text = "Wearing the %s" % item.name
-		elif GameState.owns(item.id):
-			_try_label.text = "Click to wear the %s" % item.name
-		else:
-			_try_label.text = "%s · %s" % [item.name, _status_text(item)]
+		_fill_details(slot, item)
 	_dressing.queue_redraw()
+
+
+## Makes `item` the one the panel by the preview is about.
+func _show_details(slot: String, item: Dictionary) -> void:
+	_detail_slot = slot
+	_detail_item = item
+	if _detail_name:
+		_fill_details(slot, item)
+
+
+## The name, where it comes from, and a button to wear it.
+func _fill_details(slot: String, item: Dictionary) -> void:
+	if item.is_empty():
+		return
+	_detail_name.text = item.name
+	var lines := []
+	var stop := Route.stop_for(item.id)
+	var award := Catalog.achievement_for(item.id)
+	if item.get("free", false):
+		lines.append("Free, from the start.")
+	elif not stop.is_empty():
+		lines.append("%s %s, on %s." % ["Picked up in" if GameState.owns(item.id) else "Unlocks in", Route.label(stop),
+				Route.trip_of(stop).name])
+	elif not award.is_empty():
+		lines.append("%s the %s award: %s" % ["Came with" if GameState.owns(item.id) else "Comes with", award.name,
+				award.get("desc", "")])
+	if item.get("tint", false):
+		lines.append("Comes in any colour: pick it above the clothes.")
+	if item.get("desc", ""):
+		lines.append(item.desc)
+	_try_label.text = "\n".join(lines)
+	var worn: bool = GameState.loadout[slot] == item.id
+	_detail_button.disabled = worn or not GameState.owns(item.id)
+	_detail_button.text = "Wearing it" if worn else ("Wear it" if GameState.owns(item.id) else "Locked")
 
 
 func _swatch_grid(key: String, colors: Array, columns: int) -> GridContainer:
@@ -863,40 +1038,10 @@ func _swatch_grid(key: String, colors: Array, columns: int) -> GridContainer:
 	return grid
 
 
-func _part_picker(part: String) -> HBoxContainer:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 6)
-	var label := _dim_label(part.capitalize())
-	label.custom_minimum_size = Vector2(70, 0)
-	row.add_child(label)
-	var back := Button.new()
-	back.text = "<"
-	back.custom_minimum_size = Vector2(34, 0)
-	back.pressed.connect(_step_part.bind(part, -1))
-	row.add_child(back)
-	var value := Label.new()
-	value.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	value.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(value)
-	var next := Button.new()
-	next.text = ">"
-	next.custom_minimum_size = Vector2(34, 0)
-	next.pressed.connect(_step_part.bind(part, 1))
-	row.add_child(next)
-	_look_rows[part] = value
-	return row
-
-
-func _step_part(part: String, direction: int) -> void:
-	var ids: Array = Look.PARTS[part].keys()
-	var i := ids.find(GameState.look[part])
-	GameState.set_look(part, ids[posmod(i + direction, ids.size())])
-
-
 func _refresh_look() -> void:
 	var look := GameState.look
-	for part in _look_rows:
-		_look_rows[part].text = Look.PARTS[part][look[part]]
+	for row in _look_tiles:
+		_style_look_tile(row)
 	for swatch in _swatches:
 		var chosen: bool = look[swatch.key] == swatch.index
 		var box := UiTheme._box(swatch.color, 4 if chosen else 2, 6)
@@ -907,15 +1052,18 @@ func _refresh_look() -> void:
 		_blush_toggle.set_pressed_no_signal(look.blush)
 
 
-func _build_vehicle_tab(list: VBoxContainer) -> void:
-	list.add_child(_filter_bar("vehicles", "Search vehicles, paint and decals"))
-	_add_empty_note(list, "vehicles")
+func _build_vehicle_tab(tab: VBoxContainer) -> void:
+	tab.add_child(_filter_bar("vehicles", "Search vehicles, paint and decals"))
+	_add_empty_note(tab, "vehicles")
+	var pages := _sub_pages(tab, ["Rides", "Paint and decals", "Engine"])
+	_page_sets["vehicles"] = pages.slice(0, 2)
+	var list: VBoxContainer = pages[0]
 	var heading := _add_heading(list, "Vehicles")
 	var hint := _dim_label("Each key moves you as far as the best vehicle you've unlocked goes, whichever one you ride.")
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	list.add_child(hint)
 	_filter_sections.append({nodes = [heading, hint], items = Catalog.VEHICLES, scope = "vehicles"})
-	var grid := _grid(2)
+	var grid := _grid(3)
 	list.add_child(grid)
 	for item in Catalog.VEHICLES:
 		var art: Control
@@ -927,6 +1075,7 @@ func _build_vehicle_tab(list: VBoxContainer) -> void:
 			art = _layer_stack(_vehicle_layers(item.id, null), PREVIEW_SIZE)
 		grid.add_child(_tile("vehicle", item, art, "%s ft per key · %s" % [Fmt.number(item.feet), item.desc]))
 
+	list = pages[1]
 	var paint_heading := _add_heading(list, "Paint and decals")
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 14)
@@ -982,8 +1131,7 @@ func _build_vehicle_tab(list: VBoxContainer) -> void:
 			decals.add_child(button)
 
 	var engine := VBoxContainer.new()
-	list.add_child(engine)
-	_filter_sections.append({nodes = [engine], items = [], scope = "vehicles"})
+	pages[2].add_child(engine)
 	_add_heading(engine, "Engine (speeds up every vehicle and multiplies feet per key)")
 	for level in range(1, Catalog.ENGINE_LEVELS.size()):
 		var info: Dictionary = Catalog.ENGINE_LEVELS[level]
@@ -1086,6 +1234,26 @@ func _apply_filters() -> void:
 			node.visible = on
 	for scope in _filter_empty:
 		_filter_empty[scope].visible = shown[scope] == 0
+	# A search turns to a page with something to show, if this one has nothing.
+	for scope in _page_sets:
+		var filter: Dictionary = _filters[scope]
+		if filter.text.is_empty() and filter.show == 0:
+			continue
+		var counts := []
+		var current := -1
+		for page in _page_sets[scope]:
+			if page.visible:
+				current = counts.size()
+			var count := 0
+			for entry in _filter_items:
+				if entry.scope == scope and entry.node.visible and page.is_ancestor_of(entry.node):
+					count += 1
+			counts.append(count)
+		if current >= 0 and counts[current] == 0:
+			for i in counts.size():
+				if counts[i] > 0:
+					_show_page(_page_sets[scope][i])
+					break
 
 
 ## A paint swatch or decal button: click to equip, hover to see it on the car.
@@ -1149,7 +1317,9 @@ func _refresh_choices(hovered_slot := "", hovered := {}) -> void:
 
 
 ## An album of the postcards from the trip's big stops.
-func _build_postcards_tab(list: VBoxContainer) -> void:
+func _build_postcards_tab(tab: VBoxContainer) -> void:
+	var pages := _sub_pages(tab, ["Postcards", "Road signs", "Souvenirs"])
+	var list: VBoxContainer = pages[0]
 	_postcard_count = _dim_label("")
 	_postcard_count.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	list.add_child(_postcard_count)
@@ -1175,14 +1345,12 @@ func _build_postcards_tab(list: VBoxContainer) -> void:
 		note.custom_minimum_size.x = Postcard.ART.x * Postcard.ZOOM + Postcard.BORDER * 2
 		holder.add_child(note)
 		_postcards.append({view = view, stop = stop, note = note})
-	_build_road_signs(list)
-	_build_souvenirs(list)
+	_build_road_signs(pages[1])
+	_build_souvenirs(pages[2])
 
 
 ## A sticker book of every road's sign: in colour once you've driven on it.
 func _build_road_signs(list: VBoxContainer) -> void:
-	list.add_child(HSeparator.new())
-	_add_heading(list, "Road signs")
 	_road_count = _dim_label("")
 	_road_count.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	list.add_child(_road_count)
@@ -1215,8 +1383,6 @@ func _build_road_signs(list: VBoxContainer) -> void:
 ## A shelf of souvenirs from the famous places along the road: a dark
 ## silhouette until you've driven past the place.
 func _build_souvenirs(list: VBoxContainer) -> void:
-	list.add_child(HSeparator.new())
-	_add_heading(list, "Souvenirs")
 	_souvenir_count = _dim_label("")
 	_souvenir_count.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	list.add_child(_souvenir_count)
@@ -1655,7 +1821,9 @@ func _refresh_awards() -> void:
 		_awards_list.move_child(_awards_done, at)
 
 
-func _build_stats_tab(list: VBoxContainer) -> void:
+func _build_stats_tab(tab: VBoxContainer) -> void:
+	var pages := _sub_pages(tab, ["Today", "Last 14 days", "Where I've been", "Year", "Journal"])
+	var list: VBoxContainer = pages[0]
 	_add_heading(list, "Daily goal")
 	var goal_row := HBoxContainer.new()
 	goal_row.add_theme_constant_override("separation", 12)
@@ -1691,6 +1859,7 @@ func _build_stats_tab(list: VBoxContainer) -> void:
 		grid.add_child(value)
 		_stats_labels[key] = value
 
+	list = pages[1]
 	var chart_head := HBoxContainer.new()
 	list.add_child(chart_head)
 	_add_heading(chart_head, "Last 14 days").size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1711,6 +1880,7 @@ func _build_stats_tab(list: VBoxContainer) -> void:
 	_chart_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	list.add_child(_chart_note)
 
+	list = pages[2]
 	_add_heading(list, "Where I've been")
 	var travel_row := HBoxContainer.new()
 	travel_row.add_theme_constant_override("separation", 10)
@@ -1732,6 +1902,7 @@ func _build_stats_tab(list: VBoxContainer) -> void:
 	_travel_saved.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	list.add_child(_travel_saved)
 
+	list = pages[3]
 	_add_heading(list, "Year in review")
 	var year_row := HBoxContainer.new()
 	year_row.add_theme_constant_override("separation", 10)
@@ -1764,6 +1935,7 @@ func _build_stats_tab(list: VBoxContainer) -> void:
 	_year_saved.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	list.add_child(_year_saved)
 
+	list = pages[4]
 	_add_heading(list, "Road-trip journal")
 	var journal_row := HBoxContainer.new()
 	journal_row.add_theme_constant_override("separation", 8)
@@ -1833,7 +2005,9 @@ func _refresh_log() -> void:
 const UI_SIZES := [0.0, 1.0, 1.5, 2.0, 2.5, 3.0]
 
 
-func _build_settings_tab(list: VBoxContainer) -> void:
+func _build_settings_tab(tab: VBoxContainer) -> void:
+	var pages := _sub_pages(tab, ["Buddy and trip", "Text size", "Updates and save"])
+	var list: VBoxContainer = pages[0]
 	_add_heading(list, "Sound")
 	_setting_box(list, "muted", "Mute all sounds")
 	_setting_box(list, "engine_sounds", "Engine sounds while you type")
@@ -1849,6 +2023,7 @@ func _build_settings_tab(list: VBoxContainer) -> void:
 	_setting_box(list, "chatty", "Chat now and then (it still talks about stops and rewards)")
 	if Autostart.is_supported():
 		_setting_box(list, "autostart", "Start with Windows")
+	list = pages[1]
 	_add_heading(list, "Text size")
 	var size_row := HBoxContainer.new()
 	size_row.add_theme_constant_override("separation", 12)
@@ -1862,6 +2037,7 @@ func _build_settings_tab(list: VBoxContainer) -> void:
 	size_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	size_note.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	size_row.add_child(size_note)
+	list = pages[2]
 	_add_heading(list, "Updates")
 	_setting_box(list, "check_updates", "Check GitHub once a day for a new version (it only asks for the version number)")
 	var update_row := HBoxContainer.new()
@@ -2037,6 +2213,47 @@ func _add_tab(tabs: TabContainer, tab_name: String) -> VBoxContainer:
 	return list
 
 
+## Splits a page into short sub-pages, picked with a row of buttons at the
+## top, so there's less to scroll through. Returns the pages (VBoxContainers);
+## the first is shown. Each page's button is in its "button" meta.
+func _sub_pages(list: VBoxContainer, names: Array) -> Array:
+	var bar := HFlowContainer.new()
+	bar.add_theme_constant_override("h_separation", 6)
+	bar.add_theme_constant_override("v_separation", 6)
+	list.add_child(bar)
+	var group := ButtonGroup.new()
+	var pages := []
+	for i in names.size():
+		var button := Button.new()
+		button.text = names[i]
+		button.toggle_mode = true
+		button.button_group = group
+		button.theme_type_variation = "PageButton"
+		bar.add_child(button)
+		var page := VBoxContainer.new()
+		page.add_theme_constant_override("separation", 6)
+		page.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		page.visible = i == 0
+		page.set_meta("button", button)
+		list.add_child(page)
+		pages.append(page)
+		button.toggled.connect(func(on: bool):
+			page.visible = on
+			if on:
+				var scroll := page.get_parent()
+				while scroll and not scroll is ScrollContainer:
+					scroll = scroll.get_parent()
+				if scroll:
+					scroll.scroll_vertical = 0)
+	pages[0].get_meta("button").set_pressed_no_signal(true)
+	return pages
+
+
+## Shows one of the pages made by _sub_pages.
+static func _show_page(page: Control) -> void:
+	page.get_meta("button").button_pressed = true
+
+
 func _add_heading(list: Container, text: String) -> Label:
 	var label := Label.new()
 	label.text = text
@@ -2174,14 +2391,14 @@ func _refresh() -> void:
 	if not GameState.goal_days.has(GameState.today()):
 		summary += " · Goal: %d%%" % int(100.0 * GameState.keys_today() / GameState.settings.daily_goal)
 	_summary_label.text = summary
+	var best := GameState.best_vehicle()
+	var how := "on foot" if best.id == "feet" else "with the %s" % best.name.to_lower()
+	_how_far_label.text = "Every key you type, anywhere, moves you %s ft along %s (%s). Unlock faster rides to go farther per key." % [
+			Fmt.stride_text(), GameState.trip().name, how]
+	_status_label.visible = GameState.settings.paused or not KeyCounter.connected
 	if GameState.settings.paused:
 		_status_label.text = "The trip is paused (right-click the buddy to set off again)."
-	elif KeyCounter.connected:
-		var best := GameState.best_vehicle()
-		var how := "on foot" if best.id == "feet" else "with the %s" % best.name.to_lower()
-		_status_label.text = "Every key you type, anywhere, moves you %s ft along %s (%s). Unlock faster rides to go farther per key." % [Fmt.stride_text(),
-				GameState.trip().name, how]
-	else:
+	elif not KeyCounter.connected:
 		_status_label.text = "Key counter isn't connected, so typing won't move you along. See README.md."
 
 	_refresh_trip_cards()
@@ -2909,15 +3126,21 @@ class TravelMap extends Control:
 ## scaled up by a whole number and centred.
 class PilotPreview extends Control:
 	const SIZE := Vector2(32, 44)  # the pilot canvas, in image pixels
+	const HEAD := Vector2(32, 27)  # the head and hair at its top
 	var outfit := {}
 	## Wear what's equipped (with `wearing` swapped in: slot -> Catalog item)
 	## instead of `outfit`.
 	var follow_loadout := false
 	var wearing := {}
 	var zoom := 0  # 0: as big as fits
+	## Just the head, close up.
+	var head_only := false
+	## Parts of the look to show instead of yours (e.g. {hair = "afro"}).
+	var look_override := {}
 
 	func _ready() -> void:
 		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		clip_contents = true
 		var paint := ShaderMaterial.new()
 		paint.shader = PAINT_SHADER
 		material = paint
@@ -2926,9 +3149,11 @@ class PilotPreview extends Control:
 		resized.connect(queue_redraw)
 
 	func _draw() -> void:
-		var z := zoom if zoom > 0 else maxi(1, floori(minf(size.x / SIZE.x, size.y / SIZE.y)))
+		var shown := HEAD if head_only else SIZE
 		# Leave room above for crowns raised over big hair.
-		var origin := ((size - SIZE * z) / 2.0 + Vector2(0, 2 * z)).floor()
+		var room := 3 if head_only else 2
+		var z := zoom if zoom > 0 else maxi(1, floori(minf(size.x / shown.x, size.y / (shown.y + room))))
+		var origin := ((size - (shown + Vector2(0, room)) * z) / 2.0 + Vector2(0, room * z)).floor()
 		var draw := func(tex: Texture2D, at: Vector2, color: Color) -> void:
 			draw_texture_rect(tex, Rect2(origin + at * Buddy.ART_RES * z, tex.get_size() * z), false, color)
 		var worn := outfit
@@ -2937,4 +3162,32 @@ class PilotPreview extends Control:
 			for slot in OUTFIT_SLOTS:
 				items.append(wearing.get(slot, GameState.equipped(slot)))
 			worn = Look.outfit_of(items)
-		Look.draw_pilot(draw, GameState.look, PILOT_IDLE, Vector2.ZERO, Vector2.ZERO, false, worn)
+		var look: Dictionary = GameState.look if look_override.is_empty() else GameState.look.merged(look_override, true)
+		Look.draw_pilot(draw, look, PILOT_IDLE, Vector2.ZERO, Vector2.ZERO, false, worn)
+
+
+## Drawn over an inventory slot: a padlock while it's locked, a tick while
+## it's worn.
+class SlotBadge extends Control:
+	var locked := false
+	var worn := false
+
+	func _ready() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		# Not tinted by the slot's paint shader.
+		use_parent_material = false
+
+	func _draw() -> void:
+		if locked:
+			var at := Vector2(size.x - 15, size.y - 17)
+			draw_arc(at + Vector2(6, 6), 4.0, PI, TAU, 10, UiTheme.OUTLINE, 4.0)
+			draw_arc(at + Vector2(6, 6), 4.0, PI, TAU, 10, UiTheme.DIM_TEXT, 2.0)
+			draw_rect(Rect2(at + Vector2(0, 6), Vector2(12, 10)), UiTheme.OUTLINE)
+			draw_rect(Rect2(at + Vector2(1, 7), Vector2(10, 8)), UiTheme.GOLD.darkened(0.15))
+			draw_rect(Rect2(at + Vector2(5, 9), Vector2(2, 3)), UiTheme.OUTLINE)
+		elif worn:
+			var at := Vector2(size.x - 16, size.y - 16)
+			draw_circle(at + Vector2(7, 7), 8.0, UiTheme.OUTLINE)
+			draw_circle(at + Vector2(7, 7), 6.5, UiTheme.GOLD)
+			draw_polyline(PackedVector2Array([at + Vector2(3.5, 7), at + Vector2(6, 9.5), at + Vector2(10.5, 4.5)]),
+					UiTheme.OUTLINE, 2.0)

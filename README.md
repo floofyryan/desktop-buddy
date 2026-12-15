@@ -401,7 +401,7 @@ Saves from before the road trip start you as far along the road as you've typed 
 
 ## How typing is counted
 
-Godot only sees keys typed while its own window is focused, so `tools/key_counter.py` listens system-wide with [pynput](https://pypi.org/project/pynput/) and sends the game **only the number** of key presses, over a localhost-only connection. Which keys you pressed is never recorded.
+Godot only sees keys typed while its own window is focused, so `tools/key_counter.py` listens system-wide and sends the game **only the number** of key presses, over a localhost-only connection. Which keys you pressed is never recorded. On Windows it uses Raw Input, which hands it a copy of each key press after the key has reached the program you're typing in, so it can't slow your typing down (a keyboard hook would make every key wait for it). On macOS and Linux it uses [pynput](https://pypi.org/project/pynput/).
 
 You can also run the counter yourself (`python tools\key_counter.py`). It keeps counting while the game is closed and hands the total over the next time the game starts.
 

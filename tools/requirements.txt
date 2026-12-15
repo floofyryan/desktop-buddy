@@ -1,1 +1,2 @@
-pynput>=1.7
+# On Windows the key counter needs nothing extra (it uses Raw Input).
+pynput>=1.7; sys_platform != "win32"

@@ -14,7 +14,10 @@ total the next time the game starts:
 
     python3 tools/key_counter.py
 
-Requires: pip install pynput
+On Windows it listens with Raw Input: Windows hands it a copy of each key
+press after the fact, so it never holds up your typing. (A keyboard hook,
+which pynput uses, makes every key in every program wait for this script.)
+Elsewhere it uses pynput: pip install pynput
 """
 
 import argparse
@@ -24,15 +27,14 @@ import sys
 import threading
 import time
 
-try:
-    from pynput import keyboard
-except ImportError as e:
-    # Also raised when pynput is installed but can't reach the display/keyboard.
-    sys.exit("Could not load pynput: %s\nIf it isn't installed, run: pip install pynput" % e)
-
 _count = 0
 _held = set()
 _lock = threading.Lock()
+
+
+# Set once the listener is up (or has failed, with _listen_error saying why).
+_listening = threading.Event()
+_listen_error = None
 
 
 def _on_press(key):
@@ -60,6 +62,123 @@ def _give_back(n):
     global _count
     with _lock:
         _count += n
+
+
+def _listen_windows():
+    """Counts key presses with Raw Input, in a hidden message-only window.
+
+    Raw Input is delivered to us after the key has gone to the program you're
+    typing in, so (unlike a low-level keyboard hook) it can't slow typing down,
+    however busy this script is. Runs a message loop, so call it in a thread.
+    """
+    global _listen_error
+    import ctypes
+    from ctypes import wintypes
+
+    user32 = ctypes.WinDLL("user32", use_last_error=True)
+    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    WM_INPUT = 0x00FF
+    RIDEV_INPUTSINK = 0x00000100  # also while another program has the focus
+    RID_INPUT = 0x10000003
+    RIM_TYPEKEYBOARD = 1
+    RI_KEY_BREAK = 0x01  # key up
+    RI_KEY_E0_E1 = 0x06  # tells apart keys sharing a code (e.g. both Enters)
+    HWND_MESSAGE = wintypes.HWND(-3)
+    LRESULT = ctypes.c_ssize_t
+    WNDPROC = ctypes.WINFUNCTYPE(LRESULT, wintypes.HWND, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM)
+
+    class WNDCLASSW(ctypes.Structure):
+        _fields_ = [("style", wintypes.UINT), ("lpfnWndProc", WNDPROC), ("cbClsExtra", ctypes.c_int),
+                    ("cbWndExtra", ctypes.c_int), ("hInstance", wintypes.HINSTANCE), ("hIcon", wintypes.HICON),
+                    ("hCursor", wintypes.HANDLE), ("hbrBackground", wintypes.HBRUSH),
+                    ("lpszMenuName", wintypes.LPCWSTR), ("lpszClassName", wintypes.LPCWSTR)]
+
+    class RAWINPUTDEVICE(ctypes.Structure):
+        _fields_ = [("usUsagePage", wintypes.USHORT), ("usUsage", wintypes.USHORT),
+                    ("dwFlags", wintypes.DWORD), ("hwndTarget", wintypes.HWND)]
+
+    class RAWINPUTHEADER(ctypes.Structure):
+        _fields_ = [("dwType", wintypes.DWORD), ("dwSize", wintypes.DWORD),
+                    ("hDevice", wintypes.HANDLE), ("wParam", wintypes.WPARAM)]
+
+    class RAWKEYBOARD(ctypes.Structure):
+        _fields_ = [("MakeCode", wintypes.USHORT), ("Flags", wintypes.USHORT), ("Reserved", wintypes.USHORT),
+                    ("VKey", wintypes.USHORT), ("Message", wintypes.UINT), ("ExtraInformation", wintypes.ULONG)]
+
+    class RAWINPUT(ctypes.Structure):
+        _fields_ = [("header", RAWINPUTHEADER), ("keyboard", RAWKEYBOARD)]
+
+    user32.DefWindowProcW.restype = LRESULT
+    user32.DefWindowProcW.argtypes = [wintypes.HWND, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM]
+    user32.GetRawInputData.restype = wintypes.UINT
+    user32.GetRawInputData.argtypes = [wintypes.HANDLE, wintypes.UINT, ctypes.c_void_p,
+                                       ctypes.POINTER(wintypes.UINT), wintypes.UINT]
+    user32.CreateWindowExW.restype = wintypes.HWND
+    user32.CreateWindowExW.argtypes = [wintypes.DWORD, wintypes.LPCWSTR, wintypes.LPCWSTR, wintypes.DWORD,
+                                       ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int, wintypes.HWND,
+                                       wintypes.HMENU, wintypes.HINSTANCE, wintypes.LPVOID]
+    user32.RegisterClassW.argtypes = [ctypes.POINTER(WNDCLASSW)]
+    user32.RegisterRawInputDevices.argtypes = [ctypes.POINTER(RAWINPUTDEVICE), wintypes.UINT, wintypes.UINT]
+    user32.GetMessageW.argtypes = [ctypes.POINTER(wintypes.MSG), wintypes.HWND, wintypes.UINT, wintypes.UINT]
+    user32.DispatchMessageW.argtypes = [ctypes.POINTER(wintypes.MSG)]
+    kernel32.GetModuleHandleW.restype = wintypes.HMODULE
+
+    header_size = ctypes.sizeof(RAWINPUTHEADER)
+    buffer = ctypes.create_string_buffer(256)
+
+    def window_proc(hwnd, msg, wparam, lparam):
+        if msg == WM_INPUT:
+            size = wintypes.UINT(ctypes.sizeof(buffer))
+            got = user32.GetRawInputData(lparam, RID_INPUT, buffer, ctypes.byref(size), header_size)
+            if 0 < got <= ctypes.sizeof(buffer):
+                raw = RAWINPUT.from_buffer_copy(buffer.raw[:ctypes.sizeof(RAWINPUT)])
+                if raw.header.dwType == RIM_TYPEKEYBOARD and raw.keyboard.VKey != 0xFF:
+                    key = (raw.keyboard.VKey, raw.keyboard.MakeCode, raw.keyboard.Flags & RI_KEY_E0_E1)
+                    if raw.keyboard.Flags & RI_KEY_BREAK:
+                        _on_release(key)
+                    else:
+                        _on_press(key)
+        return user32.DefWindowProcW(hwnd, msg, wparam, lparam)
+
+    proc = WNDPROC(window_proc)  # kept alive for as long as the loop runs
+    instance = kernel32.GetModuleHandleW(None)
+    window_class = WNDCLASSW(lpfnWndProc=proc, hInstance=instance, lpszClassName="DesktopBuddyKeyCounter")
+    if not user32.RegisterClassW(ctypes.byref(window_class)):
+        _listen_error = "RegisterClass failed (%d)" % ctypes.get_last_error()
+        _listening.set()
+        return
+    hwnd = user32.CreateWindowExW(0, "DesktopBuddyKeyCounter", "Desktop Buddy key counter", 0, 0, 0, 0, 0,
+                                  HWND_MESSAGE, None, instance, None)
+    keyboard_device = RAWINPUTDEVICE(0x01, 0x06, RIDEV_INPUTSINK, hwnd)  # generic desktop: keyboard
+    if not hwnd or not user32.RegisterRawInputDevices(ctypes.byref(keyboard_device), 1,
+                                                      ctypes.sizeof(RAWINPUTDEVICE)):
+        _listen_error = "could not register for keyboard input (%d)" % ctypes.get_last_error()
+        _listening.set()
+        return
+    _listening.set()
+    msg = wintypes.MSG()
+    while user32.GetMessageW(ctypes.byref(msg), None, 0, 0) > 0:
+        user32.DispatchMessageW(ctypes.byref(msg))
+
+
+def start_listening():
+    """Starts counting key presses in the background. Exits if it can't."""
+    global _listen_error
+    if sys.platform == "win32":
+        threading.Thread(target=_listen_windows, daemon=True).start()
+        _listening.wait(5)
+        if _listen_error or not _listening.is_set():
+            sys.exit("Could not listen to the keyboard: %s" % (_listen_error or "no answer"))
+        return "raw input"
+    try:
+        from pynput import keyboard
+    except ImportError as e:
+        # Also raised when pynput is installed but can't reach the display/keyboard.
+        sys.exit("Could not load pynput: %s\nIf it isn't installed, run: pip install pynput" % e)
+    listener = keyboard.Listener(on_press=_on_press, on_release=_on_release)
+    listener.daemon = True
+    listener.start()
+    return "pynput"
 
 
 def hide_from_taskbar(hwnd):
@@ -104,11 +223,13 @@ def main():
     parser.add_argument("--port", type=int, default=47811)
     parser.add_argument("--exit-with-game", action="store_true",
                         help="exit when the game disconnects (used when the game launches us)")
+    parser.add_argument("--check", action="store_true", help="start listening, say how, and exit")
     args = parser.parse_args()
 
-    listener = keyboard.Listener(on_press=_on_press, on_release=_on_release)
-    listener.daemon = True
-    listener.start()
+    how = start_listening()
+    if args.check:
+        print("Listening to the keyboard with %s." % how, flush=True)
+        return
 
     started = time.monotonic()
     was_connected = False

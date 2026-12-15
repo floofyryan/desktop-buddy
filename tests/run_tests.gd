@@ -542,6 +542,10 @@ func test_stop_card() -> void:
 	card.add_souvenir(Souvenirs.find("liberty_bell"))
 	check(card.summary().contains("Philadelphia") and card.summary().contains("Souvenir: Liberty Bell"),
 			"a souvenir picked up at a stop joins its card: %s" % card.summary())
+	var ferry: GDScript = load("res://scripts/vehicles/ferry.gd")  # loaded late: it needs the autoloads
+	check(ferry.should_horn(true, 4.0, 200.0), "the ferry sounds its horn leaving the dock")
+	check(not ferry.should_horn(true, 1.0, 200.0) and not ferry.should_horn(true, 4.0, 30.0) and not ferry.should_horn(false, 9.0, 200.0),
+			"but not after a short pause, nor twice in a row")
 	card.fill_souvenir(Souvenirs.find("marmot"))
 	check(card.summary() == "Souvenir: " + Souvenirs.find("marmot").name, "a souvenir on the road gets a card of its own")
 	card.free()

@@ -1,13 +1,17 @@
 extends "res://scripts/vehicles/boat.gd"
 ## A Puget Sound car ferry: double-ended, white decks with green trim and
 ## little cars parked on the car deck, crossing the same little sea as the
-## sailboat. Smoke drifts from the stack. Double-click for the horn: one
-## long blast, the way they leave the dock.
+## sailboat. Smoke drifts from the stack. It sounds its horn as it leaves
+## the dock (setting off after a proper stop, not every little pause), and
+## double-click for the horn any time.
 
 const STACK_SMOKE := Color("b8b6c4")
 const STACK := Vector2(30, 8)
+const HORN_AFTER_STOP := 3.5  ## seconds stopped that count as being at the dock
+const HORN_EVERY := 90.0  ## seconds at least between horns on leaving
 
 var _smoke_timer := 0.0
+var _last_horn := -INF
 
 
 func setup() -> void:
@@ -25,9 +29,31 @@ func chatter() -> Array:
 
 
 func on_double_click() -> void:
+	_horn()
+
+
+## Leaving the dock: a blast on the horn, if it's been stopped a while.
+func set_motion(new_motion: Motion) -> void:
+	if new_motion == Motion.MOVE and should_horn(motion == Motion.IDLE, motion_time, _now() - _last_horn):
+		_horn()
+	super(new_motion)
+
+
+## Whether to sound the horn setting off, after `stopped_for` seconds still
+## and `since_horn` seconds since the last one.
+static func should_horn(was_idle: bool, stopped_for: float, since_horn: float) -> bool:
+	return was_idle and stopped_for >= HORN_AFTER_STOP and since_horn >= HORN_EVERY
+
+
+func _horn() -> void:
+	_last_horn = _now()
 	Sfx.play("horn")
 	for i in 4:
 		buddy.spawn(STACK, Vector2(randf_range(-6, 6), randf_range(-30, -20)), STACK_SMOKE, 1.0, 1.5, 3.0)
+
+
+func _now() -> float:
+	return Time.get_ticks_msec() / 1000.0
 
 
 func animate(delta: float) -> void:

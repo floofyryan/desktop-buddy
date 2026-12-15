@@ -48,6 +48,8 @@ const RELIEF := Color("b8946c")
 const SNOW := Color("fffaf0")
 const CACTUS := Color("8aa26a")
 const LANDMARK := Color("9a4a2e")
+const FERRY_LINE := Color("3d6d8f")
+const FERRY_GREEN := Color("2f7a4a")
 const LANDMARK_FILL := Color("f2b544")
 
 
@@ -812,6 +814,30 @@ func _draw_dashed(from: Vector2, to: Vector2, color: Color) -> void:
 		d += dash * 2.0
 
 
+## The car ferries (MapGeo.FERRIES), once they're long enough on the map to
+## see: a dotted crossing with a little white boat halfway over.
+func _draw_ferries() -> void:
+	for ferry in MapGeo.FERRIES:
+		var from := _place(ferry[0][0], ferry[0][1])
+		var to := _place(ferry[1][0], ferry[1][1])
+		var length := from.distance_to(to)
+		if length < 10.0 or not (_inside(from, 0.0) or _inside(to, 0.0)):
+			continue
+		var line := Color(FERRY_LINE, clampf((length - 10.0) / 8.0, 0.0, 1.0))
+		var d := 0.0
+		while d < length:
+			_c.draw_line(from.lerp(to, d / length), from.lerp(to, minf(d + 2.0, length) / length), line, _fine(0.9), true)
+			d += 4.5
+		var mid := from.lerp(to, 0.5)
+		var along := (to - from).normalized() * 4.0
+		var side := Vector2(-along.y, along.x) * 0.45
+		var hull := PackedVector2Array([mid - along - side, mid + along - side, mid + along + side, mid - along + side])
+		_c.draw_colored_polygon(hull, Color(1, 1, 1, line.a))
+		hull.append(hull[0])
+		_c.draw_polyline(hull, Color(FERRY_LINE.darkened(0.3), line.a), 1.0, true)
+		_c.draw_circle(mid, 1.2, Color(FERRY_GREEN, line.a), true, -1.0, true)
+
+
 ## e.g. "Route 66 · Chicago to Santa Monica", with "· drive 2" the second time.
 func _title() -> String:
 	var title := "%s · %s to %s" % [_trip.name, _trip.from, _trip.to]
@@ -916,6 +942,7 @@ func _draw_geography(font: Font) -> void:
 	var shapes := _shapes()
 	if terrain_on():
 		_draw_terrain_geography(shapes)
+		_draw_ferries()
 		return
 	for piece in shapes.sea:
 		_c.draw_colored_polygon(piece, WATER)
@@ -945,6 +972,7 @@ func _draw_geography(font: Font) -> void:
 			_c.draw_polyline(river[1], RIVER, _fine(river[0] * 0.8), true)
 		else:
 			_c.draw_polyline(river[1], Color(RIVER, 0.55), _fine(0.7), true)
+	_draw_ferries()
 
 	# Relief: mountains, hills and desert plants.
 	for peak in MapGeo.PEAKS:

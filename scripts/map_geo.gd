@@ -91,6 +91,22 @@ const PLACES := [
 	["Wet Mountains", [38.1, -105.1]], ["Big Bend", [29.85, -83.75]], ["Cumberland Plateau", [35.6, -85.3]], ["Piedmont", [36.2, -79.8]],
 ]
 ## Sights near the road, marked with a star: name, [lat, lon], what it is.
+## Car ferries across the water, drawn as dotted lines with a little boat
+## when zoomed in far enough to see them: [[lat, lon] from, [lat, lon] to].
+const FERRIES := [
+	[[47.602, -122.340], [47.623, -122.511]],  # Seattle to Bainbridge Island
+	[[47.813, -122.385], [47.796, -122.497]],  # Edmonds to Kingston
+	[[47.523, -122.396], [47.511, -122.464]],  # Fauntleroy to Vashon Island
+	[[47.306, -122.514], [47.333, -122.507]],  # Point Defiance to Vashon Island
+	[[47.948, -122.304], [47.969, -122.399]],  # Mukilteo to Clinton
+	[[48.507, -122.677], [48.535, -122.946]],  # Anacortes to the San Juan Islands
+	[[41.524, -70.672], [41.455, -70.602]],  # Woods Hole to Martha's Vineyard
+	[[41.640, -70.277], [41.284, -70.098]],  # Hyannis to Nantucket
+	[[38.968, -74.960], [38.783, -75.122]],  # Cape May to Lewes
+	[[44.387, -68.204], [44.237, -68.330]],  # Bar Harbor to the Cranberry Isles
+	[[35.217, -75.690], [35.108, -75.979]],  # Hatteras to Ocracoke
+]
+
 const LANDMARKS := [
 	["Grand Canyon", [36.1, -112.1], "A mile-deep canyon carved by the Colorado River. Route 66 travellers turned north at Williams to see it."],
 	["Gateway Arch", [38.62, -90.18], "The 630-foot steel arch on the St. Louis riverfront, the tallest monument in the US."],

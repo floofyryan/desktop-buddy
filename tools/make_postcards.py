@@ -1430,6 +1430,18 @@ def cv_seattle():
     sp.fill(s.ellipse(68, 20, 6, 1.6), "white", mode="flat")
     sp.fill(s.poly([(66, 19), (68, 12), (70, 19)]), "white", mode="flat")
     water(sp, 46, H, ["2e5f80", "40789c", "a8cce0"], seed=602)
+    # Another ferry out on the bay, on its way across: white decks, a green
+    # band, its wheelhouse and stack, and a wake behind it.
+    sp.put(s.poly([(14, 55.5), (40, 55.5), (34, 57), (8, 57)]), "d8eaf4")
+    sp.fill(s.poly([(17, 53.5), (44, 53.5), (42, 56), (19, 56)]), "white", mode="flat")
+    sp.fill(s.rect(18, 54.6, 43, 55.6), "green", mode="flat")
+    sp.fill(s.rect(22, 50.5, 39, 53.6), "white", mode="flat")
+    sp.put(s.rect(23, 51.3, 38, 52.2), "3a5a78")
+    sp.fill(s.rect(28.5, 48.5, 31.5, 50.6), "white", mode="flat")
+    sp.put(s.rect(28.5, 48.5, 31.5, 49.3), "2e2e3a")
+    # A small one far off toward the islands.
+    sp.fill(s.rect(96, 49.4, 104, 50.6), "white", mode="flat")
+    sp.fill(s.rect(98.5, 48.2, 101.5, 49.5), "white", mode="flat")
     # The ferry's bow rail and the wake in the foreground.
     sp.fill(s.rect(-1, 70, W + 1, H + 1), "white", mode="flat")
     sp.fill(s.rect(-1, 67, W + 1, 70), "green", mode="flat")

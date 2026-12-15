@@ -4,9 +4,11 @@ A little pixel-art pilot built with [Godot 4](https://godotengine.org) (4.4+) th
 
 ## Quick start (Windows, no installs)
 
-Every push builds a ready-to-run zip on GitHub: open the repository's **Actions** tab, then the latest **Windows build** run, and download **DesktopBuddy-windows** under *Artifacts* (the run's summary page also has a direct link, and shows how the tests went). Unzip it anywhere and run `DesktopBuddy.exe`. The zip includes `key_counter.exe`, so you don't need Python.
+Every push builds ready-to-run zips on GitHub: open the repository's **Actions** tab, then the latest **Build** run, and download **DesktopBuddy-windows** under *Artifacts* (the run's summary page also has direct links, and shows how the tests went). Unzip it anywhere and run `DesktopBuddy.exe`. The zip includes `key_counter.exe`, so you don't need Python.
 
-Pushing a tag such as `v1.0` also publishes the zip as a GitHub release.
+Pushing a tag such as `v1.0` also publishes the zips as a GitHub release.
+
+**macOS and Linux:** the same run has **DesktopBuddy-macos** and **DesktopBuddy-linux**. Each has the game, `key_counter.py` and a `README.txt`. Counting keys there needs Python 3 and pynput (`python3 -m pip install --user pynput`). On a Mac the app isn't from an identified developer, so open it the first time with right-click → **Open**, and allow Python under *System Settings → Privacy & Security → Input Monitoring*. On Linux, keys are counted on X11 but not Wayland. These two builds are made and checked by CI but haven't been tried on a real Mac or Linux desktop yet.
 
 > Some antivirus tools are suspicious of small programs that read the keyboard. If `key_counter.exe` gets blocked, delete it and set up Python as below. The game then uses `key_counter.py` instead.
 
@@ -509,12 +511,12 @@ godot --headless --path . --import
 godot --headless --path . --script res://tests/run_tests.gd
 ```
 
-It prints each failure and `N checks, N failed`, and exits with 1 if anything failed. (One test damages a save on purpose, so a `Save file is damaged` error in the output is expected.) The Windows build runs them first and stops if any fail.
+It prints each failure and `N checks, N failed`, and exits with 1 if anything failed. (One test damages a save on purpose, so a `Save file is damaged` error in the output is expected.) The Build workflow runs them first and stops if any fail.
 
 ## Building it yourself
 
-The **Windows build** workflow (`.github/workflows/windows-build.yml`) does this automatically. To do it by hand:
+The **Build** workflow (`.github/workflows/windows-build.yml`) does this automatically, for Windows, macOS and Linux. To do it by hand:
 
-1. **Project → Export**, choose the included **Windows Desktop** preset, and export (Godot offers to download the export templates).
+1. **Project → Export**, choose the included **Windows Desktop** preset (or **macOS** or **Linux**), and export (Godot offers to download the export templates).
 2. Put `key_counter.exe` (built with `pyinstaller --onefile --noconsole tools/key_counter.py`) or `tools\key_counter.py` next to the exported `.exe`.
 3. Run the `.exe` and switch on **Start with Windows** from the right-click menu.

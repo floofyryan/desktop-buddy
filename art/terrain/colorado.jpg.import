@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://bnbr4a6leqg6a"
 path.s3tc="res://.godot/imported/colorado.jpg-72e326437ad1e5326a4a0c4e32819128.s3tc.ctex"
+path.etc2="res://.godot/imported/colorado.jpg-72e326437ad1e5326a4a0c4e32819128.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://art/terrain/colorado.jpg"
-dest_files=["res://.godot/imported/colorado.jpg-72e326437ad1e5326a4a0c4e32819128.s3tc.ctex"]
+dest_files=["res://.godot/imported/colorado.jpg-72e326437ad1e5326a4a0c4e32819128.s3tc.ctex", "res://.godot/imported/colorado.jpg-72e326437ad1e5326a4a0c4e32819128.etc2.ctex"]
 
 [params]
 

@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://bexpkd5p1qcnx"
 path.s3tc="res://.godot/imported/pacific.jpg-2e824ec5a590b9004a8ef8f8b605b92c.s3tc.ctex"
+path.etc2="res://.godot/imported/pacific.jpg-2e824ec5a590b9004a8ef8f8b605b92c.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://art/terrain/pacific.jpg"
-dest_files=["res://.godot/imported/pacific.jpg-2e824ec5a590b9004a8ef8f8b605b92c.s3tc.ctex"]
+dest_files=["res://.godot/imported/pacific.jpg-2e824ec5a590b9004a8ef8f8b605b92c.s3tc.ctex", "res://.godot/imported/pacific.jpg-2e824ec5a590b9004a8ef8f8b605b92c.etc2.ctex"]
 
 [params]
 

@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://dlo3fr008bvrv"
 path.s3tc="res://.godot/imported/cascades.jpg-61a560e7b900ff32a08ccbd549ceb6fe.s3tc.ctex"
+path.etc2="res://.godot/imported/cascades.jpg-61a560e7b900ff32a08ccbd549ceb6fe.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://art/terrain/cascades.jpg"
-dest_files=["res://.godot/imported/cascades.jpg-61a560e7b900ff32a08ccbd549ceb6fe.s3tc.ctex"]
+dest_files=["res://.godot/imported/cascades.jpg-61a560e7b900ff32a08ccbd549ceb6fe.s3tc.ctex", "res://.godot/imported/cascades.jpg-61a560e7b900ff32a08ccbd549ceb6fe.etc2.ctex"]
 
 [params]
 

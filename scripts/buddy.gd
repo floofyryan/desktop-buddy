@@ -77,6 +77,7 @@ const PAINT_SHADER := preload("res://scripts/paint.gdshader")
 ## The Garage is loaded the first time it opens, not at start-up: it brings
 ## the whole map (scripts/map_shapes.gd) with it.
 const GARAGE_PATH := "res://scripts/garage.gd"
+const GARAGE_PRELOAD_AFTER := 3.0  # seconds after start-up
 const FONT := UiTheme.FONT_BOLD
 
 const CHATTER := ["Nice typing!", "Keep it up!", "What are we working on?", "*hums*", "Get your kicks on Route 66!",
@@ -179,6 +180,11 @@ func _ready() -> void:
 	garage_timer.timeout.connect(_check_garage_idle)
 	add_child(garage_timer)
 	garage_timer.start()
+	# The Garage's code takes a moment to read: read it on another thread
+	# once the buddy is up, so the Garage opens sooner the first time.
+	get_tree().create_timer(GARAGE_PRELOAD_AFTER).timeout.connect(func():
+		if _garage == null and ResourceLoader.load_threaded_get_status(GARAGE_PATH) == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
+			ResourceLoader.load_threaded_request(GARAGE_PATH))
 	if DisplayServer.has_feature(DisplayServer.FEATURE_STATUS_INDICATOR):
 		_tray = StatusIndicator.new()
 		_update_tray_icon()
@@ -766,9 +772,18 @@ func _refresh_menu() -> void:
 func open_garage() -> void:
 	_garage_idle = 0
 	if _garage == null:
-		_garage = load(GARAGE_PATH).new()
+		_garage = _garage_script().new()
 		add_child(_garage)
 	_garage.open()
+
+
+## The Garage's script: the one read ahead on another thread if it was.
+func _garage_script() -> GDScript:
+	if ResourceLoader.load_threaded_get_status(GARAGE_PATH) != ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
+		var script := ResourceLoader.load_threaded_get(GARAGE_PATH) as GDScript
+		if script:
+			return script
+	return load(GARAGE_PATH)
 
 
 ## Builds the Garage again (in new colours), in the same place, on the same
@@ -780,7 +795,7 @@ func rebuild_garage() -> void:
 	var place: Array = old.where()
 	var rect := Rect2i(old.position, old.size)
 	var was_open := old.visible
-	_garage = load(GARAGE_PATH).new()
+	_garage = _garage_script().new()
 	add_child(_garage)
 	old.queue_free()
 	if was_open:

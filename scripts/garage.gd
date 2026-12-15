@@ -152,23 +152,49 @@ func _ready() -> void:
 	_build_ui()
 	_refresh_holiday()
 	_refresh_look()
-	GameState.feet_changed.connect(_refresh)
-	GameState.loadout_changed.connect(_refresh)
+	# Typing moves you along with every key: while the Garage is hidden that
+	# only marks it out of date, and while it's open it catches up a few
+	# times a second, so it never slows the typing down.
+	GameState.feet_changed.connect(_queue_refresh)
+	GameState.achievement_unlocked.connect(func(_a): _queue_refresh())
+	KeyCounter.connection_changed.connect(func(_c): _queue_refresh())
+	GameState.loadout_changed.connect(_refresh_now)
+	GameState.settings_changed.connect(_refresh_now)
 	GameState.look_changed.connect(_refresh_look)
-	GameState.achievement_unlocked.connect(func(_a): _refresh())
-	GameState.settings_changed.connect(_refresh)
-	KeyCounter.connection_changed.connect(func(_c): _refresh())
 	_refresh()
 
 
+## Whether the Garage needs refreshing (see _queue_refresh), and when it last was.
+var _stale := false
+var _refreshed_ms := 0
+const REFRESH_EVERY_MS := 250
+
+
+func _queue_refresh() -> void:
+	_stale = true
+	if visible and Time.get_ticks_msec() - _refreshed_ms >= REFRESH_EVERY_MS:
+		_refresh()
+
+
+## For changes made in the Garage itself, shown at once (when it's open).
+func _refresh_now() -> void:
+	if visible:
+		_refresh()
+	else:
+		_stale = true
+
+
 func _process(_delta: float) -> void:
+	if visible and _stale and Time.get_ticks_msec() - _refreshed_ms >= REFRESH_EVERY_MS:
+		_refresh()
 	if visible and (GameState.equipped("paint").color == "rainbow" or _paint_try == "paint_rainbow"):
 		_update_paint_previews()
 
 
 func open() -> void:
 	_refresh_holiday()
-	_refresh()
+	if _stale:
+		_refresh()
 	if not visible:
 		UiTheme.fit_window(self, BASE_SIZE, BASE_MIN_SIZE)
 	_keep_wide_enough()
@@ -1601,6 +1627,11 @@ func _refresh_choices(hovered_slot := "", hovered := {}) -> void:
 		var item: Dictionary = choice.item
 		var equipped: bool = GameState.loadout[choice.slot] == item.id
 		var owned := GameState.owns(item.id)
+		# Restyled only when it changes: there are well over a hundred.
+		var look := "%s%s%s" % [equipped, owned, UiTheme.GOLD]
+		if choice.get("look") == look:
+			continue
+		choice.look = look
 		choice.button.modulate.a = 1.0 if owned else 0.4
 		choice.button.tooltip_text = "%s · %s" % [item.name, _status_text(item)]
 		if choice.slot == "paint":
@@ -2773,6 +2804,8 @@ func _update_paint_previews() -> void:
 func _refresh() -> void:
 	if _trip_label == null:
 		return
+	_stale = false
+	_refreshed_ms = Time.get_ticks_msec()
 	if GameState.trip().id != _stops_trip:
 		_build_stop_rows()
 	var feet := GameState.trip_at

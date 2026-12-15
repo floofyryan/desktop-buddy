@@ -8,6 +8,8 @@ writes art/terrain/<trip id>.jpg for each trip in scripts/route.gd (its map's
 area and some way round it, in detail) and art/terrain/us.jpg (the whole
 country, coarser, for zooming out past a trip's own picture), and
 data/terrain.json with where each one goes: [west, east, north, south].
+Beside each is <name>_snow.png, a smaller picture of where the mountains
+are white in winter (--snow makes only those).
 
 All are in plain longitude and latitude, as the map itself is, so the game
 can draw them as they are. They're made from two public-domain sources:
@@ -200,8 +202,39 @@ def picture(world, box, w, h):
     return Image.fromarray((np.clip(out, 0, 1) * 255).astype(np.uint8))
 
 
+SNOW_SCALE = 4  # the winter snow pictures are this many times smaller
+# The snow line in deep winter, in metres: high in the south, low in the
+# north (about 2,300 m in Colorado, 1,000 m on Mount Rainier), and lower in
+# the colder east (about 450 m in the White Mountains).
+SNOW_LINE_AT_35 = 3000.0
+SNOW_LINE_FALL = 160.0  # metres lower each degree north of 35°
+SNOW_LINE_EAST = 38.0  # metres lower each degree east of 100° W (up to 30°)
+SNOW_DEPTH = 700.0  # metres above the line to full white
+
+
+def snow(box, w, h):
+    """Where the mountains are white in deep winter: a white picture whose
+    alpha is how snowy each place is (the game fades it in over the winter)."""
+    sw, sh = max(1, w // SNOW_SCALE), max(1, h // SNOW_SCALE)
+    z = heights(box, sw, sh)
+    west, east, north, south = box
+    lats = north - (np.arange(sh) + 0.5) / sh * (north - south)
+    lons = west + (np.arange(sw) + 0.5) / sw * (east - west)
+    line = (SNOW_LINE_AT_35 - (lats[:, None] - 35.0) * SNOW_LINE_FALL
+            - np.clip(lons[None, :] + 100.0, 0.0, 30.0) * SNOW_LINE_EAST)
+    line = np.clip(line, 300.0, 3600.0)
+    cover = np.clip((z - line) / SNOW_DEPTH, 0.0, 1.0)
+    cover = np.where(z > 0.5, cover, 0.0) ** 0.8
+    alpha = Image.fromarray((cover * 230).astype(np.uint8)).filter(ImageFilter.GaussianBlur(0.8))
+    white = Image.new("L", (sw, sh), 255)
+    return Image.merge("LA", (white, alpha))
+
+
 def main():
-    world = natural_earth()
+    snow_only = "--snow" in sys.argv
+    if snow_only:
+        sys.argv.remove("--snow")
+    world = None if snow_only else natural_earth()
     os.makedirs(OUT, exist_ok=True)
     places = {}
     only = sys.argv[1:]
@@ -221,7 +254,9 @@ def main():
         w = int(round((box[1] - box[0]) * per_degree))
         h = int(round((box[2] - box[3]) * per_degree))
         print("%s: %d x %d" % (name, w, h))
-        picture(world, box, w, h).save(os.path.join(OUT, name + ".jpg"), quality=82, optimize=True)
+        if not snow_only:
+            picture(world, box, w, h).save(os.path.join(OUT, name + ".jpg"), quality=82, optimize=True)
+        snow(box, w, h).save(os.path.join(OUT, name + "_snow.png"), optimize=True)
         places[name] = box
     with open(DATA, "w") as f:
         json.dump(places, f, indent=1)

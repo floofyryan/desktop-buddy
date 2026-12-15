@@ -127,6 +127,16 @@ const LIGHTS_FROM := 15000  ## people: smaller towns stay dark
 static var _terrain_places := {}
 var _night := 0.0  ## how dark the terrain is this time it was drawn
 var _terrain_layer: Control
+## The weather on the terrain map, as on the road where the buddy is: clouds
+## drifting east over it (a few on a fine day, many and grey in rain), and
+## the mountains white in winter.
+const CLOUD_DRIFT := 0.04  ## degrees of longitude a second
+const CLOUDS := {clear = [5, Color(1, 1, 1, 0.3)], rain = [16, Color(0.8, 0.82, 0.86, 0.42)],
+		storm = [18, Color(0.6, 0.62, 0.68, 0.5)], snow = [14, Color(0.97, 0.98, 1.0, 0.45)], heat = [0, Color.WHITE]}
+var _cloud_layer: Control
+static var _puff: GradientTexture2D  ## a soft round puff of cloud
+var _weather := "clear"
+var _winter := 0.0
 var _terrain_textures := {}
 var _terrain_button: Button
 
@@ -981,7 +991,7 @@ func _terrain_textures_for() -> Array:
 	var wanted := ["us", _trip.get("id", "")]
 	# Let go of another trip's picture (about 5 MB of video memory each).
 	for name in _terrain_textures.keys():
-		if not name in wanted:
+		if not name.trim_suffix("_snow") in wanted:
 			_terrain_textures.erase(name)
 	for name in wanted:
 		if not _terrain_places.has(name):
@@ -989,8 +999,10 @@ func _terrain_textures_for() -> Array:
 		if not _terrain_textures.has(name):
 			var path := "res://art/terrain/%s.jpg" % name
 			_terrain_textures[name] = load(path) if ResourceLoader.exists(path) else null
+			var snow := "res://art/terrain/%s_snow.png" % name
+			_terrain_textures[name + "_snow"] = load(snow) if ResourceLoader.exists(snow) else null
 		if _terrain_textures[name]:
-			found.append([_terrain_textures[name], _terrain_places[name]])
+			found.append([_terrain_textures[name], _terrain_places[name], _terrain_textures.get(name + "_snow")])
 	return found
 
 
@@ -1004,8 +1016,17 @@ func _draw_terrain() -> void:
 		_terrain_layer.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		_terrain_layer.draw.connect(_draw_terrain_layer)
 		add_child(_terrain_layer, false, Node.INTERNAL_MODE_FRONT)
+		_cloud_layer = Control.new()
+		_cloud_layer.show_behind_parent = true
+		_cloud_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_cloud_layer.draw.connect(_draw_clouds)
+		add_child(_cloud_layer, false, Node.INTERNAL_MODE_FRONT)
 	_terrain_layer.size = size
 	_terrain_layer.queue_redraw()
+	_cloud_layer.size = size
+	_read_weather()
+	_cloud_layer.queue_redraw()
+	set_process(terrain_on() and CLOUDS[_weather][0] > 0)
 
 
 func _draw_terrain_layer() -> void:
@@ -1027,8 +1048,83 @@ func _draw_terrain_layer() -> void:
 			continue
 		var scale := texture.get_size() / whole.size
 		layer.draw_texture_rect_region(texture, shown, Rect2((shown.position - whole.position) * scale, shown.size * scale), tint)
+		var snow: Texture2D = each[2] if each.size() > 2 else null
+		if snow and _winter > 0.0:
+			scale = snow.get_size() / whole.size
+			layer.draw_texture_rect_region(snow, shown, Rect2((shown.position - whole.position) * scale, shown.size * scale),
+					Color(tint, _winter))
 	if night > 0.05:
 		_draw_city_lights(layer, view, night)
+
+
+## The weather where the buddy is, for the clouds and the winter snow.
+func _read_weather() -> void:
+	var on: bool = GameState.settings.get("weather", true)
+	var date := Scenery.date_now()
+	_winter = Scenery.WINTER.get(date.month, 0.0) if on else 0.0
+	_weather = Scenery.weather(GameState.current_stop().get("region", ""), Scenery.hour(), date) if on else "clear"
+	if not CLOUDS.has(_weather):
+		_weather = "clear"
+
+
+func _process(_delta: float) -> void:
+	if _cloud_layer and is_visible_in_tree():
+		_cloud_layer.queue_redraw()
+
+
+## The clouds, in the trip's own longitude and latitude (so they stay over
+## the land as the map's dragged), drifting east and round again; each a
+## few soft puffs with a shadow on the land below.
+func _draw_clouds() -> void:
+	if not terrain_on():
+		return
+	var kind: Array = CLOUDS[_weather]
+	if kind[0] == 0:
+		return
+	var layer := _cloud_layer
+	layer.draw_set_transform(Vector2.ZERO, 0.0, Vector2(_k, _k))
+	var view := Rect2(Vector2(2, 2), _area - Vector2(4, 4))
+	var bounds: Array = _trip.get("bounds", [-125.0, -66.0, 49.0, 25.0])  # [west, east, north, south]
+	var west: float = bounds[0] - 1.0
+	var wide: float = bounds[1] - bounds[0] + 2.0
+	var tint := Color.WHITE.lerp(TERRAIN_NIGHT, _night)
+	var colour: Color = kind[1] * Color(tint, 1.0)
+	var shadow := Color(0.1, 0.12, 0.2, colour.a * 0.18)
+	var time := Time.get_ticks_msec() / 1000.0
+	var seed := hash(_trip.get("id", ""))
+	for i in kind[0]:
+		var rng := RandomNumberGenerator.new()
+		rng.seed = seed + i * 7919
+		var lat := rng.randf_range(bounds[3] - 0.5, bounds[2] + 0.5)
+		var lon := west + fposmod(rng.randf() * wide + time * CLOUD_DRIFT * rng.randf_range(0.7, 1.3), wide)
+		var at := _place(lat, lon)
+		var size := rng.randf_range(9.0, 18.0) * sqrt(_zoom) * (1.3 if _weather in ["rain", "storm", "snow"] else 1.0)
+		if not view.grow(size * 2.0).has_point(at):
+			continue
+		var puffs: Array[Rect2] = []
+		for j in 6:
+			var puff := at + Vector2(rng.randf_range(-1.5, 1.5), rng.randf_range(-0.55, 0.55)) * size
+			var r := size * rng.randf_range(0.7, 1.15)
+			puffs.append(Rect2(puff - Vector2(r, r), Vector2(r, r) * 2.0))
+		for box in puffs:
+			layer.draw_texture_rect(_cloud_puff(), Rect2(box.position + Vector2(size * 0.4, size * 0.55), box.size), false, shadow)
+		for box in puffs:
+			layer.draw_texture_rect(_cloud_puff(), box, false, colour)
+
+
+static func _cloud_puff() -> GradientTexture2D:
+	if _puff == null:
+		var gradient := Gradient.new()
+		gradient.offsets = PackedFloat32Array([0.0, 0.45, 1.0])
+		gradient.colors = PackedColorArray([Color(1, 1, 1, 1), Color(1, 1, 1, 0.75), Color(1, 1, 1, 0)])
+		_puff = GradientTexture2D.new()
+		_puff.gradient = gradient
+		_puff.fill = GradientTexture2D.FILL_RADIAL
+		_puff.fill_from = Vector2(0.5, 0.5)
+		_puff.fill_to = Vector2(1.0, 0.5)
+		_puff.width = 64
+		_puff.height = 64
+	return _puff
 
 
 ## The sea and lakes on the terrain map, darker at night.

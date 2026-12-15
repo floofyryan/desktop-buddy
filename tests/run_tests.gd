@@ -747,6 +747,10 @@ func test_terrain() -> void:
 		var settings := FileAccess.get_file_as_string("res://art/terrain/%s.jpg.import" % name)
 		check(settings.contains("compress/mode=2") and settings.contains("mipmaps/generate=true"),
 				"the %s terrain picture is compressed, with mipmaps" % name)
+		check(ResourceLoader.exists("res://art/terrain/%s_snow.png" % name), "the %s terrain has its winter snow" % name)
+	var map_script: GDScript = load("res://scripts/trip_map.gd")
+	for weather in ["clear", "rain", "storm", "snow", "heat"]:
+		check(map_script.CLOUDS.has(weather), "the terrain map has clouds for %s weather" % weather)
 	var places = JSON.parse_string(FileAccess.get_file_as_string("res://data/terrain.json"))
 	check(places is Dictionary and places.has("us"), "the terrain pictures are listed")
 	for trip in Route.TRIPS:

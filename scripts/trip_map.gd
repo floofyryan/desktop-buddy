@@ -966,7 +966,12 @@ func _terrain_textures_for() -> Array:
 		var parsed = JSON.parse_string(file.get_as_text()) if file else null
 		_terrain_places = parsed if parsed is Dictionary else {}
 	var found := []
-	for name in ["us", _trip.get("id", "")]:
+	var wanted := ["us", _trip.get("id", "")]
+	# Let go of another trip's picture (about 5 MB of video memory each).
+	for name in _terrain_textures.keys():
+		if not name in wanted:
+			_terrain_textures.erase(name)
+	for name in wanted:
 		if not _terrain_places.has(name):
 			continue
 		if not _terrain_textures.has(name):

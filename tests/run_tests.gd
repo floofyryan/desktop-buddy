@@ -694,6 +694,7 @@ func test_souvenirs() -> void:
 	check(state.stat_value("souvenirs") == 1, "souvenirs are counted for the awards")
 	check(load("res://scripts/journal.gd").day_text(state.trip_log[state.today()], 0).contains(Souvenirs.find(first[1]).place),
 			"the journal tells of the souvenir")
+	check(state.souvenir_day(first[1]) == state.today() and state.souvenir_day("crab") == "", "the souvenir card knows the day")
 	state.free()
 	check(Catalog.goal_of(Catalog.ACHIEVEMENTS.filter(func(a): return a.id == "souvenirs_all")[0]) == Souvenirs.LIST.size(),
 			"the last souvenir award is for all of them")

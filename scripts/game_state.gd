@@ -421,6 +421,16 @@ func _log_day(day: String, start := feet) -> Dictionary:
 	return trip_log[day]
 
 
+## The day you picked up a souvenir ("" if the log doesn't say).
+func souvenir_day(id: String) -> String:
+	var days := trip_log.keys()
+	days.sort()
+	for day in days:
+		if id in trip_log[day].get("souvenirs", []):
+			return day
+	return ""
+
+
 ## Notes the weather on the road today (once each kind), for the journal.
 func note_weather(kind: String) -> void:
 	if kind == "clear" or not trip_log.has(today()):

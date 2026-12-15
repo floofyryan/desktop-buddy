@@ -80,6 +80,11 @@ var _road_signs: Array = []  # {road, sign, name}
 var _road_count: Label
 var _souvenirs: Array = []  # {souvenir, holder, art, name}
 var _souvenir_count: Label
+var _souvenir_window: Window
+var _souvenir_art: TextureRect
+var _souvenir_title: Label
+var _souvenir_note: Label
+var _souvenir_where: Label
 var _card_window: Window
 var _big_card: Postcard
 var _card_note: Label
@@ -1006,7 +1011,85 @@ func _build_souvenirs(list: VBoxContainer) -> void:
 		place.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		place.custom_minimum_size.x = SOUVENIR_TILE_WIDTH
 		holder.add_child(place)
+		holder.mouse_filter = Control.MOUSE_FILTER_STOP
+		holder.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		holder.gui_input.connect(_on_souvenir_input.bind(souvenir))
 		_souvenirs.append({souvenir = souvenir, holder = holder, art = art, name = name})
+
+
+func _on_souvenir_input(event: InputEvent, souvenir: Dictionary) -> void:
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		_open_souvenir(souvenir)
+
+
+## A souvenir up close in its own little window: where it's from, the day
+## you picked it up, and where each trip that goes by passes it.
+func _open_souvenir(souvenir: Dictionary) -> void:
+	if _souvenir_window == null:
+		_souvenir_window = Window.new()
+		_souvenir_window.theme = theme
+		_souvenir_window.close_requested.connect(_souvenir_window.hide)
+		_souvenir_window.wrap_controls = true
+		var background := Panel.new()
+		background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		_souvenir_window.add_child(background)
+		var margin := MarginContainer.new()
+		margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		for side in ["left", "right", "top", "bottom"]:
+			margin.add_theme_constant_override("margin_" + side, 16)
+		_souvenir_window.add_child(margin)
+		var column := VBoxContainer.new()
+		column.add_theme_constant_override("separation", 8)
+		margin.add_child(column)
+		_souvenir_art = TextureRect.new()
+		_souvenir_art.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		_souvenir_art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		_souvenir_art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		_souvenir_art.custom_minimum_size = Vector2(128, 128)
+		_souvenir_art.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		column.add_child(_souvenir_art)
+		_souvenir_title = Label.new()
+		_souvenir_title.add_theme_font_size_override("font_size", 20)
+		_souvenir_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		column.add_child(_souvenir_title)
+		_souvenir_note = Label.new()
+		_souvenir_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_souvenir_note.custom_minimum_size.x = 340
+		column.add_child(_souvenir_note)
+		_souvenir_where = _dim_label("")
+		_souvenir_where.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_souvenir_where.custom_minimum_size.x = 340
+		column.add_child(_souvenir_where)
+		var close := Button.new()
+		close.text = "Close"
+		close.size_flags_horizontal = Control.SIZE_SHRINK_END
+		close.pressed.connect(_souvenir_window.hide)
+		column.add_child(close)
+		add_child(_souvenir_window)
+	var found := GameState.souvenirs_found().has(souvenir.id)
+	_souvenir_art.texture = Souvenirs.texture(souvenir.id)
+	_souvenir_art.modulate = Color.WHITE if found else Color(0.3, 0.26, 0.42, 0.7)
+	_souvenir_title.text = souvenir.name if found else "???"
+	_souvenir_window.title = "Souvenir from %s" % souvenir.place
+	var lines := []
+	for trip in Souvenirs.trips_passing(souvenir.id):
+		for mark in Souvenirs.marks(trip):
+			if mark[1] == souvenir.id:
+				lines.append("%s, mile %s" % [trip.name, Fmt.with_commas(int(mark[0] / Route.FEET_PER_MILE))])
+				break
+	if found:
+		var day := GameState.souvenir_day(souvenir.id)
+		_souvenir_note.text = "%s\n\n%s" % [souvenir.desc,
+				"Picked up in %s on %s." % [souvenir.place, _date_text(day)] if day else "Picked up in %s." % souvenir.place]
+	else:
+		_souvenir_note.text = "Drive past %s to pick this one up." % souvenir.place
+	_souvenir_where.text = "On the road: " + "; ".join(lines) + "."
+	var base := Vector2i(372, 330)
+	UiTheme.fit_window(_souvenir_window, base, base)
+	_souvenir_window.show()
+	_souvenir_window.move_to_center()
+	_souvenir_window.grab_focus()
+	Sfx.play("coin" if found else "pick")
 
 
 func _refresh_souvenirs() -> void:
@@ -1019,7 +1102,7 @@ func _refresh_souvenirs() -> void:
 		var trips := " or ".join(Souvenirs.trips_passing(souvenir.id).map(func(trip): return trip.name))
 		row.holder.tooltip_text = "%s\n%s" % [souvenir.name, souvenir.desc] if done \
 				else "%s\nDrive past %s on %s to pick this one up." % [souvenir.name, souvenir.place, trips]
-	_souvenir_count.text = "%d of %d souvenirs. Pick one up each time the road takes you past a famous place; hover over one to see where it's from." % [
+	_souvenir_count.text = "%d of %d souvenirs. Pick one up each time the road takes you past a famous place; hover over one to see where it's from, or click it for a closer look." % [
 			found.size(), _souvenirs.size()]
 
 

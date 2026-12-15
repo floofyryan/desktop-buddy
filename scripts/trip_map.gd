@@ -547,8 +547,12 @@ func _draw_sheet() -> void:
 		segments.append(_segment(i))
 		for j in segments[i].size() - 1:
 			_draw_dashed(segments[i][j], segments[i][j + 1], Color(INK, 0.55))
+	# A trip of your own starts part-way along: the road before it isn't driven.
+	var from := GameState.drive_start_feet()
 	var driven := PackedVector2Array()
 	for i in segments.size():
+		if Route.feet_at(_stops[i + 1]) <= from:
+			continue
 		if Route.feet_at(_stops[i + 1]) <= feet:
 			driven.append_array(segments[i].slice(0, -1))
 		else:
@@ -563,7 +567,7 @@ func _draw_sheet() -> void:
 	var next := GameState.next_stop()
 	for i in _stops.size():
 		var stop: Dictionary = _stops[i]
-		var visited := Route.feet_at(stop) <= feet
+		var visited := Route.feet_at(stop) <= feet and Route.feet_at(stop) >= from
 		var r := 5.0 if stop.get("major", false) else 3.5
 		if not _inside(points[i], r + 2.0):
 			continue

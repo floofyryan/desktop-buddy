@@ -81,8 +81,10 @@ func fill(stop: Dictionary, rewards: Array, next_trip := {}, recap := {}) -> voi
 	var lines: Array[String] = []
 
 	var trip := Route.trip_of(stop)
-	var trip_end := Route.is_trip_end(stop)
-	var heading := ("End of %s!" % trip.name) if trip_end else Route.label(stop)
+	# The end of a trip, or of a trip of your own part-way along it.
+	var trip_end := not next_trip.is_empty()
+	var own: bool = trip.id == GameState.trip_id and GameState.ends_drive(stop)
+	var heading := ("End of %s!" % (GameState.drive_name() if own else trip.name)) if trip_end else Route.label(stop)
 	list.add_child(_label(heading, 18, UiTheme.GOLD, true))
 	list.add_child(_label("Mile %s of %s" % [Fmt.with_commas(stop.miles), trip.name], 13, UiTheme.DIM_TEXT))
 	lines.append_array([heading, trip.name])
@@ -131,7 +133,8 @@ func fill(stop: Dictionary, rewards: Array, next_trip := {}, recap := {}) -> voi
 	var next_line: String
 	var road: String
 	if trip_end and not next_trip.is_empty():
-		next_line = "Next: %s, from %s to %s" % [next_trip.name, next_trip.from, next_trip.to]
+		next_line = "Next: %s" % (GameState.next_drive_text() if next_trip.id == GameState.upcoming_trip().id
+				else "%s, from %s to %s" % [next_trip.name, next_trip.from, next_trip.to])
 		road = next_trip.stops[1].get("roads", [[""]])[0][0] if next_trip.stops.size() > 1 else ""
 	else:
 		var next := Route.next_stop(trip, Route.feet_at(stop))

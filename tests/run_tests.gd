@@ -23,7 +23,7 @@ func _initialize() -> void:
 		"test_choose_next_trip", "test_long_jump_over_trips", "test_migrate_old_save", "test_remap_after_miles_change", "test_save_round_trip",
 		"test_backup_recovery", "test_rewards_from_earlier_stops", "test_daily_goal_once_a_day",
 		"test_roadside_event", "test_every_trip_is_sound", "test_weather", "test_holidays", "test_year_review",
-		"test_see_the_usa_needs_every_trip", "test_garage_filter", "test_travel_map", "test_states", "test_road_signs", "test_stop_card", "test_change_trip", "test_journal", "test_roads_and_towns", "test_town_signs", "test_award_order", "test_souvenirs", "test_terrain", "test_catalog_unique", "test_trip_runs", "test_export_import", "test_versions", "test_typing_speed", "test_palette",
+		"test_see_the_usa_needs_every_trip", "test_garage_filter", "test_travel_map", "test_states", "test_road_signs", "test_stop_card", "test_change_trip", "test_journal", "test_roads_and_towns", "test_town_signs", "test_award_order", "test_souvenirs", "test_terrain", "test_catalog_unique", "test_trip_runs", "test_export_import", "test_versions", "test_typing_speed", "test_palette", "test_own_trip",
 	]:
 		_test = test
 		call(test)
@@ -913,3 +913,42 @@ func test_trip_runs() -> void:
 			"the day a souvenir was picked up keeps")
 	state.free()
 	loaded.free()
+
+
+## A trip of your own: part of a trip, from one stop to a later one.
+func test_own_trip() -> void:
+	_cleanup()
+	var state := fresh()
+	state.trip_id = "greatlakes"
+	state.trip_at = 0
+	state.plan_trip("greatlakes", "marquette", "houghton")
+	check(state.upcoming_trip().id == "greatlakes" and state.next_from == "marquette" and state.next_to == "houghton",
+			"planned for the next drive")
+	check(state.next_drive_text() == "Great Lakes, from Marquette to Houghton", state.next_drive_text())
+	state.add_feet(Route.trip_feet(state.trip()))
+	check(state.trips_done.get("greatlakes", 0) == 1, "the whole trip before it counts")
+	var marquette := Route.find("marquette")
+	var houghton := Route.find("houghton")
+	check(state.trip_id == "greatlakes" and state.trip_at == Route.feet_at(marquette), "sets off from Marquette: %d" % state.trip_at)
+	check(state.is_part_trip() and state.drive_end_feet() == Route.feet_at(houghton), "ends at Houghton")
+	check(state.drive_name() == "Great Lakes, Marquette to Houghton", state.drive_name())
+	state.save_game()
+	var loaded := fresh()
+	loaded.load_game()
+	check(loaded.drive_from == "marquette" and loaded.drive_to == "houghton" and loaded.trip_at == state.trip_at,
+			"a trip of your own is saved")
+	var ends := []
+	state.stop_reached.connect(func(stop, _drive, _rewards): if state.ends_drive(stop): ends.append(stop.id))
+	state.add_feet(Route.feet_at(houghton) - state.trip_at + 5 * MILE)
+	check(ends == ["houghton"], "it ends at Houghton: %s" % [ends])
+	check(state.trips_done.get("greatlakes", 0) == 1, "part of a trip doesn't count as driving it")
+	check(state.trip_id == "route66" and state.trip_at == 5 * MILE, "then on to the next trip: %s %d" % [state.trip_id, state.trip_at])
+	check(state.trip_runs[-1].part == ["marquette", "houghton"], "the log says which part: %s" % [state.trip_runs[-1]])
+	# Just after setting off, a plan changes the drive begun.
+	check(state.can_change_trip(), "can still change")
+	state.plan_trip("route66", "amarillo", "")
+	check(state.trip_id == "route66" and state.trip_at == Route.feet_at(Route.find("amarillo")) and state.drive_to == "",
+			"set off from Amarillo at once")
+	check(state.can_change_trip(), "the first miles count from the new start")
+	state.plan_trip("route66", "flagstaff", "amarillo")
+	check(state.drive_from == "" and state.drive_to == "" and state.trip_at == 0, "an end before the start: the whole trip")

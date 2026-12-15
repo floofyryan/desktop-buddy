@@ -76,6 +76,12 @@ var _travel_saved: Label
 var _travel_show: Button
 var _next_trip_label: Label
 var _next_trip_page: VBoxContainer
+## "Your own trip": where the next drive starts and ends.
+var _plan_from: OptionButton
+var _plan_to: OptionButton
+var _plan_whole: Button
+var _plan_note: Label
+var _plan_key := ""
 var _how_far_label: Label
 var _tabs: TabContainer
 var _trip_cards: Array = []
@@ -541,6 +547,8 @@ func _build_trip_tab(list: VBoxContainer) -> void:
 	_next_trip_label = _dim_label("")
 	_next_trip_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	pages[2].add_child(_next_trip_label)
+	_build_plan(pages[2])
+	_add_heading(pages[2], "Trips")
 	var cards := HFlowContainer.new()
 	cards.add_theme_constant_override("h_separation", 10)
 	cards.add_theme_constant_override("v_separation", 10)
@@ -571,6 +579,89 @@ func _on_trip_card_picked(trip: Dictionary) -> void:
 	_refresh_trip_cards()
 
 
+## "Your own trip": drive just part of the chosen trip, from one of its
+## stops to a later one.
+func _build_plan(page: VBoxContainer) -> void:
+	_add_heading(page, "Your own trip")
+	_plan_note = _dim_label("")
+	_plan_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	page.add_child(_plan_note)
+	var row := HFlowContainer.new()
+	row.add_theme_constant_override("h_separation", 8)
+	row.add_theme_constant_override("v_separation", 6)
+	page.add_child(row)
+	row.add_child(_dim_label("Start at"))
+	_plan_from = OptionButton.new()
+	_plan_from.tooltip_text = "The stop to set off from"
+	row.add_child(_plan_from)
+	row.add_child(_dim_label("End at"))
+	_plan_to = OptionButton.new()
+	_plan_to.tooltip_text = "The stop to finish at"
+	row.add_child(_plan_to)
+	_plan_whole = Button.new()
+	_plan_whole.text = "Whole trip"
+	_plan_whole.tooltip_text = "Drive the whole trip, start to end"
+	row.add_child(_plan_whole)
+	_plan_from.item_selected.connect(func(_i): _on_plan_changed(true))
+	_plan_to.item_selected.connect(func(_i): _on_plan_changed(false))
+	_plan_whole.pressed.connect(func():
+		GameState.plan_trip(_plan_trip().id, "", "")
+		Sfx.play("pick")
+		_refresh_trip_cards())
+
+
+## The trip "Your own trip" plans: the one you've just set off on, while it
+## can still be changed, or else the next.
+func _plan_trip() -> Dictionary:
+	return GameState.trip() if GameState.can_change_trip() else GameState.upcoming_trip()
+
+
+## A start at or after the end moves the other end along to just past it.
+func _on_plan_changed(moved_start: bool) -> void:
+	var trip := _plan_trip()
+	var a: int = _plan_from.get_selected_id()
+	var b: int = _plan_to.get_selected_id()
+	if a >= b:
+		if moved_start:
+			b = a + 1
+		else:
+			a = b - 1
+	GameState.plan_trip(trip.id, trip.stops[a].id, trip.stops[b].id)
+	Sfx.play("pick")
+	_refresh_trip_cards()
+
+
+func _refresh_plan() -> void:
+	var trip := _plan_trip()
+	var now := GameState.can_change_trip()
+	var from := GameState.drive_from if now else GameState.next_from
+	var to := GameState.drive_to if now else GameState.next_to
+	var key := "%s|%s|%s|%s" % [trip.id, from, to, now]
+	if key == _plan_key:
+		return
+	_plan_key = key
+	_plan_note.text = ("Drive just part of %s: pick the stop to start at and the one to end at. You're on it now, so it starts at once." if now
+			else "Drive just part of %s next: pick the stop to start at and the one to end at. Only the whole trip counts as driving it.") % trip.name
+	_plan_from.clear()
+	_plan_to.clear()
+	var start := 0
+	var end: int = trip.stops.size() - 1
+	for i in trip.stops.size():
+		var stop: Dictionary = trip.stops[i]
+		var text := "%s (mile %s)" % [Route.label(stop), Fmt.with_commas(stop.miles)]
+		if i < trip.stops.size() - 1:
+			_plan_from.add_item(text, i)
+		if i > 0:
+			_plan_to.add_item(text, i)
+		if stop.id == from:
+			start = i
+		if stop.id == to:
+			end = i
+	_plan_from.select(_plan_from.get_item_index(start))
+	_plan_to.select(_plan_to.get_item_index(end))
+	_plan_whole.disabled = from == "" and to == ""
+
+
 ## Marks the trip you're on and the one you'll take after it.
 func _refresh_trip_cards() -> void:
 	var upcoming := GameState.upcoming_trip()
@@ -579,11 +670,12 @@ func _refresh_trip_cards() -> void:
 				GameState.trip().name, GameState.CHANGE_TRIP_MILES]
 	else:
 		_next_trip_label.text = "After %s, you'll set off on %s. Click a trip to take it next instead." % [
-				GameState.trip().to, upcoming.name]
+				GameState.drive_end_stop().name, GameState.next_drive_text()]
 	for card in _trip_cards:
 		card.current = card.trip.id == GameState.trip_id
 		card.chosen = card.trip.id == upcoming.id
 		card.queue_redraw()
+	_refresh_plan()
 	_refresh_trip_log()
 
 
@@ -598,12 +690,18 @@ func _refresh_trip_log() -> void:
 	var any := false
 	for trip in Route.TRIPS:
 		var times: int = GameState.trips_done.get(trip.id, 0)
-		if times == 0:
+		var runs := GameState.runs_of(trip.id)
+		if times == 0 and runs.is_empty():
 			continue
 		any = true
-		var runs := GameState.runs_of(trip.id)
-		var bits := ["Driven once" if times == 1 else "Driven %d times" % times]
-		var timed := runs.filter(func(run): return run.days > 0)
+		var parts := runs.filter(func(run): return run.get("part", []).size() == 2).size()
+		var bits := []
+		if times > 0:
+			bits.append("Driven once" if times == 1 else "Driven %d times" % times)
+		if parts > 0:
+			bits.append("part of it once" if parts == 1 and times > 0 else ("Part of it once" if parts == 1 else
+					("part of it %d times" if times > 0 else "Part of it %d times") % parts))
+		var timed := runs.filter(func(run): return run.days > 0 and run.get("part", []).is_empty())
 		if not timed.is_empty():
 			var fastest: int = timed.map(func(run): return run.days).min()
 			bits.append(("in %s" if times == 1 else "fastest in %s") % _days_text(fastest))
@@ -687,7 +785,11 @@ func _open_trip_log(trip: Dictionary) -> void:
 			when = "%s to %s" % [_date_text(run.began), when]
 		var heading := Label.new()
 		heading.add_theme_font_override("font", UiTheme.FONT_BOLD)
-		heading.text = "Drive %d · %s%s" % [run.drive, when, " (%s)" % _days_text(run.days) if run.days > 0 else ""]
+		var which := "Drive %d" % run.drive
+		var own: Array = run.get("part", [])
+		if own.size() == 2:
+			which = "Your own trip, %s to %s" % [Route.find(own[0]).get("name", "?"), Route.find(own[1]).get("name", "?")]
+		heading.text = "%s · %s%s" % [which, when, " (%s)" % _days_text(run.days) if run.days > 0 else ""]
 		column.add_child(heading)
 		var lines := []
 		if run.best_day != "" and run.best_miles > 0:

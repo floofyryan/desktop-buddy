@@ -440,7 +440,7 @@ func _on_feet_changed() -> void:
 
 func _on_stop_reached(stop: Dictionary, drive: int, rewards: Array) -> void:
 	var text := "Welcome to %s!" % Route.label(stop)
-	var trip_end := Route.is_trip_end(stop)
+	var trip_end := GameState.ends_drive(stop)
 	if trip_end:
 		_trip_end_ms = Time.get_ticks_msec()
 	elif Time.get_ticks_msec() - _trip_end_ms < TRIP_END_HOLD_MS and _trip_end_ms > 0:
@@ -450,7 +450,7 @@ func _on_stop_reached(stop: Dictionary, drive: int, rewards: Array) -> void:
 		get_tree().create_timer(wait).timeout.connect(_on_stop_reached.bind(stop, drive, rewards))
 		return
 	if trip_end:
-		text = "We made it to %s! End of %s!" % [stop.name, Route.trip_of(stop).name]
+		text = "We made it to %s! End of %s!" % [stop.name, GameState.drive_name()]
 	elif drive > 1 and rewards.is_empty():
 		text = "Back in %s!" % Route.label(stop)
 	if not rewards.is_empty():
@@ -468,16 +468,18 @@ func _on_stop_reached(stop: Dictionary, drive: int, rewards: Array) -> void:
 		get_tree().create_timer(6.5).timeout.connect(func():
 			var next := GameState.trip()
 			var again: bool = GameState.trips_done.get(next.id, 0) > 0
-			say("%s %s, %s to %s!" % ["Off on" if not again else "Back on", next.name, next.from, next.to]))
+			var where: String = GameState.drive_name() if GameState.is_part_trip() \
+					else "%s, %s to %s" % [next.name, next.from, next.to]
+			say("%s %s!" % ["Off on" if not again else "Back on", where]))
 
 
 ## The card by the buddy for a stop just reached (scripts/stop_card.gd).
 ## Passing several stops at once shows the last of them.
 func _show_stop_card(stop: Dictionary, rewards: Array) -> void:
-	if _stop_card and _stop_card.showing_trip_end() and not Route.is_trip_end(stop):
+	if _stop_card and _stop_card.showing_trip_end() and not GameState.ends_drive(stop):
 		return
 	_make_stop_card()
-	var trip_end := Route.is_trip_end(stop)
+	var trip_end := GameState.ends_drive(stop)
 	_stop_card.fill(stop, rewards, GameState.upcoming_trip() if trip_end else {},
 			GameState.trip_recap(Route.trip_of(stop)) if trip_end else {})
 	_stop_card.pop_up(Rect2i(_window.position, _window.size), _window.current_screen)

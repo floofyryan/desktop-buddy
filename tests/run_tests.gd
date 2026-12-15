@@ -531,11 +531,11 @@ func test_stop_card() -> void:
 	var text: String = card.summary()
 	check(text.contains("Portland, ME") and text.contains("Lobster Boat"), "the card names the stop and its unlocks")
 	check(text.contains("Next stop: Freeport, ME, 16 miles") and text.contains("US 1"), "the card shows the road on to the next stop")
-	var trip_end: Dictionary = Route.find("pikes_peak")
-	card.fill(trip_end, [], Route.after("colorado"))
-	check(card.summary().contains("End of Colorado Rockies!") and card.summary().contains("Next: Route 66"),
+	var trip_end: Dictionary = Route.find("crater_lake")
+	card.fill(trip_end, [], Route.after("cascades"))
+	check(card.summary().contains("End of Cascade Volcanoes!") and card.summary().contains("Next: Route 66"),
 			"at the end of a trip the card names the next trip")
-	card.fill(trip_end, [], Route.after("colorado"), {miles = 645, days = 12, postcards = [5, 5], souvenirs = [4, 6]})
+	card.fill(trip_end, [], Route.after("cascades"), {miles = 645, days = 12, postcards = [5, 5], souvenirs = [4, 6]})
 	check(card.summary().contains("645 miles in 12 days · 5 of 5 postcards · 4 of 6 souvenirs") and card.summary().contains("Choose another trip"),
 			"the end-of-trip card sums up the trip: %s" % card.summary())
 	card.free()
@@ -735,6 +735,12 @@ func test_terrain() -> void:
 	OS.set_environment("DESKTOP_BUDDY_HOUR", "13")
 	check(trip_map.night_level() == 0.0, "and light at 1 pm")
 	OS.unset_environment("DESKTOP_BUDDY_HOUR")
+	# Each picture is imported compressed for the graphics card, with mipmaps,
+	# so it stays smooth zoomed out (a new trip's picture needs this set).
+	for name in ["us"] + Route.TRIPS.map(func(trip): return trip.id):
+		var settings := FileAccess.get_file_as_string("res://art/terrain/%s.jpg.import" % name)
+		check(settings.contains("compress/mode=2") and settings.contains("mipmaps/generate=true"),
+				"the %s terrain picture is compressed, with mipmaps" % name)
 	var places = JSON.parse_string(FileAccess.get_file_as_string("res://data/terrain.json"))
 	check(places is Dictionary and places.has("us"), "the terrain pictures are listed")
 	for trip in Route.TRIPS:

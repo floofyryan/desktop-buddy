@@ -828,7 +828,22 @@ def hat_marmot(sp):
     sp.put(s.rect(14, 12.4, 15.4, 13.4) | s.rect(18, 12.4, 19.4, 13.4), RAMPS["brown"][1])
 
 
+
+def hat_bigfoot(sp):
+    """A little shaggy Bigfoot plush perched on the head, from the Cascade woods."""
+    s = sp.s
+    body = s.ellipse(16, 8, 4.6, 5)
+    sp.fill(body, "brown", radius=3, bias=0.05, texture=0.45, clump=0.8, seed=224)
+    sp.fill(s.ellipse(16.6, 9, 2.4, 2.8), "wood", radius=2, outline=False, bias=0.1)
+    sp.fill(s.circle(17.5, 2.8, 2.7), "brown", radius=2, bias=0.1, texture=0.4, seed=225)
+    sp.fill(s.ellipse(18.4, 3.4, 1.7, 1.3), "wood", mode="flat", outline=False, bias=0.2)
+    sp.px([(18, 3), (20, 3)], OUTLINE)
+    for x in (11.5, 20.5):
+        sp.fill(s.ellipse(x, 8.5, 1.4, 3), "brown", radius=1, bias=-0.1)
+    sp.put(s.rect(13.5, 12.4, 15.2, 13.4) | s.rect(17, 12.4, 18.7, 13.4), RAMPS["brown"][0])
+
 HATS = {
+    "hat_bigfoot": hat_bigfoot,
     "hat_ski": hat_ski,
     "hat_marmot": hat_marmot,
     "hat_lobster": hat_lobster,
@@ -1398,7 +1413,30 @@ def extra_sandboard(sp):
     sp.put(s.rect(25.5, 35.5, 28, 36.5) & board, RAMPS["black"][2])
 
 
+
+def extra_coffee(sp):
+    """A paper cup of coffee with a sleeve and a lid, steaming."""
+    s = sp.s
+    cup = s.poly([(22.5, 36), (27.5, 36), (26.8, 43.5), (23.2, 43.5)])
+    sp.fill(cup, "white", mode="vcyl")
+    sp.fill(cup & s.rect(20, 38.5, 30, 41), "wood", mode="flat", outline=False, bias=0.1)
+    sp.fill(s.rect(22, 34.8, 28, 36.4, r=0.6), "black", mode="hcyl", bias=0.2)
+    sp.put(s.line([(24.5, 33.5), (25.5, 32), (24.8, 30.5)], 0.4), RAMPS["white"][2], alpha=0.6)
+    sp.fill(s.rect(20.5, 37.5, 23.2, 40.5, r=0.8), "skin", mode="flat", outline=False)
+
+
+def extra_iceaxe(sp):
+    """An ice axe held at the side, its head up by the shoulder."""
+    s = sp.s
+    sp.fill(s.rect(26.6, 27, 28, 45, r=0.5), "orange", mode="vcyl")
+    head = s.poly([(23, 27.5), (27, 26), (31.5, 26.8), (32, 28), (27.5, 28.2), (23.5, 29)])
+    sp.fill(head, "steel", mode="hcyl", bias=0.15)
+    sp.put(s.rect(26.6, 44, 28, 45.5), RAMPS["steel"][2])
+    sp.fill(s.rect(24.5, 35, 27, 38, r=0.8), "skin", mode="flat", outline=False)
+
 EXTRAS = {
+    "extra_coffee": extra_coffee,
+    "extra_iceaxe": extra_iceaxe,
     "extra_skis": extra_skis,
     "extra_sandboard": extra_sandboard,
     "extra_buoy": extra_buoy,
@@ -1676,6 +1714,24 @@ def decal(kind):
             leaf = s.circle(cx, cy, 2.4) | s.poly([(cx - 2.3, cy - 0.3), (cx, cy - 3.8), (cx + 2.3, cy - 0.3)])
             sp.fill(leaf & side, ramp, mode="flat", bias=0.2)
             sp.put(s.line([(cx, cy - 2.6), (cx, cy + 3.5)], 0.4) & side, RAMPS["brown"][2])
+    elif kind == "orca":
+        orca = s.ellipse(33, 27, 7, 2.6) | s.poly([(25, 26), (27, 25), (24.5, 23.5), (23.5, 25), (24, 27), (23.5, 29.5), (26, 28)])
+        orca |= s.poly([(33, 24.8), (34, 20.5), (35.5, 25)])
+        sp.fill(orca & side, "black", mode="flat", bias=0.15)
+        sp.put(s.ellipse(37.5, 26, 1.4, 0.7) & side, RAMPS["white"][4])
+        sp.put(s.ellipse(33, 28.6, 4, 0.9) & side, RAMPS["white"][3])
+    elif kind == "volcano":
+        cone = s.poly([(26, 31), (32, 23.5), (35, 23.5), (42, 31)]) & side
+        sp.fill(cone, "steel", mode="flat", bias=-0.1)
+        sp.put(s.poly([(30.4, 25.5), (32, 23.5), (35, 23.5), (37, 26), (35, 25), (33.5, 26.2), (32, 25)]) & side, RAMPS["white"][4])
+        for k, (x, y, r) in enumerate(((33.5, 21, 1.6), (35.5, 19, 1.9), (34, 16.8, 1.5))):
+            sp.fill(s.circle(x, y, r) & side, "steel", mode="flat", bias=0.25 - k * 0.05, outline=False)
+    elif kind == "salmon":
+        fish = s.ellipse(33, 27, 6, 2.2) | s.poly([(27.5, 27), (24.5, 24.5), (25.5, 27), (24.5, 29.5)])
+        sp.fill(fish & side, "red", mode="flat", bias=0.05)
+        sp.put(s.ellipse(33, 28.2, 4.5, 0.8) & side, RAMPS["pink"][3])
+        sp.put(s.poly([(36, 25.3), (39, 26.6), (36, 27)]) & side, RAMPS["leaf"][2])
+        sp.px([(37, 26)], OUTLINE)
     elif kind == "mountain":
         peaks = s.poly([(30, 31), (38, 22.5), (42, 26.5), (48, 21), (58, 31)]) & side
         sp.fill(peaks, "white", mode="flat")
@@ -1887,6 +1943,46 @@ def lobsterboat_front():
            (56, 31), (56, 32), (56, 33), (57, 33), (58, 33), (58, 31), (58, 32), (58, 34), (58, 35)], WHITE)
     return sp
 
+
+# The car ferry (Cascade Volcanoes): a double-ended Puget Sound ferry, white
+# decks and green trim, a wheelhouse at each end and a stack in the middle,
+# little cars parked on the car deck. Same size and waterline as the sailboat.
+def ferry_back():
+    sp = Sprite(BOAT_W, BOAT_H)
+    s = sp.s
+    # A squat funnel at the stern end, white with a black top and a green band.
+    sp.fill(s.poly([(49, 12), (50.5, 4), (57.5, 4), (59, 12)]), "white", mode="vcyl")
+    sp.fill(s.rect(50.3, 3, 57.7, 5.2), "black", mode="flat")
+    sp.fill(s.rect(50, 7.5, 58, 9), "green", mode="flat", outline=False)
+    # The passenger deck: a long white cabin with a row of windows.
+    cabin = s.rect(6, 13, 58, 21)
+    sp.fill(cabin, "white", mode="vcyl")
+    for x in range(9, 56, 4):
+        sp.fill(s.rect(x, 15, x + 2.5, 18), "glass", mode="flat", outline=False)
+    sp.fill(s.rect(4, 11.5, 60, 13.5, r=0.5), "green", mode="hcyl")
+    # A wheelhouse at each end (the stern one under the funnel).
+    for x in (6, 38):
+        sp.fill(s.rect(x, 7, x + 8, 12), "white", mode="vcyl")
+        sp.fill(s.rect(x + 1, 8.5, x + 7, 10.5), "glass", mode="flat", outline=False)
+        sp.fill(s.rect(x - 0.5, 6, x + 8.5, 7.5, r=0.4), "green", mode="hcyl")
+    # The open car deck under it, with little cars parked nose to tail.
+    sp.fill(s.rect(4, 21, 60, 27), "black", mode="flat", bias=0.15, outline=False)
+    for x, ramp in ((7, "red"), (16, "blue"), (25, "gold"), (34, "white"), (43, "leaf"), (52, "steel")):
+        sp.fill(s.rect(x, 23, x + 7, 26.5, r=1), ramp, mode="vcyl", bias=0.1)
+        sp.fill(s.rect(x + 1.5, 22, x + 5, 23.5, r=0.6), "glass", mode="flat", outline=False)
+    return sp
+
+
+def ferry_front():
+    sp = Sprite(BOAT_W, BOAT_H)
+    s = sp.s
+    hull = s.poly([(0, 26), (64, 26), (62, 34), (57, 42.5), (7, 42.5), (2, 34)])
+    sp.fill(hull, "paint", radius=6)
+    sp.fill(hull & s.below(36), "green", mode="flat", bias=-0.1, outline=False)
+    sp.fill(s.rect(0, 25, 64, 28, r=0.5), "white", mode="hcyl")
+    for x in range(6, 60, 6):
+        sp.px([(x, 31), (x + 1, 31)], RAMPS["black"][1])
+    return sp
 
 # The paddle steamer (Great River Road): a white cabin with two tall
 # stacks behind the pilot, and a red paddle wheel turning at the stern.
@@ -3275,6 +3371,76 @@ def sign_us24():
     return sp
 
 
+
+def stump():
+    """An old-growth stump, mossy and ferny, from the logging days."""
+    sp = prop(22, 14)
+    s = sp.s
+    ground_shadow(sp, 11, 10)
+    trunk = s.poly([(2, 14), (4, 5), (18, 4), (20, 14)])
+    sp.fill(trunk, "wood", mode="vcyl", texture=0.35, seed=310)
+    sp.fill(s.ellipse(11, 4.5, 7, 1.8), "cream", mode="flat", bias=-0.1)
+    sp.put(s.ellipse(11, 4.5, 4, 1) & ~s.ellipse(11, 4.5, 3, 0.6), RAMPS["wood"][2])
+    moss = s.poly([(2, 14), (3, 9), (6, 8), (7, 12), (11, 10), (14, 12), (17, 7), (20, 9), (20, 14)]) & trunk
+    sp.fill(moss, "leaf", mode="flat", texture=0.5, clump=0.8, seed=311, outline=False)
+    sp.put(s.line([(15, 1), (16.5, 4.5)], 0.5) | s.line([(18, 1.5), (16.5, 4.5)], 0.5), RAMPS["green"][2])
+    return sp
+
+
+def volcano():
+    """A snowy volcano far off on the horizon, its glaciers catching the light."""
+    sp = prop(64, 30)
+    s = sp.s
+    cone = s.poly([(0, 30), (14, 20), (24, 10), (29, 5), (35, 5), (40, 10), (50, 20), (64, 30)])
+    sp.fill(cone, "steel", mode="flat", radius=10, bias=-0.15, texture=0.2, clump=2, seed=312)
+    snow = s.poly([(17, 17.5), (24, 10), (29, 5), (35, 5), (40, 10), (47, 17.5), (43, 16), (40, 19), (36, 15),
+                   (32, 20), (28, 15), (24, 19.5), (21, 16)]) & cone
+    sp.fill(snow, "white", mode="flat", outline=False, bias=0.1)
+    sp.put(snow & s.rect(32, 0, 64, 30), RAMPS["white"][2], alpha=0.6)
+    sp.put(cone & s.below(26), RAMPS["green"][1], alpha=0.5)
+    return sp
+
+
+def waterfall():
+    """A waterfall dropping off a mossy cliff into a pool."""
+    sp = prop(30, 40)
+    s = sp.s
+    cliff = s.poly([(0, 40), (1, 8), (5, 2), (12, 0), (20, 0.5), (26, 3), (29, 9), (30, 40)])
+    sp.fill(cliff, "black", mode="vcyl", radius=6, bias=0.3, texture=0.4, clump=1.5, seed=313)
+    sp.fill(cliff & s.poly([(0, 14), (6, 10), (9, 16), (0, 22)]), "leaf", mode="flat", texture=0.5, seed=314, outline=False)
+    sp.fill(cliff & s.poly([(30, 12), (24, 9), (21, 17), (30, 24)]), "leaf", mode="flat", texture=0.5, seed=315, outline=False)
+    fall = s.poly([(12, 1), (18, 1), (19.5, 36), (10.5, 36)])
+    sp.fill(fall, "cyan", mode="vcyl", bias=0.25, outline=False)
+    for x in (13, 15.5, 17.5):
+        sp.put(s.line([(x, 2), (x + (x - 15) * 0.1, 35)], 0.35), RAMPS["white"][4], alpha=0.7)
+    sp.fill(s.ellipse(15, 37.5, 10, 2.4), "cyan", mode="flat", bias=-0.1)
+    sp.put(s.ellipse(15, 36.5, 5, 1.3), "ffffff", alpha=0.7)
+    return sp
+
+
+def lavarock():
+    """A heap of black, glassy lava rock and a juniper's worth of sage."""
+    sp = prop(22, 11)
+    s = sp.s
+    ground_shadow(sp, 10, 10)
+    heap = s.poly([(0.5, 11), (2, 6), (5, 3), (9, 2), (12, 4), (15, 3), (18.5, 6), (21, 11)])
+    sp.fill(heap, "black", radius=3, bias=0.2, texture=0.55, clump=0.7, seed=316)
+    sp.px([(6, 4), (13, 5), (9, 3), (16, 7)], RAMPS["black"][4])
+    return sp
+
+
+def sign_us97():
+    """A US 97 shield on a post, for the Cascade volcanoes."""
+    sp = prop(18, 28)
+    s = sp.s
+    sp.fill(s.rect(8, 12, 10.5, 28), "wood", mode="vcyl")
+    shield = s.poly([(1, 1), (5, 0), (9, 1.5), (13, 0), (17, 1), (17, 8), (13, 12), (9, 14), (5, 12), (1, 8)])
+    sp.fill(shield, "white", mode="flat")
+    nine = [(0, 0), (1, 0), (2, 0), (0, 1), (2, 1), (0, 2), (1, 2), (2, 2), (2, 3), (2, 4)]
+    seven = [(0, 0), (1, 0), (2, 0), (2, 1), (1, 2), (1, 3), (1, 4)]
+    sp.px([(5 + x, 4 + y) for x, y in nine] + [(10 + x, 4 + y) for x, y in seven], OUTLINE)
+    return sp
+
 SCENERY = {
     "tree": tree, "fence": fence, "corn": corn, "hay": hay, "barn": barn, "silo": silo,
     "windmill": windmill, "grass": grass, "pumpjack": pumpjack,
@@ -3291,6 +3457,7 @@ SCENERY = {
     "covered_bridge": covered_bridge, "cider_stand": cider_stand,
     "aspen": aspen, "ponderosa": ponderosa, "dune": dune, "rabbitbrush": rabbitbrush, "snowfence": snowfence,
     "elk": elk, "sign_us24": sign_us24,
+    "stump": stump, "volcano": volcano, "waterfall": waterfall, "lavarock": lavarock, "sign_us97": sign_us97,
 }
 
 
@@ -3314,7 +3481,7 @@ def main():
     vehicle("car", "front", [car(0.0), car(math.pi / 4)])
     for kind in ("stripes", "number", "flames", "wave", "star", "mountain", "paddle", "notes", "fleur", "lobster", "leaf",
                  "bison", "compass", "guitar", "firefly", "dogwood", "flamingo", "palm", "sunset", "stickers", "arch", "lizard", "milkyway",
-                 "lighthouse", "whale", "anchor", "columbine", "elk", "aspen"):
+                 "lighthouse", "whale", "anchor", "columbine", "elk", "aspen", "orca", "volcano", "salmon"):
         decal(kind).save_flat(os.path.join(VEHICLES, "decal_%s.png" % kind))
     vehicle("boat", "back", [boat_back()])
     vehicle("airboat", "back", [airboat_back(i) for i in range(3)])
@@ -3322,6 +3489,8 @@ def main():
     vehicle("boat", "front", [boat_front()])
     vehicle("lobsterboat", "back", [lobsterboat_back()])
     vehicle("lobsterboat", "front", [lobsterboat_front()])
+    vehicle("ferry", "back", [ferry_back()])
+    vehicle("ferry", "front", [ferry_front()])
     vehicle("surfboard", "front", [surfboard()])
     vehicle("steamer", "back", [steamer_back()])
     vehicle("steamer", "front", [steamer_front(i) for i in range(3)])

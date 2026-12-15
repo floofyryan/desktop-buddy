@@ -6,7 +6,8 @@ class_name Route
 ## the Blue Ridge Parkway and the Natchez Trace from Virginia to Natchez, and
 ## then along the Gulf Coast from New Orleans to Key West, and then through
 ## canyon country from Las Vegas round to the Grand Canyon and Hoover Dam, and
-## then up the New England coast from Philadelphia and New York City to Acadia in Maine.
+## then up the New England coast from Philadelphia and New York City to Acadia in Maine,
+## through the Colorado Rockies, and past the Cascade volcanoes from Seattle to Crater Lake.
 ##
 ## Distance is measured in feet. Every key you type moves you along by the
 ## stride of the best vehicle you've unlocked (Catalog.VEHICLES, `feet`): a
@@ -948,6 +949,77 @@ const COLORADO := [
 		rewards = ["paint_alpenglow"]},
 ]
 
+## The Cascade volcanoes: from Seattle by Tacoma up to the meadows of Mount
+## Rainier, into the blast zone of Mount St. Helens, down to Portland and up
+## the Columbia River Gorge past Multnomah Falls, round Mount Hood to
+## Timberline Lodge, out into the high desert by Smith Rock and Bend, and
+## down to the rim of Crater Lake.
+const CASCADES := [
+	{id = "cv_seattle", name = "Seattle", state = "WA", miles = 0, lat = 47.607, lon = -122.33, major = true,
+		region = "cascades", sight = "Green-and-white ferries crossing Elliott Bay", rewards = []},
+	{id = "tacoma", name = "Tacoma", state = "WA", miles = 32, lat = 47.233, lon = -122.43,
+		region = "cascades", sight = "Glass art glowing in the old port", via = [[47.558, -122.321], [47.49, -122.264], [47.433, -122.27], [47.408, -122.292], [47.322, -122.295],
+			[47.243, -122.336]], roads = [["I-5", 0.49]],
+		rewards = ["ferry", "paint_sound", "decal_orca"]},
+	{id = "paradise", name = "Paradise", state = "WA", miles = 104, lat = 46.785, lon = -121.735, major = true,
+		region = "meadows", sight = "Wildflower meadows under the glaciers of Mount Rainier", via = [[47.084, -122.435], [47.02, -122.369], [46.89, -122.359], [46.865, -122.346], [46.857, -122.303],
+			[46.834, -122.32], [46.8, -122.29], [46.763, -122.192], [46.755, -121.95], [46.731, -121.833],
+			[46.777, -121.788]], roads = [["WA 7", 0.29], ["WA 706", 0.66], ["Paradise", 0.92]],
+		rewards = ["paint_rainier", "paint_lupine"]},
+	{id = "morton", name = "Morton", state = "WA", miles = 152, lat = 46.558, lon = -122.275,
+		region = "cascades", sight = "Log trucks rolling through a logging town", via = [[46.77, -121.773], [46.782, -121.763], [46.781, -121.78], [46.777, -121.788], [46.731, -121.833],
+			[46.755, -121.95], [46.763, -122.192], [46.725, -122.219], [46.704, -122.199], [46.652, -122.201]], roads = [["Paradise", 0.12], ["WA 706", 0.51], ["WA 7", 0.83]],
+		rewards = ["hat_bigfoot"]},
+	{id = "castle_rock", name = "Castle Rock", state = "WA", miles = 203, lat = 46.281, lon = -122.901,
+		region = "cascades", sight = "The road up toward the mountain that blew its top", via = [[46.533, -122.387], [46.536, -122.546], [46.513, -122.576], [46.533, -122.614], [46.532, -122.746],
+			[46.544, -122.8], [46.544, -122.832], [46.547, -122.869], [46.547, -122.874], [46.547, -122.874],
+			[46.547, -122.876], [46.547, -122.877], [46.547, -122.878], [46.547, -122.878], [46.548, -122.878],
+			[46.548, -122.877], [46.547, -122.877], [46.546, -122.877], [46.545, -122.877], [46.496, -122.877],
+			[46.494, -122.877], [46.409, -122.89], [46.318, -122.915]], roads = [["US 12", 0.32], ["I-5", 0.81]],
+		rewards = ["extra_coffee"]},
+	{id = "johnston_ridge", name = "Mount St. Helens", state = "WA", miles = 254, lat = 46.277, lon = -122.217, major = true,
+		region = "meadows", sight = "Into the blast zone, the crater open to the north", via = [[46.306, -122.884], [46.297, -122.807], [46.325, -122.732], [46.36, -122.694], [46.356, -122.65],
+			[46.379, -122.601], [46.364, -122.592], [46.369, -122.541], [46.328, -122.488], [46.31, -122.353],
+			[46.293, -122.347], [46.312, -122.282], [46.283, -122.26], [46.29, -122.219], [46.282, -122.195],
+			[46.278, -122.23]], roads = [["WA 504", 0.5]],
+		rewards = ["decal_volcano", "paint_ash"]},
+	{id = "cv_portland", name = "Portland", state = "OR", miles = 362, lat = 45.53, lon = -122.665,
+		region = "cascades", sight = "Roses in bloom and food carts on every corner", via = [[46.278, -122.23], [46.282, -122.195], [46.283, -122.26], [46.312, -122.282], [46.293, -122.347],
+			[46.31, -122.353], [46.328, -122.488], [46.369, -122.541], [46.364, -122.592], [46.379, -122.601],
+			[46.356, -122.65], [46.36, -122.694], [46.325, -122.732], [46.297, -122.806], [46.306, -122.882],
+			[46.284, -122.904], [46.253, -122.884], [46.13, -122.899], [46, -122.843], [45.87, -122.709],
+			[45.795, -122.677], [45.712, -122.653], [45.597, -122.685]], roads = [["WA 504", 0.24], ["I-5", 0.74]],
+		rewards = ["paint_rose"]},
+	{id = "multnomah_falls", name = "Multnomah Falls", state = "OR", miles = 392, lat = 45.578, lon = -122.117, major = true,
+		region = "gorge", sight = "A waterfall over 600 feet tall, with a little stone bridge across it", via = [[45.532, -122.569], [45.547, -122.551], [45.542, -122.257]], roads = [["I-84", 0.45]],
+		rewards = ["paint_gorge", "decal_salmon"]},
+	{id = "hood_river", name = "Hood River", state = "OR", miles = 424, lat = 45.712, lon = -121.516,
+		region = "gorge", sight = "Windsurfers flying across the Columbia", via = [[45.639, -121.933], [45.696, -121.83], [45.687, -121.707]], roads = [["Historic Columbia River Highway", 0.06], ["I-84", 0.56]],
+		rewards = ["paint_pear"]},
+	{id = "timberline", name = "Timberline Lodge", state = "OR", miles = 472, lat = 45.284, lon = -121.714, major = true,
+		region = "meadows", sight = "A great stone-and-timber lodge high on Mount Hood", via = [[45.71, -121.502], [45.631, -121.513], [45.555, -121.568], [45.474, -121.561], [45.45, -121.583],
+			[45.341, -121.57], [45.313, -121.661], [45.284, -121.676]], roads = [["OR 35", 0.43]],
+		rewards = ["extra_iceaxe", "paint_hood"]},
+	{id = "madras", name = "Madras", state = "OR", miles = 539, lat = 44.633, lon = -121.13,
+		region = "highdesert", sight = "Out of the trees into the high desert", via = [[45.209, -121.699], [45.159, -121.662], [45.107, -121.559], [45.055, -121.513], [45.022, -121.513],
+			[44.963, -121.465], [44.867, -121.424], [44.786, -121.321], [44.76, -121.227], [44.719, -121.228],
+			[44.721, -121.177]], roads = [["US 26", 0.54]],
+		rewards = []},
+	{id = "smith_rock", name = "Smith Rock", state = "OR", miles = 564, lat = 44.352, lon = -121.179,
+		region = "highdesert", sight = "Climbers on towering walls of orange rock", via = [[44.462, -121.199]], roads = [["US 97", 0.46]],
+		rewards = ["paint_smithrock"]},
+	{id = "bend", name = "Bend", state = "OR", miles = 590, lat = 44.058, lon = -121.307,
+		region = "highdesert", sight = "Floating the river through town, ponderosas all around", via = [[44.273, -121.17], [44.116, -121.291]], roads = [["US 97", 0.58]],
+		rewards = ["paint_highdesert"]},
+	{id = "lava_butte", name = "Lava Butte", state = "OR", miles = 601, lat = 43.91, lon = -121.353,
+		region = "highdesert", sight = "Up a cinder cone, black lava all around", via = [[43.976, -121.346]], roads = [["US 97", 0.6]],
+		rewards = ["paint_obsidian"]},
+	{id = "crater_lake", name = "Crater Lake", state = "OR", miles = 695, lat = 42.91, lon = -122.149, major = true,
+		region = "meadows", sight = "The deepest, bluest lake in the country, in a sunken volcano", via = [[43.851, -121.415], [43.701, -121.478], [43.445, -121.708], [43.313, -121.768], [43.233, -121.79],
+			[43.187, -121.781], [43.081, -121.825], [43.089, -122.116], [43.028, -122.119], [42.942, -122.181]], roads = [["US 97", 0.34], ["OR 138", 0.76]],
+		rewards = ["paint_craterlake"]},
+]
+
 const TRIPS := [
 	{id = "route66", name = "Route 66", from = "Chicago", to = "Santa Monica", shield = "66", sign = "sign66",
 		bounds = [-119.6, -86.8, 42.4, 33.4], lon_scale = 0.8, seas = [["PACIFIC\nOCEAN", [33.55, -119.45]]], stops = ROUTE_66},
@@ -973,6 +1045,8 @@ const TRIPS := [
 		stops = NEW_ENGLAND},
 	{id = "colorado", name = "Colorado Rockies", from = "Denver", to = "Pikes Peak", shield = "24", sign = "sign_us24",
 		bounds = [-107.1, -103.9, 40.9, 37.1], lon_scale = 0.78, seas = [], stops = COLORADO},
+	{id = "cascades", name = "Cascade Volcanoes", from = "Seattle", to = "Crater Lake", shield = "97", sign = "sign_us97",
+		bounds = [-123.5, -120.3, 47.9, 42.6], lon_scale = 0.71, seas = [["Puget\nSound", [47.45, -122.6]]], stops = CASCADES},
 ]
 
 ## State names as the map has them, for each stop's state.

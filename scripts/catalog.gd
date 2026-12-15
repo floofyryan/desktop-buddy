@@ -40,6 +40,8 @@ const VEHICLES := [
 		desc = "Chugs across its own little harbour with traps stacked on deck. Double-click to toss out a buoy."},
 	{id = "train", name = "Steam Engine", feet = 40.0, script = "res://scripts/vehicles/train.gd",
 		desc = "A little narrow-gauge engine that lays its own track along the taskbar. Double-click for the whistle."},
+	{id = "ferry", name = "Car Ferry", feet = 44.0, script = "res://scripts/vehicles/ferry.gd",
+		desc = "A green-and-white car ferry, cars parked on deck, crossing its own little sound. Double-click for the horn."},
 	{id = "balloon", name = "Hot Air Balloon", feet = 22.0, script = "res://scripts/vehicles/balloon.gd",
 		desc = "Drifts on the breeze and floats over to visit your mouse. Double-click to fire the burner."},
 	{id = "dragon", name = "Dragon", feet = 50.0, script = "res://scripts/vehicles/dragon.gd",
@@ -84,6 +86,7 @@ const HATS := [
 	{id = "hat_newsboy", name = "Newsboy Cap", texture = "res://art/hat_newsboy.png"},
 	{id = "hat_ski", name = "Ski Hat", texture = "res://art/hat_ski.png"},
 	{id = "hat_marmot", name = "Marmot", texture = "res://art/hat_marmot.png", perch = true},
+	{id = "hat_bigfoot", name = "Bigfoot", texture = "res://art/hat_bigfoot.png", perch = true},
 ]
 
 ## The default jumpsuit is part of the pilot sprite; the others are drawn over it.
@@ -147,6 +150,8 @@ const EXTRAS := [
 	{id = "extra_banjo", name = "Banjo", texture = "res://art/extra_banjo.png", behind = true},
 	{id = "extra_skis", name = "Skis", texture = "res://art/extra_skis.png", behind = true},
 	{id = "extra_sandboard", name = "Sandboard", texture = "res://art/extra_sandboard.png", behind = true},
+	{id = "extra_coffee", name = "Coffee Cup", texture = "res://art/extra_coffee.png"},
+	{id = "extra_iceaxe", name = "Ice Axe", texture = "res://art/extra_iceaxe.png", behind = true},
 ]
 
 ## Paint applies to whichever vehicle you're using. "rainbow" cycles colours.
@@ -256,6 +261,18 @@ const PAINTS := [
 	{id = "paint_chile", name = "Green Chile", color = "5f8a2f"},
 	{id = "paint_gardengods", name = "Garden of the Gods", color = "c9553a"},
 	{id = "paint_alpenglow", name = "Alpenglow", color = "e88aa0"},
+	{id = "paint_sound", name = "Puget Sound", color = "5f7f8f"},
+	{id = "paint_rainier", name = "Glacier", color = "cfe3ee"},
+	{id = "paint_lupine", name = "Lupine", color = "7a68c8"},
+	{id = "paint_ash", name = "Volcanic Ash", color = "8e8a86"},
+	{id = "paint_rose", name = "Rose City", color = "e05a7a"},
+	{id = "paint_gorge", name = "Gorge Moss", color = "4f7a3a"},
+	{id = "paint_pear", name = "Hood River Pear", color = "c8c24a"},
+	{id = "paint_hood", name = "Timberline", color = "7a5638"},
+	{id = "paint_smithrock", name = "Smith Rock", color = "c5733e"},
+	{id = "paint_highdesert", name = "High Desert Sage", color = "9aa384"},
+	{id = "paint_obsidian", name = "Obsidian", color = "1e1c26"},
+	{id = "paint_craterlake", name = "Crater Lake Blue", color = "1f4fa8"},
 	{id = "paint_rainbow", name = "Rainbow", color = "rainbow"},
 ]
 
@@ -291,6 +308,9 @@ const DECALS := [
 	{id = "decal_columbine", name = "Columbine", texture = "res://art/vehicles/decal_columbine.png"},
 	{id = "decal_elk", name = "Bull Elk", texture = "res://art/vehicles/decal_elk.png"},
 	{id = "decal_aspen", name = "Aspen Leaves", texture = "res://art/vehicles/decal_aspen.png"},
+	{id = "decal_orca", name = "Orca", texture = "res://art/vehicles/decal_orca.png"},
+	{id = "decal_volcano", name = "Volcano", texture = "res://art/vehicles/decal_volcano.png"},
+	{id = "decal_salmon", name = "Salmon", texture = "res://art/vehicles/decal_salmon.png"},
 ]
 
 ## Speeds up every vehicle and multiplies your feet per key, installed as soon
@@ -331,6 +351,7 @@ const ACHIEVEMENTS := [
 	{id = "trip_7", name = "Rim of the Canyon", desc = "Drive the canyon country loop, Las Vegas round by the Grand Canyon to Hoover Dam", stat = "drove_southwest", goal = 1, feet = 50000},
 	{id = "trip_8", name = "Downeast", desc = "Drive the New England coast, Philadelphia to Acadia", stat = "drove_newengland", goal = 1, feet = 50000},
 	{id = "trip_9", name = "Above the Clouds", desc = "Drive the Colorado Rockies, Denver to the top of Pikes Peak", stat = "drove_colorado", goal = 1, feet = 50000},
+	{id = "trip_10", name = "Ring of Fire", desc = "Drive past the Cascade volcanoes, Seattle to Crater Lake", stat = "drove_cascades", goal = 1, feet = 50000},
 	{id = "all_trips", name = "See the USA", desc = "Finish every trip at least once", stat = "trips_seen", goal = -1, item = "hat_stars"},
 	{id = "states_5", name = "State Line", desc = "Pass a stop in 5 different states", stat = "states", goal = 5, feet = 5000},
 	{id = "states_10", name = "State Hopper", desc = "Pass a stop in 10 different states", stat = "states", goal = 10, item = "decal_stickers"},

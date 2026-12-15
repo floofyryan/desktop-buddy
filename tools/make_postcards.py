@@ -1400,6 +1400,149 @@ def pikes_peak():
     return sp
 
 
+def volcano_cone(sp, cx, base, half, top, color="steel", snow="ffffff", seed=0, crater=False):
+    """A lone volcano: a broad cone with glaciers down from the top."""
+    s = sp.s
+    flat = 3 if not crater else 6
+    shape = s.poly([(cx - half, base), (cx - flat, top), (cx + flat, top), (cx + half, base)])
+    sp.fill(shape, color, mode="vcyl", radius=8, texture=0.25, clump=2, seed=seed, outline=False)
+    drop = (base - top) * 0.45
+    cap = s.poly([(cx - flat - drop * half / (base - top), top + drop), (cx - flat, top), (cx + flat, top),
+                  (cx + flat + drop * half / (base - top), top + drop)] +
+                 [(cx + flat + drop * half / (base - top) * (1 - k / 6.0), top + drop * (0.7 if k % 2 else 1.0))
+                  for k in range(1, 6)]) & shape
+    sp.put(cap, snow)
+    sp.put(cap & s.rect(cx, 0, W + 1, H + 1), RAMPS["white"][2], alpha=0.5)
+    return shape
+
+
+def cv_seattle():
+    """Elliott Bay from the ferry: the skyline and the Space Needle, Mount Rainier behind."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["7fb0de", "9fc6ea", "c4ddf0", "e6f0f4"], 0, 44)
+    volcano_cone(sp, 92, 44, 34, 14, color="navy", snow="f4f6fa", seed=600)
+    for i, (x0, top, x1) in enumerate(((8, 30, 16), (16, 22, 24), (24, 28, 30), (30, 16, 37), (37, 26, 44),
+                                         (44, 20, 50), (50, 32, 58))):
+        building(sp, x0, top, x1, 46, "steel" if i % 2 else "navy", windows="eaf6ff", seed=601 + i, lit=0.2)
+    # The Space Needle.
+    sp.put(s.line([(66, 46), (68, 22)], 0.7) | s.line([(70, 46), (68, 22)], 0.7), RAMPS["white"][3])
+    sp.fill(s.ellipse(68, 20, 6, 1.6), "white", mode="flat")
+    sp.fill(s.poly([(66, 19), (68, 12), (70, 19)]), "white", mode="flat")
+    water(sp, 46, H, ["2e5f80", "40789c", "a8cce0"], seed=602)
+    # The ferry's bow rail and the wake in the foreground.
+    sp.fill(s.rect(-1, 70, W + 1, H + 1), "white", mode="flat")
+    sp.fill(s.rect(-1, 67, W + 1, 70), "green", mode="flat")
+    for x in range(4, W, 10):
+        sp.fill(s.rect(x, 60, x + 1.5, 68), "white", mode="flat")
+    sp.put(s.rect(-1, 60, W + 1, 61.5), RAMPS["white"][3])
+    return sp
+
+
+def paradise():
+    """Paradise on Mount Rainier: lupine and paintbrush in the meadow, the glaciers above."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["3a78d4", "5a94e0", "8fbbe9", "d4e6f2"], 0, 50)
+    volcano_cone(sp, 64, 60, 70, 8, color="steel", seed=610)
+    meadow = s.poly([(-1, 52), (30, 48), (70, 54), (104, 50), (W + 1, 54), (W + 1, H + 1), (-1, H + 1)])
+    sp.fill(meadow, "leaf", mode="flat", outline=False, texture=0.4, clump=1.4, seed=611)
+    rng = np.random.RandomState(612)
+    for _ in range(120):
+        x, y = rng.randint(0, W), rng.randint(54, H)
+        sp.px([(x, y)], ["7a68c8", "9a84e0", "e0503c", "f6f0ff"][rng.randint(0, 4)])
+    for x in (8, 112, 120):
+        pine(sp, x, 66, 24, seed=613 + x)
+    return sp
+
+
+def johnston_ridge():
+    """Mount St. Helens from the ridge: the crater open to the north, a lava dome inside."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["5a88c8", "7ea2d4", "aec6e4", "dfe6ee"], 0, 50)
+    cone = s.poly([(-1, 62), (26, 40), (44, 24), (52, 30), (60, 44), (72, 44), (80, 28), (90, 24), (108, 40), (W + 1, 56),
+                   (W + 1, H + 1), (-1, H + 1)])
+    sp.fill(cone, "steel", mode="vcyl", radius=8, texture=0.35, clump=2, seed=620, outline=False)
+    sp.put(s.poly([(40, 28), (44, 24), (48, 27)]) & cone, "ffffff")
+    sp.put(s.poly([(84, 26), (90, 24), (96, 28)]) & cone, "ffffff")
+    sp.fill(s.ellipse(66, 46, 10, 4), "brown", mode="flat", bias=-0.2, texture=0.4, seed=621, outline=False)
+    sp.put(s.circle(66, 38, 3), "ffffff", alpha=0.35)
+    # The blast zone: grey pumice plain, fallen logs all lying the same way.
+    sp.fill(s.rect(-1, 60, W + 1, H + 1), "cream", mode="flat", outline=False, bias=-0.3, texture=0.35, seed=622)
+    for x, y in ((10, 66), (34, 72), (60, 64), (84, 70), (104, 74), (22, 76)):
+        sp.put(s.line([(x, y), (x + 12, y - 2)], 0.6), RAMPS["steel"][1])
+    for x in (16, 50, 96):
+        sp.fill(s.ellipse(x, 70, 3, 1.4), "leaf", mode="flat", texture=0.4, seed=623 + x)
+    return sp
+
+
+def multnomah_falls():
+    """Multnomah Falls dropping down the mossy cliff, the little stone bridge across it."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["8fb4d0", "a8c6da", "c8dbe6"], 0, 12)
+    cliff = s.rect(-1, 0, W + 1, H + 1)
+    sp.fill(cliff, "black", mode="vcyl", bias=0.25, texture=0.45, clump=1.6, seed=630, outline=False)
+    for i, pts in enumerate(([(-1, 0), (30, 0), (24, 30), (36, 60), (-1, H)], [(W + 1, 0), (90, 0), (98, 26), (86, 58), (W + 1, H)])):
+        sp.fill(s.poly(pts), "leaf", mode="flat", outline=False, texture=0.5, clump=1.2, seed=631 + i)
+    fall = s.poly([(58, -1), (66, -1), (68, 54), (56, 54)])
+    sp.fill(fall, "cyan", mode="vcyl", bias=0.35, outline=False)
+    for x in (59, 62, 65):
+        sp.put(s.line([(x, 0), (x + (x - 62) * 0.2, 54)], 0.35), "ffffff", alpha=0.8)
+    sp.fill(s.ellipse(62, 56, 14, 3), "white", mode="flat", outline=False)
+    # The arched stone bridge across the lower falls.
+    bridge = s.rect(42, 50, 82, 56) & ~s.ellipse(62, 60, 12, 7)
+    sp.fill(bridge, "cream", mode="flat", texture=0.25, seed=633)
+    sp.fill(s.rect(42, 48.5, 82, 50.5), "cream", mode="flat", bias=-0.15)
+    water(sp, 62, H, ["3d7088", "4f88a2", "cde6ee"], seed=634)
+    for x in (6, 22, 108, 122):
+        pine(sp, x, 72, 26, seed=635 + x)
+    return sp
+
+
+def timberline():
+    """Timberline Lodge: stone and timber under Mount Hood's snowy peak."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["3a78d4", "5c96e0", "95bfe9", "d8e8f2"], 0, 44)
+    hood = s.poly([(14, 58), (46, 22), (58, 6), (62, 6), (74, 22), (108, 58)])
+    sp.fill(hood, "steel", mode="vcyl", radius=6, texture=0.3, clump=2, seed=640, outline=False)
+    sp.put(hood & s.above(34), "ffffff")
+    sp.put(hood & s.above(34) & s.rect(60, 0, W, H), RAMPS["white"][2], alpha=0.5)
+    sp.fill(s.rect(-1, 56, W + 1, H + 1), "white", mode="flat", outline=False, bias=-0.15, texture=0.15, seed=641)
+    # The lodge: a steep roof, a stone base and a tall central chimney.
+    sp.fill(s.rect(20, 58, 108, 72), "cream", mode="flat", texture=0.3, seed=642)
+    sp.fill(s.poly([(16, 59), (40, 44), (88, 44), (112, 59)]), "brown", mode="flat", texture=0.25, seed=643)
+    sp.fill(s.poly([(52, 58), (64, 36), (76, 58)]), "brown", mode="flat", bias=-0.1)
+    sp.fill(s.rect(61, 28, 67, 46), "steel", mode="vcyl", texture=0.3, seed=644)
+    for x in range(26, 104, 8):
+        sp.fill(s.rect(x, 62, x + 4, 68), "glass", mode="flat")
+    for x in (4, 12, 116, 124):
+        pine(sp, x, 74, 22, seed=645 + x)
+    return sp
+
+
+def crater_lake():
+    """Crater Lake from the rim: deep blue water, Wizard Island, the cliffs all round."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["3c80d8", "5e9ae2", "94c0ea", "d8e8f2"], 0, 30)
+    cloud(sp, 96, 10, 0.7)
+    rim = s.poly([(-1, 36), (20, 28), (50, 30), (78, 26), (104, 30), (W + 1, 28), (W + 1, H + 1), (-1, H + 1)])
+    sp.fill(rim, "steel", mode="vcyl", radius=6, texture=0.35, clump=1.8, seed=650, outline=False)
+    lake = s.ellipse(64, 54, 62, 18)
+    sp.fill(lake, "blue", mode="flat", bias=-0.25, outline=False)
+    sp.put(lake & s.ellipse(64, 48, 58, 10), RAMPS["blue"][1], alpha=0.5)
+    island = s.poly([(24, 56), (32, 46), (36, 44), (40, 46), (48, 56)])
+    sp.fill(island, "leaf", mode="flat", texture=0.4, seed=651)
+    sp.fill(s.poly([(33, 46), (36, 43.5), (39, 46)]), "brown", mode="flat")
+    sp.fill(s.rect(-1, 70, W + 1, H + 1), "brown", mode="flat", outline=False, texture=0.3, seed=652)
+    for x in (6, 18, 112, 124):
+        pine(sp, x, H, 26, seed=653 + x)
+    return sp
+
+
 POSTCARDS = {
     "chicago": chicago, "st_louis": st_louis, "okc": oklahoma_city, "amarillo": amarillo,
     "albuquerque": albuquerque, "flagstaff": flagstaff, "santa_monica": santa_monica,
@@ -1414,6 +1557,8 @@ POSTCARDS = {
     "philadelphia": philadelphia, "ne_nyc": ne_nyc, "ne_newport": ne_newport, "ne_boston": ne_boston, "portland_me": portland_me, "acadia": acadia,
     "co_denver": co_denver, "trail_ridge": trail_ridge, "leadville": leadville, "great_sand_dunes": great_sand_dunes,
     "pikes_peak": pikes_peak,
+    "cv_seattle": cv_seattle, "paradise": paradise, "johnston_ridge": johnston_ridge, "multnomah_falls": multnomah_falls,
+    "timberline": timberline, "crater_lake": crater_lake,
 }
 
 

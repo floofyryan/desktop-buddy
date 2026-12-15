@@ -58,6 +58,11 @@ const PROPS := {
 	"traps": preload("res://art/scenery/traps.png"),
 	"sign_us1": preload("res://art/scenery/sign_us1.png"),
 	"sign_us24": preload("res://art/scenery/sign_us24.png"),
+	"stump": preload("res://art/scenery/stump.png"),
+	"volcano": preload("res://art/scenery/volcano.png"),
+	"waterfall": preload("res://art/scenery/waterfall.png"),
+	"lavarock": preload("res://art/scenery/lavarock.png"),
+	"sign_us97": preload("res://art/scenery/sign_us97.png"),
 	"wildflowers": preload("res://art/scenery/wildflowers.png"),
 }
 
@@ -103,6 +108,14 @@ const REGIONS := {
 	"aspens": {fir = 4, aspen = 4, ponderosa = 2, rock = 2, elk = 1, cabin = 1, pole = 1, sign = 1},
 	"alpine": {rock = 4, grass = 3, snowfence = 2, fir = 1, elk = 1, sign = 1},
 	"sanddunes": {dune = 3, rabbitbrush = 3, grass = 2, sage = 2, fence = 1, pole = 1, sign = 1},
+	# The Cascades: deep fir forest with ferns and mossy old stumps, a snowy
+	# volcano showing through now and then; waterfalls down the cliffs of the
+	# Columbia River Gorge; wildflower meadows high on the volcanoes; and
+	# juniper, sage and black lava rock out in the high desert.
+	"cascades": {fir = 6, fern = 3, stump = 2, volcano = 1, rock = 1, pole = 1, sign = 1},
+	"gorge": {fir = 4, waterfall = 2, fern = 2, rock = 2, stump = 1, pole = 1, sign = 1},
+	"meadows": {fir = 2, wildflowers = 3, rock = 3, volcano = 2, sign = 1},
+	"highdesert": {juniper = 3, sage = 4, lavarock = 2, ponderosa = 2, fence = 1, volcano = 1, pole = 1, sign = 1},
 }
 ## On the Keys the road mostly runs on low bridges between the islands, with
 ## the sea on both sides: these stand in the water instead.
@@ -165,10 +178,12 @@ const FOGGY := {delta = [[0.0, 0.0], [4.0, 0.0], [6.5, 0.8], [9.0, 0.3], [10.5, 
 const RAINY := {forest = 0.45, pacific = 0.25, newengland = 0.25, delta = 0.25, northwoods = 0.2, plains = 0.12,
 		prairie = 0.08, coast = 0.06, blueridge = 0.3, trace = 0.2, gulf = 0.15,
 		everglades = 0.3, keys = 0.12, redrock = 0.06, canyon = 0.12, seacoast = 0.25,
-		frontrange = 0.08, aspens = 0.12, alpine = 0.12, sanddunes = 0.04}
+		frontrange = 0.08, aspens = 0.12, alpine = 0.12, sanddunes = 0.04,
+		cascades = 0.5, gorge = 0.45, meadows = 0.2, highdesert = 0.05}
 const SNOWY := {northwoods = 0.7, newengland = 0.55, rockies = 0.7, badlands = 0.4, plains = 0.35, prairie = 0.3,
 		forest = 0.15, blueridge = 0.35, trace = 0.08, redrock = 0.2, canyon = 0.45, seacoast = 0.5,
-		frontrange = 0.35, aspens = 0.75, alpine = 0.85, sanddunes = 0.3}
+		frontrange = 0.35, aspens = 0.75, alpine = 0.85, sanddunes = 0.3,
+		cascades = 0.15, gorge = 0.2, meadows = 0.9, highdesert = 0.4}
 const WINTER := {12: 1.0, 1: 1.0, 2: 0.9, 11: 0.4, 3: 0.5}
 ## Regions whose fog only comes in some months: the clouds that fill the
 ## Grand Canyon below the rim on cold winter mornings.

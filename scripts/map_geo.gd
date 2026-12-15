@@ -87,6 +87,7 @@ const PLACES := [
 	["Grand Staircase", [37.35, -111.95]], ["Navajo Nation", [36.4, -109.8]], ["San Rafael Swell", [38.85, -110.75]],
 	["Kaibab Plateau", [36.6, -112.25]], ["Front Range", [39.95, -105.45]], ["San Luis Valley", [37.55, -106.0]],
 	["Sangre de Cristo Mts.", [37.45, -105.3]], ["Collegiate Peaks", [38.9, -106.42]], ["South Park", [39.1, -105.85]],
+	["High Desert", [43.55, -120.75]],
 	["Wet Mountains", [38.1, -105.1]], ["Big Bend", [29.85, -83.75]], ["Cumberland Plateau", [35.6, -85.3]], ["Piedmont", [36.2, -79.8]],
 ]
 ## Sights near the road, marked with a star: name, [lat, lon], what it is.
@@ -130,6 +131,7 @@ const LANDMARKS := [
 	["Space Needle", [47.62, -122.35], "A 605-foot tower built for the 1962 World's Fair, with a view of the Sound."],
 	["Olympic N.P.", [47.8, -123.6], "Rainforest, glaciers and wild beaches on the Olympic Peninsula."],
 	["Columbia Gorge", [45.7, -121.9], "A river canyon through the Cascades, with dozens of waterfalls."],
+	["Newberry Crater", [43.7, -121.25], "The caldera of a huge volcano, with two lakes and a flow of shiny black obsidian."],
 	["Monterey Bay Aquarium", [36.62, -121.9], "A huge aquarium on Cannery Row, with a kelp forest you can watch through glass."],
 	["Effigy Mounds", [43.09, -91.19], "Ancient earth mounds shaped like bears and birds, on the bluffs above the river."],
 	["Cahokia Mounds", [38.66, -90.06], "The biggest earthwork in North America, built by a city here a thousand years ago."],

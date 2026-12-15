@@ -98,7 +98,12 @@ print('done', round(time.time()-t0))
 # Park Loop Road and the summit road up Cadillac Mountain; the Pikes Peak
 # Highway up from Cascade; the road into the Great Sand Dunes.
 LOCAL = {'acadia': (-68.32, -68.14, 44.28, 44.45), 'pikes_peak': (-105.1, -104.95, 38.82, 38.97),
-         'sand_dunes': (-105.92, -105.45, 37.6, 37.8)}
+         'sand_dunes': (-105.92, -105.45, 37.6, 37.8),
+         # Paradise on Mount Rainier, Timberline Lodge, Smith Rock, Lava Butte
+         # and Crater Lake's Rim Drive.
+         'paradise': (-121.82, -121.70, 46.73, 46.80), 'timberline': (-121.77, -121.69, 45.29, 45.34),
+         'smith_rock': (-121.20, -121.10, 44.33, 44.40), 'lava_butte': (-121.38, -121.33, 43.89, 43.93),
+         'crater_lake': (-122.25, -122.0, 42.85, 43.02)}
 DRIVE = KEEP | {'tertiary', 'unclassified', 'service', 'residential'}
 for key, (x0, x1, y0, y1) in LOCAL.items():
     for n, (p, r) in enumerate((p, rg[0]) for p, rgs in idx.items() for rg in rgs

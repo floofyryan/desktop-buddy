@@ -592,6 +592,57 @@ def toy_train():
     return sp
 
 
+def pumice():
+    sp = Sprite(N, N)
+    s = sp.s
+    shadow(sp, 8, 6)
+    rock = s.poly([(2.5, 14), (3, 9.5), (6, 7), (10.5, 7.5), (13.5, 10), (13.5, 14)])
+    sp.fill(rock, "cream", radius=3, bias=-0.15, texture=0.3, seed=21)
+    for x, y in ((5, 10), (8, 9), (11, 11), (6, 12), (9, 12), (12, 13), (4, 13)):
+        sp.px([(x, y)], RAMPS["cream"][1])
+    return sp
+
+
+def rose():
+    sp = Sprite(N, N)
+    s = sp.s
+    shadow(sp, 8, 4)
+    sp.put(s.line([(8, 15), (8.5, 11), (8, 8)], 0.5), RAMPS["leaf"][1])
+    sp.fill(s.ellipse(11, 11.5, 2, 1.1), "leaf", radius=1, bias=0.1)
+    sp.fill(s.ellipse(5.5, 12.5, 1.8, 1), "leaf", radius=1, bias=0.1)
+    bloom = s.ellipse(8, 5.5, 4, 3.6)
+    sp.fill(bloom, "red", radius=3, bias=0.1)
+    sp.put(s.line([(6, 5), (8, 3.5), (10, 5), (8, 7)], 0.4) & bloom, RAMPS["red"][1])
+    sp.px([(7, 4)], RAMPS["pink"][3])
+    return sp
+
+
+def obsidian():
+    sp = Sprite(N, N)
+    s = sp.s
+    shadow(sp, 8, 6)
+    shard = s.poly([(3, 14), (5, 8), (8, 3), (11, 6), (13.5, 14)])
+    sp.fill(shard, "black", mode="flat", bias=0.2)
+    sp.put(s.poly([(5.5, 13), (7, 8), (8, 5), (8.6, 8), (7.5, 13)]), RAMPS["black"][4])
+    sp.px([(8, 5), (7, 7)], "eef0fa")
+    return sp
+
+
+def snow_globe():
+    sp = Sprite(N, N)
+    s = sp.s
+    shadow(sp, 8, 6)
+    sp.fill(s.rect(3, 12, 13, 15.5, r=1), "wood", mode="flat")
+    globe = s.circle(8, 7.5, 5.5)
+    sp.fill(globe, "glass", mode="vcyl", bias=0.2)
+    sp.fill(s.ellipse(8, 10, 4, 1.6) & globe, "blue", mode="flat", outline=False, bias=-0.15)
+    sp.fill(s.poly([(4, 10), (5.5, 7), (7, 8.5), (8.5, 6.5), (11, 8), (12, 10)]) & ~s.ellipse(8, 10, 3.6, 1.3) & globe,
+            "steel", mode="flat", outline=False)
+    for x, y in ((5, 4), (9, 3), (11, 5), (7, 6), (10, 7)):
+        sp.px([(x, y)], "ffffff")
+    return sp
+
+
 SOUVENIRS = {
     "rocket": rocket, "blue_whale": blue_whale, "spray_can": spray_can, "meteorite": meteorite,
     "petrified_wood": petrified_wood, "ferris_wheel": ferris_wheel, "sea_otter": sea_otter, "cable_car": cable_car,
@@ -603,6 +654,7 @@ SOUVENIRS = {
     "ship_bottle": ship_bottle, "pebble": pebble, "witch_hat": witch_hat, "crab": crab, "gold_nugget": gold_nugget,
     "sand_jar": sand_jar, "donut": donut, "liberty_bell": liberty_bell, "marmot": marmot,
     "aspen_leaf": aspen_leaf, "toy_train": toy_train,
+    "pumice": pumice, "rose": rose, "obsidian": obsidian, "snow_globe": snow_globe,
 }
 
 

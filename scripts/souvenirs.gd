@@ -104,6 +104,15 @@ const LIST := [
 		desc = "A jar of sand from the tallest dunes in North America."},
 	{id = "donut", name = "Summit Donut", place = "Pikes Peak, CO", lat = 38.84, lon = -105.04,
 		desc = "A donut made at 14,115 feet, where the air is so thin they need their own recipe."},
+	# The Cascade volcanoes.
+	{id = "pumice", name = "Pumice Stone", place = "Mount St. Helens, WA", lat = 46.24, lon = -122.19,
+		desc = "A lump of pumice from the 1980 eruption, so full of bubbles it floats."},
+	{id = "rose", name = "Rose", place = "Portland, OR", lat = 45.52, lon = -122.68,
+		desc = "A rose from the City of Roses, pressed between two pages."},
+	{id = "obsidian", name = "Obsidian", place = "Lava Butte, OR", lat = 43.91, lon = -121.36,
+		desc = "Shiny black volcanic glass, sharp enough that people made arrowheads from it."},
+	{id = "snow_globe", name = "Snow Globe", place = "Crater Lake, OR", lat = 42.94, lon = -122.1,
+		desc = "Crater Lake in a snow globe. Its rim gets over 40 feet of snow a year!"},
 ]
 
 static var _marks := {}

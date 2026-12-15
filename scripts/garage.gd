@@ -494,6 +494,7 @@ func _build_room(holder: VBoxContainer) -> void:
 		_on_trip_card_picked(trip)
 		_room.queue_redraw())
 	_room.souvenir_picked.connect(_open_souvenir)
+	_room.postcard_picked.connect(_open_postcard)
 	_room.go.connect(go_to_place)
 
 

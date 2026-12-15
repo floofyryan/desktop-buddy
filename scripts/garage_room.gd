@@ -6,7 +6,10 @@ extends Control
 ## souvenirs you've picked up on the shelves and the bench, and things to
 ## click for everything else: the mirror for your buddy's look, the coat
 ## hooks for outfits, the trophy board, the calendar for stats, the photos,
-## the paint cans and the toolbox for settings.
+## the paint cans and the toolbox for settings. Up high, your newest
+## postcards hang on a string between two windows; the windows follow the
+## clock, the lamps come on after dark, and it's decorated for the holidays.
+## Pick a ride and it rolls out of its bay.
 ##
 ## It's drawn at one fixed size (DESIGN) and scaled to fit, so everything
 ## stays where it is whatever the window's size.
@@ -16,30 +19,37 @@ extends Control
 signal go(place: String)
 signal trip_picked(trip: Dictionary)
 signal souvenir_picked(souvenir: Dictionary)
+signal postcard_picked(stop: Dictionary)
 
-const DESIGN := Vector2(960, 680)
-const FLOOR_Y := 392.0
+const DESIGN := Vector2(960, 744)
+const FLOOR_Y := 456.0
+## High on the back wall, above a beam: two windows, two lamps and the
+## postcards you've got most lately, pegged on a string.
+const TOP := 64.0
+const WINDOWS := [Rect2(24, 8, 196, 46), Rect2(740, 8, 196, 46)]
+const LAMPS := [Vector2(240, 40), Vector2(720, 40)]
+const POSTCARDS_SHOWN := 7
 ## The back wall.
-const CALENDAR := Rect2(18, 14, 84, 92)
-const TROPHIES := Rect2(110, 14, 138, 92)
-const MIRROR := Rect2(714, 12, 66, 98)
-const HOOKS := Rect2(788, 14, 52, 92)
-const PHOTOS := Rect2(848, 14, 100, 92)
-const FRAME := Rect2(256, 8, 448, 300)
-const MAP := Rect2(268, 44, 424, 236)
+const CALENDAR := Rect2(18, 78, 84, 92)
+const TROPHIES := Rect2(110, 78, 138, 92)
+const MIRROR := Rect2(714, 76, 66, 98)
+const HOOKS := Rect2(788, 78, 52, 92)
+const PHOTOS := Rect2(848, 78, 100, 92)
+const FRAME := Rect2(256, 72, 448, 300)
+const MAP := Rect2(268, 108, 424, 236)
 ## The workbench under the map, and what's on it.
-const BENCH := Rect2(256, 350, 448, 12)
-const TOOLBOX := Rect2(266, 318, 64, 32)
-const CLIPBOARD := Rect2(338, 312, 34, 38)
-const PAINT := Rect2(636, 322, 60, 28)
+const BENCH := Rect2(256, 414, 448, 12)
+const TOOLBOX := Rect2(266, 382, 64, 32)
+const CLIPBOARD := Rect2(338, 376, 34, 38)
+const PAINT := Rect2(636, 386, 60, 28)
 ## Shelves either side of the map: the top of each plank.
-const SHELF_YS := [160.0, 210.0, 260.0, 310.0, 360.0]
+const SHELF_YS := [224.0, 274.0, 324.0, 374.0, 424.0]
 const SHELF_SIDES := [Vector2(14, 250), Vector2(710, 946)]
 const PER_SHELF := 7
 const SOUVENIR_SIZE := 32.0
 ## The parking bays: three rows of seven.
 const BAY_COLUMNS := 7
-const BAY_ROWS := [396.0, 492.0, 588.0]
+const BAY_ROWS := [460.0, 556.0, 652.0]
 const BAY_HEIGHT := 92.0
 const VIEW := [-125.0, -66.5, 49.6, 24.0]  ## the map's [west, east, north, south]
 
@@ -66,6 +76,10 @@ var _hover := {}  # what the mouse is over (see _hit)
 var _photo_textures := {}  # file -> texture, the newest few photos
 var _reflection: Control
 var _vehicle_frames := {}  # vehicle id -> _layers
+var _postcard_textures := {}  # stop id -> texture
+var _rolling := ""  # the vehicle rolling out of its bay, just picked
+var _rolling_ms := 0
+const ROLL_MS := 1200
 
 
 func _ready() -> void:
@@ -79,9 +93,23 @@ func _ready() -> void:
 	GameState.achievement_unlocked.connect(func(_a): _redraw())
 	GameState.photo_taken.connect(func(_p): _redraw())
 	resized.connect(_place_reflection)
+	# The windows and lamps follow the clock.
+	var clock := Timer.new()
+	clock.wait_time = 60.0
+	clock.autostart = true
+	clock.timeout.connect(_redraw)
+	add_child(clock)
+	set_process(false)
 	mouse_exited.connect(func():
 		_hover = {}
 		queue_redraw())
+
+
+func _process(_delta: float) -> void:
+	if Time.get_ticks_msec() - _rolling_ms > ROLL_MS:
+		_rolling = ""
+		set_process(false)
+	queue_redraw()
 
 
 func _redraw() -> void:
@@ -188,6 +216,29 @@ static func souvenir_places() -> Array:
 	return places
 
 
+## The newest postcards (`postcards`: stop id -> day), pegged on the string
+## along the top: [[stop, Rect2], ...], newest first.
+static func postcard_places(postcards: Dictionary) -> Array:
+	var ids := postcards.keys()
+	ids.sort_custom(func(a, b): return str(postcards[a]) > str(postcards[b]) \
+			or str(postcards[a]) == str(postcards[b]) and str(a) < str(b))
+	var places := []
+	for id in ids:
+		var stop := Route.find(id)
+		if stop.is_empty():
+			continue
+		var x := 266.0 + places.size() * 62.0
+		places.append([stop, Rect2(x, 15.0 + _sag(x + 26.0), 52, 33)])
+		if places.size() == POSTCARDS_SHOWN:
+			break
+	return places
+
+
+## How far the postcard string hangs down at `x`.
+static func _sag(x: float) -> float:
+	return 7.0 * sin(PI * clampf((x - 248.0) / 464.0, 0.0, 1.0))
+
+
 ## The vehicles that park in the bays (everything but your own two feet).
 static func parked() -> Array:
 	return Catalog.VEHICLES.filter(func(item): return item.id != "feet")
@@ -217,6 +268,11 @@ static func hotspots() -> Array:
 
 ## What's at `at` (room coordinates): {kind, ...} or {}.
 func hit(at: Vector2) -> Dictionary:
+	if at.y < TOP:
+		for place in postcard_places(GameState.postcards):
+			if place[1].grow(2).has_point(at):
+				return {kind = "postcard", stop = place[0]}
+		return {}
 	for spot in hotspots():
 		if spot[1].has_point(at):
 			return {kind = spot[0], place = spot[2], tip = spot[3]}
@@ -265,6 +321,8 @@ static func _same(a: Dictionary, b: Dictionary) -> bool:
 			return a.trip.id == b.trip.id
 		"souvenir":
 			return a.souvenir.id == b.souvenir.id
+		"postcard":
+			return a.stop.id == b.stop.id
 		"vehicle":
 			return a.item.id == b.item.id
 	return a.get("place") == b.get("place")
@@ -295,11 +353,16 @@ func click(at: Vector2) -> void:
 		"souvenir":
 			if thing.found:
 				souvenir_picked.emit(thing.souvenir)
+		"postcard":
+			postcard_picked.emit(thing.stop)
 		"vehicle":
 			if GameState.owns(thing.item.id):
 				if GameState.loadout.vehicle != thing.item.id:
 					GameState.equip("vehicle", thing.item.id)
 					Sfx.play("honk")
+					_rolling = thing.item.id
+					_rolling_ms = Time.get_ticks_msec()
+					set_process(true)
 			else:
 				Sfx.play("nope")
 		"":
@@ -332,6 +395,9 @@ func tip(thing: Dictionary) -> String:
 		"map":
 			return "Every trip: driven roads solid, the rest dotted, your next trip in gold.\n" \
 					+ "Click a road to drive it next, or here for the trip map."
+		"postcard":
+			return "Postcard from %s, %s\nClick to see it." % [Route.label(thing.stop),
+					Fmt.date_text(str(GameState.postcards.get(thing.stop.id, "")))]
 		"souvenir":
 			var souvenir: Dictionary = thing.souvenir
 			if thing.found:
@@ -354,6 +420,8 @@ func tip(thing: Dictionary) -> String:
 func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), WALL_LINE)
 	draw_set_transform(_offset(), 0.0, Vector2.ONE * _zoom())
+	var hour := Scenery.hour()
+	var holiday := Scenery.holiday(Scenery.date_now())
 	_draw_wall()
 	_draw_floor()
 	_draw_map()
@@ -362,6 +430,13 @@ func _draw() -> void:
 	_draw_hotspots()
 	_draw_souvenirs()
 	_draw_bays()
+	_draw_top()
+	_draw_night(hour)
+	# The windows and lights aren't dimmed at night.
+	for window in WINDOWS:
+		_draw_window(window, hour, holiday)
+	_draw_lamps(hour)
+	_draw_holiday(holiday, hour)
 	draw_set_transform(Vector2.ZERO)
 
 
@@ -400,7 +475,7 @@ func _draw_floor() -> void:
 		draw_rect(Rect2(0, FLOOR_Y + (DESIGN.y - FLOOR_Y) * t, DESIGN.x, (DESIGN.y - FLOOR_Y) / rows + 1),
 				FLOOR.lerp(FLOOR_FRONT, t))
 	# Oil stains and cracks, always in the same places.
-	for spot in [Vector2(120, 470), Vector2(560, 620), Vector2(800, 520), Vector2(330, 560)]:
+	for spot in [Vector2(120, 534), Vector2(560, 684), Vector2(800, 584), Vector2(330, 624)]:
 		draw_circle(spot, 9.0, Color(0, 0, 0, 0.08))
 		draw_circle(spot + Vector2(6, 3), 5.0, Color(0, 0, 0, 0.06))
 
@@ -411,10 +486,10 @@ func _draw_map() -> void:
 	draw_rect(FRAME, WOOD)
 	for y in [FRAME.position.y + 4, FRAME.end.y - 6]:
 		draw_line(Vector2(FRAME.position.x + 4, y), Vector2(FRAME.end.x - 4, y), Color(1, 1, 1, 0.12), 1.0)
-	_text(Vector2(MAP.position.x + 2, 32), "Where to next?", 18, UiTheme.GOLD, MAP.size.x / 2.0,
+	_text(Vector2(MAP.position.x + 2, FRAME.position.y + 24), "Where to next?", 18, UiTheme.GOLD, MAP.size.x / 2.0,
 			HORIZONTAL_ALIGNMENT_LEFT)
 	var upcoming := GameState.upcoming_trip()
-	_text(Vector2(MAP.position.x + MAP.size.x / 2.0, 31), "Next: " + upcoming.name, 13, LABEL,
+	_text(Vector2(MAP.position.x + MAP.size.x / 2.0, FRAME.position.y + 23), "Next: " + upcoming.name, 13, LABEL,
 			MAP.size.x / 2.0 - 2, HORIZONTAL_ALIGNMENT_RIGHT)
 
 	draw_rect(MAP, SEA)
@@ -526,7 +601,7 @@ func _draw_calendar() -> void:
 	draw_rect(r.grow(1), UiTheme.OUTLINE)
 	draw_rect(r, Color("fbf6ea"))
 	draw_rect(Rect2(r.position, Vector2(r.size.x, 22)), ROAD)
-	var date := Time.get_date_dict_from_system()
+	var date := Scenery.date_now()
 	var months := ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"]
 	var font := _font()
 	draw_string(font, r.position + Vector2(0, 17), months[date.month - 1], HORIZONTAL_ALIGNMENT_CENTER,
@@ -682,6 +757,7 @@ func _draw_bays() -> void:
 	var vehicles := parked()
 	var riding: String = GameState.loadout.vehicle
 	var paint := GameState.paint_color(Time.get_ticks_msec() / 1000.0)
+	var rolling := []
 	for i in vehicles.size():
 		var item: Dictionary = vehicles[i]
 		var r := bay(i)
@@ -701,20 +777,36 @@ func _draw_bays() -> void:
 		var zoom := minf(2.0, minf(room.x / art.x, room.y / art.y))
 		var shown := art * zoom
 		var at := Rect2(Vector2(r.get_center().x - shown.x / 2.0, r.end.y - 8 - shown.y).floor(), shown)
+		if item.id == _rolling:
+			# Out of the bay and back in again, with a puff of dust behind.
+			var t := clampf(float(Time.get_ticks_msec() - _rolling_ms) / ROLL_MS, 0.0, 1.0)
+			var out := sin(PI * t) * r.size.x * 0.5
+			at.position.x += roundf(out)
+			for k in 3:
+				var puff := Vector2(at.position.x - 4 - k * 9, at.end.y - 6 - k * 3)
+				draw_circle(puff, (5.0 - k) * sin(PI * t), Color(0.85, 0.82, 0.75, 0.5 * sin(PI * t)))
 		var owned := GameState.owns(item.id)
-		if owned:
-			draw_rect(Rect2(at.position.x + 6, at.end.y - 4, at.size.x - 12, 5), Color(0, 0, 0, 0.25))
-			for frame in layers:
-				if frame.paint:
-					draw_texture_rect(frame.paint, at, false, paint)
-				if frame.lines:
-					draw_texture_rect(frame.lines, at, false)
+		if item.id == _rolling:
+			rolling = [layers, at]  # drawn last, over the bays it rolls into
+		elif owned:
+			_draw_vehicle(layers, at, paint)
 		else:
 			_draw_tarp(at)
 		if _hover.get("kind") == "vehicle" and _hover.item.id == item.id:
 			draw_rect(r.grow(-3), UiTheme.GOLD, false, 2.5)
 		if item.id == riding:
 			_text(Vector2(r.get_center().x, r.position.y + 16), "Riding", 12, UiTheme.GOLD)
+	if not rolling.is_empty():
+		_draw_vehicle(rolling[0], rolling[1], paint)
+
+
+func _draw_vehicle(layers: Array, at: Rect2, paint: Color) -> void:
+	draw_rect(Rect2(at.position.x + 6, at.end.y - 4, at.size.x - 12, 5), Color(0, 0, 0, 0.25))
+	for frame in layers:
+		if frame.paint:
+			draw_texture_rect(frame.paint, at, false, paint)
+		if frame.lines:
+			draw_texture_rect(frame.lines, at, false)
 
 
 ## A parked vehicle's first frame, back and front: [{paint, lines}, ...].
@@ -750,3 +842,162 @@ func _draw_tarp(at: Rect2) -> void:
 	draw_arc(lock + Vector2(0, -3), 4.0, PI, TAU, 8, Color("d0d0d0"), 2.0)
 	draw_rect(Rect2(lock + Vector2(-6, -3), Vector2(12, 10)), UiTheme.GOLD)
 	draw_circle(lock + Vector2(0, 2), 1.5, UiTheme.OUTLINE)
+
+
+# --- Up high: windows, lamps and postcards -------------------------------------
+
+func _draw_top() -> void:
+	draw_rect(Rect2(0, 0, DESIGN.x, TOP), Color(0, 0, 0, 0.12))
+	draw_rect(Rect2(0, TOP - 6, DESIGN.x, 10), WOOD_DARK)
+	draw_line(Vector2(0, TOP - 5), Vector2(DESIGN.x, TOP - 5), Color(1, 1, 1, 0.1), 1.0)
+	# The postcard string, and the newest postcards pegged on it.
+	var places := postcard_places(GameState.postcards)
+	if places.is_empty():
+		return
+	var string := PackedVector2Array()
+	var x := 248.0
+	while x <= 712.0:
+		string.append(Vector2(x, 13.0 + _sag(x)))
+		x += 16.0
+	draw_polyline(string, Color("d9cfbd"), 1.2)
+	for end in [string[0], string[-1]]:
+		draw_circle(end, 2.5, Color("9a9a9a"))
+	for place in places:
+		var rect: Rect2 = place[1]
+		draw_rect(rect.grow(3), Color(0, 0, 0, 0.25))
+		draw_rect(rect.grow(2), Color("fbf6ea"))
+		var texture := _postcard_texture(place[0].id)
+		if texture:
+			draw_texture_rect(texture, rect, false)
+		draw_rect(Rect2(rect.get_center().x - 2, rect.position.y - 5, 4, 8), Color("c9a06a"))
+		if _hover.get("kind") == "postcard" and _hover.stop.id == place[0].id:
+			draw_rect(rect.grow(4), UiTheme.GOLD, false, 2.0)
+
+
+func _postcard_texture(id: String) -> Texture2D:
+	if not _postcard_textures.has(id):
+		var path := "res://art/postcards/%s.png" % id
+		_postcard_textures[id] = load(path) if ResourceLoader.exists(path) else null
+	return _postcard_textures[id]
+
+
+## A window onto the sky at this hour: sun by day, moon and stars at night,
+## hills (snowy at Christmas) along the bottom.
+func _draw_window(r: Rect2, hour: float, holiday: String) -> void:
+	var dark := Scenery.darkness(hour)
+	draw_rect(r.grow(5), WOOD_DARK)
+	var sky: Array = Photo.sky(hour)
+	draw_polygon(PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)]),
+			PackedColorArray([sky[0], sky[0], sky[1], sky[1]]))
+	var first: bool = r == WINDOWS[0]
+	if dark > 0.5:
+		var dice := RandomNumberGenerator.new()
+		dice.seed = int(r.position.x)
+		for k in 14:
+			var star := r.position + Vector2(dice.randf() * r.size.x, dice.randf() * r.size.y * 0.6)
+			draw_rect(Rect2(star, Vector2(1.5, 1.5)), Color(1, 1, 0.9, (dark - 0.5) * 2.0 * dice.randf_range(0.5, 1.0)))
+	if dark < 0.7 and first == (hour < 13.0):
+		# The sun: low in the morning window, high at noon, low again in the evening one.
+		var t := clampf((hour - 6.0) / 12.0, 0.0, 1.0)
+		var across := t * 2.0 if first else t * 2.0 - 1.0
+		var sun := Vector2(r.position.x + r.size.x * clampf(across, 0.1, 0.9), r.end.y - 10 - 26 * sin(PI * t))
+		draw_circle(sun, 9.0, Color(1, 0.95, 0.6, 0.3 * (1.0 - dark)))
+		draw_circle(sun, 6.0, Color("fff1a8").lerp(Color("f6a96b"), dark))
+	elif dark >= 0.7 and not first:
+		var moon := r.position + Vector2(r.size.x * 0.3, 14)
+		draw_circle(moon, 6.0, Color("f4efd8"))
+		draw_circle(moon + Vector2(3, -2), 5.0, sky[0])
+	var hills := PackedVector2Array([Vector2(r.position.x, r.end.y)])
+	var x := r.position.x
+	while x <= r.end.x:
+		hills.append(Vector2(x, r.end.y - 9 - 5 * sin(x * 0.045)))
+		x += 6.0
+	hills.append(Vector2(r.end.x, r.end.y - 9 - 5 * sin(r.end.x * 0.045)))
+	hills.append(r.end)
+	var ground := Color("e8eef2") if holiday == "winter" else Color("4a7044")
+	draw_colored_polygon(hills, ground.lerp(Color("1a2430"), dark * 0.8))
+	draw_line(Vector2(r.get_center().x, r.position.y), Vector2(r.get_center().x, r.end.y), WOOD_DARK, 3.0)
+	draw_line(Vector2(r.position.x, r.get_center().y), Vector2(r.end.x, r.get_center().y), WOOD_DARK, 3.0)
+	draw_rect(Rect2(r.position.x - 7, r.end.y + 3, r.size.x + 14, 5), WOOD)
+
+
+## After dark the garage dims, and the lamps throw pools of warm light.
+func _draw_night(hour: float) -> void:
+	var dark := Scenery.darkness(hour)
+	if dark <= 0.01:
+		return
+	draw_rect(Rect2(Vector2.ZERO, DESIGN), Color(0.03, 0.03, 0.14, 0.45 * dark))
+	if dark > 0.25:
+		for lamp in LAMPS:
+			for k in 8:
+				draw_circle(lamp + Vector2(0, 40 + k * 12), 40.0 + k * 34.0, Color(1, 0.8, 0.45, 0.022 * dark))
+
+
+func _draw_lamps(hour: float) -> void:
+	var on := Scenery.darkness(hour) > 0.25
+	for lamp in LAMPS:
+		draw_line(Vector2(lamp.x, 0), lamp - Vector2(0, 8), Color("2a2a2a"), 1.5)
+		if on:
+			draw_circle(lamp + Vector2(0, 4), 9.0, Color(1, 0.9, 0.6, 0.35))
+		draw_colored_polygon(PackedVector2Array([lamp + Vector2(-6, -9), lamp + Vector2(6, -9),
+				lamp + Vector2(15, 2), lamp + Vector2(-15, 2)]), Color("2f5a46"))
+		draw_line(lamp + Vector2(-15, 2), lamp + Vector2(15, 2), Color("1f3a2e"), 1.5)
+		draw_circle(lamp + Vector2(0, 4), 3.5, Color("fff2c0") if on else Color("cfc6ae"))
+
+
+## String lights at Christmas, pumpkins and a cobweb at Halloween, and
+## bunting for the Fourth of July.
+func _draw_holiday(holiday: String, hour: float) -> void:
+	var dark := Scenery.darkness(hour)
+	match holiday:
+		"winter":
+			var colours := [Color("ff4a4a"), UiTheme.GOLD, Color("4ad36a"), Color("5aa8ff")]
+			var k := 0
+			for at in _garland(TOP + 2.0, 20.0):
+				var c: Color = colours[k % colours.size()]
+				draw_circle(at, 5.0 + 3.0 * dark, Color(c, 0.2 + 0.3 * dark))
+				draw_circle(at + Vector2(0, 1), 2.6, c.lightened(0.2 * dark))
+				k += 1
+			for window in WINDOWS:
+				draw_rect(Rect2(window.position.x - 7, window.end.y + 1, window.size.x + 14, 3), Color("f4f8fb"))
+		"halloween":
+			for window in WINDOWS:
+				for x in [window.position.x + 22, window.end.x - 26]:
+					_draw_pumpkin(Vector2(x, window.end.y + 1), dark)
+			var corner := Vector2(0, TOP + 4)
+			for k in 5:
+				var angle := PI * 0.5 * k / 4.0
+				draw_line(corner, corner + Vector2(cos(angle), sin(angle)) * 46, Color(1, 1, 1, 0.35), 1.0)
+			for radius in [14.0, 26.0, 38.0]:
+				draw_arc(corner, radius, 0.0, PI * 0.5, 8, Color(1, 1, 1, 0.3), 1.0)
+		"fourth":
+			var colours := [Color("d8343b"), Color("f4f4f4"), Color("2c4a9a")]
+			var k := 0
+			for at in _garland(TOP + 2.0, 22.0):
+				draw_colored_polygon(PackedVector2Array([at + Vector2(-9, -2), at + Vector2(9, -2), at + Vector2(0, 14)]),
+						colours[k % colours.size()])
+				k += 1
+
+
+## Points along a string hung from the beam in loops, `step` apart.
+func _garland(y: float, step: float) -> Array:
+	var points := []
+	var x := step / 2.0
+	while x < DESIGN.x:
+		points.append(Vector2(x, y + 7.0 * sin(PI * fposmod(x, 120.0) / 120.0)))
+		x += step
+	return points
+
+
+func _draw_pumpkin(base: Vector2, dark: float) -> void:
+	var c := base + Vector2(0, -7)
+	for dx in [-5.0, 5.0, 0.0]:
+		draw_circle(c + Vector2(dx, 0), 6.5, Color("e07b1a").darkened(0.15 if dx != 0.0 else 0.0))
+	draw_rect(Rect2(c + Vector2(-1, -9), Vector2(2.5, 4)), Color("4a6a2a"))
+	var face := Color("ffd84a") if dark > 0.3 else Color("6a3a10")
+	if dark > 0.3:
+		draw_circle(c, 12.0, Color(1, 0.7, 0.2, 0.25))
+	for eye in [-3.5, 3.5]:
+		draw_colored_polygon(PackedVector2Array([c + Vector2(eye - 2, -1), c + Vector2(eye + 2, -1),
+				c + Vector2(eye, -4)]), face)
+	draw_colored_polygon(PackedVector2Array([c + Vector2(-4, 2), c + Vector2(4, 2), c + Vector2(0, 4.5)]), face)

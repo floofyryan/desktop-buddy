@@ -1058,6 +1058,19 @@ func test_garage_room() -> void:
 	check(whole.encloses(room.bay(parked.size() - 1)), "the last bay is in the garage")
 	check(room.bay(0).end.y <= room.bay(room.BAY_COLUMNS).position.y and room.bay(0).position.y >= room.FLOOR_Y,
 			"the bays are on the floor, row after row")
+	# The newest postcards hang along the top, clear of everything below.
+	var cards := {chicago = "2026-01-02", joliet = "2026-03-05", pontiac = "2026-03-05", springfield_il = "2025-12-30"}
+	for i in 10:
+		cards["nowhere_%d" % i] = "2027-01-01"  # not a stop: skipped
+	var hung: Array = room.postcard_places(cards)
+	check(hung.map(func(p): return p[0].id) == ["joliet", "pontiac", "chicago", "springfield_il"], "newest postcards first")
+	var many := {}
+	for stop in Route.ROUTE_66:
+		many[stop.id] = "2026-01-01"
+	hung = room.postcard_places(many)
+	check(hung.size() == room.POSTCARDS_SHOWN, "only the newest %d hang up" % room.POSTCARDS_SHOWN)
+	check(hung.all(func(p): return p[1].end.y < room.TOP - 4 and not room.WINDOWS.any(func(w): return w.grow(6).intersects(p[1]))),
+			"the postcards hang between the windows, above the beam")
 	for trip in Route.TRIPS:
 		var line: PackedVector2Array = room.trip_line(trip)
 		if not room.MAP.grow(1).has_point(line[0]) or not room.MAP.grow(1).has_point(line[-1]):

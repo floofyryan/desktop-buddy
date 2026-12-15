@@ -135,6 +135,19 @@ const LIST := [
 		desc = "A Lake Superior agate, banded red and cream, found in the gravel on the beach."},
 	{id = "pasty", name = "Pasty", place = "Marquette, MI", lat = 46.54, lon = -87.4,
 		desc = "A pasty, the miners' lunch: meat, potato and rutabaga baked in a crimped crust."},
+	# The Pioneer Trail.
+	{id = "trail_guide", name = "Trail Guide", place = "Independence, MO", lat = 39.09, lon = -94.42,
+		desc = "A little emigrants' guidebook, dog-eared, with the miles between springs written in pencil."},
+	{id = "mail_pouch", name = "Mail Pouch", place = "Marysville, KS", lat = 39.84, lon = -96.65,
+		desc = "A leather mail pouch like the Pony Express riders carried, ten days from Missouri to California."},
+	{id = "chimney_model", name = "Chimney Rock Model", place = "Chimney Rock, NE", lat = 41.72, lon = -103.34,
+		desc = "A little clay model of Chimney Rock, spire and all. Mind the tip, it snaps off."},
+	{id = "soda_water", name = "Spring Soda", place = "Soda Springs, ID", lat = 42.65, lon = -111.6,
+		desc = "A bottle of water from the springs that fizz on their own, just as the pioneers tasted it."},
+	{id = "potato", name = "Big Potato", place = "Twin Falls, ID", lat = 42.56, lon = -114.46,
+		desc = "A great big Idaho potato, a good pound and a half. Bake it in the campfire coals."},
+	{id = "huckleberry_jam", name = "Huckleberry Jam", place = "Government Camp, OR", lat = 45.3, lon = -121.75,
+		desc = "A jar of wild huckleberry jam from the slopes of Mount Hood, purple as the berries."},
 ]
 
 static var _marks := {}

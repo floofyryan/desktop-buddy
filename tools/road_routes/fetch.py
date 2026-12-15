@@ -114,7 +114,9 @@ LOCAL = {'acadia': (-68.32, -68.14, 44.28, 44.45), 'pikes_peak': (-105.1, -104.9
          # H-58 past Pictured Rocks, the tip of the Keweenaw at Copper Harbor
          # and the road up to Lake of the Clouds.
          'whitefish': (-85.05, -84.90, 46.60, 46.78), 'h58': (-86.70, -85.95, 46.38, 46.70),
-         'copper_harbor': (-87.98, -87.82, 47.42, 47.48), 'porkies': (-89.85, -89.55, 46.74, 46.86)}
+         'copper_harbor': (-87.98, -87.82, 47.42, 47.48), 'porkies': (-89.85, -89.55, 46.74, 46.86),
+         # The Pioneer Trail: the road down into South Pass City.
+         'south_pass': (-108.85, -108.74, 42.43, 42.52)}
 DRIVE = KEEP | {'tertiary', 'unclassified', 'service', 'residential'}
 for key, (x0, x1, y0, y1) in LOCAL.items():
     for n, (p, r) in enumerate((p, rg[0]) for p, rgs in idx.items() for rg in rgs

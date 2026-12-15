@@ -71,6 +71,10 @@ const PROPS := {
 	"cherry_tree": preload("res://art/scenery/cherry_tree.png"),
 	"pasty_shack": preload("res://art/scenery/pasty_shack.png"),
 	"sign_us2": preload("res://art/scenery/sign_us2.png"),
+	"chimney": preload("res://art/scenery/chimney.png"),
+	"covered_wagon": preload("res://art/scenery/covered_wagon.png"),
+	"pronghorn": preload("res://art/scenery/pronghorn.png"),
+	"sign_us26": preload("res://art/scenery/sign_us26.png"),
 	"wildflowers": preload("res://art/scenery/wildflowers.png"),
 }
 
@@ -87,6 +91,7 @@ const SIGN_NUMBERS := {
 	"sign_us97": ["97", Vector2(9, 6.6), 13, Color("1a1228")],
 	"sign_us90": ["90", Vector2(9, 6.6), 13, Color("1a1228")],
 	"sign_us2": ["2", Vector2(9, 6.6), 13, Color("1a1228")],
+	"sign_us26": ["26", Vector2(9, 6.6), 13, Color("1a1228")],
 }
 
 ## Which props grow where, with how often each turns up. "sign" is the road
@@ -152,6 +157,13 @@ const REGIONS := {
 	# pasty shop (the north woods inland are the "northwoods" above).
 	"lakeshore": {cherry_tree = 4, birch = 2, tree = 2, grass = 2, dune = 1, lighthouse = 1, fence = 1, pole = 1, sign = 1},
 	"superior": {fir = 4, birch = 3, rock = 3, waterfall = 1, lighthouse = 1, pasty_shack = 1, cabin = 1, pole = 1, sign = 1},
+	# The Pioneer Trail: the Platte River valley, grass and cottonwoods with
+	# bluffs and Chimney Rock off across the plain and an old wagon by the
+	# road; Wyoming's sagebrush, with pronghorn; and the Snake River plain,
+	# sage and black lava rock and irrigated fields.
+	"trail": {grass = 4, tree = 2, chimney = 1, mesa = 1, covered_wagon = 1, fence = 1, pole = 1, sign = 1},
+	"sagebrush": {sage = 4, rabbitbrush = 2, grass = 2, rock = 2, mesa = 1, pronghorn = 1, snowfence = 1, pole = 1, sign = 1},
+	"snakeriver": {sage = 3, grass = 2, lavarock = 2, rock = 1, hay = 1, covered_wagon = 1, pole = 1, sign = 1},
 }
 ## On the Keys the road mostly runs on low bridges between the islands, with
 ## the sea on both sides: these stand in the water instead.
@@ -216,12 +228,14 @@ const RAINY := {forest = 0.45, pacific = 0.25, newengland = 0.25, delta = 0.25, 
 		everglades = 0.3, keys = 0.12, redrock = 0.06, canyon = 0.12, seacoast = 0.25,
 		frontrange = 0.08, aspens = 0.12, alpine = 0.12, sanddunes = 0.04,
 		cascades = 0.5, gorge = 0.45, meadows = 0.2, highdesert = 0.05,
-		hillcountry = 0.12, transpecos = 0.05, chihuahuan = 0.03, lakeshore = 0.2, superior = 0.3}
+		hillcountry = 0.12, transpecos = 0.05, chihuahuan = 0.03, lakeshore = 0.2, superior = 0.3,
+		trail = 0.12, sagebrush = 0.05, snakeriver = 0.06}
 const SNOWY := {northwoods = 0.7, newengland = 0.55, rockies = 0.7, badlands = 0.4, plains = 0.35, prairie = 0.3,
 		forest = 0.15, blueridge = 0.35, trace = 0.08, redrock = 0.2, canyon = 0.45, seacoast = 0.5,
 		frontrange = 0.35, aspens = 0.75, alpine = 0.85, sanddunes = 0.3,
 		cascades = 0.15, gorge = 0.2, meadows = 0.9, highdesert = 0.4,
-		hillcountry = 0.04, transpecos = 0.12, chihuahuan = 0.03, lakeshore = 0.6, superior = 0.85}
+		hillcountry = 0.04, transpecos = 0.12, chihuahuan = 0.03, lakeshore = 0.6, superior = 0.85,
+		trail = 0.4, sagebrush = 0.6, snakeriver = 0.35}
 const WINTER := {12: 1.0, 1: 1.0, 2: 0.9, 11: 0.4, 3: 0.5}
 ## Regions whose fog only comes in some months: the clouds that fill the
 ## Grand Canyon below the rim on cold winter mornings.

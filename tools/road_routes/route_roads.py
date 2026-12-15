@@ -45,6 +45,11 @@ PREFER = {
     'greatlakes': [('US:MI', '72'), ('US:MI', '22'), US(31), I(75), ('US:MI', '28'), ('US:MI', '123'), ('US:MI', '77'),
                    ('US:MI:Alger', 'H-58'), ('name', 'H-58'), ('name', 'Whitefish Point'), US(41), ('US:MI', '26'),
                    ('US:MI', '38'), ('US:MI', '64'), ('US:MI', '107'), US(2), ('US:WI', '13'), I(535), US(53)],
+    'pioneer': [US(24), US(40), I(70), US(75), ('US:KS', '99'), ('US:KS', '16'), US(77), US(36), ('US:NE', '15'), US(136),
+                ('US:NE', '4'), US(281), US(34), US(30), I(80), US(26), ('US:NE', '92'), ('US:NE', '71'), I(25),
+                ('US:WY', '220'), US(287), ('US:WY', '28'), US(191), ('US:WY', '372'), ('US:WY', '412'), US(189),
+                ('US:ID', '34'), I(15), I(86), I(84), US(93), US(20), ('US:OR', '86'), US(197), ('US:OR', '216'),
+                ('US:OR', '35'), ('US:OR', '213'), ('US:OR', '99E'), ('name', 'South Pass')],
 }
 # Legs that need a hint: (trip, to-stop) -> extra preferences for that leg only.
 LEG_PREFER = {}

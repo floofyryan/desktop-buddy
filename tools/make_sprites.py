@@ -870,8 +870,25 @@ def hat_moose(sp):
         sp.put(s.line([(cx - side * 3.2, 5.4), (cx + side * 3.6, 4.4)], 0.35) & palm, RAMPS["wood"][1])
     sp.fill(s.rect(9, 10.6, 24, 12.4, r=0.6), "brown", mode="hcyl")
 
+def hat_bonnet(sp):
+    """A calico sunbonnet for the Pioneer Trail: a deep hood round the head,
+    sprigged with little flowers, a frilled brim framing the face and ties
+    hanging down at the sides."""
+    s = sp.s
+    hood = s.rect(7.5, 3, 25.5, 15, r=6.5)
+    sp.fill(hood, "blue", mode="vcyl", bias=0.05)
+    for x, y in ((11, 6), (15, 5), (19, 6), (23, 8), (10, 10), (14, 9), (18, 9.5), (22, 11.5)):
+        sp.px([(x, y)], RAMPS["cream"][3])
+    sp.fill(s.rect(6.5, 12.5, 26.5, 15.8, r=1.6), "cream", mode="hcyl")
+    for x in range(8, 26, 2):
+        sp.px([(x, 15)], RAMPS["cream"][1])
+    for x in (8, 25):
+        sp.fill(s.line([(x, 15.5), (x + (0.6 if x < 16 else -0.6), 19.5)], 0.55), "blue", mode="flat", outline=False)
+
+
 HATS = {
     "hat_moose": hat_moose,
+    "hat_bonnet": hat_bonnet,
     "hat_bigfoot": hat_bigfoot,
     "hat_armadillo": hat_armadillo,
     "hat_ski": hat_ski,
@@ -1489,8 +1506,22 @@ def extra_paddle(sp):
         sp.put(s.line([(x, y - 2.4), (x, y + 2.4)], 0.3) & blade, RAMPS["gold"][1])
     sp.fill(s.rect(21.5, 30, 24, 33, r=0.8), "skin", mode="flat", outline=False)
 
+def extra_fiddle(sp):
+    """A fiddle held at the side with its bow, for the campfire at night."""
+    s = sp.s
+    body = s.circle(25.5, 36, 2.3) | s.circle(25.5, 40.2, 2.8) | s.rect(24, 36, 27, 40)
+    sp.fill(s.line([(25.5, 34), (25.2, 28.5)], 0.7), "black", mode="flat")
+    sp.fill(s.circle(25.1, 28, 0.9), "wood", mode="flat")
+    sp.fill(body, "wood", mode="vcyl", bias=0.1)
+    sp.put(s.rect(24.7, 37.4, 26.3, 38), RAMPS["black"][2])
+    sp.put(s.line([(24.6, 39.4), (24.4, 41)], 0.25) | s.line([(26.4, 39.4), (26.6, 41)], 0.25), RAMPS["black"][1])
+    sp.put(s.line([(20.5, 33), (29.5, 43.5)], 0.3), RAMPS["cream"][2])
+    sp.fill(s.rect(21, 37, 23.5, 40, r=0.8), "skin", mode="flat", outline=False)
+
+
 EXTRAS = {
     "extra_paddle": extra_paddle,
+    "extra_fiddle": extra_fiddle,
     "extra_coffee": extra_coffee,
     "extra_peaches": extra_peaches,
     "extra_iceaxe": extra_iceaxe,
@@ -1830,6 +1861,28 @@ def decal(kind):
         cables = s.line([(17, 28.6), (28.9, 24.8)], 0.55) | s.line([(28.9, 24.8), (32, 26.8), (35.4, 27.6), (38.8, 26.8), (41.9, 24.8)], 0.55) \
             | s.line([(41.9, 24.8), (59, 28.6)], 0.55)
         sp.fill((towers | deck | cables) & side, "white", mode="flat", bias=0.1)
+    elif kind == "pony":
+        # A Pony Express rider at full gallop, low over the horse's neck.
+        horse = s.ellipse(34, 26.5, 6, 2.6) | s.poly([(38.5, 25), (42.5, 22.2), (44.2, 23.2), (41, 27)])
+        legs = s.line([(29.5, 27.5), (26.8, 30.8)], 0.55) | s.line([(31, 28), (30.2, 31.2)], 0.55) \
+            | s.line([(37.5, 28), (40.5, 30.4)], 0.55) | s.line([(38.5, 27.6), (42, 28.4)], 0.55)
+        tail = s.line([(28.2, 25.8), (25.5, 24.8)], 0.6)
+        rider = s.ellipse(35, 23, 1.7, 1.2) | s.circle(37.2, 21.6, 1.1)
+        sp.fill((horse | legs | tail) & side, "brown", mode="flat", bias=-0.05)
+        sp.fill(rider & side, "black", mode="flat", bias=0.05)
+    elif kind == "chimney":
+        # Chimney Rock: a cone of a hill with the tall thin spire on top.
+        rock = s.poly([(24, 31.5), (31, 27), (33.6, 26.5), (34, 20.5), (35, 19.5), (36, 20.5), (36.4, 26.5), (39, 27), (46, 31.5)])
+        sp.fill(rock & side, "cream", mode="flat", bias=-0.1)
+        sp.put(s.line([(34.6, 21), (34.8, 26)], 0.3) & side, RAMPS["cream"][1])
+    elif kind == "wagonwheel":
+        ring = s.circle(36, 26.5, 4.6) & ~s.circle(36, 26.5, 3.6)
+        spokes = s.rect(-2, -2, -1, -1)
+        for i in range(6):
+            a = i * math.pi / 6
+            dx, dy = math.cos(a) * 3.8, math.sin(a) * 3.8
+            spokes |= s.line([(36 - dx, 26.5 - dy), (36 + dx, 26.5 + dy)], 0.35)
+        sp.fill((ring | spokes | s.circle(36, 26.5, 1.1)) & side, "wood", mode="flat", bias=0.1)
     elif kind == "moose":
         body = s.ellipse(33.5, 26, 5.5, 2.7) | s.poly([(37, 23.5), (39.5, 22.8), (40.2, 26), (37.5, 27)])
         head = s.poly([(39.5, 23), (43.5, 24.3), (44, 26.2), (41.5, 26.4), (39.5, 25.6)])
@@ -2157,6 +2210,71 @@ def freighter_front():
     sp.fill(s.rect(0, 24.6, 64, 26.6, r=0.4), "white", mode="hcyl")
     sp.fill(s.circle(6, 29.5, 1.3), "black", mode="flat", outline=False)
     sp.put(s.rect(5.4, 30.2, 6.6, 32.6), RAMPS["black"][1])
+    return sp
+
+
+# The covered wagon (the Pioneer Trail): a wooden box on big spoked wheels
+# under a white canvas top on hoops, pulled by an ox in a yoke. Same size and
+# ground line as the car; the box takes the paint. Two frames: the wheels
+# turn and the ox takes a step.
+def wagon_back():
+    sp = Sprite(CAR_W, CAR_H)
+    s = sp.s
+    # The canvas bonnet, puckered at each end, over the box.
+    top = s.poly([(1.5, 24), (0.5, 15), (3, 9), (8, 6.5), (16, 5.5), (24, 6.5), (29.5, 9), (32.5, 15), (32, 24)])
+    sp.fill(top, "cream", mode="vcyl", bias=0.15)
+    for x in (9, 16.5, 24):
+        sp.put(s.line([(x, 6.6), (x + (x - 16.5) * 0.12, 23.5)], 0.45) & top, RAMPS["cream"][1])
+    sp.put(edge(top) & s.below(14) & s.rect(0, 0, 4, 40), RAMPS["cream"][0])
+    return sp
+
+
+def spoked_wheel(sp, cx, cy, r, angle):
+    s = sp.s
+    rim = s.circle(cx, cy, r) & ~s.circle(cx, cy, r - 1.2)
+    spokes = s.rect(-2, -2, -1, -1)
+    for i in range(6):
+        a = angle + i * math.pi / 6
+        dx, dy = math.cos(a) * (r - 0.6), math.sin(a) * (r - 0.6)
+        spokes |= s.line([(cx - dx, cy - dy), (cx + dx, cy + dy)], 0.4)
+    sp.fill(spokes, "wood", mode="flat", bias=-0.05)
+    sp.fill(rim, "wood", mode="flat", bias=-0.15)
+    sp.put(s.circle(cx, cy, r) & ~s.circle(cx, cy, r - 0.5), RAMPS["black"][1])
+    sp.fill(s.circle(cx, cy, 1.3), "black", mode="flat", bias=0.2)
+
+
+def wagon(step):
+    sp = Sprite(CAR_W, CAR_H)
+    s = sp.s
+    turn = step * math.pi / 12
+    # The tongue out to the yoke, and the box with its plank lines.
+    sp.fill(s.line([(32, 29.5), (47.5, 26.5)], 0.7), "wood", mode="flat", bias=-0.1)
+    box = s.poly([(1, 21.5), (34, 21.5), (34, 30), (2.5, 30)])
+    sp.fill(box, "paint", mode="hcyl", radius=3)
+    for y in (24.4, 27.2):
+        sp.put(s.line([(1.8, y), (33.5, y)], 0.3) & box, PAINT[1], paint=True)
+    sp.fill(s.rect(14, 21.5, 15.4, 30), "wood", mode="flat", bias=-0.1, outline=False)
+    spoked_wheel(sp, 9, 32, 8, turn)
+    spoked_wheel(sp, 28.5, 34, 6, turn * 1.3)
+    # The lantern hanging off the front hoop.
+    sp.fill(s.line([(33.2, 15), (36.5, 17.5), (37.5, 20)], 0.35), "black", mode="flat", outline=False)
+    sp.fill(s.rect(36.4, 20.5, 38.6, 24, r=0.5), "gold", mode="vcyl", bias=0.3)
+    # The ox: a big brown body, its legs plodding, head low with short horns, and the yoke over its neck.
+    near = (0, 1.5) if step % 2 == 0 else (1.5, 0)
+    legs = s.rect(-2, -2, -1, -1)
+    for x, lift in ((47, near[0]), (50, near[1]), (57, near[1]), (60, near[0])):
+        legs |= s.rect(x - 0.9, 29, x + 0.9, 39.6 - lift)
+    sp.fill(legs, "brown", mode="flat", bias=-0.2)
+    body = s.ellipse(53.5, 26.5, 8.5, 5.2)
+    sp.fill(body, "brown", mode="vcyl", bias=0.05)
+    sp.fill(s.ellipse(52, 30, 3.5, 1.6) & body, "cream", mode="flat", bias=-0.05, outline=False)
+    head = s.poly([(59, 22.5), (63.5, 25.5), (63.5, 29), (61, 29.5), (59, 27)])
+    sp.fill(head, "brown", mode="flat", bias=0.1)
+    sp.px([(61, 25)], OUTLINE)
+    sp.fill(s.line([(59.6, 22.8), (60.5, 20.2), (62, 19.6)], 0.5), "cream", mode="flat", outline=False)
+    sp.fill(s.line([(46.5, 20.5), (47.5, 27.5)], 0.9) | s.rect(44.5, 20, 50, 21.6, r=0.6), "wood", mode="flat", bias=0.1)
+    sp.fill(s.line([(44.5, 26.8), (43.5, 25)], 0.3), "black", mode="flat", outline=False)
+    sp.put(s.line([(45.5, 26.5), (51, 26)], 0.25), RAMPS["black"][1])
     return sp
 
 
@@ -3729,6 +3847,67 @@ def sign_us2():
     # The number is written on in the game (Scenery.SIGN_NUMBERS), in the same font as the rest.
     return sp
 
+def chimney():
+    """Chimney Rock: a cone of a hill with a tall thin spire of rock on top,
+    off in the distance across the Platte valley."""
+    sp = prop(26, 40)
+    s = sp.s
+    hill = s.poly([(0, 40), (6, 30), (10, 25.5), (11.5, 25), (14.5, 25), (16, 25.5), (20, 30), (26, 40)])
+    spire = s.poly([(11.4, 25.5), (11.8, 8), (12.4, 4), (13.2, 3), (14, 4), (14.4, 8), (14.8, 25.5)])
+    sp.fill(hill | spire, "cream", mode="vcyl", bias=-0.05, texture=0.25, seed=340)
+    for y in (11, 17, 22, 29, 34):
+        sp.put(s.line([(0, y), (26, y + 0.6)], 0.35) & (hill | spire), RAMPS["cream"][1])
+    sp.fill(s.rect(11.6, 2.5, 14.6, 4.5, r=0.8) & spire, "white", mode="flat", outline=False)
+    return sp
+
+
+def covered_wagon():
+    """An old covered wagon left by the roadside, its canvas patched."""
+    sp = prop(30, 22)
+    s = sp.s
+    ground_shadow(sp, 15, 13)
+    top = s.poly([(3, 12), (2, 6), (6, 2.5), (15, 1.5), (24, 2.5), (28, 6), (27, 12)])
+    sp.fill(top, "cream", mode="vcyl", bias=0.1)
+    for x in (9, 15, 21):
+        sp.put(s.line([(x, 1.8), (x, 11.5)], 0.35) & top, RAMPS["cream"][1])
+    sp.fill(s.rect(17, 5, 20, 8), "cream", mode="flat", bias=-0.15, outline=False)
+    sp.fill(s.rect(2.5, 11.5, 27.5, 16, r=0.5), "wood", mode="hcyl", texture=0.3, seed=341)
+    for cx, r in ((7, 5.2), (23, 4.4)):
+        rim = s.circle(cx, 22 - r, r) & ~s.circle(cx, 22 - r, r - 1)
+        spokes = s.rect(-2, -2, -1, -1)
+        for i in range(4):
+            a = i * math.pi / 4
+            spokes |= s.line([(cx - math.cos(a) * r, 22 - r - math.sin(a) * r), (cx + math.cos(a) * r, 22 - r + math.sin(a) * r)], 0.35)
+        sp.fill(rim | spokes, "wood", mode="flat", bias=-0.15)
+    return sp
+
+
+def pronghorn():
+    """A pronghorn, tan with a white rump, its little horns up, out in the sagebrush."""
+    sp = prop(18, 15)
+    s = sp.s
+    ground_shadow(sp, 9, 6, 1)
+    legs = s.rect(4, 8, 5, 15) | s.rect(6, 8, 7, 15) | s.rect(11, 8, 12, 15) | s.rect(13, 8, 14, 15)
+    sp.fill(legs, "orange", mode="flat", bias=-0.25)
+    body = s.ellipse(9, 7.5, 6, 2.8) | s.poly([(13, 6), (15, 1.8), (16.6, 2.6), (15.5, 7)])
+    sp.fill(body, "orange", mode="vcyl", bias=-0.1)
+    sp.fill(s.ellipse(9, 9.3, 4.5, 1.1) & body, "white", mode="flat", outline=False)
+    sp.fill(s.circle(3.6, 7, 1.6) & body, "white", mode="flat", outline=False)
+    sp.fill(s.line([(15.4, 2), (15.1, 0)], 0.35) | s.line([(16.2, 2.2), (16.4, 0.2)], 0.35), "black", mode="flat", outline=False)
+    return sp
+
+
+def sign_us26():
+    """A US 26 shield on a post, for the Pioneer Trail."""
+    sp = prop(18, 28)
+    s = sp.s
+    sp.fill(s.rect(8, 12, 10.5, 28), "wood", mode="vcyl")
+    shield = s.poly([(1, 1), (5, 0), (9, 1.5), (13, 0), (17, 1), (17, 8), (13, 12), (9, 14), (5, 12), (1, 8)])
+    sp.fill(shield, "white", mode="flat")
+    # The number is written on in the game (Scenery.SIGN_NUMBERS), in the same font as the rest.
+    return sp
+
+
 SCENERY = {
     "tree": tree, "fence": fence, "corn": corn, "hay": hay, "barn": barn, "silo": silo,
     "windmill": windmill, "grass": grass, "pumpjack": pumpjack,
@@ -3748,6 +3927,7 @@ SCENERY = {
     "stump": stump, "volcano": volcano, "waterfall": waterfall, "lavarock": lavarock, "sign_us97": sign_us97,
     "longhorn": longhorn, "peach_stand": peach_stand, "ocotillo": ocotillo, "yucca": yucca, "sign_us90": sign_us90,
     "cherry_tree": cherry_tree, "pasty_shack": pasty_shack, "sign_us2": sign_us2,
+    "chimney": chimney, "covered_wagon": covered_wagon, "pronghorn": pronghorn, "sign_us26": sign_us26,
 }
 
 
@@ -3772,7 +3952,7 @@ def main():
     for kind in ("stripes", "number", "flames", "wave", "star", "mountain", "paddle", "notes", "fleur", "lobster", "leaf",
                  "bison", "compass", "guitar", "firefly", "dogwood", "flamingo", "palm", "sunset", "stickers", "arch", "lizard", "milkyway",
                  "lighthouse", "whale", "anchor", "columbine", "elk", "aspen", "orca", "volcano", "salmon", "bat", "longhorn", "roadrunner",
-                 "cherry", "bridge", "moose"):
+                 "cherry", "bridge", "moose", "pony", "chimney", "wagonwheel"):
         decal(kind).save_flat(os.path.join(VEHICLES, "decal_%s.png" % kind))
     vehicle("boat", "back", [boat_back()])
     vehicle("airboat", "back", [airboat_back(i) for i in range(3)])
@@ -3786,6 +3966,8 @@ def main():
     vehicle("tube", "front", [tube_front()])
     vehicle("freighter", "back", [freighter_back()])
     vehicle("freighter", "front", [freighter_front()])
+    vehicle("wagon", "back", [wagon_back()])
+    vehicle("wagon", "front", [wagon(0), wagon(1)])
     vehicle("surfboard", "front", [surfboard()])
     vehicle("steamer", "back", [steamer_back()])
     vehicle("steamer", "front", [steamer_front(i) for i in range(3)])

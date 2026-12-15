@@ -95,6 +95,9 @@ const PLACES := [
 	["Davis Mts.", [30.72, -104.15]], ["Chisos Mts.", [29.22, -103.2]],
 	["Upper Peninsula", [46.2, -87.4]], ["Keweenaw", [47.28, -88.25]], ["Leelanau", [45.08, -85.72]],
 	["Porcupine Mts.", [46.68, -89.75]], ["Huron Mts.", [46.82, -87.85]],
+	["Platte Valley", [40.85, -99.9]], ["Sandhills", [41.9, -101.0]], ["Wind River Range", [43.0, -109.6]],
+	["Great Divide Basin", [42.0, -108.2]], ["Snake River Plain", [43.15, -113.6]], ["Blue Mountains", [45.15, -118.35]],
+	["Flint Hills", [38.8, -96.5]],
 	["Wet Mountains", [38.1, -105.1]], ["Big Bend", [29.85, -83.75]], ["Cumberland Plateau", [35.6, -85.3]], ["Piedmont", [36.2, -79.8]],
 ]
 ## Sights near the road, marked with a star: name, [lat, lon], what it is.
@@ -162,6 +165,12 @@ const LANDMARKS := [
 	["Mackinac Island", [45.85, -84.62], "An island where no cars are allowed: just bikes, horses and carriages, and fudge shops."],
 	["Grand Sable Dunes", [46.66, -86.05], "Sand dunes perched on bluffs 300 feet above Lake Superior."],
 	["Split Rock Lighthouse", [47.2, -91.37], "A yellow-brick lighthouse on a cliff over Lake Superior's North Shore."],
+	["Alcove Spring", [39.75, -96.66], "A spring falling over a ledge of rock, where the wagons waited for the Big Blue to go down."],
+	["Courthouse Rock", [41.62, -103.11], "Two great buttes of clay and sandstone, the first big landmark along the Platte."],
+	["Register Cliff", [42.24, -104.71], "A cliff of soft sandstone carved all over with pioneers' names and dates."],
+	["Devil's Gate", [42.44, -107.21], "A deep, narrow notch the Sweetwater River cut straight through a granite ridge."],
+	["Craters of the Moon", [43.42, -113.52], "Lava flows and cinder cones so black and bare the astronauts trained here."],
+	["Multnomah Falls", [45.576, -122.115], "A waterfall dropping 620 feet in two steps, with a footbridge across between them."],
 	["Monterey Bay Aquarium", [36.62, -121.9], "A huge aquarium on Cannery Row, with a kelp forest you can watch through glass."],
 	["Effigy Mounds", [43.09, -91.19], "Ancient earth mounds shaped like bears and birds, on the bluffs above the river."],
 	["Cahokia Mounds", [38.66, -90.06], "The biggest earthwork in North America, built by a city here a thousand years ago."],

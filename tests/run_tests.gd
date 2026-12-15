@@ -630,11 +630,11 @@ func test_stop_card() -> void:
 	var text: String = card.summary()
 	check(text.contains("Portland, ME") and text.contains("Lobster Boat"), "the card names the stop and its unlocks")
 	check(text.contains("Next stop: Freeport, ME, 16 miles") and text.contains("US 1"), "the card shows the road on to the next stop")
-	var trip_end: Dictionary = Route.find("duluth")
-	card.fill(trip_end, [], Route.after("greatlakes"))
-	check(card.summary().contains("End of Great Lakes!") and card.summary().contains("Next: Route 66"),
+	var trip_end: Dictionary = Route.find("oregon_city")
+	card.fill(trip_end, [], Route.after("pioneer"))
+	check(card.summary().contains("End of Pioneer Trail!") and card.summary().contains("Next: Route 66"),
 			"at the end of a trip the card names the next trip")
-	card.fill(trip_end, [], Route.after("greatlakes"), {miles = 645, days = 12, postcards = [5, 5], souvenirs = [4, 6]})
+	card.fill(trip_end, [], Route.after("pioneer"), {miles = 645, days = 12, postcards = [5, 5], souvenirs = [4, 6]})
 	check(card.summary().contains("645 miles in 12 days · 5 of 5 postcards · 4 of 6 souvenirs") and card.summary().contains("Choose another trip"),
 			"the end-of-trip card sums up the trip: %s" % card.summary())
 	card.fill(Route.find("philadelphia"), [])
@@ -939,6 +939,7 @@ func test_own_trip() -> void:
 			"a trip of your own is saved")
 	var ends := []
 	state.stop_reached.connect(func(stop, _drive, _rewards): if state.ends_drive(stop): ends.append(stop.id))
+	state.next_trip_id = "route66"
 	state.add_feet(Route.feet_at(houghton) - state.trip_at + 5 * MILE)
 	check(ends == ["houghton"], "it ends at Houghton: %s" % [ends])
 	check(state.trips_done.get("greatlakes", 0) == 1, "part of a trip doesn't count as driving it")
@@ -986,6 +987,7 @@ func test_backwards() -> void:
 	var loaded := fresh()
 	loaded.load_game()
 	check(loaded.drive_back and loaded.trip_at == state.trip_at, "a backwards drive is saved")
+	state.next_trip_id = "route66"
 	state.add_feet(length - (length - state.trip_at) + 3 * MILE)
 	var expected := []
 	for i in range(trip.stops.size() - 2, -1, -1):

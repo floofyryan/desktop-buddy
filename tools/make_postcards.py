@@ -15,6 +15,7 @@ import numpy as np
 
 from make_sprites import umbrella as umbrella_art
 from make_sprites import birch, cypress, fern, fir, lighthouse, palm, pumpjack, saguaro, sign66, sign101, windmill
+from make_sprites import covered_wagon, pronghorn, sage
 from spritekit import OUTLINE, RAMPS, Sprite, edge
 
 W, H = 128, 80
@@ -1965,6 +1966,255 @@ def duluth():
     laker(sp, 40, 92, 62, hull="black", seed=833)
     return sp
 
+
+# --- The Pioneer Trail ---------------------------------------------------------
+
+def butte(sp, pts, ramp="cream", seed=0, bands=(), bias=-0.05):
+    """A butte or bluff of pale clay and sandstone, with darker bands across it."""
+    s = sp.s
+    shape = s.poly(pts)
+    sp.fill(shape, ramp, mode="vcyl", bias=bias, outline=False, texture=0.3, clump=1.4, seed=seed)
+    for y in bands:
+        sp.put(s.rect(-1, y, W + 1, y + 1) & shape, RAMPS[ramp][1])
+    return shape
+
+
+def prairie(sp, y, seed=0, ramp="sage"):
+    """Rolling grassland from y down, with a few clumps of sage."""
+    ground(sp, y, ramp, texture=0.4, seed=seed)
+    rng = np.random.RandomState(seed + 1)
+    bush = sage()
+    for _ in range(5):
+        stamp(sp, bush, rng.randint(6, W - 6), rng.randint(y + 6, H))
+
+
+def pioneer_independence():
+    """The courthouse square in Independence, with a covered wagon setting off."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["5b8fd0", "84aee0", "c2d8ee"], 0, 50)
+    cloud(sp, 98, 12, 0.9)
+    ground(sp, 58, "wood", texture=0.3, seed=901)
+    # The red-brick courthouse with its white clock tower.
+    sp.fill(s.rect(30, 26, 98, 58), "red", mode="flat", bias=-0.05)
+    for x in range(36, 94, 8):
+        sp.fill(s.rect(x, 32, x + 4, 39), "glass", mode="flat", outline=False)
+        sp.fill(s.rect(x, 45, x + 4, 52), "glass", mode="flat", outline=False)
+    sp.fill(s.poly([(26, 27), (64, 18), (102, 27)]), "white", mode="flat")
+    sp.fill(s.rect(56, 6, 72, 20), "white", mode="vcyl")
+    sp.fill(s.circle(64, 13, 4), "cream", mode="flat")
+    sp.put(s.line([(64, 13), (64, 10.5)], 0.5) | s.line([(64, 13), (66, 13)], 0.5), OUTLINE)
+    sp.fill(s.poly([(54, 6.5), (64, 0), (74, 6.5)]), "green", mode="flat")
+    sp.fill(s.rect(58, 50, 70, 58), "brown", mode="flat")
+    stamp(sp, covered_wagon(), 18, 74)
+    stamp(sp, covered_wagon(), 112, 70)
+    return sp
+
+
+def pioneer_kearney():
+    """Sandhill cranes in their thousands on the sandbars of the Platte at sunset."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["c46a6a", "e8956a", "f2c27a", "f6e0a8"], 0, 44)
+    sun(sp, 92, 38, 6)
+    ground(sp, 44, "sage", texture=0.35, seed=910)
+    water(sp, 52, H, ["5d6f8c", "8f8fa8", "e8b890"], seed=911)
+    rng = np.random.RandomState(912)
+    for _ in range(10):
+        x = rng.randint(0, W - 20)
+        sp.fill(s.ellipse(x + 10, rng.randint(58, 76), rng.randint(8, 14), 1.6), "cream", mode="flat", outline=False)
+    for _ in range(70):
+        x, y = rng.randint(2, W - 2), rng.randint(54, 78)
+        sp.put(s.rect(x, y - 3, x + 2, y), "6f6f78")
+        sp.px([(x + 1, y - 4)], "c03a3a")
+    for _ in range(14):
+        x, y = rng.randint(4, W - 10), rng.randint(6, 30)
+        sp.put(s.line([(x, y), (x + 3, y - 1.5), (x + 6, y)], 0.45), "4a3a48")
+    return sp
+
+
+def pioneer_chimney_rock():
+    """Chimney Rock standing over the Platte valley, a wagon train going by."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["4a86cf", "78a8df", "b8d4ee", "e6eef4"], 0, 56)
+    cloud(sp, 28, 14, 1.1)
+    butte(sp, [(30, 58), (48, 44), (56, 40), (60, 39.5), (61, 14), (62.5, 6), (64, 4.5), (65.5, 6), (67, 14), (68, 39.5),
+               (72, 40), (80, 44), (100, 58)], seed=920, bands=(18, 26, 34, 48))
+    sp.fill(s.rect(61.5, 4, 66.5, 8), "white", mode="flat", outline=False)
+    prairie(sp, 56, seed=921)
+    for x in (24, 54, 84):
+        stamp(sp, covered_wagon(), x, 72)
+    return sp
+
+
+def pioneer_scotts_bluff():
+    """Scotts Bluff rising over Mitchell Pass, the old trail winding through."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["3e7fcc", "6a9edb", "b0cfee"], 0, 50)
+    cloud(sp, 104, 10, 0.8)
+    butte(sp, [(-1, 60), (-1, 18), (14, 12), (40, 11), (52, 16), (56, 30), (60, 60)], seed=930, bands=(20, 28, 38, 48))
+    butte(sp, [(70, 60), (76, 26), (88, 18), (114, 16), (W + 1, 20), (W + 1, 60)], seed=931, bands=(24, 34, 46))
+    prairie(sp, 58, seed=932)
+    trail = s.poly([(52, 80), (60, 66), (64, 58), (68, 58), (70, 66), (64, 80)])
+    sp.fill(trail, "wood", mode="flat", outline=False, bias=0.2)
+    stamp(sp, covered_wagon(), 64, 66)
+    return sp
+
+
+def pioneer_fort_laramie():
+    """Old Fort Laramie: the white two-storey officers' quarters and the parade ground."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["5a92d4", "8cb6e2", "cfe0ee"], 0, 44)
+    butte(sp, [(-1, 46), (20, 36), (50, 40), (80, 34), (W + 1, 40), (W + 1, 48), (-1, 48)], ramp="sage", seed=940)
+    ground(sp, 46, "sage", texture=0.35, seed=941)
+    sp.fill(s.rect(18, 28, 98, 56), "white", mode="flat", bias=-0.05)
+    sp.fill(s.rect(14, 24, 102, 29), "steel", mode="flat")
+    sp.fill(s.rect(14, 40, 102, 42), "white", mode="flat", bias=-0.2)
+    for x in range(22, 96, 10):
+        sp.fill(s.rect(x, 31, x + 4, 37), "glass", mode="flat", outline=False)
+        sp.fill(s.rect(x, 45, x + 4, 51), "glass", mode="flat", outline=False)
+        sp.fill(s.rect(x - 2, 42, x - 1, 56), "white", mode="flat", bias=-0.2, outline=False)
+    sp.fill(s.rect(110, 6, 111, 56), "steel", mode="flat", outline=False)
+    sp.fill(s.rect(111, 6, 122, 13), "red", mode="flat", outline=False)
+    sp.put(s.rect(111, 6, 116, 9.5), "2a4a8a")
+    for y in (7.5, 10.5, 12.5):
+        sp.put(s.rect(116, y, 122, y + 0.8), "ffffff")
+    ground(sp, 58, "wood", texture=0.25, seed=942)
+    return sp
+
+
+def pioneer_independence_rock():
+    """Independence Rock, a great whale of granite in the sagebrush, names painted on its side."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["3a7ccc", "6ea2dc", "aecbea", "d8e6f0"], 0, 54)
+    cloud(sp, 96, 14, 1.0)
+    rock = s.ellipse(58, 56, 52, 22) & s.above(58)
+    sp.fill(rock, "steel", mode="vcyl", bias=0.15, texture=0.35, clump=1.6, seed=950, outline=False)
+    rng = np.random.RandomState(951)
+    for _ in range(16):
+        x, y = rng.randint(20, 96), rng.randint(42, 56)
+        if rock[y, x]:
+            sp.put(s.rect(x, y, x + rng.randint(3, 7), y + 1), ["fff4d0", "c84a3a", "2a2238"][rng.randint(0, 3)])
+    prairie(sp, 56, seed=952)
+    stamp(sp, pronghorn(), 110, 72)
+    return sp
+
+
+def pioneer_south_pass():
+    """South Pass: a wide, gentle saddle over the Divide, the Wind River peaks off to the north."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["2f6fc4", "5f96d6", "a6c8ea"], 0, 46)
+    peaks = s.poly([(-1, 40), (10, 26), (18, 32), (28, 18), (38, 30), (46, 22), (56, 36), (64, 40), (-1, 44)])
+    sp.fill(peaks, "steel", mode="vcyl", bias=0.05, outline=False)
+    sp.put(peaks & s.above(27), "ffffff")
+    sp.fill(s.poly([(-1, 44), (40, 38), (80, 42), (W + 1, 38), (W + 1, 52), (-1, 52)]), "sage", mode="flat", outline=False,
+            texture=0.35, seed=960)
+    prairie(sp, 50, seed=961)
+    # The marker stone at the summit.
+    sp.fill(s.rect(86, 52, 94, 68, r=1), "cream", mode="vcyl", bias=-0.1)
+    sp.put(s.rect(87.5, 56, 92.5, 57) | s.rect(87.5, 59, 92.5, 60), RAMPS["cream"][1])
+    stamp(sp, covered_wagon(), 46, 70)
+    return sp
+
+
+def pioneer_twin_falls():
+    """Shoshone Falls pouring over a horseshoe of black basalt into the Snake River canyon."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["4886d0", "7cabe0", "c0d8ee"], 0, 22)
+    walls = s.rect(-1, 16, W + 1, H + 1)
+    sp.fill(walls, "black", mode="vcyl", bias=0.25, texture=0.4, clump=1.5, seed=970, outline=False)
+    falls = s.poly([(20, 30), (108, 30), (104, 64), (24, 64)])
+    sp.fill(falls, "white", mode="flat", outline=False, bias=-0.05)
+    rng = np.random.RandomState(971)
+    for _ in range(40):
+        x = rng.randint(24, 104)
+        sp.put(s.rect(x, 30, x + 1, 64) & falls, ["c8dcec", "ffffff"][rng.randint(0, 2)])
+    sp.fill(s.rect(-1, 26, W + 1, 31), "sage", mode="flat", outline=False, texture=0.3, seed=972)
+    water(sp, 64, H, ["1f5f6a", "2f7f7a", "e8f2f4"], seed=973)
+    sp.put(s.ellipse(64, 64, 46, 5), "ffffff", alpha=0.6)
+    return sp
+
+
+def pioneer_boise():
+    """Boise, the city of trees, green along its river under the brown foothills."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["4f8bd2", "86b2e2", "c8dcee"], 0, 40)
+    sp.fill(s.poly([(-1, 34), (30, 22), (62, 28), (96, 18), (W + 1, 26), (W + 1, 46), (-1, 46)]), "wood", mode="flat",
+            outline=False, bias=0.2, texture=0.3, seed=980)
+    # The capitol dome among the trees.
+    sp.fill(s.rect(44, 34, 84, 52), "cream", mode="flat", bias=0.1)
+    sp.fill(s.ellipse(64, 30, 8, 7) & s.above(32), "cream", mode="vcyl", bias=0.1)
+    sp.fill(s.rect(62.5, 18, 65.5, 24), "cream", mode="flat", bias=0.1)
+    for x in range(48, 82, 5):
+        sp.fill(s.rect(x, 38, x + 1.6, 50), "cream", mode="flat", bias=-0.15, outline=False)
+    ground(sp, 52, "green", texture=0.35, seed=981)
+    rng = np.random.RandomState(982)
+    for x in list(range(4, 44, 9)) + list(range(88, 126, 9)):
+        sp.fill(s.circle(x, rng.randint(46, 52), rng.randint(5, 8)), "leaf", mode="flat", outline=False, texture=0.4, seed=x)
+    water(sp, 66, H, ["2c6a8a", "3e86a8", "c6e0ee"], seed=983)
+    return sp
+
+
+def pioneer_baker_city():
+    """Flagstaff Hill above Baker City: the old ruts winding down the sage-covered slope to the valley."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["3f7fcc", "73a6de", "b6d2ec"], 0, 40)
+    peaks = s.poly([(-1, 34), (16, 20), (30, 28), (48, 14), (66, 26), (84, 16), (104, 28), (W + 1, 22), (W + 1, 40), (-1, 40)])
+    sp.fill(peaks, "navy", mode="vcyl", bias=0.25, outline=False)
+    sp.put(peaks & s.above(22), "ffffff")
+    sp.fill(s.rect(-1, 38, W + 1, 50), "green", mode="flat", outline=False, texture=0.4, seed=990)
+    prairie(sp, 48, seed=991)
+    ruts = s.line([(10, 80), (34, 70), (62, 62), (92, 56), (128, 52)], 1.2) | s.line([(14, 80), (38, 71), (64, 63.5), (94, 57.5), (128, 54)], 1.2)
+    sp.put(ruts, RAMPS["wood"][2])
+    return sp
+
+
+def pioneer_the_dalles():
+    """The Columbia River at The Dalles, wide and blue between dry brown hills, Mount Hood beyond."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["4a88d0", "7eaee0", "c2daee"], 0, 40)
+    cone = s.poly([(70, 36), (90, 10), (94, 8), (98, 10), (118, 36)])
+    sp.fill(cone, "steel", mode="vcyl", bias=0.2, outline=False)
+    sp.put(cone & s.above(22), "ffffff")
+    hills = s.poly([(-1, 40), (24, 28), (52, 36), (76, 30), (104, 38), (W + 1, 32), (W + 1, 52), (-1, 52)])
+    sp.fill(hills, "wood", mode="flat", outline=False, bias=0.25, texture=0.35, seed=1000)
+    water(sp, 50, 66, ["2a5c90", "3e78b0", "d0e4f2"], seed=1001)
+    ground(sp, 66, "sage", texture=0.35, seed=1002)
+    # A raft with a wagon on it, floating down the river.
+    sp.fill(s.rect(30, 56, 52, 59), "wood", mode="flat")
+    stamp(sp, covered_wagon(), 41, 58)
+    return sp
+
+
+def pioneer_oregon_city():
+    """Willamette Falls at Oregon City, the end of the trail, firs on the bluffs."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["6c96c8", "98b8dc", "d0e0ec"], 0, 30)
+    cloud(sp, 30, 10, 1.2)
+    sp.fill(s.rect(-1, 22, W + 1, 44), "green", mode="flat", outline=False, texture=0.45, clump=1.4, seed=1010)
+    for x in range(4, 128, 8):
+        pine(sp, x, 30 + (x * 7) % 9, 16, seed=x)
+    falls = s.poly([(-1, 44), (W + 1, 40), (W + 1, 56), (-1, 58)])
+    sp.fill(falls, "white", mode="flat", outline=False, bias=-0.1)
+    rng = np.random.RandomState(1011)
+    for _ in range(50):
+        x = rng.randint(0, W)
+        sp.put(s.rect(x, 40, x + 1, 58) & falls, ["c0d8e8", "ffffff"][rng.randint(0, 2)])
+    sp.fill(s.rect(-1, 40, W + 1, 44), "black", mode="flat", bias=0.3, outline=False)
+    water(sp, 56, H, ["2a5470", "3c7090", "e0eef4"], seed=1012)
+    sp.put(s.rect(-1, 56, W + 1, 60), "ffffff", alpha=0.6)
+    return sp
+
 POSTCARDS = {
     "chicago": chicago, "st_louis": st_louis, "okc": oklahoma_city, "amarillo": amarillo,
     "albuquerque": albuquerque, "flagstaff": flagstaff, "santa_monica": santa_monica,
@@ -1986,6 +2236,10 @@ POSTCARDS = {
     "sleeping_bear": sleeping_bear, "traverse_city": traverse_city, "mackinaw_city": mackinaw_city,
     "sault_ste_marie": sault_ste_marie, "tahquamenon_falls": tahquamenon_falls, "munising": munising,
     "copper_harbor": copper_harbor, "duluth": duluth,
+    "independence": pioneer_independence, "kearney": pioneer_kearney, "chimney_rock": pioneer_chimney_rock,
+    "scotts_bluff": pioneer_scotts_bluff, "fort_laramie": pioneer_fort_laramie, "independence_rock": pioneer_independence_rock,
+    "south_pass": pioneer_south_pass, "twin_falls": pioneer_twin_falls, "boise": pioneer_boise,
+    "baker_city": pioneer_baker_city, "the_dalles": pioneer_the_dalles, "oregon_city": pioneer_oregon_city,
 }
 
 

@@ -782,6 +782,78 @@ def agate():
     return sp
 
 
+def trail_guide():
+    sp = Sprite(N, N)
+    s = sp.s
+    shadow(sp, 8, 6)
+    book = s.poly([(2.5, 5), (13, 4), (13.5, 14.5), (3, 15)])
+    sp.fill(book, "brown", mode="flat", bias=0.05)
+    sp.fill(s.poly([(3.6, 13.6), (13, 13.2), (13.2, 14.4), (3.8, 14.8)]), "cream", mode="flat", outline=False)
+    sp.put(s.rect(5, 7, 11, 7.6) | s.rect(5, 9, 10, 9.5), RAMPS["gold"][3])
+    sp.fill(s.poly([(11, 4.2), (12.6, 4.1), (12.4, 8.5), (11.8, 7.6), (11.2, 8.5)]), "red", mode="flat", outline=False)
+    return sp
+
+
+def mail_pouch():
+    sp = Sprite(N, N)
+    s = sp.s
+    shadow(sp, 8, 6)
+    bag = s.rect(2.5, 5.5, 13.5, 14.5, r=1.5)
+    sp.fill(bag, "wood", mode="vcyl", bias=0.0)
+    flap = s.poly([(2.5, 5.5), (13.5, 5.5), (13.5, 9), (8, 11), (2.5, 9)])
+    sp.fill(flap, "brown", mode="flat", bias=0.05)
+    sp.fill(s.rect(7, 9.6, 9, 11.6, r=0.4), "gold", mode="flat", bias=0.2)
+    sp.fill(s.line([(3.5, 5.5), (5.5, 1.5), (10.5, 1.5), (12.5, 5.5)], 0.5), "brown", mode="flat", outline=False)
+    return sp
+
+
+def chimney_model():
+    sp = Sprite(N, N)
+    s = sp.s
+    shadow(sp, 8, 7)
+    rock = s.poly([(1, 15), (5, 11), (7, 10), (7.3, 3), (8, 1.5), (8.7, 3), (9, 10), (11, 11), (15, 15)])
+    sp.fill(rock, "cream", mode="vcyl", bias=-0.05)
+    sp.put(s.rect(1, 12.5, 15, 13) & rock, RAMPS["cream"][1])
+    return sp
+
+
+def soda_water():
+    sp = Sprite(N, N)
+    s = sp.s
+    shadow(sp, 8, 4)
+    bottle = s.rect(5, 6.5, 11, 15, r=1.5) | s.rect(6.8, 2, 9.2, 7)
+    sp.fill(bottle, "glass", mode="vcyl", bias=0.0)
+    sp.fill(s.rect(5, 9, 11, 12.5), "cream", mode="flat", outline=False)
+    sp.put(s.rect(6, 10.3, 10, 10.9), RAMPS["red"][2])
+    sp.fill(s.rect(6.5, 1, 9.5, 2.6), "steel", mode="flat", bias=0.1)
+    sp.px([(7, 7), (9, 13), (8, 5)], RAMPS["white"][3])
+    return sp
+
+
+def potato():
+    sp = Sprite(N, N)
+    s = sp.s
+    shadow(sp, 8, 7)
+    spud = s.ellipse(8, 10.5, 7, 4.3)
+    sp.fill(spud, "wood", radius=3, bias=0.2, texture=0.2, seed=61)
+    sp.px([(4, 9), (9, 8), (11, 11), (6, 12)], RAMPS["wood"][1])
+    return sp
+
+
+def huckleberry_jam():
+    sp = Sprite(N, N)
+    s = sp.s
+    shadow(sp, 8, 5)
+    jar = s.rect(3.5, 5, 12.5, 15, r=1.5)
+    sp.fill(jar, "purple", mode="vcyl", bias=-0.1)
+    sp.fill(s.rect(3.5, 8.5, 12.5, 12), "cream", mode="flat", outline=False)
+    sp.fill(s.circle(8, 10.2, 1.1), "purple", mode="flat", outline=False)
+    sp.fill(s.rect(3, 2.5, 13, 5.5, r=0.6), "red", mode="flat", bias=0.05)
+    for x in (4, 6, 8, 10, 12):
+        sp.px([(x, 3)], RAMPS["white"][3])
+    return sp
+
+
 SOUVENIRS = {
     "rocket": rocket, "blue_whale": blue_whale, "spray_can": spray_can, "meteorite": meteorite,
     "petrified_wood": petrified_wood, "ferris_wheel": ferris_wheel, "sea_otter": sea_otter, "cable_car": cable_car,
@@ -796,6 +868,8 @@ SOUVENIRS = {
     "pumice": pumice, "rose": rose, "obsidian": obsidian, "snow_globe": snow_globe,
     "tin_star": tin_star, "bat": bat, "peach": peach, "lights_jar": lights_jar, "roadrunner": roadrunner,
     "cherry_pie": cherry_pie, "fudge": fudge, "petoskey_stone": petoskey_stone, "pasty": pasty, "agate": agate,
+    "trail_guide": trail_guide, "mail_pouch": mail_pouch, "chimney_model": chimney_model, "soda_water": soda_water,
+    "potato": potato, "huckleberry_jam": huckleberry_jam,
 }
 
 

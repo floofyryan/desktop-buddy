@@ -383,6 +383,7 @@ func add_feet(amount: int) -> void:
 				_log_day(day).get_or_add("souvenirs", []).append(id)
 				if not _run_claimed.has(id):
 					trip_run.souvenirs.append(id)
+				_month(day).souvenirs += 1
 				souvenir_found.emit(Souvenirs.find(id))
 	_run_claimed.clear()
 	if not _checks_held:
@@ -560,7 +561,8 @@ func note_weather(kind: String) -> void:
 func _month(day := today()) -> Dictionary:
 	var key := day.left(7)
 	if not months.has(key):
-		months[key] = {keys = 0, feet = 0, stops = 0, trips = 0, best_day = "", best_keys = 0, streak = 0, vehicles = {}}
+		months[key] = {keys = 0, feet = 0, stops = 0, trips = 0, best_day = "", best_keys = 0, streak = 0, vehicles = {},
+				souvenirs = 0}
 	return months[key]
 
 
@@ -569,7 +571,7 @@ func year_review(year: int) -> Dictionary:
 	var prefix := str(year)
 	var review := {year = year, keys = 0, feet = 0, stops = 0, trips = 0, best_day = "", best_keys = 0,
 			month_keys = [], busiest_month = 0, postcards = 0, streak = 0, vehicles = {}, favourite = "",
-			favourite_feet = 0}
+			favourite_feet = 0, souvenirs = 0, new_trips = []}
 	for m in 12:
 		var month: Dictionary = months.get("%s-%02d" % [prefix, m + 1], {})
 		var keys: int = month.get("keys", 0)
@@ -578,6 +580,7 @@ func year_review(year: int) -> Dictionary:
 		review.feet += month.get("feet", 0)
 		review.stops += month.get("stops", 0)
 		review.trips += month.get("trips", 0)
+		review.souvenirs += month.get("souvenirs", 0)
 		if month.get("best_keys", 0) > review.best_keys:
 			review.best_keys = month.best_keys
 			review.best_day = month.best_day
@@ -594,6 +597,10 @@ func year_review(year: int) -> Dictionary:
 	for id in postcards:
 		if str(postcards[id]).begins_with(prefix):
 			review.postcards += 1
+	# Trips finished for the first time this year, in the order you did them.
+	for run in trip_runs:
+		if run.drive == 1 and run.ended.begins_with(prefix):
+			review.new_trips.append(run.trip)
 	return review
 
 
@@ -1030,7 +1037,7 @@ func load_game() -> void:
 				months[str(key)] = {keys = int(entry.get("keys", 0)), feet = int(entry.get("feet", 0)),
 						stops = int(entry.get("stops", 0)), trips = int(entry.get("trips", 0)),
 						best_day = str(entry.get("best_day", "")), best_keys = int(entry.get("best_keys", 0)),
-						streak = int(entry.get("streak", 0)), vehicles = {}}
+						streak = int(entry.get("streak", 0)), vehicles = {}, souvenirs = int(entry.get("souvenirs", 0))}
 				var rides = entry.get("vehicles", {})
 				if rides is Dictionary:
 					for id in rides:

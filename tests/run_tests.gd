@@ -513,6 +513,8 @@ func test_year_review() -> void:
 	check(review.postcards >= 1, "postcards this year")
 	check(review.favourite == state.loadout.vehicle and review.favourite_feet == state.feet, "favourite ride: %s" % review.favourite)
 	check(review.streak == 0, "no streak from 400 keys")
+	check(review.souvenirs == state.souvenirs_found().size() and review.souvenirs > 0, "souvenirs this year: %d" % review.souvenirs)
+	check(review.new_trips == ["route66"], "Route 66 driven for the first time: %s" % [review.new_trips])
 	state.add_keys(state.STREAK_MIN_KEYS)
 	check(state.year_review(year).streak == 1, "a one-day streak")
 	review = state.year_review(year)

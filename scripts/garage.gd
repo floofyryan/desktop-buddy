@@ -2259,7 +2259,7 @@ class JournalCard extends Control:
 
 
 class YearCard extends Control:
-	const CARD_SIZE := Vector2(480, 372)
+	const CARD_SIZE := Vector2(480, 440)
 	const MONTHS := "JFMAMJJASOND"
 	const MONTH_NAMES := ["January", "February", "March", "April", "May", "June", "July", "August", "September",
 			"October", "November", "December"]
@@ -2298,8 +2298,9 @@ class YearCard extends Control:
 			["Keys typed", Fmt.with_commas(review.keys)],
 			["Miles on the road", Fmt.with_commas(miles)],
 			["Towns passed", Fmt.with_commas(review.stops)],
-			["Trips finished", Fmt.with_commas(review.trips)],
+			["Trips finished", Fmt.with_commas(review.trips) + (", %d new" % review.new_trips.size() if not review.new_trips.is_empty() else "")],
 			["Postcards", Fmt.with_commas(review.postcards)],
+			["Souvenirs", Fmt.with_commas(review.souvenirs)],
 			["Longest streak", "–" if review.streak == 0 else ("1 day" if review.streak == 1 else "%d days" % review.streak)],
 			["Best day", best],
 			["Favourite ride", _ride(review)],
@@ -2308,11 +2309,11 @@ class YearCard extends Control:
 			var at := Vector2(20 + (i % 2) * 180, 96 + (i / 2) * 44)
 			draw_string(font, at, numbers[i][0], HORIZONTAL_ALIGNMENT_LEFT, -1, 12, UiTheme.DIM_TEXT)
 			var big: String = numbers[i][1]
-			var long := i >= 6
+			var long := i >= 7
 			draw_string(bold, at + Vector2(0, 20), big, HORIZONTAL_ALIGNMENT_LEFT, 175 if i % 2 == 0 else 270,
 					18 if not long else 14, UiTheme.TEXT)
 		# A bar for each month, the busiest in gold.
-		var chart := Rect2(20, 264, CARD_SIZE.x - 40, 56)
+		var chart := Rect2(20, 308, CARD_SIZE.x - 40, 56)
 		var most := 1
 		for keys in review.month_keys:
 			most = maxi(most, keys)
@@ -2332,6 +2333,11 @@ class YearCard extends Control:
 		var footer := "Busiest month: %s" % MONTH_NAMES[review.busiest_month] if review.keys > 0 \
 				else "Nothing typed yet this year. Off we go!"
 		draw_string(font, Vector2(20, CARD_SIZE.y - 10), footer, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, UiTheme.DIM_TEXT)
+		# The trips driven for the first time this year.
+		if not review.new_trips.is_empty():
+			var names: Array = review.new_trips.map(func(id): return Route.find_trip(id).name)
+			draw_string(font, Vector2(20, CARD_SIZE.y - 30), "First time on: " + Journal._and_list(names),
+					HORIZONTAL_ALIGNMENT_LEFT, CARD_SIZE.x - 40, 12, UiTheme.TEXT)
 
 	## "Little Car, 1,234 mi": the vehicle that went furthest this year.
 	static func _ride(review: Dictionary) -> String:
@@ -2421,7 +2427,7 @@ class YearPostcard extends Control:
 			["%s miles" % Fmt.with_commas(miles), "on the road"],
 			["%s keys" % Fmt.with_commas(review.keys), "typed"],
 			["%s towns" % Fmt.with_commas(review.stops), "%d trips finished" % review.trips],
-			["%s postcards" % Fmt.with_commas(review.postcards), "collected"],
+			["%s postcards" % Fmt.with_commas(review.postcards), ("1 souvenir" if review.souvenirs == 1 else "%s souvenirs" % Fmt.with_commas(review.souvenirs)) + " picked up"],
 			[YearCard._ride(review), "favourite ride"],
 		]
 		for i in lines.size():

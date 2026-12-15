@@ -23,7 +23,7 @@ func _initialize() -> void:
 		"test_choose_next_trip", "test_long_jump_over_trips", "test_migrate_old_save", "test_remap_after_miles_change", "test_save_round_trip",
 		"test_backup_recovery", "test_rewards_from_earlier_stops", "test_daily_goal_once_a_day",
 		"test_roadside_event", "test_every_trip_is_sound", "test_weather", "test_holidays", "test_year_review",
-		"test_see_the_usa_needs_every_trip", "test_garage_filter", "test_travel_map", "test_states", "test_road_signs", "test_stop_card", "test_change_trip", "test_journal", "test_roads_and_towns", "test_town_signs", "test_award_order", "test_souvenirs", "test_terrain", "test_catalog_unique", "test_trip_runs", "test_export_import", "test_versions", "test_typing_speed", "test_palette", "test_own_trip", "test_backwards",
+		"test_see_the_usa_needs_every_trip", "test_garage_filter", "test_travel_map", "test_states", "test_road_signs", "test_stop_card", "test_change_trip", "test_journal", "test_roads_and_towns", "test_town_signs", "test_award_order", "test_souvenirs", "test_terrain", "test_catalog_unique", "test_trip_runs", "test_export_import", "test_versions", "test_typing_speed", "test_palette", "test_own_trip", "test_backwards", "test_award_badges",
 	]:
 		_test = test
 		call(test)
@@ -1008,3 +1008,12 @@ func test_backwards() -> void:
 			"backwards the wrong way round: the whole trip backwards")
 	state.free()
 	loaded.free()
+
+
+func test_award_badges() -> void:
+	for ach in Catalog.ACHIEVEMENTS:
+		var look := AwardBadge.look_of(ach)
+		check(look[0] != Color("777777"), "%s has a sticker of its own" % ach.id)
+		var tier := AwardBadge.tier_of(ach)
+		check(tier.x >= 1 and tier.x <= tier.y, "%s is on its ladder: %s" % [ach.id, tier])
+	check(AwardBadge.look_of(Catalog.ACHIEVEMENTS.filter(func(a): return a.id == "trip_12")[0])[2] == 12, "the twelfth trip's shield says 12")

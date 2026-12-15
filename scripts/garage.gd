@@ -2126,6 +2126,12 @@ static func _date_text(day: String) -> String:
 
 func _build_achievements_tab(list: VBoxContainer) -> void:
 	_awards_list = list
+	# The sticker book: every award's sticker, filled in as you earn them.
+	_add_heading(list, "Sticker book")
+	var book := HFlowContainer.new()
+	book.add_theme_constant_override("h_separation", 4)
+	book.add_theme_constant_override("v_separation", 4)
+	list.add_child(book)
 	_awards_count = _dim_label("")
 	_awards_count.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	list.add_child(_awards_count)
@@ -2138,6 +2144,19 @@ func _build_achievements_tab(list: VBoxContainer) -> void:
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 12)
 		holder.add_child(row)
+		var badge := AwardBadge.new()
+		badge.achievement = ach
+		badge.custom_minimum_size = Vector2(48, 48)
+		badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		row.add_child(badge)
+		var sticker := AwardBadge.new()
+		sticker.achievement = ach
+		sticker.custom_minimum_size = Vector2(44, 44)
+		sticker.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		book.add_child(sticker)
+		sticker.gui_input.connect(func(event: InputEvent):
+			if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+				_show_award(holder))
 		var text := VBoxContainer.new()
 		text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(text)
@@ -2157,7 +2176,16 @@ func _build_achievements_tab(list: VBoxContainer) -> void:
 		status.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		row.add_child(status)
 		holder.add_child(HSeparator.new())
-		_achievement_rows.append({achievement = ach, status = status, progress = progress, bar = bar, holder = holder})
+		_achievement_rows.append({achievement = ach, status = status, progress = progress, bar = bar, holder = holder,
+				badge = badge, sticker = sticker})
+
+
+## Scrolls the Awards tab to an award's row, from its sticker.
+func _show_award(holder: Control) -> void:
+	var scroll := _awards_list.get_parent()
+	if scroll is ScrollContainer:
+		scroll.ensure_control_visible(holder)
+	Sfx.play("pick")
 
 
 ## The awards still to earn come first, the nearest to done at the top, then
@@ -2186,6 +2214,10 @@ func _refresh_awards() -> void:
 		earned += int(done)
 		row.progress.text = "%s / %s" % [Fmt.with_commas(value), Fmt.with_commas(goal)]
 		row.status.text = "Done!" if done else "%d%%" % int(100.0 * value / goal)
+		if row.badge.earned != done:
+			row.badge.earned = done
+			row.sticker.earned = done
+		row.sticker.tooltip_text = "%s%s\n%s" % [ach.name, "" if done else " (not yet)", ach.desc]
 		row.bar.value = 100.0 * value / goal
 		row.bar.add_theme_stylebox_override("fill", UiTheme._box(UiTheme.GREEN if done else UiTheme.GOLD, 0, 4))
 		row.status.add_theme_color_override("font_color", UiTheme.GREEN if done else UiTheme.DIM_TEXT)

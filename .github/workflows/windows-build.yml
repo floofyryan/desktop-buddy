@@ -102,15 +102,16 @@ jobs:
           Desktop Buddy
           =============
 
-          Double-click DesktopBuddy.exe. Type anywhere to earn coins; right-click
-          the buddy (or its tray icon) for the Garage and settings.
+          Double-click DesktopBuddy.exe. Type anywhere and your buddy drives
+          along the road trip; right-click the buddy (or its tray icon) for the
+          Garage and settings.
 
           key_counter.exe counts your keystrokes (only how many, never which
-          keys) so typing earns coins. Keep it in the same folder as the game.
+          keys) so typing moves you along. Keep it in the same folder as the game.
 
           If Windows or your antivirus blocks key_counter.exe, delete it and
-          install Python 3 plus `python -m pip install pynput` instead: the game
-          then runs key_counter.py with Python.
+          install Python 3 instead: the game then runs key_counter.py with
+          Python (on Windows it needs nothing else).
           EOF
           (cd DesktopBuddy && zip -qr ../DesktopBuddy-windows.zip .)
 

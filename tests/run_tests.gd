@@ -23,7 +23,7 @@ func _initialize() -> void:
 		"test_choose_next_trip", "test_long_jump_over_trips", "test_migrate_old_save", "test_remap_after_miles_change", "test_save_round_trip",
 		"test_backup_recovery", "test_rewards_from_earlier_stops", "test_daily_goal_once_a_day",
 		"test_roadside_event", "test_every_trip_is_sound", "test_weather", "test_holidays", "test_year_review",
-		"test_see_the_usa_needs_every_trip", "test_garage_filter", "test_travel_map", "test_states", "test_road_signs", "test_stop_card", "test_change_trip", "test_journal", "test_roads_and_towns", "test_town_signs", "test_award_order", "test_souvenirs", "test_terrain", "test_catalog_unique",
+		"test_see_the_usa_needs_every_trip", "test_garage_filter", "test_travel_map", "test_states", "test_road_signs", "test_stop_card", "test_change_trip", "test_journal", "test_roads_and_towns", "test_town_signs", "test_award_order", "test_souvenirs", "test_terrain", "test_catalog_unique", "test_trip_runs",
 	]:
 		_test = test
 		call(test)
@@ -780,3 +780,37 @@ func test_catalog_unique() -> void:
 			check(not names.has(item.name), "%s name %s is used once" % [slot, item.name])
 			ids[item.id] = true
 			names[item.name] = true
+
+
+## Each finished drive goes in the trip log, and keeps across a save.
+func test_trip_runs() -> void:
+	_cleanup()
+	var state := fresh()
+	var length: int = Route.trip_feet(state.trip())
+	state.add_feet(length / 2)
+	state.add_feet(length - length / 2 + 30 * MILE)
+	var runs: Array = state.runs_of("route66")
+	check(runs.size() == 1 and state.trip_runs.size() == 1, "one drive logged: %s" % [state.trip_runs])
+	var run: Dictionary = runs[0] if runs.size() == 1 else {}
+	check(run.get("drive") == 1 and run.get("ended") == state.today(), "drive 1, ended today: %s" % [run])
+	check(run.get("best_day") == state.today() and run.get("best_miles") >= Route.find_trip("route66").stops[-1].miles - 1,
+			"the whole trip on its best day: %s" % [run])
+	check(run.get("ride") == state.loadout.vehicle, "the ride is the one driven: %s" % [run.get("ride")])
+	check("santa_monica" in run.get("postcards", []), "Santa Monica's postcard was got on it")
+	var trip_souvenirs := {}
+	for mark in Souvenirs.marks(Route.find_trip("route66")):
+		trip_souvenirs[mark[1]] = true
+	check(run.get("souvenirs", []).size() == trip_souvenirs.size(), "every Route 66 souvenir: %s" % [run.get("souvenirs")])
+	check(not run.get("unlocked", []).is_empty(), "the rewards unlocked on it")
+	check(state.trip_run.days.values().reduce(func(a, b): return a + b, 0) == 30 * MILE, "the next drive starts counting")
+	check(state.trip_run.souvenirs.all(func(id): return not trip_souvenirs.has(id) or not id in run.souvenirs),
+			"a souvenir isn't counted on both drives")
+	state.save_game()
+	var loaded := fresh()
+	loaded.load_game()
+	check(loaded.trip_runs == state.trip_runs, "the trip log keeps: %s" % [loaded.trip_runs])
+	check(loaded.trip_run.days == state.trip_run.days and loaded.trip_run.rides == state.trip_run.rides, "the drive under way keeps")
+	check(loaded.souvenir_day(run.souvenirs[0]) == state.today() if not run.souvenirs.is_empty() else true,
+			"the day a souvenir was picked up keeps")
+	state.free()
+	loaded.free()

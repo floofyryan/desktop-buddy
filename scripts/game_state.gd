@@ -92,6 +92,16 @@ var last_bonus_day := ""
 var postcards := {}
 ## The trip day by day: "YYYY-MM-DD" -> {start, end (feet), stops (ids passed)}.
 var trip_log := {}
+## Each finished drive of a trip, oldest first, for the trip log:
+## {trip, drive, began, ended, days, best_day, best_miles, ride, postcards,
+## souvenirs, unlocked} (the postcards, souvenirs and rewards first got on it).
+var trip_runs := []
+## The drive you're on, for its trip_runs entry when it's done: {days (day ->
+## feet), rides (vehicle -> feet), postcards, souvenirs, unlocked}.
+var trip_run := _new_run()
+const RUNS_KEPT := 300
+## Souvenirs the drive just finished already counted, so the next doesn't.
+var _run_claimed := {}
 ## Days the daily goal was met: "YYYY-MM-DD" -> true.
 var goal_days := {}
 ## Totals for each month, for the year in review: "YYYY-MM" -> {keys, feet,
@@ -340,6 +350,8 @@ func add_feet(amount: int) -> void:
 		var from := trip_at
 		trip_at += step
 		left -= step
+		trip_run.days[day] = trip_run.days.get(day, 0) + step
+		trip_run.rides[loadout.vehicle] = trip_run.rides.get(loadout.vehicle, 0) + step
 		var town := _last_town_between(from, trip_at)
 		if town >= 0:
 			passed_town = town
@@ -351,9 +363,11 @@ func add_feet(amount: int) -> void:
 				if not owns(id):
 					_unlock(id, false)
 					rewards.append(Catalog.find_any(id))
+					trip_run.unlocked.append(id)
 			stop_reached.emit(stop, trips_done.get(trip_id, 0) + 1, rewards)
 			_collect_postcard(stop)
 		if trip_at >= length:
+			_finish_run(had_souvenirs)
 			_start_next_trip()
 	trip_log[day].end = feet
 	trip_log[day].to_stop = current_stop().id
@@ -367,7 +381,10 @@ func add_feet(amount: int) -> void:
 		for id in souvenirs:
 			if not had_souvenirs.has(id):
 				_log_day(day).get_or_add("souvenirs", []).append(id)
+				if not _run_claimed.has(id):
+					trip_run.souvenirs.append(id)
 				souvenir_found.emit(Souvenirs.find(id))
+	_run_claimed.clear()
 	if not _checks_held:
 		_check_achievements()
 
@@ -401,6 +418,55 @@ func _roadside_event() -> void:
 		bonus = int(event.keys * stride())
 	roadside_event.emit(event, bonus)
 	add_feet(bonus)
+
+
+static func _strings(from: Dictionary, key: String) -> Array:
+	var list = from.get(key, [])
+	return Array(list).map(func(item): return str(item)) if list is Array else []
+
+
+## A trip log entry as saved, with JSON's floats made whole again.
+static func _load_run(run: Dictionary) -> Dictionary:
+	return {trip = str(run.trip), drive = int(run.get("drive", 1)), began = str(run.get("began", "")),
+			ended = str(run.get("ended", "")), days = int(run.get("days", 0)), best_day = str(run.get("best_day", "")),
+			best_miles = int(run.get("best_miles", 0)), ride = str(run.get("ride", "")),
+			postcards = _strings(run, "postcards"), souvenirs = _strings(run, "souvenirs"), unlocked = _strings(run, "unlocked")}
+
+
+static func _new_run() -> Dictionary:
+	return {days = {}, rides = {}, postcards = [], souvenirs = [], unlocked = []}
+
+
+## Puts the drive just finished in the trip log: when, how long, its best
+## day and favourite ride, and what you first got on it (`had_souvenirs`:
+## those you had before the keys that finished it).
+func _finish_run(had_souvenirs: Dictionary) -> void:
+	for id in souvenirs_found():
+		if not had_souvenirs.has(id) and not id in trip_run.souvenirs:
+			trip_run.souvenirs.append(id)
+	for id in trip_run.souvenirs:
+		_run_claimed[id] = true
+	var best_day := ""
+	for each in trip_run.days:
+		if best_day == "" or trip_run.days[each] > trip_run.days[best_day]:
+			best_day = each
+	var ride := ""
+	for each in trip_run.rides:
+		if ride == "" or trip_run.rides[each] > trip_run.rides[ride]:
+			ride = each
+	trip_runs.append({trip = trip_id, drive = trips_done.get(trip_id, 0) + 1, began = trip_began, ended = today(),
+			days = trip_recap(trip()).days, best_day = best_day,
+			best_miles = int(trip_run.days.get(best_day, 0) / Route.FEET_PER_MILE), ride = ride,
+			postcards = trip_run.postcards.duplicate(), souvenirs = trip_run.souvenirs.duplicate(),
+			unlocked = trip_run.unlocked.duplicate()})
+	if trip_runs.size() > RUNS_KEPT:
+		trip_runs = trip_runs.slice(trip_runs.size() - RUNS_KEPT)
+	trip_run = _new_run()
+
+
+## The trip log's drives of one trip, oldest first.
+func runs_of(id: String) -> Array:
+	return trip_runs.filter(func(run): return run.trip == id)
 
 
 func _start_next_trip() -> void:
@@ -437,6 +503,7 @@ func change_trip(id: String) -> void:
 	trip_id = id
 	next_trip_id = ""
 	trip_at = 0
+	trip_run = _new_run()
 	_collect_postcard(trip.stops[0])
 	_dirty = true
 	trip_started.emit(trip)
@@ -533,6 +600,7 @@ func year_review(year: int) -> Dictionary:
 func _collect_postcard(stop: Dictionary) -> void:
 	if stop.get("major", false) and not postcards.has(stop.id):
 		postcards[stop.id] = today()
+		trip_run.postcards.append(stop.id)
 		postcard_collected.emit(stop)
 
 
@@ -786,6 +854,8 @@ func save_game() -> void:
 		goal_days = goal_days.keys(),
 		postcards = postcards,
 		trip_log = trip_log,
+		trip_runs = trip_runs,
+		trip_run = trip_run,
 		months = months,
 		window_position = [window_position.x, window_position.y] if window_position != null else null,
 	}
@@ -931,7 +1001,25 @@ func load_game() -> void:
 						stops = strings.call("stops"), from_stop = str(entry.get("from_stop", "")),
 						from_at = int(entry.get("from_at", 0)), to_stop = str(entry.get("to_stop", "")),
 						to_at = int(entry.get("to_at", 0)), to_trip = str(entry.get("to_trip", "")), vehicles = rides,
-						unlocked = strings.call("unlocked"), events = strings.call("events"), weather = strings.call("weather")}
+						unlocked = strings.call("unlocked"), events = strings.call("events"), weather = strings.call("weather"),
+						souvenirs = strings.call("souvenirs")}
+
+	var saved_runs = data.get("trip_runs", [])
+	if saved_runs is Array:
+		for run in saved_runs:
+			if run is Dictionary and Route.find_trip(str(run.get("trip", ""))).id == str(run.get("trip", "")):
+				trip_runs.append(_load_run(run))
+	var saved_run = data.get("trip_run", {})
+	if saved_run is Dictionary:
+		var counts := func(key: String) -> Dictionary:
+			var out := {}
+			var saved = saved_run.get(key, {})
+			if saved is Dictionary:
+				for each in saved:
+					out[str(each)] = int(saved[each])
+			return out
+		trip_run = {days = counts.call("days"), rides = counts.call("rides"), postcards = _strings(saved_run, "postcards"),
+				souvenirs = _strings(saved_run, "souvenirs"), unlocked = _strings(saved_run, "unlocked")}
 
 	var oldest_month := shift_day(today(), -MONTHS_KEPT * 31).left(7)
 	var saved_months = data.get("months", {})

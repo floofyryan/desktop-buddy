@@ -82,6 +82,9 @@ var _road_count: Label
 var _souvenirs: Array = []  # {souvenir, holder, art, name}
 var _souvenir_count: Label
 var _souvenir_window: Window
+var _trip_log_list: VBoxContainer
+var _trip_log_key := ""
+var _trip_log_window: Window
 var _souvenir_art: TextureRect
 var _souvenir_title: Label
 var _souvenir_note: Label
@@ -319,6 +322,9 @@ func _build_trip_tab(list: VBoxContainer) -> void:
 		card.picked.connect(_on_trip_card_picked.bind(trip))
 		cards.add_child(card)
 		_trip_cards.append(card)
+	_add_heading(list, "Trip log")
+	_trip_log_list = VBoxContainer.new()
+	list.add_child(_trip_log_list)
 	_add_heading(list, "Stops")
 	_stops_heading = list.get_child(list.get_child_count() - 1)
 	_stops_list = VBoxContainer.new()
@@ -350,6 +356,182 @@ func _refresh_trip_cards() -> void:
 		card.current = card.trip.id == GameState.trip_id
 		card.chosen = card.trip.id == upcoming.id
 		card.queue_redraw()
+	_refresh_trip_log()
+
+
+## A row for each trip you've finished, opening its page in the trip log.
+func _refresh_trip_log() -> void:
+	var key := "%s|%d" % [GameState.trips_done, GameState.trip_runs.size()]
+	if key == _trip_log_key:
+		return
+	_trip_log_key = key
+	for child in _trip_log_list.get_children():
+		child.queue_free()
+	var any := false
+	for trip in Route.TRIPS:
+		var times: int = GameState.trips_done.get(trip.id, 0)
+		if times == 0:
+			continue
+		any = true
+		var runs := GameState.runs_of(trip.id)
+		var bits := ["Driven once" if times == 1 else "Driven %d times" % times]
+		var timed := runs.filter(func(run): return run.days > 0)
+		if not timed.is_empty():
+			var fastest: int = timed.map(func(run): return run.days).min()
+			bits.append(("in %s" if times == 1 else "fastest in %s") % _days_text(fastest))
+		if not runs.is_empty():
+			bits.append("last finished %s" % _date_text(runs[-1].ended))
+		var row := _add_row(_trip_log_list, trip.name, " · ".join(bits))
+		row.button.text = "Open"
+		row.button.pressed.connect(_open_trip_log.bind(trip))
+	if not any:
+		var note := _dim_label("Finish a trip and it goes in the log here: when you drove it, how many days it took, your best day on it and what you picked up on the way.")
+		note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_trip_log_list.add_child(note)
+
+
+static func _days_text(days: int) -> String:
+	return "1 day" if days == 1 else "%d days" % days
+
+
+## A trip's page in the trip log: its road, each time you drove it (when,
+## how long, the best day, the favourite ride and what you first got on it),
+## and its postcards and souvenirs.
+func _open_trip_log(trip: Dictionary) -> void:
+	if _trip_log_window == null:
+		_trip_log_window = Window.new()
+		_trip_log_window.theme = theme
+		_trip_log_window.close_requested.connect(_trip_log_window.hide)
+		add_child(_trip_log_window)
+	for child in _trip_log_window.get_children():
+		child.queue_free()
+	_trip_log_window.title = "Trip log: %s" % trip.name
+	var background := Panel.new()
+	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_trip_log_window.add_child(background)
+	var scroll := ScrollContainer.new()
+	scroll.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_trip_log_window.add_child(scroll)
+	var margin := MarginContainer.new()
+	margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for side in ["left", "right", "top", "bottom"]:
+		margin.add_theme_constant_override("margin_" + side, 16)
+	scroll.add_child(margin)
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 8)
+	margin.add_child(column)
+
+	var top := HBoxContainer.new()
+	top.add_theme_constant_override("separation", 14)
+	column.add_child(top)
+	var map := TripCard.new()
+	map.trip = trip
+	map.current = trip.id == GameState.trip_id
+	map.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	top.add_child(map)
+	var about := VBoxContainer.new()
+	about.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top.add_child(about)
+	var runs := GameState.runs_of(trip.id)
+	var times: int = GameState.trips_done.get(trip.id, 0)
+	var facts := ["%d stops, %d of them big" % [trip.stops.size(), trip.stops.filter(func(stop): return stop.get("major", false)).size()]]
+	var timed := runs.filter(func(run): return run.days > 0)
+	if not timed.is_empty():
+		facts.append("Fastest: %s" % _days_text(timed.map(func(run): return run.days).min()))
+	var best := {}
+	for run in runs:
+		if best.is_empty() or run.best_miles > best.best_miles:
+			best = run
+	if not best.is_empty() and best.best_miles > 0:
+		facts.append("Best day: %s miles" % Fmt.with_commas(best.best_miles))
+	for fact in facts:
+		var label := _dim_label(fact)
+		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		about.add_child(label)
+
+	_add_heading(column, "Drives")
+	for i in range(runs.size() - 1, -1, -1):
+		var run: Dictionary = runs[i]
+		var when := _date_text(run.ended)
+		if run.began != "" and run.began != run.ended:
+			when = "%s to %s" % [_date_text(run.began), when]
+		var heading := Label.new()
+		heading.add_theme_font_override("font", UiTheme.FONT_BOLD)
+		heading.text = "Drive %d · %s%s" % [run.drive, when, " (%s)" % _days_text(run.days) if run.days > 0 else ""]
+		column.add_child(heading)
+		var lines := []
+		if run.best_day != "" and run.best_miles > 0:
+			lines.append("Best day: %s, %s miles." % [_date_text(run.best_day), Fmt.with_commas(run.best_miles)])
+		var ride := Catalog.find("vehicle", run.ride)
+		if not ride.is_empty():
+			lines.append("Mostly by %s." % ride.name)
+		var got := []
+		for part in [[run.postcards.size(), "postcard"], [run.souvenirs.size(), "souvenir"], [run.unlocked.size(), "reward"]]:
+			if part[0] > 0:
+				got.append("%d %s%s" % [part[0], part[1], "" if part[0] == 1 else "s"])
+		if not got.is_empty():
+			lines.append("New on this drive: %s." % Journal._and_list(got))
+		var detail := _dim_label(" ".join(lines) if not lines.is_empty() else "Finished.")
+		detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		column.add_child(detail)
+	if times > runs.size():
+		var older := times - runs.size()
+		var note := _dim_label(("%s from before the trip log began." % ("1 drive" if older == 1 else "%d drives" % older)) if not runs.is_empty()
+				else "Driven before the trip log began: from now on, each drive is written up here.")
+		note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		column.add_child(note)
+
+	var majors: Array = trip.stops.filter(func(stop): return stop.get("major", false))
+	_add_heading(column, "Postcards (%d of %d)" % [majors.filter(func(stop): return GameState.postcards.has(stop.id)).size(), majors.size()])
+	var cards := HFlowContainer.new()
+	cards.add_theme_constant_override("h_separation", 8)
+	cards.add_theme_constant_override("v_separation", 8)
+	column.add_child(cards)
+	for stop in majors:
+		var art := TextureRect.new()
+		var path := "res://art/postcards/%s.png" % stop.id
+		art.texture = load(path) if ResourceLoader.exists(path) else null
+		art.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		art.custom_minimum_size = Postcard.ART
+		art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		var have := GameState.postcards.has(stop.id)
+		art.modulate = Color.WHITE if have else Color(0.3, 0.26, 0.42, 0.7)
+		art.tooltip_text = stop.name if have else "Reach %s for this one" % stop.name
+		cards.add_child(art)
+
+	var ids := []
+	for mark in Souvenirs.marks(trip):
+		if not mark[1] in ids:
+			ids.append(mark[1])
+	var found := GameState.souvenirs_found()
+	_add_heading(column, "Souvenirs (%d of %d)" % [ids.filter(func(id): return found.has(id)).size(), ids.size()])
+	var shelf := HFlowContainer.new()
+	shelf.add_theme_constant_override("h_separation", 6)
+	column.add_child(shelf)
+	for id in ids:
+		var souvenir := Souvenirs.find(id)
+		var icon := TextureRect.new()
+		icon.texture = Souvenirs.texture(id)
+		icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		icon.custom_minimum_size = Vector2(56, 56)
+		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		icon.modulate = Color.WHITE if found.has(id) else Color(0.3, 0.26, 0.42, 0.7)
+		icon.tooltip_text = "%s, from %s" % [souvenir.name, souvenir.place] if found.has(id) else "??? from %s" % souvenir.place
+		shelf.add_child(icon)
+
+	var close := Button.new()
+	close.text = "Close"
+	close.size_flags_horizontal = Control.SIZE_SHRINK_END
+	close.pressed.connect(_trip_log_window.hide)
+	column.add_child(close)
+	UiTheme.fit_window(_trip_log_window, Vector2i(600, 640), Vector2i(480, 400))
+	_trip_log_window.show()
+	_trip_log_window.move_to_center()
+	_trip_log_window.grab_focus()
+	Sfx.play("pick")
+
 
 
 ## Lists the stops of the trip you're on, with what each unlocks.

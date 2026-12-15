@@ -42,6 +42,8 @@ const VEHICLES := [
 		desc = "A little narrow-gauge engine that lays its own track along the taskbar. Double-click for the whistle."},
 	{id = "ferry", name = "Car Ferry", feet = 44.0, script = "res://scripts/vehicles/ferry.gd",
 		desc = "A green-and-white car ferry, cars parked on deck, crossing its own little sound. Double-click for the horn."},
+	{id = "tube", name = "River Tube", feet = 46.0, script = "res://scripts/vehicles/tube.gd",
+		desc = "Floats lazily down its own little river in a big black inner tube, a cooler bobbing along behind. Double-click to splash."},
 	{id = "balloon", name = "Hot Air Balloon", feet = 22.0, script = "res://scripts/vehicles/balloon.gd",
 		desc = "Drifts on the breeze and floats over to visit your mouse. Double-click to fire the burner."},
 	{id = "dragon", name = "Dragon", feet = 50.0, script = "res://scripts/vehicles/dragon.gd",
@@ -87,6 +89,7 @@ const HATS := [
 	{id = "hat_ski", name = "Ski Hat", texture = "res://art/hat_ski.png"},
 	{id = "hat_marmot", name = "Marmot", texture = "res://art/hat_marmot.png", perch = true},
 	{id = "hat_bigfoot", name = "Bigfoot", texture = "res://art/hat_bigfoot.png", perch = true},
+	{id = "hat_armadillo", name = "Armadillo", texture = "res://art/hat_armadillo.png", perch = true},
 ]
 
 ## The default jumpsuit is part of the pilot sprite; the others are drawn over it.
@@ -152,6 +155,7 @@ const EXTRAS := [
 	{id = "extra_sandboard", name = "Sandboard", texture = "res://art/extra_sandboard.png", behind = true},
 	{id = "extra_coffee", name = "Coffee Cup", texture = "res://art/extra_coffee.png"},
 	{id = "extra_iceaxe", name = "Ice Axe", texture = "res://art/extra_iceaxe.png", behind = true},
+	{id = "extra_peaches", name = "Peach Basket", texture = "res://art/extra_peaches.png"},
 ]
 
 ## Paint applies to whichever vehicle you're using. "rainbow" cycles colours.
@@ -273,6 +277,17 @@ const PAINTS := [
 	{id = "paint_highdesert", name = "High Desert Sage", color = "9aa384"},
 	{id = "paint_obsidian", name = "Obsidian", color = "1e1c26"},
 	{id = "paint_craterlake", name = "Crater Lake Blue", color = "1f4fa8"},
+	{id = "paint_comal", name = "Comal River", color = "3fb0a8"},
+	{id = "paint_jacobswell", name = "Jacob's Well", color = "1d6f96"},
+	{id = "paint_capitol", name = "Capitol Granite", color = "c27868"},
+	{id = "paint_pedernales", name = "Pedernales Limestone", color = "cdbf9c"},
+	{id = "paint_peach", name = "Hill Country Peach", color = "f2a27a"},
+	{id = "paint_enchanted", name = "Enchanted Pink", color = "d99a8c"},
+	{id = "paint_starparty", name = "Star Party", color = "1c2450"},
+	{id = "paint_marfa", name = "Marfa Lights", color = "eed26a"},
+	{id = "paint_desertsky", name = "Desert Sky", color = "7fb6e2"},
+	{id = "paint_chisos", name = "Chisos Rhyolite", color = "9c5a48"},
+	{id = "paint_riogrande", name = "Rio Grande", color = "6f8c5c"},
 	{id = "paint_rainbow", name = "Rainbow", color = "rainbow"},
 ]
 
@@ -311,6 +326,9 @@ const DECALS := [
 	{id = "decal_orca", name = "Orca", texture = "res://art/vehicles/decal_orca.png"},
 	{id = "decal_volcano", name = "Volcano", texture = "res://art/vehicles/decal_volcano.png"},
 	{id = "decal_salmon", name = "Salmon", texture = "res://art/vehicles/decal_salmon.png"},
+	{id = "decal_bat", name = "Bats at Dusk", texture = "res://art/vehicles/decal_bat.png"},
+	{id = "decal_longhorn", name = "Longhorn", texture = "res://art/vehicles/decal_longhorn.png"},
+	{id = "decal_roadrunner", name = "Roadrunner", texture = "res://art/vehicles/decal_roadrunner.png"},
 ]
 
 ## Speeds up every vehicle and multiplies your feet per key, installed as soon
@@ -352,6 +370,7 @@ const ACHIEVEMENTS := [
 	{id = "trip_8", name = "Downeast", desc = "Drive the New England coast, Philadelphia to Acadia", stat = "drove_newengland", goal = 1, feet = 50000},
 	{id = "trip_9", name = "Above the Clouds", desc = "Drive the Colorado Rockies, Denver to the top of Pikes Peak", stat = "drove_colorado", goal = 1, feet = 50000},
 	{id = "trip_10", name = "Ring of Fire", desc = "Drive past the Cascade volcanoes, Seattle to Crater Lake", stat = "drove_cascades", goal = 1, feet = 50000},
+	{id = "trip_11", name = "Lone Star", desc = "Drive through the Hill Country to Big Bend, San Antonio to Santa Elena Canyon", stat = "drove_hillcountry", goal = 1, feet = 50000},
 	{id = "all_trips", name = "See the USA", desc = "Finish every trip at least once", stat = "trips_seen", goal = -1, item = "hat_stars"},
 	{id = "states_5", name = "State Line", desc = "Pass a stop in 5 different states", stat = "states", goal = 5, feet = 5000},
 	{id = "states_10", name = "State Hopper", desc = "Pass a stop in 10 different states", stat = "states", goal = 10, item = "decal_stickers"},

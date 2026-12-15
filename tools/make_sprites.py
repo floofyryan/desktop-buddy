@@ -842,8 +842,23 @@ def hat_bigfoot(sp):
         sp.fill(s.ellipse(x, 8.5, 1.4, 3), "brown", radius=1, bias=-0.1)
     sp.put(s.rect(13.5, 12.4, 15.2, 13.4) | s.rect(17, 12.4, 18.7, 13.4), RAMPS["brown"][0])
 
+def hat_armadillo(sp):
+    """A little armadillo perched on the head, curled half into a ball, from the Hill Country."""
+    s = sp.s
+    shell = s.ellipse(15.5, 8.5, 6, 4.2) & s.above(11.5)
+    sp.fill(shell, "steel", radius=3, bias=0.1, texture=0.2, seed=226)
+    for x in (12, 14.5, 17, 19.5):
+        sp.put(s.line([(x, 5), (x - 0.4, 11)], 0.35) & shell, RAMPS["steel"][1])
+    sp.fill(s.poly([(20.5, 8.5), (24.5, 9.5), (24, 11), (20.5, 11.4)]), "pink", mode="flat", bias=-0.1)
+    sp.fill(s.ellipse(21.2, 6.4, 0.8, 1.6), "pink", mode="flat", bias=-0.2)
+    sp.px([(22, 9)], OUTLINE)
+    sp.put(s.line([(9.8, 10.5), (7.5, 12.5)], 0.5), RAMPS["steel"][2])
+    sp.put(s.rect(12.5, 11.4, 14, 12.6) | s.rect(17, 11.4, 18.5, 12.6), RAMPS["pink"][1])
+
+
 HATS = {
     "hat_bigfoot": hat_bigfoot,
+    "hat_armadillo": hat_armadillo,
     "hat_ski": hat_ski,
     "hat_marmot": hat_marmot,
     "hat_lobster": hat_lobster,
@@ -1434,8 +1449,23 @@ def extra_iceaxe(sp):
     sp.put(s.rect(26.6, 44, 28, 45.5), RAMPS["steel"][2])
     sp.fill(s.rect(24.5, 35, 27, 38, r=0.8), "skin", mode="flat", outline=False)
 
+def extra_peaches(sp):
+    """A little bushel basket of Hill Country peaches, carried at the side."""
+    s = sp.s
+    basket = s.poly([(21, 37), (29, 37), (28, 44), (22, 44)])
+    sp.fill(basket, "wood", mode="vcyl", texture=0.3, seed=227)
+    for y in (39, 41.5):
+        sp.put(s.rect(21, y, 29, y + 0.5) & basket, RAMPS["wood"][1])
+    for x, y in ((22.8, 36), (25, 35.3), (27.2, 36), (24, 34), (26.2, 34.2)):
+        sp.fill(s.circle(x, y, 1.3), "orange", radius=1, bias=0.1)
+        sp.px([(round(x - 0.6), round(y - 0.7))], RAMPS["red"][3])
+    sp.put(s.line([(25.6, 32.6), (26.6, 32)], 0.35), RAMPS["leaf"][2])
+    sp.fill(s.rect(19.5, 36.5, 22, 39.5, r=0.8), "skin", mode="flat", outline=False)
+
+
 EXTRAS = {
     "extra_coffee": extra_coffee,
+    "extra_peaches": extra_peaches,
     "extra_iceaxe": extra_iceaxe,
     "extra_skis": extra_skis,
     "extra_sandboard": extra_sandboard,
@@ -1732,6 +1762,32 @@ def decal(kind):
         sp.put(s.ellipse(33, 28.2, 4.5, 0.8) & side, RAMPS["pink"][3])
         sp.put(s.poly([(36, 25.3), (39, 26.6), (36, 27)]) & side, RAMPS["leaf"][2])
         sp.px([(37, 26)], OUTLINE)
+    elif kind == "bat":
+        for k, (x, y, w) in enumerate(((32, 25, 4.5), (39, 22.5, 3), (26, 22, 2.6), (44, 26.5, 2.2), (36, 29, 2))):
+            wing = s.poly([(x - w, y - 0.6 * w), (x - w * 0.45, y + 0.1 * w), (x, y - 0.25 * w),
+                           (x + w * 0.45, y + 0.1 * w), (x + w, y - 0.6 * w), (x + w * 0.6, y + 0.45 * w),
+                           (x, y + 0.35 * w), (x - w * 0.6, y + 0.45 * w)])
+            sp.fill(wing & side, "black", mode="flat", bias=0.1 + 0.05 * k)
+        sp.fill(s.circle(46, 19.5, 2.6) & side & ~s.circle(47.2, 18.8, 2.2), "gold", mode="flat", bias=0.2, outline=False)
+    elif kind == "longhorn":
+        face = s.poly([(31, 24), (35, 24), (34.4, 30), (33, 31.5), (31.6, 30)])
+        horns = s.line([(31.2, 24.6), (27, 24.2), (24.5, 22.3), (23.5, 20.8)], 0.8) \
+            | s.line([(34.8, 24.6), (39, 24.2), (41.5, 22.3), (42.5, 20.8)], 0.8)
+        sp.fill(horns & side, "cream", mode="flat", bias=0.1)
+        sp.fill(face & side, "orange", mode="flat", bias=-0.15)
+        sp.put(s.rect(31.5, 26, 34.5, 27.2) & face & side, RAMPS["white"][3])
+        sp.px([(32, 26), (34, 26)], OUTLINE)
+    elif kind == "roadrunner":
+        bird = s.ellipse(32, 27, 4.5, 1.8) | s.poly([(28, 26.5), (22, 24.5), (22.5, 26), (28, 28)]) \
+            | s.circle(36.8, 24.5, 1.6) | s.poly([(36, 25.5), (35, 27.5), (34, 26.5)])
+        crest = s.poly([(36, 23.2), (35, 20.8), (37.2, 22.8), (37.4, 21), (38, 23.2)])
+        sp.fill((bird | crest) & side, "brown", mode="flat", bias=0.1)
+        sp.put(s.poly([(38.2, 24.2), (42, 24.8), (38.2, 25.3)]) & side, RAMPS["black"][2])
+        sp.px([(37, 24)], RAMPS["red"][3])
+        for a, b in (((31, 28.5), (29, 31.5)), ((33, 28.5), (34.5, 31.5))):
+            sp.put(s.line([a, b], 0.4) & side, RAMPS["steel"][2])
+        sp.put(s.line([(18, 27), (21, 27)], 0.35) & side, RAMPS["white"][3])
+        sp.put(s.line([(17, 29), (20.5, 29)], 0.35) & side, RAMPS["white"][3])
     elif kind == "mountain":
         peaks = s.poly([(30, 31), (38, 22.5), (42, 26.5), (48, 21), (58, 31)]) & side
         sp.fill(peaks, "white", mode="flat")
@@ -1983,6 +2039,38 @@ def ferry_front():
     for x in range(6, 60, 6):
         sp.px([(x, 31), (x + 1, 31)], RAMPS["black"][1])
     return sp
+
+# The river tube (Hill Country and Big Bend): a big black inner tube with the
+# pilot sitting down in it, and a cooler (in the paint colour) riding along
+# behind in a tube of its own. Same size and waterline as the sailboat.
+def tube_back():
+    sp = Sprite(BOAT_W, BOAT_H)
+    s = sp.s
+    ring = s.ellipse(26, 33, 17, 6.5) & ~s.ellipse(26, 31.5, 9, 2.6)
+    sp.fill(ring, "black", mode="hcyl", radius=4, bias=0.25)
+    sp.put(s.ellipse(22, 28.4, 7, 0.7), RAMPS["black"][3])
+    # The cooler's tube and the cooler sitting in it, its lid and handle.
+    sp.fill(s.ellipse(54, 36, 9, 4), "black", mode="hcyl", radius=3, bias=0.2)
+    cooler = s.rect(48, 26.5, 60, 34.5, r=1)
+    sp.fill(cooler, "paint", radius=3)
+    sp.fill(s.rect(47.5, 25, 60.5, 28, r=1), "white", mode="hcyl")
+    sp.put(s.rect(52, 23.6, 56, 24.6) | s.rect(52, 23.6, 53, 25.5) | s.rect(55, 23.6, 56, 25.5), RAMPS["steel"][2])
+    # The rope between them.
+    sp.put(s.line([(42.5, 33.5), (46, 35.6)], 0.4), RAMPS["wood"][3])
+    return sp
+
+
+def tube_front():
+    sp = Sprite(BOAT_W, BOAT_H)
+    s = sp.s
+    near = (s.ellipse(26, 33, 17, 6.5) & ~s.ellipse(26, 31.5, 9, 2.6)) & s.below(31.5)
+    sp.fill(near, "black", mode="hcyl", radius=4, bias=0.2)
+    sp.put(s.ellipse(26, 36.5, 11, 0.8) & near, RAMPS["black"][3])
+    # The valve stem.
+    sp.fill(s.rect(36, 34.5, 37.5, 36.2), "steel", mode="flat", outline=False)
+    sp.fill(s.ellipse(54, 37.5, 9, 2.6) & s.below(36.5), "black", mode="hcyl", radius=3, bias=0.15)
+    return sp
+
 
 # The paddle steamer (Great River Road): a white cabin with two tall
 # stacks behind the pilot, and a red paddle wheel turning at the stern.
@@ -3441,6 +3529,90 @@ def sign_us97():
     sp.px([(5 + x, 4 + y) for x, y in nine] + [(10 + x, 4 + y) for x, y in seven], OUTLINE)
     return sp
 
+
+def longhorn():
+    """A Texas longhorn grazing behind the fence, its horns wider than it is."""
+    sp = prop(30, 20)
+    s = sp.s
+    ground_shadow(sp, 15, 10)
+    legs = s.empty()
+    for x in (10, 12, 19, 21):
+        legs |= s.rect(x, 14, x + 1.3, 20)
+    sp.fill(legs, "brown", mode="flat", bias=-0.1)
+    body = s.ellipse(16, 12, 7.5, 4) | s.poly([(9, 11), (6, 12.5), (5, 16), (8, 16.5), (10, 13)])
+    sp.fill(body, "orange", mode="vcyl", texture=0.3, seed=320)
+    sp.fill(s.ellipse(19, 11, 3, 2.4), "white", mode="flat", outline=False, bias=0.1)
+    sp.fill(s.ellipse(13.5, 13.5, 2, 1.6), "white", mode="flat", outline=False, bias=0.05)
+    sp.fill(s.poly([(4, 15), (7, 15), (6.8, 18.2), (4.4, 18.2)]), "white", mode="flat")
+    horns = s.line([(4.6, 14.6), (1.5, 13.8), (0.5, 11.5)], 0.6) | s.line([(6.6, 14.6), (9.8, 13.6), (11.4, 11.2)], 0.6)
+    sp.put(horns, RAMPS["cream"][3])
+    sp.put(s.line([(23.5, 11), (25, 15)], 0.4), RAMPS["brown"][1])
+    sp.px([(5, 16)], OUTLINE)
+    return sp
+
+
+def peach_stand():
+    """A roadside peach stand: a tin roof, a table of baskets and a hand-painted sign."""
+    sp = prop(30, 22)
+    s = sp.s
+    ground_shadow(sp, 15, 14)
+    for x in (2, 26):
+        sp.fill(s.rect(x, 6, x + 1.5, 22), "wood", mode="vcyl")
+    roof = s.poly([(0.5, 7), (2, 3), (28, 3), (29.5, 7)])
+    sp.fill(roof, "steel", mode="flat", outline=True)
+    for x in range(2, 29, 3):
+        sp.put(roof & s.rect(x, 0, x + 1, 8), RAMPS["steel"][3])
+    sp.fill(s.rect(3, 13, 27, 18), "wood", mode="flat", texture=0.25, seed=321)
+    for x in (4, 11, 18):
+        sp.fill(s.rect(x, 10.5, x + 6, 13.2, r=0.6), "wood", mode="flat", bias=0.15)
+        sp.px([(x + 1, 10), (x + 3, 10), (x + 5, 10), (x + 2, 9), (x + 4, 9)], RAMPS["orange"][3])
+    sign = s.rect(9, 18.5, 22, 22)
+    sp.fill(sign, "white", mode="flat")
+    sp.put(s.rect(10.5, 19.6, 20.5, 20.4), RAMPS["orange"][2])
+    return sp
+
+
+def ocotillo():
+    """An ocotillo: a fountain of tall thorny canes, red flowers at the tips."""
+    sp = prop(18, 30)
+    s = sp.s
+    ground_shadow(sp, 9, 7)
+    for i, (top, lean) in enumerate(((2, -7), (0.5, -3.5), (0, 0), (1, 3.5), (3, 7), (5, -5), (4.5, 5))):
+        cane = s.line([(9 + lean * 0.1, 30), (9 + lean * 0.6, 16), (9 + lean, top)], 0.55)
+        sp.put(cane, RAMPS["sage"][1 + i % 2])
+        sp.px([(round(9 + lean * 0.8), round(top + 8)), (round(9 + lean * 0.7), round(top + 13))], RAMPS["leaf"][3])
+        sp.fill(s.ellipse(9 + lean, top + 0.6, 0.7, 1.4), "red", mode="flat", outline=False, bias=0.1)
+    return sp
+
+
+def yucca():
+    """A yucca: a spiky rosette on a short trunk, with a stalk of cream flowers."""
+    sp = prop(16, 28)
+    s = sp.s
+    ground_shadow(sp, 8, 6)
+    sp.fill(s.rect(7, 20, 9.2, 28), "brown", mode="vcyl", texture=0.3, seed=322)
+    for i in range(11):
+        a = math.pi + i * math.pi / 10
+        leaf = s.line([(8, 19), (8 + math.cos(a) * 7, 19 + math.sin(a) * 6.5)], 0.55)
+        sp.put(leaf, RAMPS["sage"][2 + i % 2])
+    sp.put(s.line([(8, 19), (8.4, 4)], 0.5), RAMPS["wood"][2])
+    for y in range(2, 11, 2):
+        sp.fill(s.circle(8.4 + (1 if y % 4 else -1), y, 1.1), "cream", mode="flat", outline=False, bias=0.1)
+    return sp
+
+
+def sign_us90():
+    """A US 90 shield on a post, for the Hill Country and Big Bend."""
+    sp = prop(18, 28)
+    s = sp.s
+    sp.fill(s.rect(8, 12, 10.5, 28), "wood", mode="vcyl")
+    shield = s.poly([(1, 1), (5, 0), (9, 1.5), (13, 0), (17, 1), (17, 8), (13, 12), (9, 14), (5, 12), (1, 8)])
+    sp.fill(shield, "white", mode="flat")
+    nine = [(0, 0), (1, 0), (2, 0), (0, 1), (2, 1), (0, 2), (1, 2), (2, 2), (2, 3), (2, 4)]
+    zero = [(0, 0), (1, 0), (2, 0), (0, 1), (2, 1), (0, 2), (2, 2), (0, 3), (2, 3), (0, 4), (1, 4), (2, 4)]
+    sp.px([(5 + x, 4 + y) for x, y in nine] + [(10 + x, 4 + y) for x, y in zero], OUTLINE)
+    return sp
+
 SCENERY = {
     "tree": tree, "fence": fence, "corn": corn, "hay": hay, "barn": barn, "silo": silo,
     "windmill": windmill, "grass": grass, "pumpjack": pumpjack,
@@ -3458,6 +3630,7 @@ SCENERY = {
     "aspen": aspen, "ponderosa": ponderosa, "dune": dune, "rabbitbrush": rabbitbrush, "snowfence": snowfence,
     "elk": elk, "sign_us24": sign_us24,
     "stump": stump, "volcano": volcano, "waterfall": waterfall, "lavarock": lavarock, "sign_us97": sign_us97,
+    "longhorn": longhorn, "peach_stand": peach_stand, "ocotillo": ocotillo, "yucca": yucca, "sign_us90": sign_us90,
 }
 
 
@@ -3481,7 +3654,7 @@ def main():
     vehicle("car", "front", [car(0.0), car(math.pi / 4)])
     for kind in ("stripes", "number", "flames", "wave", "star", "mountain", "paddle", "notes", "fleur", "lobster", "leaf",
                  "bison", "compass", "guitar", "firefly", "dogwood", "flamingo", "palm", "sunset", "stickers", "arch", "lizard", "milkyway",
-                 "lighthouse", "whale", "anchor", "columbine", "elk", "aspen", "orca", "volcano", "salmon"):
+                 "lighthouse", "whale", "anchor", "columbine", "elk", "aspen", "orca", "volcano", "salmon", "bat", "longhorn", "roadrunner"):
         decal(kind).save_flat(os.path.join(VEHICLES, "decal_%s.png" % kind))
     vehicle("boat", "back", [boat_back()])
     vehicle("airboat", "back", [airboat_back(i) for i in range(3)])
@@ -3491,6 +3664,8 @@ def main():
     vehicle("lobsterboat", "front", [lobsterboat_front()])
     vehicle("ferry", "back", [ferry_back()])
     vehicle("ferry", "front", [ferry_front()])
+    vehicle("tube", "back", [tube_back()])
+    vehicle("tube", "front", [tube_front()])
     vehicle("surfboard", "front", [surfboard()])
     vehicle("steamer", "back", [steamer_back()])
     vehicle("steamer", "front", [steamer_front(i) for i in range(3)])

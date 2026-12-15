@@ -523,7 +523,7 @@ func _draw_sheet() -> void:
 	_road_boxes.clear()
 	_hotspots.clear()
 	_labelled.clear()
-	_taken.append(Rect2(10, 8, _title_width(font, _title()), 42))  # the title
+	_taken.append(Rect2(10, 8, _title_width(font, _title(font)), 42))  # the title
 	_taken.append(Rect2(_area.x - 46, _area.y - 52, 40, 46))  # the compass
 	if zoomable:
 		_taken.append(Rect2(10, _area.y - 24, 280, 18))  # the hint
@@ -661,7 +661,7 @@ func _draw_frame() -> void:
 	title_box.border_color = PAPER_EDGE
 	title_box.set_border_width_all(2)
 	title_box.set_corner_radius_all(6)
-	var title := _title()
+	var title := _title(font)
 	_c.draw_style_box(title_box, Rect2(10, 8, _title_width(font, title), 42))
 	_draw_shield(Vector2(16, 14))
 	_text(font, Vector2(52, 34), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, INK)
@@ -839,10 +839,19 @@ func _draw_ferries() -> void:
 
 
 ## e.g. "Route 66 · Chicago to Santa Monica", with "· drive 2" the second time.
-func _title() -> String:
-	var title := "%s · %s to %s" % [_trip.name, _trip.from, _trip.to]
+## The map's title. On a narrow map (the Garage's buttons sit top right) a
+## long one drops its "from ... to ..." so it doesn't run under them.
+func _title(font: Font) -> String:
 	var drive: int = GameState.trips_done.get(_trip.id, 0) + 1
-	return title + (" · drive %d" % drive if drive > 1 else "")
+	var tail := " · drive %d" % drive if drive > 1 else ""
+	var title: String = "%s · %s to %s" % [_trip.name, _trip.from, _trip.to] + tail
+	if zoomable and _title_width(font, title) > _area.x - TITLE_ROOM:
+		title = _trip.name + tail
+	return title
+
+
+## Room the Garage keeps at the top right of the big map for its buttons.
+const TITLE_ROOM := 430.0
 
 
 func _title_width(font: Font, title: String) -> float:

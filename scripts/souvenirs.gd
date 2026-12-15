@@ -113,6 +113,17 @@ const LIST := [
 		desc = "Shiny black volcanic glass, sharp enough that people made arrowheads from it."},
 	{id = "snow_globe", name = "Snow Globe", place = "Crater Lake, OR", lat = 42.94, lon = -122.1,
 		desc = "Crater Lake in a snow globe. Its rim gets over 40 feet of snow a year!"},
+	# Texas: the Hill Country and Big Bend.
+	{id = "tin_star", name = "Tin Star", place = "San Antonio, TX", lat = 29.43, lon = -98.49,
+		desc = "A five-pointed star like the old Texas lawmen wore, from a shop by the Alamo."},
+	{id = "bat", name = "Bat", place = "Austin, TX", lat = 30.26, lon = -97.75,
+		desc = "A little felt bat, one of the million and a half that fly out from under the bridge each summer night."},
+	{id = "peach", name = "Peach", place = "Fredericksburg, TX", lat = 30.27, lon = -98.87,
+		desc = "A Hill Country peach from a stand by the road, fuzzy and still warm from the sun."},
+	{id = "lights_jar", name = "Jar of Lights", place = "Marfa, TX", lat = 30.31, lon = -104.02,
+		desc = "A jar for catching the Marfa lights. Nobody's caught one yet."},
+	{id = "roadrunner", name = "Roadrunner", place = "Big Bend, TX", lat = 29.27, lon = -103.3,
+		desc = "A roadrunner plush with its crest up, the fastest bird in the Chihuahuan Desert."},
 ]
 
 static var _marks := {}

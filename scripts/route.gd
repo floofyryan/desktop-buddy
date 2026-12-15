@@ -7,7 +7,8 @@ class_name Route
 ## then along the Gulf Coast from New Orleans to Key West, and then through
 ## canyon country from Las Vegas round to the Grand Canyon and Hoover Dam, and
 ## then up the New England coast from Philadelphia and New York City to Acadia in Maine,
-## through the Colorado Rockies, and past the Cascade volcanoes from Seattle to Crater Lake.
+## through the Colorado Rockies, past the Cascade volcanoes from Seattle to Crater Lake,
+## and from San Antonio through the Texas Hill Country to Big Bend.
 ##
 ## Distance is measured in feet. Every key you type moves you along by the
 ## stride of the best vehicle you've unlocked (Catalog.VEHICLES, `feet`): a
@@ -1020,6 +1021,82 @@ const CASCADES := [
 		rewards = ["paint_craterlake"]},
 ]
 
+## Texas: San Antonio up into the Hill Country (New Braunfels, Wimberley,
+## Austin, Fredericksburg, Enchanted Rock, Llano), then west on I-10 into the Trans-Pecos
+## (Fort Davis, Marfa, Alpine) and down to Big Bend.
+const HILL_COUNTRY := [
+	{id = "tx_san_antonio", name = "San Antonio", state = "TX", miles = 0, lat = 29.436, lon = -98.494, major = true,
+		region = "hillcountry", sight = "The Alamo and the River Walk under the cypress trees", rewards = []},
+	{id = "new_braunfels", name = "New Braunfels", state = "TX", miles = 31, lat = 29.69, lon = -98.115,
+		region = "hillcountry", sight = "Tubing down the cool, clear Comal River", via = [[29.453, -98.416], [29.535, -98.388]],
+		roads = [["I-35", 0.51]],
+		rewards = ["tube", "paint_comal"]},
+	{id = "wimberley", name = "Wimberley", state = "TX", miles = 62, lat = 29.997, lon = -98.098,
+		region = "hillcountry", sight = "Jumping into Jacob's Well, a spring in the creek bed", via = [[29.857, -97.953], [29.902, -97.987], [29.942, -98.092]],
+		roads = [["I-35", 0.24]],
+		rewards = ["paint_jacobswell"]},
+	{id = "tx_austin", name = "Austin", state = "TX", miles = 101, lat = 30.264, lon = -97.735, major = true,
+		region = "hillcountry", sight = "Live music, and a million bats flying out from under the bridge at dusk", via = [[30.192, -98.087], [30.197, -97.997], [30.235, -97.912], [30.217, -97.752]],
+		roads = [["Ranch Road 12", 0.18], ["US 290", 0.51], ["US 290", 0.79]],
+		rewards = ["decal_bat", "paint_capitol"]},
+	{id = "johnson_city", name = "Johnson City", state = "TX", miles = 151, lat = 30.277, lon = -98.411,
+		region = "hillcountry", sight = "Pedernales Falls tumbling over limestone ledges", via = [[30.217, -97.752], [30.235, -97.912], [30.197, -97.999], [30.207, -98.142], [30.192, -98.23],
+			[30.211, -98.28], [30.202, -98.375]],
+		roads = [["US 290", 0.17], ["US 290", 0.64]],
+		rewards = ["paint_pedernales"]},
+	{id = "fredericksburg", name = "Fredericksburg", state = "TX", miles = 181, lat = 30.275, lon = -98.872, major = true,
+		region = "hillcountry", sight = "Peach stands and the old German Main Street", via = [[30.221, -98.708], [30.228, -98.821]],
+		roads = [["US 290", 0.5]],
+		rewards = ["extra_peaches", "paint_peach"]},
+	{id = "enchanted_rock", name = "Enchanted Rock", state = "TX", miles = 199, lat = 30.495, lon = -98.82, major = true,
+		region = "hillcountry", sight = "A great pink granite dome that creaks as it cools at night", via = [[30.428, -98.858]],
+		roads = [["Ranch Road 965", 0.5]],
+		rewards = ["paint_enchanted"]},
+	{id = "llano", name = "Llano", state = "TX", miles = 222, lat = 30.759, lon = -98.675,
+		region = "hillcountry", sight = "Brisket smoked over mesquite in an open pit by the river", via = [[30.507, -98.748], [30.543, -98.704], [30.633, -98.705]],
+		roads = [["TX 16", 0.68]],
+		rewards = ["hat_armadillo"]},
+	{id = "junction", name = "Junction", state = "TX", miles = 301, lat = 30.509, lon = -99.774,
+		region = "hillcountry", sight = "Where the North and South Llano rivers meet", via = [[30.769, -98.757], [30.746, -98.848], [30.739, -99.118], [30.749, -99.233], [30.779, -99.311],
+			[30.76, -99.343], [30.765, -99.466], [30.68, -99.576], [30.576, -99.637], [30.52, -99.71]],
+		roads = [["TX 29", 0.22], ["US 377", 0.75]],
+		rewards = ["decal_longhorn"]},
+	{id = "fort_stockton", name = "Fort Stockton", state = "TX", miles = 498, lat = 30.893, lon = -102.849,
+		region = "transpecos", sight = "Paisano Pete, a roadrunner 22 feet long", via = [[30.528, -99.852], [30.446, -100.234], [30.563, -100.522], [30.62, -100.835], [30.71, -101.158],
+			[30.677, -101.329], [30.747, -101.696], [30.714, -101.797], [30.766, -101.938], [30.826, -102.01],
+			[30.891, -102.163], [30.896, -102.361], [30.861, -102.55]],
+		roads = [["I-10", 0.5]],
+		rewards = ["decal_roadrunner"]},
+	{id = "fort_davis", name = "Fort Davis", state = "TX", miles = 591, lat = 30.588, lon = -103.895,
+		region = "transpecos", sight = "Star parties at the observatory up in the Davis Mountains", via = [[30.907, -102.877], [30.901, -103.064], [31, -103.697], [30.992, -103.733], [30.943, -103.792],
+			[30.855, -103.805], [30.784, -103.736], [30.729, -103.785], [30.66, -103.792], [30.65, -103.839]],
+		roads = [["I-10", 0.3], ["TX 17", 0.79]],
+		rewards = ["paint_starparty"]},
+	{id = "marfa", name = "Marfa", state = "TX", miles = 612, lat = 30.31, lon = -104.021, major = true,
+		region = "transpecos", sight = "Watching for the mystery lights out on the grassland", via = [[30.442, -103.982]],
+		roads = [["TX 17", 0.5]],
+		rewards = ["paint_marfa"]},
+	{id = "alpine", name = "Alpine", state = "TX", miles = 638, lat = 30.358, lon = -103.662,
+		region = "transpecos", sight = "A railroad town in the high grassland", via = [[30.269, -103.812], [30.286, -103.794], [30.308, -103.802]],
+		roads = [["US 90", 0.5]],
+		rewards = []},
+	{id = "tx_marathon", name = "Marathon", state = "TX", miles = 669, lat = 30.206, lon = -103.243,
+		region = "transpecos", sight = "The last town before Big Bend, under a huge sky", via = [[30.39, -103.586], [30.382, -103.55], [30.356, -103.494], [30.287, -103.449], [30.238, -103.378]],
+		roads = [["US 90", 0.5]],
+		rewards = ["paint_desertsky"]},
+	{id = "chisos_basin", name = "Chisos Basin", state = "TX", miles = 746, lat = 29.27, lon = -103.3, major = true,
+		region = "chihuahuan", sight = "A green bowl high in the Chisos Mountains, the desert all round", via = [[30.146, -103.234], [30.041, -103.283], [29.957, -103.253], [29.914, -103.262], [29.856, -103.247],
+			[29.756, -103.159], [29.655, -103.174], [29.626, -103.144], [29.514, -103.12], [29.384, -103.149],
+			[29.328, -103.206], [29.335, -103.257], [29.296, -103.267]],
+		roads = [["US 385", 0.26]],
+		rewards = ["paint_chisos"]},
+	{id = "santa_elena", name = "Santa Elena Canyon", state = "TX", miles = 792, lat = 29.168, lon = -103.61, major = true,
+		region = "chihuahuan", sight = "Sheer cliffs 1,500 feet high over the Rio Grande", via = [[29.319, -103.258], [29.359, -103.289], [29.322, -103.383], [29.218, -103.368], [29.22, -103.414],
+			[29.157, -103.452], [29.134, -103.516], [29.161, -103.555], [29.152, -103.591]],
+		roads = [["Chisos Basin Road", 0.07], ["Ross Maxwell Scenic Drive", 0.67]],
+		rewards = ["paint_riogrande"]},
+]
+
 const TRIPS := [
 	{id = "route66", name = "Route 66", from = "Chicago", to = "Santa Monica", shield = "66", sign = "sign66",
 		bounds = [-119.6, -86.8, 42.4, 33.4], lon_scale = 0.8, seas = [["PACIFIC\nOCEAN", [33.55, -119.45]]], stops = ROUTE_66},
@@ -1047,6 +1124,8 @@ const TRIPS := [
 		bounds = [-107.1, -103.9, 40.9, 37.1], lon_scale = 0.78, seas = [], stops = COLORADO},
 	{id = "cascades", name = "Cascade Volcanoes", from = "Seattle", to = "Crater Lake", shield = "97", sign = "sign_us97",
 		bounds = [-123.5, -120.3, 47.9, 42.6], lon_scale = 0.71, seas = [["Puget\nSound", [47.45, -122.6]]], stops = CASCADES},
+	{id = "hillcountry", name = "Hill Country and Big Bend", from = "San Antonio", to = "Santa Elena Canyon", shield = "90",
+		sign = "sign_us90", bounds = [-104.4, -97.4, 31.2, 28.9], lon_scale = 0.87, seas = [], stops = HILL_COUNTRY},
 ]
 
 ## State names as the map has them, for each stop's state.

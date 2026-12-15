@@ -57,9 +57,12 @@ const PEAKS := [
 	# The Blue Ridge and the Smokies.
 	[38.6, -78.35], [38.1, -78.85], [37.5, -79.6], [36.1, -81.8], [35.76, -82.27], [35.4, -82.8],
 	[35.56, -83.5], [35.75, -83.2],
+	# The Davis Mountains, the Chisos and the Guadalupes.
+	[30.6, -104.1], [30.75, -104.0], [29.25, -103.3], [29.33, -103.42], [31.89, -104.86],
 ]
 const HILLS := [[37.0, -92.6], [36.6, -93.5], [37.4, -91.6], [36.2, -92.2],
-	[37.0, -80.6], [36.5, -81.2], [38.4, -79.4], [35.9, -84.9], [35.3, -85.5]]
+	[37.0, -80.6], [36.5, -81.2], [38.4, -79.4], [35.9, -84.9], [35.3, -85.5],
+	[30.15, -98.55], [30.45, -99.3], [29.9, -99.4], [30.6, -98.35]]
 ## Desert shrubs and cacti.
 const DESERT := [
 	[34.9, -116.1], [35.3, -115.4], [34.6, -115.2], [35.6, -116.6], [34.2, -114.9], [33.8, -113.4],
@@ -88,6 +91,8 @@ const PLACES := [
 	["Kaibab Plateau", [36.6, -112.25]], ["Front Range", [39.95, -105.45]], ["San Luis Valley", [37.55, -106.0]],
 	["Sangre de Cristo Mts.", [37.45, -105.3]], ["Collegiate Peaks", [38.9, -106.42]], ["South Park", [39.1, -105.85]],
 	["High Desert", [43.55, -120.75]],
+	["Hill Country", [30.05, -98.95]], ["Edwards Plateau", [30.75, -100.9]], ["Trans-Pecos", [30.95, -103.2]],
+	["Davis Mts.", [30.72, -104.15]], ["Chisos Mts.", [29.22, -103.2]],
 	["Wet Mountains", [38.1, -105.1]], ["Big Bend", [29.85, -83.75]], ["Cumberland Plateau", [35.6, -85.3]], ["Piedmont", [36.2, -79.8]],
 ]
 ## Sights near the road, marked with a star: name, [lat, lon], what it is.
@@ -148,6 +153,10 @@ const LANDMARKS := [
 	["Olympic N.P.", [47.8, -123.6], "Rainforest, glaciers and wild beaches on the Olympic Peninsula."],
 	["Columbia Gorge", [45.7, -121.9], "A river canyon through the Cascades, with dozens of waterfalls."],
 	["Newberry Crater", [43.7, -121.25], "The caldera of a huge volcano, with two lakes and a flow of shiny black obsidian."],
+	["Natural Bridge Caverns", [29.692, -98.343], "Caves under the Hill Country, named for the limestone bridge over their entrance."],
+	["Pedernales Falls", [30.308, -98.257], "The Pedernales River tumbling over tilted shelves of limestone."],
+	["McDonald Observatory", [30.671, -104.022], "Telescopes on a mountaintop under some of the darkest skies in the country."],
+	["Balmorhea Springs", [30.944, -103.788], "A huge spring-fed pool in the desert, cold and clear, with little fish swimming by."],
 	["Monterey Bay Aquarium", [36.62, -121.9], "A huge aquarium on Cannery Row, with a kelp forest you can watch through glass."],
 	["Effigy Mounds", [43.09, -91.19], "Ancient earth mounds shaped like bears and birds, on the bluffs above the river."],
 	["Cahokia Mounds", [38.66, -90.06], "The biggest earthwork in North America, built by a city here a thousand years ago."],

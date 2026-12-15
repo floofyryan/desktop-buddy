@@ -48,9 +48,17 @@ def fmt(points):
     return 'via = [' + '\n\t\t\t'.join(lines) + ']'
 
 
-def set_roads(text, stop_id, roads):
+def stop_at(text, trip, stop_id):
+    """Where the stop starts in the trip's own list of stops (another trip may
+    have a stop with the same id, like the two Marathons)."""
+    entry = text.index('{id = "%s", name =' % trip, text.index('const TRIPS := ['))
+    stops = re.search(r'stops = (\w+)', text[entry:]).group(1)
+    return text.index('{id = "%s",' % stop_id, text.index('const %s := [' % stops))
+
+
+def set_roads(text, trip, stop_id, roads):
     """Puts `roads = [...]` just before the stop's rewards, replacing any already there."""
-    at = text.index('{id = "%s",' % stop_id)
+    at = stop_at(text, trip, stop_id)
     end = match(text, at, '{', '}')
     body = text[at:end + 1]
     if 'roads = [' in body:
@@ -67,18 +75,18 @@ def set_roads(text, stop_id, roads):
 count = 0
 for trip, stops in vias.items():
     for stop_id, roads in stops.pop('_roads', {}).items():
-        text = set_roads(text, stop_id, roads)
+        text = set_roads(text, trip, stop_id, roads)
     if roads_only:
         continue
     for stop_id, (lat, lon) in stops.pop('_at', {}).items():
-        at = text.index('{id = "%s",' % stop_id)
+        at = stop_at(text, trip, stop_id)
         end = match(text, at, '{', '}')
         body = text[at:end + 1]
         body = re.sub(r'lat = -?[0-9.]+, lon = -?[0-9.]+', 'lat = %s, lon = %s' % (
             ('%.3f' % lat).rstrip('0').rstrip('.'), ('%.3f' % lon).rstrip('0').rstrip('.')), body, count=1)
         text = text[:at] + body + text[end + 1:]
     for stop_id, points in stops.items():
-        at = text.index('{id = "%s",' % stop_id)
+        at = stop_at(text, trip, stop_id)
         end = match(text, at, '{', '}')
         body = text[at:end + 1]
         if points:

@@ -103,7 +103,13 @@ LOCAL = {'acadia': (-68.32, -68.14, 44.28, 44.45), 'pikes_peak': (-105.1, -104.9
          # and Crater Lake's Rim Drive.
          'paradise': (-121.82, -121.70, 46.73, 46.80), 'timberline': (-121.77, -121.69, 45.29, 45.34),
          'smith_rock': (-121.20, -121.10, 44.33, 44.40), 'lava_butte': (-121.38, -121.33, 43.89, 43.93),
-         'crater_lake': (-122.25, -122.0, 42.85, 43.02)}
+         'crater_lake': (-122.25, -122.0, 42.85, 43.02),
+         # The Hill Country's ranch roads (Wimberley, Luckenbach, Enchanted
+         # Rock) and Big Bend's park roads (the Chisos Basin, Ross Maxwell
+         # Scenic Drive down to Santa Elena Canyon).
+         'wimberley': (-98.16, -97.85, 29.9, 30.3), 'luckenbach': (-98.90, -98.70, 30.15, 30.30),
+         'enchanted_rock': (-98.90, -98.78, 30.27, 30.52), 'chisos': (-103.45, -103.05, 29.20, 29.75),
+         'santa_elena': (-103.66, -103.28, 29.10, 29.40)}
 DRIVE = KEEP | {'tertiary', 'unclassified', 'service', 'residential'}
 for key, (x0, x1, y0, y1) in LOCAL.items():
     for n, (p, r) in enumerate((p, rg[0]) for p, rgs in idx.items() for rg in rgs

@@ -38,6 +38,10 @@ PREFER = {
     'cascades': [I(5), ('US:WA', '7'), ('US:WA', '706'), US(12), ('US:WA', '504'), I(84), ('name', 'Historic Columbia River Highway'),
                  ('US:OR', '35'), US(26), US(97), ('US:OR', '138'), ('name', 'Rim Drive'), ('name', 'Timberline'),
                  ('name', 'Paradise'), ('name', 'Smith Rock'), ('name', 'Lava Butte')],
+    'hillcountry': [I(35), I(10), US(290), US(87), US(90), US(385), US(67), ('US:TX', '17'), ('US:TX', '118'),
+                    ('US:TX:RM', '12'), ('US:TX:RM', '965'), ('US:TX:RM', '1376'), ('US:TX:FM', '1376'),
+                    ('name', 'Ranch Road 12'), ('name', 'Ranch to Market Road 12'), ('name', 'Ranch Road 965'),
+                    ('US:TX', '16'), ('US:TX', '29'), US(377), ('name', 'Basin'), ('name', 'Ross Maxwell'), ('name', 'Santa Elena')],
 }
 # Legs that need a hint: (trip, to-stop) -> extra preferences for that leg only.
 LEG_PREFER = {}
@@ -45,6 +49,9 @@ CLASS_COST = {'motorway': 1.0, 'trunk': 1.0, 'primary': 1.15, 'secondary': 1.35}
 OTHER_COST = 1.6
 PREFERRED = 0.3
 MAX_STUB_KM = 15.0
+# Stops at the end of a road of their own, where going in and back out again
+# is the visit (the Chisos Basin, down its one road from Basin Junction).
+NO_TRIM = {'chisos_basin'}
 
 
 def km(a, b):
@@ -282,7 +289,7 @@ def route_trip(trip_id, tolerance):
                 0.3, 0.35 * min(km(into[-2 - n], stop), km(out[1 + n], stop))):
             n += 1
         stub = sum(km(p, q) for p, q in zip(into[-1 - n:], into[-n:])) if n else 0.0
-        if n and stub <= MAX_STUB_KM:
+        if n and stub <= MAX_STUB_KM and legs[i][0] not in NO_TRIM:
             legs[i][1] = into[:-n]
             legs[i + 1][1] = out[n:]
             moved[legs[i][0]] = legs[i][1][-1]

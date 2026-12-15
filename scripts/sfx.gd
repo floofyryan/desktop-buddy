@@ -26,6 +26,7 @@ const ENGINES := {
 	lobsterboat = {wave = "saw", hz = 50, chug = 9, volume = 0.24},
 	train = {wave = "noise", rumble = true, chug = 5, volume = 0.3},
 	ferry = {wave = "saw", hz = 45, chug = 6, volume = 0.22},
+	tube = {wave = "noise", rumble = true, volume = 0.1},
 }
 const ENGINE_DB := -22.0
 

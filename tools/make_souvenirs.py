@@ -643,6 +643,77 @@ def snow_globe():
     return sp
 
 
+def tin_star():
+    sp = Sprite(N, N)
+    s = sp.s
+    shadow(sp, 8, 5)
+    pts = []
+    for i in range(10):
+        a = -math.pi / 2 + i * math.pi / 5
+        r = 6.5 if i % 2 == 0 else 2.8
+        pts.append((8 + r * math.cos(a), 8 + r * math.sin(a)))
+    star = s.poly(pts)
+    sp.fill(star, "steel", radius=3, bias=0.15)
+    sp.fill(s.circle(8, 8.3, 2.4) & star, "steel", mode="flat", bias=0.3, outline=False)
+    sp.px([(6, 5), (7, 4)], "f4f6fa")
+    return sp
+
+
+def bat():
+    sp = Sprite(N, N)
+    s = sp.s
+    shadow(sp, 8, 4)
+    wings = s.poly([(1, 5), (4, 7.5), (6, 6.5), (8, 8), (10, 6.5), (12, 7.5), (15, 5), (14, 10), (11.5, 9.5),
+                    (10, 11.5), (8, 10.5), (6, 11.5), (4.5, 9.5), (2, 10)])
+    sp.fill(wings, "purple", mode="flat", bias=-0.25)
+    body = s.ellipse(8, 9, 2, 2.6) | s.poly([(6.3, 7), (6.5, 4.5), (7.6, 6.4)]) | s.poly([(9.7, 7), (9.5, 4.5), (8.4, 6.4)])
+    sp.fill(body, "purple", radius=2, bias=-0.1)
+    sp.px([(7, 8), (9, 8)], "ffe27a")
+    return sp
+
+
+def peach():
+    sp = Sprite(N, N)
+    s = sp.s
+    shadow(sp, 8, 6)
+    fruit = s.circle(8, 9, 5.5)
+    sp.fill(fruit, "orange", radius=4, bias=0.15)
+    sp.put(s.ellipse(10, 9.5, 2.6, 4) & fruit, RAMPS["red"][3], alpha=0.55)
+    sp.put(s.line([(8, 4.5), (8.6, 9), (8, 13)], 0.35) & fruit, RAMPS["orange"][1])
+    sp.put(s.line([(8, 4), (8.5, 2.5)], 0.45), RAMPS["wood"][1])
+    sp.fill(s.ellipse(10.5, 2.8, 2.2, 1), "leaf", radius=1, bias=0.1)
+    return sp
+
+
+def lights_jar():
+    sp = Sprite(N, N)
+    s = sp.s
+    shadow(sp, 8, 5)
+    jar = s.rect(3.5, 4, 12.5, 15, r=2)
+    sp.fill(jar, "glass", mode="vcyl", bias=-0.1)
+    sp.fill(s.rect(4, 2, 12, 4.4, r=0.5), "steel", mode="hcyl")
+    for x, y, c in ((6, 8, "ffe27a"), (10, 10, "ffd08a"), (8, 12, "fff4c0"), (9.5, 6.5, "ffb0a0")):
+        sp.put(s.circle(x, y, 1.6) & jar, c, alpha=0.45)
+        sp.px([(round(x), round(y))], c)
+    return sp
+
+
+def roadrunner():
+    sp = Sprite(N, N)
+    s = sp.s
+    shadow(sp, 8, 5)
+    body = s.ellipse(7, 9, 3.6, 2.4) | s.poly([(4, 8.5), (0.5, 6), (1, 8), (4, 10)])
+    head = s.circle(10.5, 5.5, 2)
+    crest = s.poly([(9.5, 4), (8.5, 1), (10.5, 3.4), (11, 1.4), (11.6, 4)])
+    sp.fill(body | head | crest, "brown", radius=2, bias=0.1)
+    sp.put(s.ellipse(7.5, 10, 2.4, 1) & body, RAMPS["cream"][3])
+    sp.put(s.poly([(12.2, 5.2), (15.5, 6), (12.2, 6.4)]), RAMPS["black"][2])
+    sp.px([(11, 5)], OUTLINE)
+    sp.px([(10, 6)], RAMPS["red"][3])
+    sp.put(s.line([(6.5, 11), (5.5, 15)], 0.4) | s.line([(8, 11), (9, 15)], 0.4), RAMPS["steel"][2])
+    return sp
+
+
 SOUVENIRS = {
     "rocket": rocket, "blue_whale": blue_whale, "spray_can": spray_can, "meteorite": meteorite,
     "petrified_wood": petrified_wood, "ferris_wheel": ferris_wheel, "sea_otter": sea_otter, "cable_car": cable_car,
@@ -655,6 +726,7 @@ SOUVENIRS = {
     "sand_jar": sand_jar, "donut": donut, "liberty_bell": liberty_bell, "marmot": marmot,
     "aspen_leaf": aspen_leaf, "toy_train": toy_train,
     "pumice": pumice, "rose": rose, "obsidian": obsidian, "snow_globe": snow_globe,
+    "tin_star": tin_star, "bat": bat, "peach": peach, "lights_jar": lights_jar, "roadrunner": roadrunner,
 }
 
 

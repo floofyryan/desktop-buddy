@@ -23,7 +23,7 @@ func _initialize() -> void:
 		"test_choose_next_trip", "test_long_jump_over_trips", "test_migrate_old_save", "test_remap_after_miles_change", "test_save_round_trip",
 		"test_backup_recovery", "test_rewards_from_earlier_stops", "test_daily_goal_once_a_day",
 		"test_roadside_event", "test_every_trip_is_sound", "test_weather", "test_holidays", "test_year_review",
-		"test_see_the_usa_needs_every_trip", "test_garage_filter", "test_travel_map", "test_states", "test_road_signs", "test_stop_card", "test_change_trip", "test_journal", "test_roads_and_towns", "test_town_signs", "test_award_order", "test_souvenirs", "test_terrain",
+		"test_see_the_usa_needs_every_trip", "test_garage_filter", "test_travel_map", "test_states", "test_road_signs", "test_stop_card", "test_change_trip", "test_journal", "test_roads_and_towns", "test_town_signs", "test_award_order", "test_souvenirs", "test_terrain", "test_catalog_unique",
 	]:
 		_test = test
 		call(test)
@@ -531,11 +531,11 @@ func test_stop_card() -> void:
 	var text: String = card.summary()
 	check(text.contains("Portland, ME") and text.contains("Lobster Boat"), "the card names the stop and its unlocks")
 	check(text.contains("Next stop: Freeport, ME, 16 miles") and text.contains("US 1"), "the card shows the road on to the next stop")
-	var trip_end: Dictionary = Route.find("crater_lake")
-	card.fill(trip_end, [], Route.after("cascades"))
-	check(card.summary().contains("End of Cascade Volcanoes!") and card.summary().contains("Next: Route 66"),
+	var trip_end: Dictionary = Route.find("santa_elena")
+	card.fill(trip_end, [], Route.after("hillcountry"))
+	check(card.summary().contains("End of Hill Country and Big Bend!") and card.summary().contains("Next: Route 66"),
 			"at the end of a trip the card names the next trip")
-	card.fill(trip_end, [], Route.after("cascades"), {miles = 645, days = 12, postcards = [5, 5], souvenirs = [4, 6]})
+	card.fill(trip_end, [], Route.after("hillcountry"), {miles = 645, days = 12, postcards = [5, 5], souvenirs = [4, 6]})
 	check(card.summary().contains("645 miles in 12 days · 5 of 5 postcards · 4 of 6 souvenirs") and card.summary().contains("Choose another trip"),
 			"the end-of-trip card sums up the trip: %s" % card.summary())
 	card.fill(Route.find("philadelphia"), [])
@@ -767,3 +767,16 @@ func test_terrain() -> void:
 				"trip %s's terrain covers its map" % trip.id)
 		var texture: Texture2D = load("res://art/terrain/%s.jpg" % trip.id)
 		check(texture != null and texture.get_width() >= 2048, "trip %s's terrain picture loads" % trip.id)
+
+
+## Every unlockable has its own id, and no two in a slot share a name.
+func test_catalog_unique() -> void:
+	var catalog = load("res://scripts/catalog.gd")
+	var ids := {}
+	for slot in catalog.SLOTS:
+		var names := {}
+		for item in catalog.SLOTS[slot]:
+			check(not ids.has(item.id), "catalog id %s is used once" % item.id)
+			check(not names.has(item.name), "%s name %s is used once" % [slot, item.name])
+			ids[item.id] = true
+			names[item.name] = true

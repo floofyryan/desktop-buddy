@@ -1555,6 +1555,182 @@ def crater_lake():
     return sp
 
 
+def live_oak(sp, x, base, size=1.0, seed=0):
+    """A spreading live oak, wider than it is tall."""
+    s = sp.s
+    sp.fill(s.poly([(x - 1.5 * size, base), (x - 1 * size, base - 6 * size), (x + 1 * size, base - 6 * size),
+                    (x + 1.5 * size, base)]), "wood", mode="vcyl")
+    crown = s.ellipse(x, base - 9 * size, 10 * size, 4.5 * size) | s.ellipse(x - 5 * size, base - 7 * size, 6 * size, 3.5 * size) \
+        | s.ellipse(x + 6 * size, base - 7.5 * size, 6 * size, 3.5 * size)
+    sp.fill(crown, "green", mode="vcyl", radius=4, texture=0.45, clump=1.2, seed=seed)
+
+
+def tx_san_antonio():
+    """The Alamo's old limestone chapel with its curved top, live oaks beside it."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["4a8fd6", "6fa8e0", "9cc5ec", "d2e6f2"], 0, 58)
+    cloud(sp, 24, 14, 1.0)
+    cloud(sp, 104, 10, 0.8)
+    ground(sp, 60, "leaf", seed=700)
+    sp.fill(s.rect(-1, 64, W + 1, H + 1), "cream", mode="flat", outline=False, texture=0.3, seed=701)
+    live_oak(sp, 14, 62, 1.1, seed=702)
+    live_oak(sp, 114, 62, 1.0, seed=703)
+    front = s.rect(34, 30, 94, 64)
+    hump = s.poly([(48, 30), (52, 24), (58, 21), (64, 18), (70, 21), (76, 24), (80, 30)]) | s.ellipse(64, 20, 7, 4)
+    sp.fill(front | hump, "cream", mode="vcyl", radius=6, texture=0.35, clump=1.2, seed=704)
+    sp.fill(s.rect(57, 44, 71, 64) & ~s.below(64) | s.ellipse(64, 44, 7, 5) & s.above(44), "brown", mode="flat")
+    sp.put(s.rect(63.5, 40, 64.5, 64), RAMPS["brown"][1])
+    for x in (40, 82):
+        sp.fill(s.rect(x, 34, x + 6, 42) | s.ellipse(x + 3, 34, 3, 2.4), "black", mode="flat", bias=0.3)
+        sp.fill(s.rect(x, 48, x + 6, 58) | s.ellipse(x + 3, 48, 3, 2.4), "black", mode="flat", bias=0.3)
+    for x in (38, 48, 78, 88):
+        sp.put(s.rect(x, 32, x + 2, 62), RAMPS["cream"][2], alpha=0.8)
+    sp.put(s.rect(34, 29, 94, 30.6), RAMPS["cream"][1])
+    return sp
+
+
+def tx_austin():
+    """Dusk on the river: bats pouring out from under the bridge, the Capitol dome beyond."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["3e3f8a", "7a5aa0", "d27a8e", "f2a66e", "f8d08a"], 0, 50)
+    # The Capitol dome and the skyline.
+    for i, (x0, top, x1) in enumerate(((2, 32, 14), (14, 26, 22), (92, 24, 100), (100, 30, 112), (112, 20, 120))):
+        building(sp, x0, top, x1, 50, "navy", windows="ffe08a", seed=710 + i, lit=0.3)
+    sp.fill(s.rect(40, 38, 72, 50), "pink", mode="vcyl", radius=4, bias=-0.2)
+    sp.fill(s.rect(49, 30, 63, 38), "pink", mode="vcyl", radius=3, bias=-0.1)
+    for x in range(50, 63, 3):
+        sp.put(s.rect(x, 31, x + 1, 37), RAMPS["pink"][1])
+    dome = s.ellipse(56, 30, 6, 6) & s.above(30)
+    sp.fill(dome | s.rect(55.2, 20, 56.8, 25), "pink", mode="vcyl", radius=3)
+    sp.put(s.circle(56, 19.5, 1.2), RAMPS["gold"][3])
+    water(sp, 54, H, ["3a3c74", "4d4f8c", "f2a66e"], seed=711)
+    # The bridge: a long deck on low arches.
+    deck = s.rect(-1, 48, W + 1, 52)
+    sp.fill(deck, "black", mode="flat", bias=0.2)
+    for x in range(4, W, 16):
+        sp.fill(s.rect(x, 52, x + 3, 56), "black", mode="flat", bias=0.25)
+    # Bats streaming up in a ribbon from under the bridge.
+    rng = np.random.RandomState(712)
+    for k in range(240):
+        t = rng.rand()
+        spread = 2 + t * 9
+        x = 74 + t * 50 + 6 * math.sin(t * 7) + rng.randn() * spread * 0.6
+        y = 49 - t * 44 + 3 * math.sin(t * 11 + 1) + rng.randn() * spread * 0.4
+        sp.px([(int(x), int(y))], "1e1a2e")
+        if rng.rand() < 0.3:
+            sp.px([(int(x) - 1, int(y) - 1), (int(x) + 1, int(y) - 1)], "1e1a2e")
+    return sp
+
+
+def fredericksburg():
+    """Peach orchard rows on the rolling Hill Country, a stand by the road."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["5b9edc", "82b6e4", "b0d2ee", "e2eef2"], 0, 44)
+    sun(sp, 104, 12, 5)
+    hills = s.poly([(-1, 46), (20, 40), (44, 44), (70, 38), (96, 43), (W + 1, 39), (W + 1, H + 1), (-1, H + 1)])
+    sp.fill(hills, "leaf", mode="vcyl", radius=8, texture=0.4, clump=2, seed=720, outline=False)
+    for row, (y, size) in enumerate(((50, 0.55), (58, 0.75), (68, 1.0))):
+        for i in range(9 - row * 2):
+            x = 8 + i * (16 + row * 6) + row * 5
+            base = y + 2
+            sp.fill(s.rect(x - 0.6 * size, base - 5 * size, x + 0.6 * size, base), "wood", mode="flat")
+            crown = s.circle(x, base - 7 * size, 5 * size)
+            sp.fill(crown, "green", mode="vcyl", radius=3, texture=0.4, seed=721 + row * 10 + i)
+            for dx, dy in ((-2, -6), (2, -8), (0, -5), (3, -6)):
+                sp.px([(int(x + dx * size), int(base + dy * size))], RAMPS["orange"][3])
+    sp.fill(s.rect(-1, 72, W + 1, H + 1), "cream", mode="flat", outline=False, texture=0.3, seed=722)
+    return sp
+
+
+def enchanted_rock():
+    """A great pink granite dome rising over the oaks."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["4c90d8", "74abe2", "a4cbec", "d6e8f2"], 0, 56)
+    cloud(sp, 20, 12, 0.9)
+    dome = s.ellipse(70, 62, 54, 40) & s.above(62)
+    sp.fill(dome, "orange", mode="vcyl", radius=12, texture=0.45, clump=2.4, seed=730, bias=0.05)
+    sp.put(dome, "d8a094", alpha=0.6)
+    sp.put(dome & s.rect(70, 0, W + 1, H), "a8706c", alpha=0.35)
+    for x0, y0, x1, y1 in ((40, 36, 52, 54), (78, 26, 92, 46), (98, 40, 108, 56)):
+        sp.put(s.line([(x0, y0), (x1, y1)], 0.5) & dome, RAMPS["pink"][1], alpha=0.6)
+    # A few hikers going up.
+    for x, y in ((52, 40), (56, 37), (61, 34)):
+        sp.px([(x, y), (x, y + 1)], "2a2440")
+    ground(sp, 62, "green", seed=731)
+    for x in (8, 30, 98, 120):
+        live_oak(sp, x, 70, 0.8, seed=732 + x)
+    return sp
+
+
+def marfa():
+    """Night on the grassland outside Marfa, the mystery lights glowing over the mountains."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["0f1230", "1c2148", "2c2f5e", "45407a"], 0, 54)
+    rng = np.random.RandomState(740)
+    for _ in range(70):
+        sp.px([(rng.randint(0, W), rng.randint(0, 44))], "ffffff" if rng.rand() < 0.6 else "c8d0ff")
+    peaks(sp, 54, [(-1, 50), (16, 44), (30, 48), (46, 42), (62, 47), (80, 45), (100, 49), (W + 1, 46)], "navy", seed=741)
+    sp.fill(s.rect(-1, 54, W + 1, H + 1), "sage", mode="flat", outline=False, texture=0.4, seed=742, bias=-0.45)
+    for x, y, c in ((40, 46, "ffe27a"), (58, 43, "ffd08a"), (63, 44, "fff4c0"), (92, 47, "ffb8a0")):
+        sp.put(s.circle(x, y, 4.5), c, alpha=0.18)
+        sp.put(s.circle(x, y, 2.6), c, alpha=0.4)
+        sp.put(s.circle(x, y, 1.3), c, alpha=0.9)
+        sp.px([(x, y)], "ffffff")
+    # The viewing area's fence, and a lone yucca.
+    for x in range(4, W, 10):
+        sp.put(s.rect(x, 62, x + 1, 68), RAMPS["brown"][1])
+    sp.put(s.rect(-1, 64, W + 1, 64.6), RAMPS["brown"][2])
+    for i in range(9):
+        a = math.pi + i * math.pi / 8
+        sp.put(s.line([(110, 70), (110 + math.cos(a) * 6, 70 + math.sin(a) * 5)], 0.5), "2c3a30")
+    return sp
+
+
+def chisos_basin():
+    """The Window: a notch in the ring of the Chisos Mountains, the desert glowing beyond at sunset."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["4a5aa6", "8a6aa8", "e08a7a", "f6b672", "fad890"], 0, 46)
+    sp.fill(s.rect(-1, 44, W + 1, 56), "orange", mode="flat", outline=False, texture=0.3, seed=750, bias=0.2)
+    left = s.poly([(-1, 8), (14, 4), (28, 12), (40, 22), (54, 40), (58, 60), (-1, 60)])
+    right = s.poly([(W + 1, 6), (112, 10), (98, 16), (84, 26), (72, 40), (68, 60), (W + 1, 60)])
+    sp.fill(left, "rust", mode="vcyl", radius=10, texture=0.45, clump=2, seed=751, outline=False)
+    sp.fill(right, "rust", mode="vcyl", radius=10, texture=0.45, clump=2, seed=752, outline=False, bias=-0.15)
+    sp.put(right & s.rect(84, 0, W + 1, H), RAMPS["rust"][1], alpha=0.4)
+    ground(sp, 58, "sage", seed=753)
+    for x in (16, 36, 92, 112):
+        for i in range(9):
+            a = math.pi + i * math.pi / 8
+            sp.put(s.line([(x, 70), (x + math.cos(a) * 7, 70 + math.sin(a) * 6)], 0.6), RAMPS["sage"][2 + i % 2])
+    sp.put(s.line([(64, 58), (60, 66), (66, 74), (62, H + 1)], 1.0), RAMPS["cream"][2])
+    return sp
+
+
+def santa_elena():
+    """Santa Elena Canyon: the Rio Grande sliding out between sheer cliffs 1,500 feet high."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["3a86d4", "62a2de", "94c2ea", "cae2f0"], 0, 30)
+    left = s.poly([(-1, 2), (40, 4), (52, 6), (56, 54), (-1, 56)])
+    right = s.poly([(W + 1, 0), (84, 3), (70, 6), (66, 54), (W + 1, 56)])
+    sp.fill(left, "orange", mode="vcyl", radius=10, texture=0.4, clump=2.2, seed=760, outline=False, bias=-0.15)
+    sp.fill(right, "orange", mode="vcyl", radius=10, texture=0.4, clump=2.2, seed=761, outline=False, bias=-0.3)
+    for y in range(10, 54, 7):
+        sp.put(s.rect(-1, y, W + 1, y + 0.8) & (left | right), RAMPS["orange"][1], alpha=0.5)
+    sp.fill(s.poly([(52, 6), (70, 6), (66, 54), (56, 54)]) & ~left & ~right, "orange", mode="flat", outline=False, bias=-0.55,
+            texture=0.3, seed=765)
+    water(sp, 54, 66, ["4a7a6a", "5c9080", "a8c8b0"], seed=762)
+    sp.fill(s.poly([(-1, 58), (40, 60), (60, 66), (W + 1, 62), (W + 1, H + 1), (-1, H + 1)]) & s.below(64),
+            "leaf", mode="flat", outline=False, texture=0.5, seed=763)
+    sp.fill(s.rect(-1, 72, W + 1, H + 1), "cream", mode="flat", outline=False, texture=0.3, seed=764)
+    return sp
+
+
 POSTCARDS = {
     "chicago": chicago, "st_louis": st_louis, "okc": oklahoma_city, "amarillo": amarillo,
     "albuquerque": albuquerque, "flagstaff": flagstaff, "santa_monica": santa_monica,
@@ -1571,7 +1747,10 @@ POSTCARDS = {
     "pikes_peak": pikes_peak,
     "cv_seattle": cv_seattle, "paradise": paradise, "johnston_ridge": johnston_ridge, "multnomah_falls": multnomah_falls,
     "timberline": timberline, "crater_lake": crater_lake,
+    "tx_san_antonio": tx_san_antonio, "tx_austin": tx_austin, "fredericksburg": fredericksburg,
+    "enchanted_rock": enchanted_rock, "marfa": marfa, "chisos_basin": chisos_basin, "santa_elena": santa_elena,
 }
+
 
 
 def main():

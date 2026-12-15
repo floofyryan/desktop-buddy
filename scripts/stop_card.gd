@@ -13,11 +13,16 @@ const GAP := 6  ## screen px between the card and the buddy
 const WIDTH := 300  ## the card's width, before scaling up for the screen
 const PADDING := 12
 const INNER := WIDTH - 2 * PADDING - 4  ## the width inside the panel's border and padding
+const SHOW_TRIP_END_FOR := 20.0  ## seconds: the end of a trip has more to read
+
+## The "Choose another trip" button on the card at the end of a trip.
+signal choose_trip
 
 var _timer := 0.0
 var _hovered := false
 var _panel: PanelContainer
 var _summary := ""
+var _trip_end := false
 
 
 func _init() -> void:
@@ -37,14 +42,20 @@ func _ready() -> void:
 	mouse_exited.connect(func(): _hovered = false)
 
 
+## Whether it's showing the end of a trip (which other stops don't replace).
+func showing_trip_end() -> bool:
+	return visible and _trip_end
+
+
 ## What the card says, as plain text (for the tests).
 func summary() -> String:
 	return _summary
 
 
 ## Fills the card for `stop`, reached with `rewards` unlocked. `next_trip` is
-## the trip that starts next when `stop` ends one.
-func fill(stop: Dictionary, rewards: Array, next_trip := {}) -> void:
+## the trip that starts next when `stop` ends one, and `recap` how the trip
+## went (GameState.trip_recap).
+func fill(stop: Dictionary, rewards: Array, next_trip := {}, recap := {}) -> void:
 	if _panel:
 		_panel.queue_free()
 	_panel = PanelContainer.new()
@@ -85,6 +96,19 @@ func fill(stop: Dictionary, rewards: Array, next_trip := {}) -> void:
 	list.add_child(_label(stop.sight, 14, UiTheme.TEXT))
 	lines.append(stop.sight)
 
+	if trip_end and not recap.is_empty():
+		list.add_child(HSeparator.new())
+		list.add_child(_label("Your trip", 14, UiTheme.GREEN, true))
+		var facts := ["%s miles" % Fmt.with_commas(recap.miles)]
+		if recap.days > 0:
+			facts[0] += " in %d day%s" % [recap.days, "" if recap.days == 1 else "s"]
+		facts.append("%d of %d postcards" % recap.postcards)
+		if recap.souvenirs[1] > 0:
+			facts.append("%d of %d souvenirs" % recap.souvenirs)
+		var text := " · ".join(facts)
+		list.add_child(_label(text, 14, UiTheme.TEXT))
+		lines.append(text)
+
 	if not rewards.is_empty():
 		list.add_child(HSeparator.new())
 		list.add_child(_label("Unlocked", 14, UiTheme.GREEN, true))
@@ -115,6 +139,17 @@ func fill(stop: Dictionary, rewards: Array, next_trip := {}) -> void:
 			false, INNER - (row.get_child(0).get_combined_minimum_size().x + 10.0 if road != "" else 0.0))
 	row.add_child(next_label)
 	lines.append(next_line)
+	_trip_end = trip_end and not next_trip.is_empty()
+	if _trip_end:
+		var choose := Button.new()
+		choose.text = "Choose another trip"
+		choose.focus_mode = Control.FOCUS_NONE
+		choose.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		choose.pressed.connect(func():
+			choose_trip.emit()
+			_timer = minf(_timer, FADE))
+		list.add_child(choose)
+		lines.append(choose.text)
 	list.add_child(_label("Click to close", 11, Color(UiTheme.DIM_TEXT, 0.7)))
 	_summary = "\n".join(lines)
 
@@ -133,7 +168,7 @@ func pop_up(buddy_rect: Rect2i, screen: int) -> void:
 	at.x = clampi(at.x, usable.position.x, usable.end.x - card_size.x)
 	at.y = clampi(at.y, usable.position.y, usable.end.y - card_size.y)
 	position = at
-	_timer = SHOW_FOR
+	_timer = SHOW_TRIP_END_FOR if _trip_end else SHOW_FOR
 	_panel.modulate.a = 0.0
 	show()
 
@@ -143,7 +178,7 @@ func _process(delta: float) -> void:
 		return
 	if not _hovered or _timer <= FADE:
 		_timer -= delta
-	var shown := SHOW_FOR - _timer
+	var shown := (SHOW_TRIP_END_FOR if _trip_end else SHOW_FOR) - _timer
 	_panel.modulate.a = clampf(minf(shown / FADE, _timer / FADE), 0.0, 1.0)
 	if _timer <= 0.0:
 		hide()

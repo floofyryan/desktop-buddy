@@ -65,6 +65,9 @@ const ODOMETER_ICON := Color("f7cf4a")
 ## Two little footprints, one character per screen pixel pair.
 const FOOTPRINTS := [".XX....", "XXX....", "XXX.XX.", ".X.XXX.", "...XXX.", "....X.."]
 const CONFETTI := [Color("d8343b"), Color("f5c542"), Color("5cc45a"), Color("3b6fd8"), Color("f27ab8"), Color("ffffff")]
+const FIREWORKS := 7  ## bursts at the end of a trip
+const TRIP_END_HOLD_MS := 10000
+const FIREWORK_COLORS := [Color("ff5a5f"), Color("ffd23f"), Color("6ee06a"), Color("5ab0ff"), Color("ff8ad8"), Color("b48cff")]
 const FLAME := [Color("fff3a0"), Color("f5c542"), Color("f08a24")]
 
 const PILOT_IDLE := preload("res://art/pilot_idle.png")
@@ -110,6 +113,7 @@ var _drag_history: Array = []  # [time, mouse_position] samples
 
 ## {pos, vel, age, life, color, size, grow, gravity, text} in window art pixels.
 var _particles: Array = []
+var _trip_end_ms := 0  ## when the last trip ended (ticks)
 var _odometer_time := 0.0
 var _odometer_bump := 0.0
 var _scenery := Scenery.new()
@@ -432,6 +436,14 @@ func _on_stop_reached(stop: Dictionary, drive: int, rewards: Array) -> void:
 	var text := "Welcome to %s!" % Route.label(stop)
 	var trip_end := Route.is_trip_end(stop)
 	if trip_end:
+		_trip_end_ms = Time.get_ticks_msec()
+	elif Time.get_ticks_msec() - _trip_end_ms < TRIP_END_HOLD_MS and _trip_end_ms > 0:
+		# Just carried past a stop on the new trip (by the award for the one
+		# just finished): tell of it after the end of the trip, not over it.
+		var wait := (TRIP_END_HOLD_MS - (Time.get_ticks_msec() - _trip_end_ms)) / 1000.0 + 0.1
+		get_tree().create_timer(wait).timeout.connect(_on_stop_reached.bind(stop, drive, rewards))
+		return
+	if trip_end:
 		text = "We made it to %s! End of %s!" % [stop.name, Route.trip_of(stop).name]
 	elif drive > 1 and rewards.is_empty():
 		text = "Back in %s!" % Route.label(stop)
@@ -445,6 +457,8 @@ func _on_stop_reached(stop: Dictionary, drive: int, rewards: Array) -> void:
 	if GameState.settings.stop_card:
 		_show_stop_card(stop, rewards)
 	if trip_end:
+		for i in FIREWORKS:
+			get_tree().create_timer(0.6 + i * 0.45 + randf() * 0.2).timeout.connect(_firework)
 		get_tree().create_timer(6.5).timeout.connect(func():
 			var next := GameState.trip()
 			var again: bool = GameState.trips_done.get(next.id, 0) > 0
@@ -454,14 +468,19 @@ func _on_stop_reached(stop: Dictionary, drive: int, rewards: Array) -> void:
 ## The card by the buddy for a stop just reached (scripts/stop_card.gd).
 ## Passing several stops at once shows the last of them.
 func _show_stop_card(stop: Dictionary, rewards: Array) -> void:
+	if _stop_card and _stop_card.showing_trip_end() and not Route.is_trip_end(stop):
+		return
 	if _stop_card == null:
 		_stop_card = StopCard.new()
+		_stop_card.choose_trip.connect(_choose_trip)
 		add_child(_stop_card)
 		_stop_card.visibility_changed.connect(func():
 			if not _stop_card.visible:
 				_stop_card.queue_free()
 				_stop_card = null)
-	_stop_card.fill(stop, rewards, GameState.upcoming_trip() if Route.is_trip_end(stop) else {})
+	var trip_end := Route.is_trip_end(stop)
+	_stop_card.fill(stop, rewards, GameState.upcoming_trip() if trip_end else {},
+			GameState.trip_recap(Route.trip_of(stop)) if trip_end else {})
 	_stop_card.pop_up(Rect2i(_window.position, _window.size), _window.current_screen)
 
 
@@ -475,6 +494,29 @@ func _trip_chatter() -> Array:
 func _on_souvenir_found(souvenir: Dictionary) -> void:
 	say("A souvenir from %s: %s!" % [souvenir.place, souvenir.name.to_lower()], 4.0)
 	Sfx.play("coin")
+
+
+## The Garage's trip cards, from the card at the end of a trip.
+func _choose_trip() -> void:
+	open_garage()
+	_garage.open_trip_choice()
+
+
+## A firework bursting over the buddy's head, at the end of a trip: a ring of
+## glowing sparks that fall and fade, with a pop.
+func _firework() -> void:
+	var at := _head_position() + Vector2(randf_range(-30, 30), randf_range(-26, -12))
+	at = at.clamp(Vector2(20, 20), Vector2(ART_SIZE) - Vector2(20, 20))
+	var color: Color = FIREWORK_COLORS.pick_random()
+	var sparks := 22
+	for i in sparks:
+		var angle := TAU * i / sparks + randf_range(-0.1, 0.1)
+		var speed := randf_range(18, 24)
+		_particles.append({pos = at, vel = Vector2.from_angle(angle) * speed, age = 0.0, life = randf_range(0.9, 1.3),
+				color = color.lightened(randf_range(0.0, 0.3)), size = 1.8, grow = -1.0, gravity = 22.0, front = true, glow = true})
+	_particles.append({pos = at, vel = Vector2.ZERO, age = 0.0, life = 0.25, color = Color(1, 1, 0.9), size = 4.0,
+			grow = -12.0, gravity = 0.0, front = true, glow = true})
+	Sfx.play("firework")
 
 
 func _celebrate(text: String, sound: String) -> void:

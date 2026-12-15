@@ -67,6 +67,9 @@ var trip_id: String = Route.TRIPS[0].id
 var trip_at := 0
 ## The trip to take after this one ("" for the next in the usual order).
 var next_trip_id := ""
+## The day the trip you're on began ("" if not known, in saves from before).
+var trip_began := ""
+const CHANGE_TRIP_MILES := 25
 ## How many times each trip has been driven to the end: trip id -> count.
 var trips_done := {}
 ## Feet travelled today, for the Garage.
@@ -406,8 +409,53 @@ func _start_next_trip() -> void:
 	trip_id = upcoming_trip().id
 	next_trip_id = ""
 	trip_at = 0
+	trip_began = today()
 	_collect_postcard(trip().stops[0])
 	trip_started.emit(trip())
+
+
+## Whether you can still swap the trip you're on for another: just after
+## finishing one, in the first few miles of the next (the award for the
+## finished trip can carry you a little way along).
+func can_change_trip() -> bool:
+	var finished := 0
+	for id in trips_done:
+		finished += trips_done[id]
+	return finished > 0 and trip_at < CHANGE_TRIP_MILES * Route.FEET_PER_MILE
+
+
+## Sets off on another trip instead of the one just begun.
+func change_trip(id: String) -> void:
+	var trip := Route.find_trip(id)
+	if trip.id != id or id == trip_id or not can_change_trip():
+		return
+	# The postcard from the start of the trip you didn't take, if it was
+	# only just given for setting off.
+	var start: String = trip().stops[0].id
+	if trips_done.get(trip_id, 0) == 0 and postcards.get(start, "") == trip_began:
+		postcards.erase(start)
+	trip_id = id
+	next_trip_id = ""
+	trip_at = 0
+	_collect_postcard(trip.stops[0])
+	_dirty = true
+	trip_started.emit(trip)
+	feet_changed.emit()
+
+
+## How a trip went, for the card at its end: its miles, the days it took
+## (0 if not known), and the postcards and souvenirs you have from it.
+func trip_recap(trip: Dictionary) -> Dictionary:
+	var days := 0
+	if trip_began != "":
+		days = int((Time.get_unix_time_from_datetime_string(today()) - Time.get_unix_time_from_datetime_string(trip_began)) / 86400) + 1
+	var majors: Array = trip.stops.filter(func(stop): return stop.get("major", false))
+	var ids := {}
+	for mark in Souvenirs.marks(trip):
+		ids[mark[1]] = true
+	var found := souvenirs_found()
+	return {miles = trip.stops[-1].miles, days = days, postcards = [majors.filter(func(stop): return postcards.has(stop.id)).size(), majors.size()],
+			souvenirs = [ids.keys().filter(func(id): return found.has(id)).size(), ids.size()]}
 
 
 ## The trip log's entry for `day` (see trip_log), started if it's new:
@@ -720,6 +768,7 @@ func save_game() -> void:
 		trip_at = trip_at,
 		trip_miles = trip().stops.map(func(stop): return stop.miles),
 		next_trip_id = next_trip_id,
+		trip_began = trip_began,
 		trips_done = trips_done,
 		feet_today = feet_today,
 		feet_today_day = feet_today_day,
@@ -795,6 +844,7 @@ func _load_trip(data: Dictionary) -> void:
 		else:
 			trip_at = clampi(int(data.get("trip_at", 0)), 0, Route.trip_feet(trip()) - 1)
 		next_trip_id = str(data.get("next_trip_id", ""))
+		trip_began = str(data.get("trip_began", ""))
 		var done = data.get("trips_done", {})
 		if done is Dictionary:
 			for id in done:

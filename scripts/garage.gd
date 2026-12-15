@@ -69,6 +69,7 @@ var _travel_map: TravelMap
 var _travel_saved: Label
 var _travel_show: Button
 var _next_trip_label: Label
+var _tabs: TabContainer
 var _trip_cards: Array = []
 var _paint_previews: Array[ShaderMaterial] = []  # tinted with the equipped paint
 var _look_rows := {}  # part -> Label showing the chosen option
@@ -145,6 +146,18 @@ func open() -> void:
 	grab_focus()
 
 
+## Opens the Garage at the trip cards, to choose where to go next.
+func open_trip_choice() -> void:
+	open()
+	_tabs.current_tab = 0
+	await get_tree().process_frame
+	var scroll := _next_trip_label.get_parent()
+	while scroll and not scroll is ScrollContainer:
+		scroll = scroll.get_parent()
+	if scroll:
+		scroll.ensure_control_visible(_next_trip_label)
+
+
 # --- Layout -------------------------------------------------------------------
 
 func _build_ui() -> void:
@@ -178,6 +191,7 @@ func _build_ui() -> void:
 	_build_holiday_banner(layout)
 
 	var tabs := TabContainer.new()
+	_tabs = tabs
 	tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	layout.add_child(tabs)
 	_build_trip_tab(_add_tab(tabs, "Trip"))
@@ -302,10 +316,7 @@ func _build_trip_tab(list: VBoxContainer) -> void:
 		var card := TripCard.new()
 		card.trip = trip
 		card.tooltip_text = "Take %s next" % trip.name
-		card.picked.connect(func():
-			GameState.choose_next_trip(trip.id)
-			Sfx.play("pick")
-			_refresh_trip_cards())
+		card.picked.connect(_on_trip_card_picked.bind(trip))
 		cards.add_child(card)
 		_trip_cards.append(card)
 	_add_heading(list, "Stops")
@@ -315,11 +326,26 @@ func _build_trip_tab(list: VBoxContainer) -> void:
 	_build_stop_rows()
 
 
+## Just after finishing a trip, a card swaps the one you've set off on;
+## otherwise it picks the trip after this one.
+func _on_trip_card_picked(trip: Dictionary) -> void:
+	if GameState.can_change_trip():
+		GameState.change_trip(trip.id)
+	else:
+		GameState.choose_next_trip(trip.id)
+	Sfx.play("pick")
+	_refresh_trip_cards()
+
+
 ## Marks the trip you're on and the one you'll take after it.
 func _refresh_trip_cards() -> void:
 	var upcoming := GameState.upcoming_trip()
-	_next_trip_label.text = "After %s, you'll set off on %s. Click a trip to take it next instead." % [
-			GameState.trip().to, upcoming.name]
+	if GameState.can_change_trip():
+		_next_trip_label.text = "You've just set off on %s. Click a trip to take it instead, in the first %d miles." % [
+				GameState.trip().name, GameState.CHANGE_TRIP_MILES]
+	else:
+		_next_trip_label.text = "After %s, you'll set off on %s. Click a trip to take it next instead." % [
+				GameState.trip().to, upcoming.name]
 	for card in _trip_cards:
 		card.current = card.trip.id == GameState.trip_id
 		card.chosen = card.trip.id == upcoming.id

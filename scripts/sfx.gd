@@ -71,6 +71,7 @@ func _ready() -> void:
 		zoom_out = func(): return _synth("sine", [[780, 520, 0.06]], 0.3),
 		burner = func(): return _synth("noise", [[0, 0, 0.7]], 0.45),
 		thunder = func(): return _synth("rumble", [[0, 0, 1.6]], 0.8),
+		firework = func(): return _synth("noise", [[0, 0, 0.3]], 0.35),
 		giggle = func(): return _synth("sine", [[800, 1000, 0.06], [0, 0, 0.03], [900, 1150, 0.06], [0, 0, 0.03], [1000, 1300, 0.08]]),
 	}
 

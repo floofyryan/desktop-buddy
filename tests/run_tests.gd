@@ -538,6 +538,12 @@ func test_stop_card() -> void:
 	card.fill(trip_end, [], Route.after("cascades"), {miles = 645, days = 12, postcards = [5, 5], souvenirs = [4, 6]})
 	check(card.summary().contains("645 miles in 12 days · 5 of 5 postcards · 4 of 6 souvenirs") and card.summary().contains("Choose another trip"),
 			"the end-of-trip card sums up the trip: %s" % card.summary())
+	card.fill(Route.find("philadelphia"), [])
+	card.add_souvenir(Souvenirs.find("liberty_bell"))
+	check(card.summary().contains("Philadelphia") and card.summary().contains("Souvenir: Liberty Bell"),
+			"a souvenir picked up at a stop joins its card: %s" % card.summary())
+	card.fill_souvenir(Souvenirs.find("marmot"))
+	check(card.summary() == "Souvenir: " + Souvenirs.find("marmot").name, "a souvenir on the road gets a card of its own")
 	card.free()
 
 

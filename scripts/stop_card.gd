@@ -23,6 +23,11 @@ var _hovered := false
 var _panel: PanelContainer
 var _summary := ""
 var _trip_end := false
+var _list: VBoxContainer
+var _souvenir_at := 0  ## where in the list a souvenir picked up here goes
+var _buddy_rect := Rect2i()
+var _screen := 0
+var _shown := 0.0  ## seconds since it popped up
 
 
 func _init() -> void:
@@ -115,6 +120,8 @@ func fill(stop: Dictionary, rewards: Array, next_trip := {}, recap := {}) -> voi
 		for item in rewards:
 			list.add_child(_reward_row(item))
 			lines.append(str(item.get("name", "")))
+	_list = list
+	_souvenir_at = list.get_child_count()
 
 	list.add_child(HSeparator.new())
 	var row := HBoxContainer.new()
@@ -154,23 +161,99 @@ func fill(stop: Dictionary, rewards: Array, next_trip := {}, recap := {}) -> voi
 	_summary = "\n".join(lines)
 
 
+## Fills the card with just a souvenir picked up on the road (between stops).
+func fill_souvenir(souvenir: Dictionary) -> void:
+	if _panel:
+		_panel.queue_free()
+	_panel = PanelContainer.new()
+	_panel.custom_minimum_size.x = WIDTH
+	_panel.gui_input.connect(_on_panel_input)
+	add_child(_panel)
+	var margin := MarginContainer.new()
+	for side in ["left", "right", "top", "bottom"]:
+		margin.add_theme_constant_override("margin_" + side, PADDING)
+	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_panel.add_child(margin)
+	_list = VBoxContainer.new()
+	_list.add_theme_constant_override("separation", 6)
+	_list.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	margin.add_child(_list)
+	_summary = ""
+	_trip_end = false
+	_souvenir_at = 0
+	_list.add_child(_label("Click to close", 11, Color(UiTheme.DIM_TEXT, 0.7)))
+	add_souvenir(souvenir, false)
+
+
+## Adds a souvenir picked up here to the card: its picture, name and story.
+## `divide` puts a line above it (on a stop's card).
+func add_souvenir(souvenir: Dictionary, divide := true) -> void:
+	if _list == null:
+		return
+	var section := VBoxContainer.new()
+	section.add_theme_constant_override("separation", 6)
+	section.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if divide:
+		section.add_child(HSeparator.new())
+	section.add_child(_label("A souvenir from %s!" % souvenir.place, 14, UiTheme.GREEN, true))
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	section.add_child(row)
+	var picture := TextureRect.new()
+	picture.texture = Souvenirs.texture(souvenir.id)
+	picture.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	picture.custom_minimum_size = Vector2(64, 64)
+	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	picture.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(picture)
+	var words := VBoxContainer.new()
+	words.add_theme_constant_override("separation", 2)
+	words.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(words)
+	words.add_child(_label(souvenir.name, 15, UiTheme.GOLD, true, INNER - 74.0))
+	words.add_child(_label(souvenir.desc, 13, UiTheme.TEXT, false, INNER - 74.0))
+	_list.add_child(section)
+	_list.move_child(section, _souvenir_at)
+	_souvenir_at += 1
+	_summary += ("\n" if _summary != "" else "") + "Souvenir: " + souvenir.name
+	if visible:
+		_timer = maxf(_timer, SHOW_FOR)
+		_place()
+
+
+func _on_panel_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.pressed:
+		_timer = minf(_timer, FADE)
+
+
 ## Shows the card next to `buddy_rect` (the buddy's window, in screen px):
 ## above it, or below if there's no room.
 func pop_up(buddy_rect: Rect2i, screen: int) -> void:
-	var scale := UiTheme.ui_scale(screen)
+	_buddy_rect = buddy_rect
+	_screen = screen
+	_place()
+	_timer = SHOW_TRIP_END_FOR if _trip_end else SHOW_FOR
+	_shown = 0.0
+	_panel.modulate.a = 0.0
+	show()
+
+
+## Sizes the card and puts it by the buddy.
+func _place() -> void:
+	var scale := UiTheme.ui_scale(_screen)
 	content_scale_factor = scale
 	var card_size := Vector2i((_panel.get_combined_minimum_size() * scale).ceil())
 	size = card_size
-	var usable := DisplayServer.screen_get_usable_rect(screen)
-	var at := Vector2i(buddy_rect.get_center().x - card_size.x / 2, buddy_rect.position.y - card_size.y - GAP)
+	var usable := DisplayServer.screen_get_usable_rect(_screen)
+	var at := Vector2i(_buddy_rect.get_center().x - card_size.x / 2, _buddy_rect.position.y - card_size.y - GAP)
 	if at.y < usable.position.y:
-		at.y = buddy_rect.end.y + GAP
+		at.y = _buddy_rect.end.y + GAP
 	at.x = clampi(at.x, usable.position.x, usable.end.x - card_size.x)
 	at.y = clampi(at.y, usable.position.y, usable.end.y - card_size.y)
 	position = at
-	_timer = SHOW_TRIP_END_FOR if _trip_end else SHOW_FOR
-	_panel.modulate.a = 0.0
-	show()
 
 
 func _process(delta: float) -> void:
@@ -178,8 +261,8 @@ func _process(delta: float) -> void:
 		return
 	if not _hovered or _timer <= FADE:
 		_timer -= delta
-	var shown := (SHOW_TRIP_END_FOR if _trip_end else SHOW_FOR) - _timer
-	_panel.modulate.a = clampf(minf(shown / FADE, _timer / FADE), 0.0, 1.0)
+	_shown += delta
+	_panel.modulate.a = clampf(minf(_shown / FADE, _timer / FADE), 0.0, 1.0)
 	if _timer <= 0.0:
 		hide()
 

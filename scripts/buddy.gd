@@ -470,18 +470,23 @@ func _on_stop_reached(stop: Dictionary, drive: int, rewards: Array) -> void:
 func _show_stop_card(stop: Dictionary, rewards: Array) -> void:
 	if _stop_card and _stop_card.showing_trip_end() and not Route.is_trip_end(stop):
 		return
-	if _stop_card == null:
-		_stop_card = StopCard.new()
-		_stop_card.choose_trip.connect(_choose_trip)
-		add_child(_stop_card)
-		_stop_card.visibility_changed.connect(func():
-			if not _stop_card.visible:
-				_stop_card.queue_free()
-				_stop_card = null)
+	_make_stop_card()
 	var trip_end := Route.is_trip_end(stop)
 	_stop_card.fill(stop, rewards, GameState.upcoming_trip() if trip_end else {},
 			GameState.trip_recap(Route.trip_of(stop)) if trip_end else {})
 	_stop_card.pop_up(Rect2i(_window.position, _window.size), _window.current_screen)
+
+
+func _make_stop_card() -> void:
+	if _stop_card != null:
+		return
+	_stop_card = StopCard.new()
+	_stop_card.choose_trip.connect(_choose_trip)
+	add_child(_stop_card)
+	_stop_card.visibility_changed.connect(func():
+		if not _stop_card.visible:
+			_stop_card.queue_free()
+			_stop_card = null)
 
 
 func _trip_chatter() -> Array:
@@ -494,6 +499,14 @@ func _trip_chatter() -> Array:
 func _on_souvenir_found(souvenir: Dictionary) -> void:
 	say("A souvenir from %s: %s!" % [souvenir.place, souvenir.name.to_lower()], 4.0)
 	Sfx.play("coin")
+	if not GameState.settings.stop_card:
+		return
+	if _stop_card and _stop_card.visible:
+		_stop_card.add_souvenir(souvenir)  # picked up at the stop on the card
+		return
+	_make_stop_card()
+	_stop_card.fill_souvenir(souvenir)
+	_stop_card.pop_up(Rect2i(_window.position, _window.size), _window.current_screen)
 
 
 ## The Garage's trip cards, from the card at the end of a trip.

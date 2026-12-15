@@ -68,6 +68,9 @@ const PROPS := {
 	"ocotillo": preload("res://art/scenery/ocotillo.png"),
 	"yucca": preload("res://art/scenery/yucca.png"),
 	"sign_us90": preload("res://art/scenery/sign_us90.png"),
+	"cherry_tree": preload("res://art/scenery/cherry_tree.png"),
+	"pasty_shack": preload("res://art/scenery/pasty_shack.png"),
+	"sign_us2": preload("res://art/scenery/sign_us2.png"),
 	"wildflowers": preload("res://art/scenery/wildflowers.png"),
 }
 
@@ -83,6 +86,7 @@ const SIGN_NUMBERS := {
 	"sign_us24": ["24", Vector2(9, 6.6), 13, Color("1a1228")],
 	"sign_us97": ["97", Vector2(9, 6.6), 13, Color("1a1228")],
 	"sign_us90": ["90", Vector2(9, 6.6), 13, Color("1a1228")],
+	"sign_us2": ["2", Vector2(9, 6.6), 13, Color("1a1228")],
 }
 
 ## Which props grow where, with how often each turns up. "sign" is the road
@@ -142,6 +146,12 @@ const REGIONS := {
 	"hillcountry": {tree = 4, juniper = 3, rock = 2, fence = 2, longhorn = 1, windmill = 1, peach_stand = 1, pole = 1, sign = 1},
 	"transpecos": {grass = 4, yucca = 2, windmill = 1, fence = 2, mesa = 2, longhorn = 1, pole = 2, sign = 1},
 	"chihuahuan": {ocotillo = 3, yucca = 3, barrel_cactus = 2, rock = 3, mesa = 2, tumbleweed = 1, pole = 1, sign = 1},
+	# The Great Lakes: Lake Michigan's shore, with cherry orchards, birches,
+	# beach grass on the dunes and lighthouses; and the rocky shore of Lake
+	# Superior, all pines and birches, waterfalls, lighthouses and the odd
+	# pasty shop (the north woods inland are the "northwoods" above).
+	"lakeshore": {cherry_tree = 4, birch = 2, tree = 2, grass = 2, dune = 1, lighthouse = 1, fence = 1, pole = 1, sign = 1},
+	"superior": {fir = 4, birch = 3, rock = 3, waterfall = 1, lighthouse = 1, pasty_shack = 1, cabin = 1, pole = 1, sign = 1},
 }
 ## On the Keys the road mostly runs on low bridges between the islands, with
 ## the sea on both sides: these stand in the water instead.
@@ -206,12 +216,12 @@ const RAINY := {forest = 0.45, pacific = 0.25, newengland = 0.25, delta = 0.25, 
 		everglades = 0.3, keys = 0.12, redrock = 0.06, canyon = 0.12, seacoast = 0.25,
 		frontrange = 0.08, aspens = 0.12, alpine = 0.12, sanddunes = 0.04,
 		cascades = 0.5, gorge = 0.45, meadows = 0.2, highdesert = 0.05,
-		hillcountry = 0.12, transpecos = 0.05, chihuahuan = 0.03}
+		hillcountry = 0.12, transpecos = 0.05, chihuahuan = 0.03, lakeshore = 0.2, superior = 0.3}
 const SNOWY := {northwoods = 0.7, newengland = 0.55, rockies = 0.7, badlands = 0.4, plains = 0.35, prairie = 0.3,
 		forest = 0.15, blueridge = 0.35, trace = 0.08, redrock = 0.2, canyon = 0.45, seacoast = 0.5,
 		frontrange = 0.35, aspens = 0.75, alpine = 0.85, sanddunes = 0.3,
 		cascades = 0.15, gorge = 0.2, meadows = 0.9, highdesert = 0.4,
-		hillcountry = 0.04, transpecos = 0.12, chihuahuan = 0.03}
+		hillcountry = 0.04, transpecos = 0.12, chihuahuan = 0.03, lakeshore = 0.6, superior = 0.85}
 const WINTER := {12: 1.0, 1: 1.0, 2: 0.9, 11: 0.4, 3: 0.5}
 ## Regions whose fog only comes in some months: the clouds that fill the
 ## Grand Canyon below the rim on cold winter mornings.

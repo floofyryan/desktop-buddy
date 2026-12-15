@@ -8,7 +8,8 @@ class_name Route
 ## canyon country from Las Vegas round to the Grand Canyon and Hoover Dam, and
 ## then up the New England coast from Philadelphia and New York City to Acadia in Maine,
 ## through the Colorado Rockies, past the Cascade volcanoes from Seattle to Crater Lake,
-## and from San Antonio through the Texas Hill Country to Big Bend.
+## from San Antonio through the Texas Hill Country to Big Bend, and along the
+## Great Lakes from the Sleeping Bear Dunes to Duluth.
 ##
 ## Distance is measured in feet. Every key you type moves you along by the
 ## stride of the best vehicle you've unlocked (Catalog.VEHICLES, `feet`): a
@@ -1097,6 +1098,80 @@ const HILL_COUNTRY := [
 		rewards = ["paint_riogrande"]},
 ]
 
+## The Great Lakes: up Lake Michigan's shore from the Sleeping Bear Dunes
+## (Traverse City, Charlevoix, Petoskey), over the Straits of Mackinac, and all
+## along Lake Superior across Michigan's Upper Peninsula (the Soo Locks,
+## Tahquamenon Falls, Pictured Rocks, Marquette, the Keweenaw, the Porcupine
+## Mountains) and on through Wisconsin's Apostle Islands to Duluth.
+const GREAT_LAKES := [
+	{id = "sleeping_bear", name = "Sleeping Bear Dunes", state = "MI", miles = 0, lat = 44.811, lon = -86.058, major = true,
+		region = "lakeshore", sight = "Dunes 450 feet high above Lake Michigan, and the Dune Climb", rewards = []},
+	{id = "traverse_city", name = "Traverse City", state = "MI", miles = 24, lat = 44.765, lon = -85.62, major = true,
+		region = "lakeshore", sight = "Cherry orchards on the hills above Grand Traverse Bay", roads = [["MI 72", 0.5]],
+		rewards = ["decal_cherry", "paint_cherry"]},
+	{id = "charlevoix", name = "Charlevoix", state = "MI", miles = 73, lat = 45.318, lon = -85.259,
+		region = "lakeshore", sight = "Little stone houses with curvy roofs like mushrooms", via = [[44.747, -85.527], [44.856, -85.431], [44.987, -85.353], [45.265, -85.343]], roads = [["MI 72", 0.07], ["US 31", 0.57]],
+		rewards = ["paint_mushroom"]},
+	{id = "petoskey", name = "Petoskey", state = "MI", miles = 90, lat = 45.375, lon = -84.959,
+		region = "lakeshore", sight = "Hunting for Petoskey stones, fossil coral, on the beach", via = [[45.371, -85.137], [45.358, -85.031]], roads = [["US 31", 0.5]],
+		rewards = ["paint_petoskey"]},
+	{id = "mackinaw_city", name = "Mackinaw City", state = "MI", miles = 126, lat = 45.784, lon = -84.733, major = true,
+		region = "lakeshore", sight = "The five-mile Mackinac Bridge, and fudge shops on every corner", via = [[45.423, -84.859], [45.422, -84.803], [45.444, -84.787], [45.691, -84.783], [45.735, -84.726]], roads = [["US 31", 0.46]],
+		rewards = ["decal_bridge", "paint_straits"]},
+	{id = "sault_ste_marie", name = "Sault Ste. Marie", state = "MI", miles = 182, lat = 46.374, lon = -84.414, major = true,
+		region = "northwoods", sight = "Thousand-foot freighters rising and falling in the Soo Locks", via = [[45.848, -84.723], [45.944, -84.755], [45.99, -84.74], [46.111, -84.636], [46.15, -84.564],
+			[46.238, -84.559], [46.329, -84.432]], roads = [["I-75", 0.5]],
+		rewards = ["freighter", "paint_locks"]},
+	{id = "whitefish_point", name = "Whitefish Point", state = "MI", miles = 254, lat = 46.77, lon = -84.958,
+		region = "superior", sight = "The old lighthouse on the Shipwreck Coast", via = [[46.376, -84.705], [46.346, -85.031], [46.479, -85.107], [46.56, -85.029], [46.713, -85.024]], roads = [["I-75", 0.06], ["MI 28", 0.33], ["MI 123", 0.69], ["Whitefish Point", 0.92]],
+		rewards = ["paint_gale"]},
+	{id = "tahquamenon_falls", name = "Tahquamenon Falls", state = "MI", miles = 280, lat = 46.58, lon = -85.259, major = true,
+		region = "northwoods", sight = "A wide waterfall stained the colour of root beer by the cedar swamps", via = [[46.713, -85.024], [46.627, -85.037], [46.633, -85.127], [46.6, -85.142], [46.611, -85.212]], roads = [["Whitefish Point", 0.22], ["MI 123", 0.72]],
+		rewards = ["paint_rootbeer"]},
+	{id = "grand_marais", name = "Grand Marais", state = "MI", miles = 339, lat = 46.671, lon = -85.985,
+		region = "superior", sight = "Agate hunting on the beach below the Grand Sable Dunes", via = [[46.561, -85.356], [46.514, -85.425], [46.472, -85.428], [46.419, -85.51], [46.419, -85.584],
+			[46.673, -85.611]], roads = [["MI 123", 0.16]],
+		rewards = ["paint_agate"]},
+	{id = "munising", name = "Munising", state = "MI", miles = 400, lat = 46.41, lon = -86.649, major = true,
+		region = "superior", sight = "Pictured Rocks: cliffs streaked red, orange, green and blue above the lake", via = [[46.549, -86.021], [46.492, -85.939], [46.345, -85.949], [46.348, -86.491], [46.385, -86.64]],
+		roads = [["MI 77", 0.21], ["MI 28", 0.71]],
+		rewards = ["extra_paddle", "paint_picturedrocks"]},
+	{id = "marquette", name = "Marquette", state = "MI", miles = 442, lat = 46.538, lon = -87.396,
+		region = "superior", sight = "An iron ore dock striding out into the lake, and pasties for lunch", via = [[46.441, -86.66], [46.431, -86.852], [46.464, -86.902], [46.498, -87.024], [46.487, -87.35]], roads = [["MI 28", 0.5]],
+		rewards = ["paint_ironore"]},
+	{id = "houghton", name = "Houghton", state = "MI", miles = 541, lat = 47.122, lon = -88.569,
+		region = "superior", sight = "The lift bridge over the Portage Canal, in copper country", via = [[46.549, -87.47], [46.486, -87.747], [46.496, -87.936], [46.536, -88.014], [46.542, -88.151],
+			[46.573, -88.264], [46.583, -88.468], [46.647, -88.479], [46.736, -88.428], [46.76, -88.5],
+			[46.792, -88.474], [46.885, -88.48], [46.949, -88.45], [46.997, -88.479], [47.021, -88.527],
+			[47.103, -88.516]], roads = [["MI 28", 0.28], ["US 41", 0.78]],
+		rewards = ["paint_keweenaw"]},
+	{id = "copper_harbor", name = "Copper Harbor", state = "MI", miles = 588, lat = 47.468, lon = -87.889, major = true,
+		region = "superior", sight = "The very tip of the Keweenaw, where the boat leaves for the moose of Isle Royale", via = [[47.13, -88.6], [47.214, -88.461], [47.286, -88.408], [47.328, -88.33], [47.388, -88.285],
+			[47.428, -87.987]],
+		roads = [["US 41", 0.5]],
+		rewards = ["hat_moose"]},
+	{id = "porcupine_mountains", name = "Porcupine Mountains", state = "MI", miles = 709, lat = 46.804, lon = -89.765,
+		region = "superior", sight = "Lake of the Clouds, far below the escarpment", via = [[47.428, -87.984], [47.418, -88.154], [47.378, -88.303], [47.338, -88.32], [47.286, -88.408],
+			[47.214, -88.461], [47.13, -88.6], [47.122, -88.574], [47.079, -88.64], [47.061, -88.642],
+			[46.992, -88.779], [46.961, -88.777], [46.916, -88.82], [46.872, -88.876], [46.847, -88.981],
+			[46.803, -89.001], [46.783, -89.037], [46.785, -89.116], [46.868, -89.324], [46.838, -89.436]], roads = [["US 41", 0.19], ["MI 26", 0.55]],
+		rewards = ["paint_clouds"]},
+	{id = "ironwood", name = "Ironwood", state = "MI", miles = 769, lat = 46.463, lon = -90.17,
+		region = "northwoods", sight = "A 52-foot statue of Hiawatha, the giant of the north woods", via = [[46.83, -89.568], [46.72, -89.563], [46.661, -89.6], [46.592, -89.573], [46.547, -89.823],
+			[46.477, -89.941], [46.481, -90.083]], roads = [["MI 64", 0.32], ["MI 28", 0.64], ["US 2", 0.9]],
+		rewards = ["decal_moose"]},
+	{id = "bayfield", name = "Bayfield", state = "WI", miles = 830, lat = 46.811, lon = -90.818,
+		region = "superior", sight = "The Apostle Islands and their sea caves, frozen into ice caves in a cold winter", via = [[46.493, -90.271], [46.501, -90.482], [46.612, -90.694], [46.588, -90.954], [46.669, -90.916],
+			[46.685, -90.874], [46.756, -90.89]],
+		roads = [["US 2", 0.34], ["WI 13", 0.84]],
+		rewards = ["paint_seacave"]},
+	{id = "duluth", name = "Duluth", state = "MN", miles = 913, lat = 46.771, lon = -92.126, major = true,
+		region = "superior", sight = "The aerial lift bridge rising to let the ore boats in from the lake", via = [[46.854, -90.789], [46.869, -90.816], [46.868, -90.877], [46.899, -90.955], [46.891, -91.009],
+			[46.847, -91.119], [46.823, -91.304], [46.775, -91.383], [46.748, -91.57], [46.676, -91.573],
+			[46.677, -91.705], [46.647, -91.716], [46.648, -91.979]], roads = [["WI 13", 0.43]],
+		rewards = ["paint_superior"]},
+]
+
 const TRIPS := [
 	{id = "route66", name = "Route 66", from = "Chicago", to = "Santa Monica", shield = "66", sign = "sign66",
 		bounds = [-119.6, -86.8, 42.4, 33.4], lon_scale = 0.8, seas = [["PACIFIC\nOCEAN", [33.55, -119.45]]], stops = ROUTE_66},
@@ -1126,6 +1201,8 @@ const TRIPS := [
 		bounds = [-123.5, -120.3, 47.9, 42.6], lon_scale = 0.71, seas = [["Puget\nSound", [47.45, -122.6]]], stops = CASCADES},
 	{id = "hillcountry", name = "Hill Country and Big Bend", from = "San Antonio", to = "Santa Elena Canyon", shield = "90",
 		sign = "sign_us90", bounds = [-104.4, -97.4, 31.2, 28.9], lon_scale = 0.87, seas = [], stops = HILL_COUNTRY},
+	{id = "greatlakes", name = "Great Lakes", from = "Sleeping Bear Dunes", to = "Duluth", shield = "2",
+		sign = "sign_us2", bounds = [-92.5, -83.9, 47.75, 44.5], lon_scale = 0.69, seas = [], stops = GREAT_LAKES},
 ]
 
 ## State names as the map has them, for each stop's state.

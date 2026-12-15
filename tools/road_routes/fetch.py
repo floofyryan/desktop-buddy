@@ -109,7 +109,12 @@ LOCAL = {'acadia': (-68.32, -68.14, 44.28, 44.45), 'pikes_peak': (-105.1, -104.9
          # Scenic Drive down to Santa Elena Canyon).
          'wimberley': (-98.16, -97.85, 29.9, 30.3), 'luckenbach': (-98.90, -98.70, 30.15, 30.30),
          'enchanted_rock': (-98.90, -98.78, 30.27, 30.52), 'chisos': (-103.45, -103.05, 29.20, 29.75),
-         'santa_elena': (-103.66, -103.28, 29.10, 29.40)}
+         'santa_elena': (-103.66, -103.28, 29.10, 29.40),
+         # The Great Lakes: the road out to Whitefish Point, Alger County's
+         # H-58 past Pictured Rocks, the tip of the Keweenaw at Copper Harbor
+         # and the road up to Lake of the Clouds.
+         'whitefish': (-85.05, -84.90, 46.60, 46.78), 'h58': (-86.70, -85.95, 46.38, 46.70),
+         'copper_harbor': (-87.98, -87.82, 47.42, 47.48), 'porkies': (-89.85, -89.55, 46.74, 46.86)}
 DRIVE = KEEP | {'tertiary', 'unclassified', 'service', 'residential'}
 for key, (x0, x1, y0, y1) in LOCAL.items():
     for n, (p, r) in enumerate((p, rg[0]) for p, rgs in idx.items() for rg in rgs

@@ -124,6 +124,17 @@ const LIST := [
 		desc = "A jar for catching the Marfa lights. Nobody's caught one yet."},
 	{id = "roadrunner", name = "Roadrunner", place = "Big Bend, TX", lat = 29.27, lon = -103.3,
 		desc = "A roadrunner plush with its crest up, the fastest bird in the Chihuahuan Desert."},
+	# The Great Lakes.
+	{id = "cherry_pie", name = "Cherry Pie", place = "Traverse City, MI", lat = 44.76, lon = -85.62,
+		desc = "A tart cherry pie with a lattice top, from the cherry capital of the country."},
+	{id = "petoskey_stone", name = "Petoskey Stone", place = "Petoskey, MI", lat = 45.37, lon = -84.96,
+		desc = "A pebble of fossil coral 350 million years old. Wet it and the little six-sided cells show up."},
+	{id = "fudge", name = "Fudge", place = "Mackinaw City, MI", lat = 45.78, lon = -84.73,
+		desc = "Three slabs of fudge in a box, worked by hand on a marble table in the shop window."},
+	{id = "agate", name = "Agate", place = "Grand Marais, MI", lat = 46.67, lon = -85.99,
+		desc = "A Lake Superior agate, banded red and cream, found in the gravel on the beach."},
+	{id = "pasty", name = "Pasty", place = "Marquette, MI", lat = 46.54, lon = -87.4,
+		desc = "A pasty, the miners' lunch: meat, potato and rutabaga baked in a crimped crust."},
 ]
 
 static var _marks := {}

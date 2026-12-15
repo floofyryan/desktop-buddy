@@ -42,6 +42,9 @@ PREFER = {
                     ('US:TX:RM', '12'), ('US:TX:RM', '965'), ('US:TX:RM', '1376'), ('US:TX:FM', '1376'),
                     ('name', 'Ranch Road 12'), ('name', 'Ranch to Market Road 12'), ('name', 'Ranch Road 965'),
                     ('US:TX', '16'), ('US:TX', '29'), US(377), ('name', 'Basin'), ('name', 'Ross Maxwell'), ('name', 'Santa Elena')],
+    'greatlakes': [('US:MI', '72'), ('US:MI', '22'), US(31), I(75), ('US:MI', '28'), ('US:MI', '123'), ('US:MI', '77'),
+                   ('US:MI:Alger', 'H-58'), ('name', 'H-58'), ('name', 'Whitefish Point'), US(41), ('US:MI', '26'),
+                   ('US:MI', '38'), ('US:MI', '64'), ('US:MI', '107'), US(2), ('US:WI', '13'), I(535), US(53)],
 }
 # Legs that need a hint: (trip, to-stop) -> extra preferences for that leg only.
 LEG_PREFER = {}
@@ -51,7 +54,7 @@ PREFERRED = 0.3
 MAX_STUB_KM = 15.0
 # Stops at the end of a road of their own, where going in and back out again
 # is the visit (the Chisos Basin, down its one road from Basin Junction).
-NO_TRIM = {'chisos_basin'}
+NO_TRIM = {'chisos_basin', 'whitefish_point', 'copper_harbor', 'porcupine_mountains'}
 
 
 def km(a, b):

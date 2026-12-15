@@ -856,7 +856,22 @@ def hat_armadillo(sp):
     sp.put(s.rect(12.5, 11.4, 14, 12.6) | s.rect(17, 11.4, 18.5, 12.6), RAMPS["pink"][1])
 
 
+def hat_moose(sp):
+    """A headband with a pair of moose antlers, broad and flat with a row of
+    tines along the top, from the north woods."""
+    s = sp.s
+    for side in (-1, 1):
+        cx = 16.5 + side * 9.5
+        # The palm, its top edge a zigzag of tines, drawn for the right side and mirrored.
+        top = [(cx + side * (dx), 0.6 if k % 2 == 0 else 3.0) for k, dx in enumerate((-5, -4, -2.6, -1.4, 0, 1.2, 2.6, 3.8, 5))]
+        palm = s.poly([(cx - side * 5.6, 3.6)] + top + [(cx + side * 5.4, 4.2), (cx + side * 3, 6.4), (cx - side * 2, 6.8), (cx - side * 4.8, 5.6)])
+        stem = s.line([(16.5 + side * 4.4, 11.4), (16.5 + side * 5.6, 8.6), (cx - side * 2.4, 6)], 1.1)
+        sp.fill(palm | stem, "wood", radius=2, bias=0.2, texture=0.2, seed=230 + side)
+        sp.put(s.line([(cx - side * 3.2, 5.4), (cx + side * 3.6, 4.4)], 0.35) & palm, RAMPS["wood"][1])
+    sp.fill(s.rect(9, 10.6, 24, 12.4, r=0.6), "brown", mode="hcyl")
+
 HATS = {
+    "hat_moose": hat_moose,
     "hat_bigfoot": hat_bigfoot,
     "hat_armadillo": hat_armadillo,
     "hat_ski": hat_ski,
@@ -1463,7 +1478,19 @@ def extra_peaches(sp):
     sp.fill(s.rect(19.5, 36.5, 22, 39.5, r=0.8), "skin", mode="flat", outline=False)
 
 
+def extra_paddle(sp):
+    """A kayak paddle held across the body, a blade at each end, for paddling
+    under the Pictured Rocks."""
+    s = sp.s
+    sp.fill(s.line([(15.5, 25.5), (30.5, 37.5)], 0.65), "black", mode="flat", bias=0.15)
+    for (x, y), tip in (((14.2, 23.8), -1), ((31.8, 39), 1)):
+        blade = s.ellipse(x, y, 2.6, 4)
+        sp.fill(blade, "gold", mode="vcyl", bias=0.05)
+        sp.put(s.line([(x, y - 2.4), (x, y + 2.4)], 0.3) & blade, RAMPS["gold"][1])
+    sp.fill(s.rect(21.5, 30, 24, 33, r=0.8), "skin", mode="flat", outline=False)
+
 EXTRAS = {
+    "extra_paddle": extra_paddle,
     "extra_coffee": extra_coffee,
     "extra_peaches": extra_peaches,
     "extra_iceaxe": extra_iceaxe,
@@ -1788,6 +1815,29 @@ def decal(kind):
             sp.put(s.line([a, b], 0.4) & side, RAMPS["steel"][2])
         sp.put(s.line([(18, 27), (21, 27)], 0.35) & side, RAMPS["white"][3])
         sp.put(s.line([(17, 29), (20.5, 29)], 0.35) & side, RAMPS["white"][3])
+    elif kind == "cherry":
+        for x, y in ((30, 28.2), (35.5, 28.8)):
+            sp.fill(s.circle(x, y, 2.3) & side, "red", mode="flat", bias=0.1)
+            sp.px([(round(x - 0.8), round(y - 1))], RAMPS["white"][3])
+        stems = s.line([(30.3, 26), (33.5, 21.5)], 0.35) | s.line([(35.5, 26.6), (33.5, 21.5)], 0.35)
+        sp.put(stems & side, RAMPS["leaf"][1])
+        sp.fill(s.ellipse(36.2, 21.8, 2.6, 1.2) & side, "leaf", mode="flat", bias=0.1)
+    elif kind == "bridge":
+        # Two towers, the main cable swooping between them, and the deck,
+        # low on the door under the chrome trim.
+        towers = s.rect(28, 24.4, 29.8, 31) | s.rect(41, 24.4, 42.8, 31)
+        deck = s.rect(17, 29, 59, 30.4)
+        cables = s.line([(17, 28.6), (28.9, 24.8)], 0.55) | s.line([(28.9, 24.8), (32, 26.8), (35.4, 27.6), (38.8, 26.8), (41.9, 24.8)], 0.55) \
+            | s.line([(41.9, 24.8), (59, 28.6)], 0.55)
+        sp.fill((towers | deck | cables) & side, "white", mode="flat", bias=0.1)
+    elif kind == "moose":
+        body = s.ellipse(33.5, 26, 5.5, 2.7) | s.poly([(37, 23.5), (39.5, 22.8), (40.2, 26), (37.5, 27)])
+        head = s.poly([(39.5, 23), (43.5, 24.3), (44, 26.2), (41.5, 26.4), (39.5, 25.6)])
+        legs = s.rect(29.5, 27.5, 30.6, 31.5) | s.rect(31.8, 27.5, 32.9, 31.5) | s.rect(35, 27.5, 36.1, 31.5) | s.rect(37.4, 27.5, 38.5, 31.5)
+        antlers = s.ellipse(39.4, 20.6, 2.6, 1.1) | s.line([(40, 22.8), (39.4, 21.2)], 0.4)
+        sp.fill((body | head | legs) & side, "brown", mode="flat", bias=-0.05)
+        sp.fill(antlers & side, "cream", mode="flat", bias=0.05)
+        sp.px([(42, 24)], OUTLINE)
     elif kind == "mountain":
         peaks = s.poly([(30, 31), (38, 22.5), (42, 26.5), (48, 21), (58, 31)]) & side
         sp.fill(peaks, "white", mode="flat")
@@ -2066,6 +2116,47 @@ def tube_front():
     # The valve stem.
     sp.fill(s.rect(36, 34.5, 37.5, 36.2), "steel", mode="flat", outline=False)
     sp.fill(s.ellipse(54, 37.5, 9, 2.6) & s.below(36.5), "black", mode="hcyl", radius=3, bias=0.15)
+    return sp
+
+
+# The lake freighter (the Great Lakes): a long ore boat, its pilothouse right
+# up at the bow and its engine house and stack at the stern, a long deck of
+# hatch covers between them. Same size and waterline as the sailboat. It
+# faces left, like the other boats, so the bow is at x = 0; the stack is
+# where the ferry's is, which is where the smoke comes out.
+def freighter_back():
+    sp = Sprite(BOAT_W, BOAT_H)
+    s = sp.s
+    # The stern deckhouse with its rows of portholes, and the stack.
+    sp.fill(s.poly([(50, 14), (50.5, 4), (57.5, 4), (58, 14)]), "black", mode="vcyl", bias=0.1)
+    sp.fill(s.rect(50.3, 7, 57.7, 9.6), "red", mode="flat", outline=False)
+    sp.fill(s.rect(45, 14, 62, 26), "white", mode="vcyl")
+    for y in (16.5, 20.5):
+        for x in range(47, 61, 3):
+            sp.fill(s.rect(x, y, x + 1.6, y + 1.6), "glass", mode="flat", outline=False)
+    sp.fill(s.rect(44.5, 13, 62.5, 14.5, r=0.4), "steel", mode="hcyl")
+    # The pilothouse up at the bow, tall with a wide band of windows, and its mast.
+    sp.put(s.line([(7.5, 11), (7.5, 3)], 0.45), RAMPS["steel"][2])
+    sp.fill(s.rect(2, 12, 15, 26), "white", mode="vcyl")
+    sp.fill(s.rect(3, 13.6, 14, 16.6), "glass", mode="flat", outline=False)
+    sp.fill(s.rect(1.5, 11, 15.5, 12.6, r=0.4), "steel", mode="hcyl")
+    # The long deck of hatch covers.
+    sp.fill(s.rect(15, 23.6, 45, 26), "rust", mode="flat", bias=-0.1, outline=False)
+    for x in (16.5, 21.1, 25.7, 30.3, 34.9, 39.5):
+        sp.fill(s.rect(x, 22.6, x + 3.4, 25.2, r=0.4), "steel", mode="hcyl", bias=0.05)
+    return sp
+
+
+def freighter_front():
+    sp = Sprite(BOAT_W, BOAT_H)
+    s = sp.s
+    hull = s.poly([(0, 25), (64, 25), (63.5, 34), (62, 42.5), (5, 42.5), (2.2, 38), (0.6, 31)])
+    sp.fill(hull, "paint", radius=4)
+    # Red below the waterline, a white rail along the deck, and the anchor at the bow.
+    sp.fill(hull & s.below(39.2), "red", mode="flat", bias=-0.15, outline=False)
+    sp.fill(s.rect(0, 24.6, 64, 26.6, r=0.4), "white", mode="hcyl")
+    sp.fill(s.circle(6, 29.5, 1.3), "black", mode="flat", outline=False)
+    sp.put(s.rect(5.4, 30.2, 6.6, 32.6), RAMPS["black"][1])
     return sp
 
 
@@ -3595,6 +3686,49 @@ def sign_us90():
     # The number is written on in the game (Scenery.SIGN_NUMBERS), in the same font as the rest.
     return sp
 
+def cherry_tree():
+    """A tart cherry tree in an orchard row, round and full, hung with red cherries."""
+    sp = prop(24, 28)
+    s = sp.s
+    ground_shadow(sp, 12, 8)
+    sp.fill(s.rect(11, 17, 13.2, 28), "brown", mode="vcyl", texture=0.3, seed=330)
+    leaves(sp, [(12, 11, 7.5), (7, 13, 4.5), (17, 13, 4.5), (12, 6.5, 5)], seed=331)
+    for x, y in ((6, 12), (9, 15), (14, 9), (17, 14), (11, 12), (19, 11), (8, 9), (15, 16)):
+        sp.px([(x, y)], RAMPS["red"][2])
+        sp.px([(x, y - 1)], RAMPS["red"][3])
+    return sp
+
+
+def pasty_shack():
+    """A little roadside pasty shop with a big hand-painted sign on the roof."""
+    sp = prop(30, 24)
+    s = sp.s
+    ground_shadow(sp, 15, 14)
+    sp.fill(s.rect(3, 11, 27, 24), "wood", mode="flat", texture=0.3, seed=332)
+    for y in range(13, 24, 3):
+        sp.put(s.rect(3, y, 27, y + 0.5), RAMPS["wood"][1])
+    sp.fill(s.poly([(1, 11.5), (15, 6), (29, 11.5)]), "green", mode="flat")
+    sp.fill(s.rect(9, 16, 15, 24), "brown", mode="flat")
+    sp.fill(s.rect(18, 15, 24.5, 19.5), "glass", mode="flat")
+    sign = s.rect(5, 0, 25, 5.5)
+    sp.fill(sign, "white", mode="flat")
+    sp.fill(s.ellipse(15, 3, 4, 1.6) & s.below(2.6), "gold", mode="flat", bias=0.05)
+    sp.put(s.rect(6.5, 1.5, 9.5, 2.3) | s.rect(20.5, 1.5, 23.5, 2.3), RAMPS["red"][2])
+    for x in (9, 21):
+        sp.fill(s.rect(x, 5.5, x + 1, 7.5), "wood", mode="flat")
+    return sp
+
+
+def sign_us2():
+    """A US 2 shield on a post, for the Great Lakes."""
+    sp = prop(18, 28)
+    s = sp.s
+    sp.fill(s.rect(8, 12, 10.5, 28), "wood", mode="vcyl")
+    shield = s.poly([(1, 1), (5, 0), (9, 1.5), (13, 0), (17, 1), (17, 8), (13, 12), (9, 14), (5, 12), (1, 8)])
+    sp.fill(shield, "white", mode="flat")
+    # The number is written on in the game (Scenery.SIGN_NUMBERS), in the same font as the rest.
+    return sp
+
 SCENERY = {
     "tree": tree, "fence": fence, "corn": corn, "hay": hay, "barn": barn, "silo": silo,
     "windmill": windmill, "grass": grass, "pumpjack": pumpjack,
@@ -3613,6 +3747,7 @@ SCENERY = {
     "elk": elk, "sign_us24": sign_us24,
     "stump": stump, "volcano": volcano, "waterfall": waterfall, "lavarock": lavarock, "sign_us97": sign_us97,
     "longhorn": longhorn, "peach_stand": peach_stand, "ocotillo": ocotillo, "yucca": yucca, "sign_us90": sign_us90,
+    "cherry_tree": cherry_tree, "pasty_shack": pasty_shack, "sign_us2": sign_us2,
 }
 
 
@@ -3636,7 +3771,8 @@ def main():
     vehicle("car", "front", [car(0.0), car(math.pi / 4)])
     for kind in ("stripes", "number", "flames", "wave", "star", "mountain", "paddle", "notes", "fleur", "lobster", "leaf",
                  "bison", "compass", "guitar", "firefly", "dogwood", "flamingo", "palm", "sunset", "stickers", "arch", "lizard", "milkyway",
-                 "lighthouse", "whale", "anchor", "columbine", "elk", "aspen", "orca", "volcano", "salmon", "bat", "longhorn", "roadrunner"):
+                 "lighthouse", "whale", "anchor", "columbine", "elk", "aspen", "orca", "volcano", "salmon", "bat", "longhorn", "roadrunner",
+                 "cherry", "bridge", "moose"):
         decal(kind).save_flat(os.path.join(VEHICLES, "decal_%s.png" % kind))
     vehicle("boat", "back", [boat_back()])
     vehicle("airboat", "back", [airboat_back(i) for i in range(3)])
@@ -3648,6 +3784,8 @@ def main():
     vehicle("ferry", "front", [ferry_front()])
     vehicle("tube", "back", [tube_back()])
     vehicle("tube", "front", [tube_front()])
+    vehicle("freighter", "back", [freighter_back()])
+    vehicle("freighter", "front", [freighter_front()])
     vehicle("surfboard", "front", [surfboard()])
     vehicle("steamer", "back", [steamer_back()])
     vehicle("steamer", "front", [steamer_front(i) for i in range(3)])

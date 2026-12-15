@@ -93,6 +93,8 @@ const PLACES := [
 	["High Desert", [43.55, -120.75]],
 	["Hill Country", [30.05, -98.95]], ["Edwards Plateau", [30.75, -100.9]], ["Trans-Pecos", [30.95, -103.2]],
 	["Davis Mts.", [30.72, -104.15]], ["Chisos Mts.", [29.22, -103.2]],
+	["Upper Peninsula", [46.2, -87.4]], ["Keweenaw", [47.28, -88.25]], ["Leelanau", [45.08, -85.72]],
+	["Porcupine Mts.", [46.68, -89.75]], ["Huron Mts.", [46.82, -87.85]],
 	["Wet Mountains", [38.1, -105.1]], ["Big Bend", [29.85, -83.75]], ["Cumberland Plateau", [35.6, -85.3]], ["Piedmont", [36.2, -79.8]],
 ]
 ## Sights near the road, marked with a star: name, [lat, lon], what it is.
@@ -157,6 +159,9 @@ const LANDMARKS := [
 	["Pedernales Falls", [30.308, -98.257], "The Pedernales River tumbling over tilted shelves of limestone."],
 	["McDonald Observatory", [30.671, -104.022], "Telescopes on a mountaintop under some of the darkest skies in the country."],
 	["Balmorhea Springs", [30.944, -103.788], "A huge spring-fed pool in the desert, cold and clear, with little fish swimming by."],
+	["Mackinac Island", [45.85, -84.62], "An island where no cars are allowed: just bikes, horses and carriages, and fudge shops."],
+	["Grand Sable Dunes", [46.66, -86.05], "Sand dunes perched on bluffs 300 feet above Lake Superior."],
+	["Split Rock Lighthouse", [47.2, -91.37], "A yellow-brick lighthouse on a cliff over Lake Superior's North Shore."],
 	["Monterey Bay Aquarium", [36.62, -121.9], "A huge aquarium on Cannery Row, with a kelp forest you can watch through glass."],
 	["Effigy Mounds", [43.09, -91.19], "Ancient earth mounds shaped like bears and birds, on the bluffs above the river."],
 	["Cahokia Mounds", [38.66, -90.06], "The biggest earthwork in North America, built by a city here a thousand years ago."],

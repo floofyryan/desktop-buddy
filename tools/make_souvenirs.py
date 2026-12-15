@@ -714,6 +714,74 @@ def roadrunner():
     return sp
 
 
+def cherry_pie():
+    sp = Sprite(N, N)
+    s = sp.s
+    shadow(sp, 8, 7)
+    tin = s.poly([(1, 10), (15, 10), (13.5, 14.5), (2.5, 14.5)])
+    sp.fill(tin, "steel", mode="hcyl", bias=0.05)
+    crust = s.ellipse(8, 9.6, 7.2, 3)
+    sp.fill(crust, "wood", radius=3, bias=0.3)
+    sp.fill(s.ellipse(8, 9.4, 5.6, 2.2), "red", mode="flat", bias=0.05, outline=False)
+    for x in (4.6, 7, 9.4, 11.8):
+        sp.put(s.rect(x, 7.4, x + 0.9, 11.4) & crust, RAMPS["wood"][3])
+    sp.put(s.rect(2.8, 9, 13.2, 9.8) & crust, RAMPS["wood"][3])
+    return sp
+
+
+def fudge():
+    sp = Sprite(N, N)
+    s = sp.s
+    shadow(sp, 8, 6)
+    box = s.rect(1.5, 9, 14.5, 15)
+    sp.fill(box, "white", mode="vcyl", bias=-0.05)
+    sp.put(s.rect(1.5, 11, 14.5, 12.4), RAMPS["red"][2])
+    for x, ramp in ((2.5, "brown"), (7, "cream"), (10.5, "brown")):
+        sp.fill(s.rect(x, 5, x + 3.8, 9.2, r=0.4), ramp, mode="flat", bias=0.1)
+    sp.put(s.rect(7.3, 6.6, 10.6, 7.4), RAMPS["brown"][2])
+    return sp
+
+
+def petoskey_stone():
+    sp = Sprite(N, N)
+    s = sp.s
+    shadow(sp, 8, 6)
+    stone = s.ellipse(8, 10, 6.5, 4.5)
+    sp.fill(stone, "steel", radius=4, bias=-0.05)
+    # The fossil coral's little six-sided cells, each with a dark eye.
+    for x, y in ((4.5, 9), (7.5, 8), (10.5, 9), (6, 11.5), (9, 11.5), (12, 11.5), (7.5, 13.5)):
+        sp.put(s.circle(x, y, 1.4) & stone, RAMPS["steel"][3])
+        sp.px([(round(x), round(y))], RAMPS["black"][2])
+    sp.px([(5, 7), (6, 6)], "f4f6fa")
+    return sp
+
+
+def pasty():
+    sp = Sprite(N, N)
+    s = sp.s
+    shadow(sp, 8, 7)
+    crust = s.ellipse(8, 11, 7, 4) & s.below(6.5)
+    sp.fill(crust, "gold", radius=3, bias=0.05)
+    # The crimped edge along the top.
+    for x in range(2, 15, 2):
+        sp.put(s.circle(x, 8.4 - 0.08 * (x - 8) ** 2 + 1.5, 0.8) & crust, RAMPS["wood"][2])
+    sp.px([(6, 10), (9, 11)], RAMPS["wood"][1])
+    return sp
+
+
+def agate():
+    sp = Sprite(N, N)
+    s = sp.s
+    shadow(sp, 8, 5)
+    stone = s.ellipse(8, 9.5, 5.5, 5)
+    sp.fill(stone, "orange", radius=4, bias=-0.1)
+    # The bands of a Lake Superior agate.
+    for r, ramp in ((4, "red"), (3, "cream"), (2, "red"), (1, "cream")):
+        sp.put(s.ellipse(8.4, 9.8, r * 1.15, r) & ~s.ellipse(8.4, 9.8, r * 1.15 - 0.6, r - 0.6) & stone, RAMPS[ramp][2])
+    sp.px([(5, 6), (6, 5)], "fff4e0")
+    return sp
+
+
 SOUVENIRS = {
     "rocket": rocket, "blue_whale": blue_whale, "spray_can": spray_can, "meteorite": meteorite,
     "petrified_wood": petrified_wood, "ferris_wheel": ferris_wheel, "sea_otter": sea_otter, "cable_car": cable_car,
@@ -727,6 +795,7 @@ SOUVENIRS = {
     "aspen_leaf": aspen_leaf, "toy_train": toy_train,
     "pumice": pumice, "rose": rose, "obsidian": obsidian, "snow_globe": snow_globe,
     "tin_star": tin_star, "bat": bat, "peach": peach, "lights_jar": lights_jar, "roadrunner": roadrunner,
+    "cherry_pie": cherry_pie, "fudge": fudge, "petoskey_stone": petoskey_stone, "pasty": pasty, "agate": agate,
 }
 
 

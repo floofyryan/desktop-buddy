@@ -111,7 +111,7 @@ var stats := {throws = 0, max_combo = 0, pets = 0, roadside = 0}
 ## ui_scale 0 means "match the screen" (see UiTheme.ui_scale).
 var settings := {muted = false, paused = false, autostart = false, daily_goal = 2500, engine_sounds = true,
 		chatty = true, roadside = true, weather = true, stop_card = true, town_signs = true, terrain_map = false,
-		ui_scale = 0.0, check_updates = true, high_contrast = false, colour_blind = false, tour_done = false}
+		ui_scale = 0.0, volume = 1.0, check_updates = true, high_contrast = false, colour_blind = false, tour_done = false}
 var last_bonus_day := ""
 ## Postcards from the big stops: stop id -> the day it was collected ("" if unknown).
 var postcards := {}
@@ -1440,6 +1440,8 @@ func load_game() -> void:
 			settings[key] = int(value)
 		elif settings[key] is float:
 			settings[key] = float(value)
+			if key == "volume":
+				settings[key] = clampf(settings[key], 0.0, 1.0)
 		else:
 			settings[key] = bool(value)
 	if not settings.daily_goal in DAILY_GOALS:

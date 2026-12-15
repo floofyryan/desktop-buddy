@@ -23,7 +23,7 @@ func _initialize() -> void:
 		"test_choose_next_trip", "test_long_jump_over_trips", "test_migrate_old_save", "test_remap_after_miles_change", "test_save_round_trip",
 		"test_backup_recovery", "test_rewards_from_earlier_stops", "test_daily_goal_once_a_day",
 		"test_roadside_event", "test_every_trip_is_sound", "test_weather", "test_holidays", "test_year_review",
-		"test_see_the_usa_needs_every_trip", "test_garage_filter", "test_travel_map", "test_states", "test_road_signs", "test_stop_card", "test_change_trip", "test_journal", "test_roads_and_towns", "test_town_signs", "test_award_order", "test_souvenirs", "test_terrain", "test_catalog_unique", "test_trip_runs", "test_export_import", "test_versions", "test_typing_speed", "test_palette", "test_own_trip", "test_backwards", "test_award_badges", "test_card_maps",
+		"test_see_the_usa_needs_every_trip", "test_garage_filter", "test_travel_map", "test_states", "test_road_signs", "test_stop_card", "test_change_trip", "test_journal", "test_roads_and_towns", "test_town_signs", "test_award_order", "test_souvenirs", "test_terrain", "test_catalog_unique", "test_trip_runs", "test_export_import", "test_versions", "test_typing_speed", "test_palette", "test_own_trip", "test_backwards", "test_award_badges", "test_card_maps", "test_autostart_files", "test_volume_setting",
 	]:
 		_test = test
 		call(test)
@@ -1033,3 +1033,43 @@ func test_card_maps() -> void:
 		for place in [["Alabama", 32.8, -86.8], ["West Virginia", 38.6, -80.6], ["Ohio", 40.3, -82.8]]:
 			var at: Vector2 = card._at(place[2], place[1])
 			check(outlines.any(func(o): return Geometry2D.is_point_in_polygon(at, o)), "%s is filled in" % place[0])
+
+
+func test_autostart_files() -> void:
+	var args := PackedStringArray(["/Apps/My \"Buddy\"/run $HOME", "--path", "/a b"])
+	var plist := Autostart.mac_plist(args)
+	check(plist.contains("<string>/Apps/My &quot;Buddy&quot;/run $HOME</string>"), "the plist escapes the program's path")
+	check(plist.contains("<key>RunAtLoad</key>") and plist.contains(Autostart.MAC_LABEL), "the plist starts at login")
+	var entry := Autostart.linux_entry(args)
+	check(entry.contains("Exec=\"/Apps/My \\\"Buddy\\\"/run \\$HOME\" \"--path\" \"/a b\""), "the .desktop line quotes each argument")
+	check(entry.begins_with("[Desktop Entry]\nType=Application"), "the .desktop file is a desktop entry")
+	check(Autostart.label() == ("Start with Windows" if OS.get_name() == "Windows" else "Start when I log in"), "the setting's name fits the computer")
+	# The file is written and removed again.
+	var path := OS.get_user_data_dir().path_join("test_autostart/buddy.desktop")
+	check(Autostart._set_file(path, entry, true) and FileAccess.get_file_as_string(path) == entry, "the login file is written")
+	check(Autostart._set_file(path, entry, false) and not FileAccess.file_exists(path), "and removed")
+	check(Autostart._set_file(path, entry, false), "removing it twice is fine")
+	DirAccess.remove_absolute(path.get_base_dir())
+
+
+func test_volume_setting() -> void:
+	var state := fresh()
+	check(state.settings.volume == 1.0, "sounds start at full volume")
+	state.set_setting("volume", 0.4)
+	state.save_game()
+	var loaded := fresh()
+	loaded.load_game()
+	check(is_equal_approx(loaded.settings.volume, 0.4), "the volume is saved")
+	var file := FileAccess.open(TEST_SAVE, FileAccess.READ)
+	var data: Dictionary = JSON.parse_string(file.get_as_text())
+	file.close()
+	data.settings.volume = 7.0
+	file = FileAccess.open(TEST_SAVE, FileAccess.WRITE)
+	file.store_string(JSON.stringify(data))
+	file.close()
+	loaded.free()
+	loaded = fresh()
+	loaded.load_game()
+	check(loaded.settings.volume == 1.0, "a volume out of range is kept in range")
+	state.free()
+	loaded.free()

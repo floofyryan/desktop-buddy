@@ -42,6 +42,10 @@ var _players: Array[AudioStreamPlayer] = []
 var _next := 0
 
 
+## The volume set on the master bus (Settings: Volume, 0 to 1).
+var _volume := -1.0
+
+
 func _ready() -> void:
 	for i in VOICES:
 		var player := AudioStreamPlayer.new()
@@ -86,6 +90,10 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	var volume: float = GameState.settings.get("volume", 1.0)
+	if volume != _volume:
+		_volume = volume
+		AudioServer.set_bus_volume_db(0, linear_to_db(maxf(volume, 0.0001)))
 	var target := _engine_target if not GameState.settings.muted and GameState.settings.engine_sounds else 0.0
 	_engine_level = move_toward(_engine_level, target, delta * (2.0 if target > _engine_level else 0.8))
 	if _engine_level <= 0.001:

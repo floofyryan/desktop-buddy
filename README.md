@@ -32,7 +32,7 @@ The game starts the key counter automatically. The Garage shows whether it's con
 | Left-drag | Pick up and throw |
 | Rub the mouse over it | Pet it |
 | Double-click | Vehicle trick: jump, honk, take off or loop, warp, breathe fire |
-| Right-click (or the tray icon) | Menu: Garage, Pause the trip, Mute sounds, Start with Windows, Quit |
+| Right-click (or the tray icon) | Menu: Garage, Pause the trip, Mute sounds, Start with Windows (Start when I log in on a Mac or Linux), Quit |
 | Left-click the tray icon | Open the Garage |
 
 ## The road trip
@@ -458,7 +458,7 @@ Saves from before the road trip start you as far along the road as you've typed 
 - The road has **weather**, picked every few hours from where you are and the time of year: rain on the Pacific Northwest coast, in the redwoods, New England and the delta (and now and then on the plains), snow from November to March up north and in the mountains, with snow lying on the verge, and heat shimmering over the desert road on summer afternoons, with the odd dust devil. In the Southwest (and over the Colorado mountains), the summer monsoon brings thunderstorms on July to September afternoons: heavy rain, lightning forking down behind the mesas and lighting up the road, and now and then a rumble of thunder. Desert wildflowers bloom by the road from March to May, and on winter mornings fog fills the Grand Canyon below the rim. Snow settles on the tops of trees, fences, barns and signs, and there are no fireflies in the rain or snow. Turn it off under **Settings**. (To preview it, set `DESKTOP_BUDDY_WEATHER` to `rain`, `storm`, `snow`, `heat` or `clear`, and `DESKTOP_BUDDY_MONTH` to a month's number.)
 - On Windows it hides from the **taskbar and Alt-Tab** and has a **tray icon** instead.
 - On a **high-DPI screen** (Windows at 150% or 200%, a Retina Mac, a 4K monitor) the Garage and the big map scale up to match, in steps of 0.5, so text stays readable. If it picks the wrong size, choose one under **Size** in the Garage's **Settings** tab (or set the `DESKTOP_BUDDY_UI_SCALE` environment variable, for example to `1.5`, before starting it).
-- The Garage's **Settings** tab has everything in one place, on three pages: mute, engine sounds, pausing the trip, roadside adventures, weather, stop cards and town signs on or off, whether the buddy chats now and then and Start with Windows; the size of the text and the colours; and updates and your save (with a button that opens the save folder).
+- The Garage's **Settings** tab has everything in one place, on three pages: mute, engine sounds, a volume slider, pausing the trip, roadside adventures, weather, stop cards and town signs on or off, whether the buddy chats now and then and Start with Windows (or Start when I log in); the size of the text and the colours; and updates and your save (with a button that opens the save folder).
 - **Colours:** under **Text and colours**, **High contrast** gives the Garage near-black panels, white text and bright edges, and **Colour-blind friendly** shows "done" (a finished group, a met goal, an earned award) in blue instead of green, so it can't be mixed up with the gold of "chosen" or "on the way". The Garage redraws itself straight away.
 - **Tour:** the first time you open the Garage, a card along the bottom shows you round it, a tab at a time. **Show me around** in Settings plays it again.
 - **Keyboard:** in the Garage, **Ctrl+Tab** and **Ctrl+Shift+Tab** (or **Ctrl+Page Down / Page Up**, or **Ctrl+1** to **Ctrl+8**) change tab, **Ctrl+]** and **Ctrl+[** change page within a tab, **Ctrl+F** jumps to the search box, **Tab** moves between buttons and pictures (a gold ring shows where you are, and an outfit is tried on as you land on it), **Enter** or **Space** picks, and **Esc** closes the Garage.
@@ -472,7 +472,7 @@ You can also run the counter yourself (`python tools\key_counter.py`). It keeps 
 **Windows notes:**
 - Keys typed into windows running as administrator (Task Manager, an admin terminal) aren't counted. Windows doesn't let normal apps see them.
 - The key counter is also what hides the buddy from the taskbar, so if it isn't running, the buddy shows in the taskbar.
-- **Start with Windows** adds a `DesktopBuddy` entry under *HKCU\…\CurrentVersion\Run*. If you move the game, toggle it off and on again so the entry points to the new location.
+- **Start with Windows** adds a `DesktopBuddy` entry under *HKCU\…\CurrentVersion\Run*. On a Mac, **Start when I log in** adds `~/Library/LaunchAgents/io.github.desktopbuddy.plist`; on Linux, `~/.config/autostart/desktop-buddy.desktop`. If you move the game, toggle it off and on again so the entry points to the new location.
 
 **Other OSes:** on macOS, allow the app running Python under *System Settings → Privacy & Security → Input Monitoring*. On Linux, it works on X11 but not Wayland. The tray icon is Windows and macOS only.
 
@@ -497,7 +497,7 @@ You can also run the counter yourself (`python tools\key_counter.py`). It keeps 
 | `scripts/paint.gdshader` | Recolours vehicle paint while keeping its shading |
 | `scripts/sfx.gd` | Synthesized sound effects (autoload) |
 | `scripts/key_counter.gd` | Talks to the keystroke counter (autoload) |
-| `scripts/autostart.gd` | "Start with Windows" |
+| `scripts/autostart.gd` | "Start with Windows" (or when you log in, on a Mac or Linux) |
 | `tools/key_counter.py` | System-wide keystroke counter; also hides the window from the taskbar on Windows |
 | `tools/make_sprites.py` | Draws all the pixel art in `art/` |
 | `tools/spritekit.py` | The shape-shading toolkit `make_sprites.py` uses |

@@ -753,7 +753,7 @@ func _build_menu() -> void:
 	_menu.add_check_item("Mute sounds", MenuItem.MUTE)
 	_menu.add_check_item("Engine sounds", MenuItem.ENGINE)
 	if Autostart.is_supported():
-		_menu.add_check_item("Start with Windows", MenuItem.AUTOSTART)
+		_menu.add_check_item(Autostart.label(), MenuItem.AUTOSTART)
 	_menu.add_separator()
 	_menu.add_item("Quit", MenuItem.QUIT)
 	_menu.id_pressed.connect(_on_menu_item)

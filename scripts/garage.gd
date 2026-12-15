@@ -2424,6 +2424,10 @@ func _refresh_log() -> void:
 		row.detail.text = Journal.day_text(entry, GameState.history.get(day, 0))
 
 
+var _volume_slider: HSlider
+var _volume_text: Label
+
+
 ## Text and window sizes for the Settings tab; 0 is "match the screen".
 const UI_SIZES := [0.0, 1.0, 1.5, 2.0, 2.5, 3.0]
 
@@ -2434,6 +2438,27 @@ func _build_settings_tab(tab: VBoxContainer) -> void:
 	_add_heading(list, "Sound")
 	_setting_box(list, "muted", "Mute all sounds")
 	_setting_box(list, "engine_sounds", "Engine sounds while you type")
+	var volume_row := HBoxContainer.new()
+	volume_row.add_theme_constant_override("separation", 12)
+	list.add_child(volume_row)
+	var volume_label := Label.new()
+	volume_label.text = "Volume"
+	volume_row.add_child(volume_label)
+	_volume_slider = HSlider.new()
+	_volume_slider.min_value = 0
+	_volume_slider.max_value = 100
+	_volume_slider.step = 5
+	_volume_slider.custom_minimum_size.x = 220
+	_volume_slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_volume_slider.tooltip_text = "How loud the sounds are"
+	volume_row.add_child(_volume_slider)
+	_volume_text = _dim_label("")
+	volume_row.add_child(_volume_text)
+	_volume_slider.value_changed.connect(func(value: float):
+		_volume_text.text = "%d%%" % int(value)
+		if not is_equal_approx(value / 100.0, GameState.settings.volume):
+			GameState.set_setting("volume", value / 100.0))
+	_volume_slider.drag_ended.connect(func(_changed): Sfx.play("coin"))
 	_add_heading(list, "Trip")
 	_setting_box(list, "paused", "Pause the trip (typing doesn't move you)")
 	_setting_box(list, "roadside", "Roadside adventures")
@@ -2445,7 +2470,7 @@ func _build_settings_tab(tab: VBoxContainer) -> void:
 	_add_heading(list, "Buddy")
 	_setting_box(list, "chatty", "Chat now and then (it still talks about stops and rewards)")
 	if Autostart.is_supported():
-		_setting_box(list, "autostart", "Start with Windows")
+		_setting_box(list, "autostart", Autostart.label())
 	list = pages[1]
 	_add_heading(list, "Text size")
 	var size_row := HBoxContainer.new()
@@ -2636,6 +2661,9 @@ func _refresh_settings() -> void:
 	for key in _setting_boxes:
 		_setting_boxes[key].set_pressed_no_signal(GameState.settings[key])
 	_size_picker.select(maxi(0, UI_SIZES.find(GameState.settings.ui_scale)))
+	if _volume_slider:
+		_volume_slider.set_value_no_signal(roundf(GameState.settings.volume * 100.0))
+		_volume_text.text = "%d%%" % int(_volume_slider.value)
 	_refresh_updates()
 	# A new size takes effect straight away.
 	var scale := UiTheme.ui_scale(current_screen)

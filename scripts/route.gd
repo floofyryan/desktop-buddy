@@ -1418,6 +1418,14 @@ static func stops_between(trip: Dictionary, from: int, to: int) -> Array:
 	return trip.stops.slice(1).filter(func(stop): return feet_at(stop) > from and feet_at(stop) <= to)
 
 
+## The stops reached going backwards from `from` down to `to` feet into a
+## trip, in the order you reach them (the start isn't counted).
+static func stops_between_back(trip: Dictionary, from: int, to: int) -> Array:
+	var passed: Array = trip.stops.filter(func(stop): return feet_at(stop) < from and feet_at(stop) >= to)
+	passed.reverse()
+	return passed
+
+
 ## Whether a stop is the end of its trip.
 static func is_trip_end(stop: Dictionary) -> bool:
 	return trip_of(stop).stops[-1].id == stop.id

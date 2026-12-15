@@ -438,7 +438,7 @@ func _on_combo_changed(tier: int) -> void:
 
 func _on_feet_changed() -> void:
 	var next := GameState.next_stop()
-	var miles_left := (Route.feet_at(next) - GameState.trip_at) / Route.FEET_PER_MILE
+	var miles_left := GameState.feet_to(next) / Route.FEET_PER_MILE
 	if miles_left < ALMOST_THERE_MILES and _almost_there != next.id and _speech_time <= 0.0:
 		_almost_there = next.id
 		say("Almost in %s!" % next.name)
@@ -505,7 +505,7 @@ func _make_stop_card() -> void:
 
 func _trip_chatter() -> Array:
 	var next := GameState.next_stop()
-	var miles_left := Fmt.miles_text(Route.feet_at(next) - GameState.trip_at)
+	var miles_left := Fmt.miles_text(GameState.feet_to(next))
 	return ["Next stop: %s!" % Route.label(next), "%s miles to %s." % [miles_left, next.name], next.sight + "!",
 			"%s feet so far!" % Fmt.with_commas(GameState.feet)]
 
@@ -1009,7 +1009,7 @@ func _draw_odometer() -> void:
 	var font_size := 13
 	var text := "%s ft" % Fmt.with_commas(GameState.feet)
 	var next := GameState.next_stop()
-	var to_go := Route.feet_at(next) - GameState.trip_at
+	var to_go := GameState.feet_to(next)
 	if to_go > 0:
 		var with_next := "%s · %s mi to %s" % [text, Fmt.miles_text(to_go), next.name]
 		if font.get_string_size(with_next, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x < ART_SIZE.x * SCALE - 40.0:

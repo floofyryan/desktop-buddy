@@ -80,6 +80,7 @@ var _next_trip_page: VBoxContainer
 var _plan_from: OptionButton
 var _plan_to: OptionButton
 var _plan_whole: Button
+var _plan_back: CheckBox
 var _plan_note: Label
 var _plan_key := ""
 var _how_far_label: Label
@@ -632,10 +633,21 @@ func _build_plan(page: VBoxContainer) -> void:
 	_plan_whole.text = "Whole trip"
 	_plan_whole.tooltip_text = "Drive the whole trip, start to end"
 	row.add_child(_plan_whole)
+	_plan_back = CheckBox.new()
+	_plan_back.text = "Drive it backwards"
+	_plan_back.tooltip_text = "Set off from the far end and drive back to the start"
+	row.add_child(_plan_back)
+	_plan_back.toggled.connect(func(on: bool):
+		var trip := _plan_trip()
+		var a: int = _plan_from.get_selected_id()
+		var b: int = _plan_to.get_selected_id()
+		GameState.plan_trip(trip.id, trip.stops[b].id, trip.stops[a].id, on)
+		Sfx.play("pick")
+		_refresh_trip_cards())
 	_plan_from.item_selected.connect(func(_i): _on_plan_changed(true))
 	_plan_to.item_selected.connect(func(_i): _on_plan_changed(false))
 	_plan_whole.pressed.connect(func():
-		GameState.plan_trip(_plan_trip().id, "", "")
+		GameState.plan_trip(_plan_trip().id, "", "", _plan_back.button_pressed)
 		Sfx.play("pick")
 		_refresh_trip_cards())
 
@@ -646,17 +658,20 @@ func _plan_trip() -> Dictionary:
 	return GameState.trip() if GameState.can_change_trip() else GameState.upcoming_trip()
 
 
-## A start at or after the end moves the other end along to just past it.
+## A start on the wrong side of the end (at or after it, or at or before it
+## when driving backwards) moves the other end along to just past it.
 func _on_plan_changed(moved_start: bool) -> void:
 	var trip := _plan_trip()
+	var back := _plan_back.button_pressed
 	var a: int = _plan_from.get_selected_id()
 	var b: int = _plan_to.get_selected_id()
-	if a >= b:
+	var step := -1 if back else 1
+	if (a >= b) != back or a == b:
 		if moved_start:
-			b = a + 1
+			b = a + step
 		else:
-			a = b - 1
-	GameState.plan_trip(trip.id, trip.stops[a].id, trip.stops[b].id)
+			a = b - step
+	GameState.plan_trip(trip.id, trip.stops[a].id, trip.stops[b].id, back)
 	Sfx.play("pick")
 	_refresh_trip_cards()
 
@@ -666,22 +681,26 @@ func _refresh_plan() -> void:
 	var now := GameState.can_change_trip()
 	var from := GameState.drive_from if now else GameState.next_from
 	var to := GameState.drive_to if now else GameState.next_to
-	var key := "%s|%s|%s|%s" % [trip.id, from, to, now]
+	var back := GameState.drive_back if now else GameState.next_back
+	var key := "%s|%s|%s|%s|%s" % [trip.id, from, to, now, back]
 	if key == _plan_key:
 		return
 	_plan_key = key
-	_plan_note.text = ("Drive just part of %s: pick the stop to start at and the one to end at. You're on it now, so it starts at once." if now
-			else "Drive just part of %s next: pick the stop to start at and the one to end at. Only the whole trip counts as driving it.") % trip.name
+	_plan_note.text = ("Drive just part of %s: pick the stop to start at and the one to end at, or drive it backwards. You're on it now, so it starts at once." if now
+			else "Drive just part of %s next: pick the stop to start at and the one to end at, or drive it backwards. Only the whole trip, either way, counts as driving it.") % trip.name
+	_plan_back.set_pressed_no_signal(back)
 	_plan_from.clear()
 	_plan_to.clear()
-	var start := 0
-	var end: int = trip.stops.size() - 1
-	for i in trip.stops.size():
+	var last: int = trip.stops.size() - 1
+	var start := last if back else 0
+	var end := 0 if back else last
+	var order := range(last, -1, -1) if back else range(last + 1)
+	for i in order:
 		var stop: Dictionary = trip.stops[i]
 		var text := "%s (mile %s)" % [Route.label(stop), Fmt.with_commas(stop.miles)]
-		if i < trip.stops.size() - 1:
+		if i != end:
 			_plan_from.add_item(text, i)
-		if i > 0:
+		if i != start:
 			_plan_to.add_item(text, i)
 		if stop.id == from:
 			start = i
@@ -818,7 +837,14 @@ func _open_trip_log(trip: Dictionary) -> void:
 		var which := "Drive %d" % run.drive
 		var own: Array = run.get("part", [])
 		if own.size() == 2:
-			which = "Your own trip, %s to %s" % [Route.find(own[0]).get("name", "?"), Route.find(own[1]).get("name", "?")]
+			var a := Route.find(own[0])
+			var b := Route.find(own[1])
+			var back: bool = a.get("miles", 0) > b.get("miles", 0)
+			var stops: Array = Route.find_trip(run.trip).stops
+			if back and a.get("id") == stops[-1].id and b.get("id") == stops[0].id:
+				which = "Drive %d, backwards" % run.drive
+			else:
+				which = "Your own trip%s, %s to %s" % [" backwards" if back else "", a.get("name", "?"), b.get("name", "?")]
 		heading.text = "%s · %s%s" % [which, when, " (%s)" % _days_text(run.days) if run.days > 0 else ""]
 		column.add_child(heading)
 		var lines := []
@@ -2864,7 +2890,7 @@ func _refresh() -> void:
 	var feet := GameState.trip_at
 	var next := GameState.next_stop()
 	_trip_label.text = "%s ft travelled" % Fmt.with_commas(GameState.feet)
-	var feet_left: int = Route.feet_at(next) - feet
+	var feet_left: int = GameState.feet_to(next)
 	var summary := "Mile %s of %s · Next stop: %s in %s ft · Today: %s ft" % [Fmt.miles_text(feet),
 			Fmt.with_commas(GameState.trip().stops[-1].miles), Route.label(next), Fmt.with_commas(feet_left),
 			Fmt.with_commas(GameState.today_feet())]
@@ -2887,19 +2913,24 @@ func _refresh() -> void:
 
 	_refresh_trip_cards()
 
+	# Stops on this drive's stretch of road, the way it's going: visited,
+	# or still to go; those outside it (a trip of your own) aren't on it.
+	var span := GameState.drive_span()
+	var leg: int = absi(Route.feet_at(next) - Route.feet_at(GameState.last_stop()))
 	for row in _stop_rows:
 		var at: int = Route.feet_at(row.stop)
-		var stops: Array = GameState.trip().stops
-		var index := stops.find(row.stop)
-		var from: int = Route.feet_at(stops[maxi(index - 1, 0)])
-		var visited := at <= feet or (index == 0)
-		row.bar.visible = row.stop.id == next.id
-		row.bar.value = 100.0 * (feet - from) / maxf(1.0, at - from)
-		if visited:
-			row.status.text = "Visited" if index > 0 or GameState.feet > 0 else "Start"
+		var on_drive: bool = at >= span[0] and at <= span[1]
+		var visited := GameState.driven_over(at)
+		row.bar.visible = row.stop.id == next.id and not visited
+		row.bar.value = 100.0 * (1.0 - GameState.feet_to(row.stop) / maxf(1.0, leg))
+		if not on_drive:
+			row.status.text = "Not on this drive"
+			row.status.add_theme_color_override("font_color", UiTheme.DIM_TEXT)
+		elif visited:
+			row.status.text = "Start" if row.stop == GameState.drive_start_stop() else "Visited"
 			row.status.add_theme_color_override("font_color", UiTheme.GREEN)
 		else:
-			row.status.text = "%s mi to go" % Fmt.miles_text(at - feet)
+			row.status.text = "%s mi to go" % Fmt.miles_text(GameState.feet_to(row.stop))
 			row.status.add_theme_color_override("font_color", UiTheme.GOLD if row.stop.id == next.id else UiTheme.DIM_TEXT)
 
 	for row in _tiles:

@@ -86,6 +86,10 @@ var drive_from := ""
 var drive_to := ""
 var next_from := ""
 var next_to := ""
+## Driving the trip backwards, from its end to its start (`trip_at` is
+## still the mile marker along the trip, going down), now and next.
+var drive_back := false
+var next_back := false
 ## The stop the drive just finished at, while its stop is told of.
 var drive_ended_at := ""
 ## The day the trip you're on began ("" if not known, in saves from before).
@@ -413,6 +417,7 @@ func choose_next_trip(id: String) -> void:
 	if id != upcoming_trip().id:
 		next_from = ""
 		next_to = ""
+		next_back = false
 	next_trip_id = "" if id == Route.after(trip_id).id else id
 	_dirty = true
 	feet_changed.emit()
@@ -420,31 +425,43 @@ func choose_next_trip(id: String) -> void:
 
 ## Where the drive you're on starts and ends, in feet into its trip.
 func drive_start_feet() -> int:
-	var stop := _stop_on(trip(), drive_from)
-	return 0 if stop.is_empty() else Route.feet_at(stop)
+	return Route.feet_at(drive_start_stop())
 
 
 func drive_end_feet() -> int:
-	var stop := _stop_on(trip(), drive_to)
-	return Route.trip_feet(trip()) if stop.is_empty() else Route.feet_at(stop)
+	return Route.feet_at(drive_end_stop())
+
+
+## The lowest and highest mile markers (in feet) of the road this drive covers.
+func drive_span() -> Array:
+	return [mini(drive_start_feet(), drive_end_feet()), maxi(drive_start_feet(), drive_end_feet())]
 
 
 ## Whether the drive you're on is only part of its trip.
 func is_part_trip() -> bool:
-	return drive_start_feet() > 0 or drive_end_feet() < Route.trip_feet(trip())
+	var span := drive_span()
+	return span[0] > 0 or span[1] < Route.trip_feet(trip())
 
 
-## The stop the drive you're on ends at.
+## The stops the drive you're on starts and ends at.
+func drive_start_stop() -> Dictionary:
+	var stop := _stop_on(trip(), drive_from)
+	return stop if not stop.is_empty() else (trip().stops[-1] if drive_back else trip().stops[0])
+
+
 func drive_end_stop() -> Dictionary:
 	var stop := _stop_on(trip(), drive_to)
-	return trip().stops[-1] if stop.is_empty() else stop
+	return stop if not stop.is_empty() else (trip().stops[0] if drive_back else trip().stops[-1])
 
 
-## The drive's name: the trip's, or "Great Lakes, Marquette to Duluth".
+## The drive's name: the trip's, or "Great Lakes, Marquette to Duluth", or
+## "Great Lakes backwards, Duluth to Sleeping Bear Dunes".
 func drive_name() -> String:
+	if drive_back:
+		return "%s backwards, %s to %s" % [trip().name, drive_start_stop().name, drive_end_stop().name]
 	if not is_part_trip():
 		return trip().name
-	return "%s, %s to %s" % [trip().name, Route.current_stop(trip(), drive_start_feet()).name, drive_end_stop().name]
+	return "%s, %s to %s" % [trip().name, drive_start_stop().name, drive_end_stop().name]
 
 
 ## The next drive, e.g. "Great Lakes, from Marquette to Duluth".
@@ -452,7 +469,11 @@ func next_drive_text() -> String:
 	var trip := upcoming_trip()
 	var a := _stop_on(trip, next_from)
 	var b := _stop_on(trip, next_to)
-	return "%s, from %s to %s" % [trip.name, trip.from if a.is_empty() else a.name, trip.to if b.is_empty() else b.name]
+	if a.is_empty():
+		a = trip.stops[-1] if next_back else trip.stops[0]
+	if b.is_empty():
+		b = trip.stops[0] if next_back else trip.stops[-1]
+	return "%s%s, from %s to %s" % [trip.name, " backwards" if next_back else "", a.name, b.name]
 
 
 ## Whether reaching `stop` just finished a drive (the end of a trip, or of a
@@ -472,41 +493,79 @@ static func _stop_on(trip: Dictionary, id: String) -> Dictionary:
 
 
 ## Plans the next drive: `id`'s trip from stop `from` to stop `to` ("" for
-## its start or end). A start at or after the end is put right: the whole trip.
+## its start or end, the way you're going), forwards or `back`wards. A start
+## not before the end (going that way) is put right: the whole trip.
 ## Just after setting off, it changes the drive you've begun instead.
-func plan_trip(id: String, from: String, to: String) -> void:
+func plan_trip(id: String, from: String, to: String, back := false) -> void:
 	var trip := Route.find_trip(id)
 	if trip.id != id:
 		return
+	var first: Dictionary = trip.stops[-1] if back else trip.stops[0]
+	var last: Dictionary = trip.stops[0] if back else trip.stops[-1]
 	var a := _stop_on(trip, from)
 	var b := _stop_on(trip, to)
-	if a == trip.stops[0]:
+	if a.is_empty() or a == first:
 		from = ""
-	if b == trip.stops[-1]:
+		a = first
+	if b.is_empty() or b == last:
 		to = ""
-	if a.is_empty():
-		from = ""
-	if b.is_empty():
-		to = ""
-	if from != "" and to != "" and Route.feet_at(a) >= Route.feet_at(b):
+		b = last
+	if (Route.feet_at(a) >= Route.feet_at(b)) != back or a == b:
 		from = ""
 		to = ""
 	if can_change_trip():
-		_set_off(trip, from, to)
+		_set_off(trip, from, to, back)
 		return
 	next_trip_id = "" if id == Route.after(trip_id).id else id
 	next_from = from
 	next_to = to
+	next_back = back
 	_dirty = true
 	feet_changed.emit()
 
 
+## Whether the place `at` feet into the trip you're on has been driven past
+## on this drive (between where it set off and where you are).
+func driven_over(at: int) -> bool:
+	var start := drive_start_feet()
+	return at >= mini(start, trip_at) and at <= maxi(start, trip_at)
+
+
+## The stop at the start of the stretch of road you're on (going forwards),
+## whose region the roadside comes from, whichever way you're driving.
 func current_stop() -> Dictionary:
 	return Route.current_stop(trip(), trip_at)
 
 
+## The last stop reached, the way you're driving.
+func last_stop() -> Dictionary:
+	if not drive_back:
+		return current_stop()
+	for stop in trip().stops:
+		if Route.feet_at(stop) >= trip_at:
+			return stop
+	return trip().stops[-1]
+
+
+## The next stop ahead, the way you're driving (the end once you're there).
 func next_stop() -> Dictionary:
-	return Route.next_stop(trip(), trip_at)
+	if not drive_back:
+		return Route.next_stop(trip(), trip_at)
+	var stops: Array = trip().stops
+	for i in range(stops.size() - 1, -1, -1):
+		if Route.feet_at(stops[i]) < trip_at:
+			return stops[i]
+	return stops[0]
+
+
+## How far you are from `stop`, along the road.
+func feet_to(stop: Dictionary) -> int:
+	return absi(Route.feet_at(stop) - trip_at)
+
+
+## Feet driven since setting off on this drive.
+func drive_feet() -> int:
+	return absi(trip_at - drive_start_feet())
 
 
 ## Moves along the trip, stopping off at every stop passed on the way, and
@@ -532,19 +591,21 @@ func add_feet(amount: int) -> void:
 	drive_ended_at = ""
 	while left > 0:
 		var length := drive_end_feet()
-		var step := mini(left, length - trip_at)
+		var step := mini(left, absi(length - trip_at))
 		var from := trip_at
-		trip_at += step
+		trip_at += -step if drive_back else step
 		left -= step
 		trip_run.days[day] = trip_run.days.get(day, 0) + step
 		trip_run.rides[loadout.vehicle] = trip_run.rides.get(loadout.vehicle, 0) + step
 		var town := _last_town_between(from, trip_at)
 		if town >= 0:
 			passed_town = town
-		for stop in Route.stops_between(trip(), from, trip_at):
+		var passed := Route.stops_between_back(trip(), from, trip_at) if drive_back \
+				else Route.stops_between(trip(), from, trip_at)
+		for stop in passed:
 			trip_log[day].stops.append(stop.id)
 			_month(day).stops += 1
-			if Route.feet_at(stop) >= length:
+			if Route.feet_at(stop) == length:
 				drive_ended_at = stop.id
 			var rewards := []
 			for id in stop.rewards:
@@ -554,11 +615,11 @@ func add_feet(amount: int) -> void:
 					trip_run.unlocked.append(id)
 			stop_reached.emit(stop, trips_done.get(trip_id, 0) + 1, rewards)
 			_collect_postcard(stop)
-		if trip_at >= length:
+		if trip_at == length:
 			_finish_run(had_souvenirs)
 			_start_next_trip()
 	trip_log[day].end = feet
-	trip_log[day].to_stop = current_stop().id
+	trip_log[day].to_stop = last_stop().id
 	trip_log[day].to_at = trip_at
 	trip_log[day].to_trip = trip_id
 	feet_changed.emit()
@@ -583,14 +644,17 @@ func add_feet(amount: int) -> void:
 ## with one of the trip's stops are left to the stop.
 func _last_town_between(from: int, to: int) -> int:
 	var marks: Array = Route.town_marks().get(trip_id, [])
-	var first := marks.bsearch_custom([from, null], func(x, y): return x[0] <= y[0])
-	var last := marks.bsearch_custom([to, null], func(x, y): return x[0] <= y[0])
+	var back := to < from
+	# The towns in (from, to] going forwards, or [to, from) going backwards.
+	var first := marks.bsearch_custom([mini(from, to), null], func(x, y): return x[0] <= y[0] if not back else x[0] < y[0])
+	var last := marks.bsearch_custom([maxi(from, to), null], func(x, y): return x[0] <= y[0] if not back else x[0] < y[0])
 	if first >= last:
 		return -1
 	var stops := {}
 	for stop in trip().stops:
 		stops[stop.name] = true
-	for i in range(last - 1, first - 1, -1):
+	var order := range(last - 1, first - 1, -1) if not back else range(first, last)
+	for i in order:
 		if not stops.has(MapShapes.route_towns()[marks[i][1]][0]):
 			return marks[i][1]
 	return -1
@@ -645,7 +709,7 @@ func _finish_run(had_souvenirs: Dictionary) -> void:
 		if ride == "" or trip_run.rides[each] > trip_run.rides[ride]:
 			ride = each
 	trip_runs.append({trip = trip_id, drive = trips_done.get(trip_id, 0) + 1, began = trip_began, ended = today(),
-			part = [Route.current_stop(trip(), drive_start_feet()).id, drive_end_stop().id] if is_part_trip() else [],
+			part = [drive_start_stop().id, drive_end_stop().id] if is_part_trip() or drive_back else [],
 			days = trip_recap(trip()).days, best_day = best_day,
 			best_miles = int(trip_run.days.get(best_day, 0) / Route.FEET_PER_MILE), ride = ride,
 			postcards = trip_run.postcards.duplicate(), souvenirs = trip_run.souvenirs.duplicate(),
@@ -668,11 +732,13 @@ func _start_next_trip() -> void:
 	next_trip_id = ""
 	drive_from = next_from
 	drive_to = next_to
+	drive_back = next_back
 	next_from = ""
 	next_to = ""
+	next_back = false
 	trip_at = drive_start_feet()
 	trip_began = today()
-	_collect_postcard(Route.current_stop(trip(), trip_at))
+	_collect_postcard(drive_start_stop())
 	trip_started.emit(trip())
 
 
@@ -683,7 +749,7 @@ func can_change_trip() -> bool:
 	var finished := 0
 	for id in trips_done:
 		finished += trips_done[id]
-	return finished > 0 and trip_at - drive_start_feet() < CHANGE_TRIP_MILES * Route.FEET_PER_MILE
+	return finished > 0 and drive_feet() < CHANGE_TRIP_MILES * Route.FEET_PER_MILE
 
 
 ## Sets off on another trip instead of the one just begun.
@@ -691,25 +757,28 @@ func change_trip(id: String) -> void:
 	var trip := Route.find_trip(id)
 	if trip.id != id or id == trip_id or not can_change_trip():
 		return
-	_set_off(trip, "", "")
+	_set_off(trip, "", "", false)
 
 
-## Sets off on `trip`, from stop `from` to stop `to`, instead of the drive just begun.
-func _set_off(trip: Dictionary, from: String, to: String) -> void:
+## Sets off on `trip`, from stop `from` to stop `to` (`back`wards or not),
+## instead of the drive just begun.
+func _set_off(trip: Dictionary, from: String, to: String, back: bool) -> void:
 	# The postcard from the start of the drive you didn't take, if it was
 	# only just given for setting off.
-	var start: String = Route.current_stop(trip(), drive_start_feet()).id
+	var start: String = drive_start_stop().id
 	if trips_done.get(trip_id, 0) == 0 and postcards.get(start, "") == trip_began:
 		postcards.erase(start)
 	trip_id = trip.id
 	next_trip_id = ""
 	drive_from = from
 	drive_to = to
+	drive_back = back
 	next_from = ""
 	next_to = ""
+	next_back = false
 	trip_at = drive_start_feet()
 	trip_run = _new_run()
-	_collect_postcard(Route.current_stop(trip, trip_at))
+	_collect_postcard(drive_start_stop())
 	_dirty = true
 	trip_started.emit(trip)
 	feet_changed.emit()
@@ -725,8 +794,8 @@ func trip_recap(trip: Dictionary) -> Dictionary:
 	var from := 0
 	var to := Route.trip_feet(trip)
 	if trip.id == trip_id:
-		from = drive_start_feet()
-		to = drive_end_feet()
+		from = drive_span()[0]
+		to = drive_span()[1]
 	var majors: Array = trip.stops.filter(func(stop): return stop.get("major", false) \
 			and Route.feet_at(stop) >= from and Route.feet_at(stop) <= to)
 	var ids := {}
@@ -743,8 +812,8 @@ func trip_recap(trip: Dictionary) -> Dictionary:
 ## and what the weather did, for the day's line in the road-trip journal.
 func _log_day(day: String, start := feet) -> Dictionary:
 	if not trip_log.has(day):
-		trip_log[day] = {start = start, end = start, stops = [], from_stop = current_stop().id, from_at = trip_at,
-				to_stop = current_stop().id, to_at = trip_at, to_trip = trip_id, vehicles = {}, unlocked = [],
+		trip_log[day] = {start = start, end = start, stops = [], from_stop = last_stop().id, from_at = trip_at,
+				to_stop = last_stop().id, to_at = trip_at, to_trip = trip_id, vehicles = {}, unlocked = [],
 				events = [], weather = [], souvenirs = []}
 	return trip_log[day]
 
@@ -830,7 +899,7 @@ func states_seen() -> Dictionary:
 	for each in Route.TRIPS:
 		var done: bool = trips_done.get(each.id, 0) > 0
 		for stop in each.stops:
-			if done or (each.id == trip_id and Route.feet_at(stop) <= trip_at):
+			if done or (each.id == trip_id and driven_over(Route.feet_at(stop))):
 				states[stop.state] = true
 	return states
 
@@ -867,8 +936,11 @@ var _passed_cache := {}
 func _passed(kind: String, marks_of: Callable) -> Dictionary:
 	var done := Route.TRIPS.filter(func(each): return trips_done.get(each.id, 0) > 0 and each.id != trip_id)
 	var marks: Array = marks_of.call(trip())
-	var reached := marks.bsearch_custom([trip_at, null], func(x, y): return x[0] <= y[0])
-	var key := "%s|%s|%d" % [",".join(done.map(func(each): return each.id)), trip_id, reached]
+	# This drive's stretch of road so far: marks lo to hi - 1.
+	var start := drive_start_feet()
+	var lo := marks.bsearch_custom([mini(start, trip_at), null], func(x, y): return x[0] < y[0])
+	var hi := marks.bsearch_custom([maxi(start, trip_at), null], func(x, y): return x[0] <= y[0])
+	var key := "%s|%s|%d|%d" % [",".join(done.map(func(each): return each.id)), trip_id, lo, hi]
 	var cached: Array = _passed_cache.get(kind, [])
 	if not cached.is_empty() and cached[0] == key:
 		return cached[1]
@@ -877,8 +949,10 @@ func _passed(kind: String, marks_of: Callable) -> Dictionary:
 		for mark in marks_of.call(each):
 			seen[mark[1]] = true
 	# The trip you're on counts in full once you've finished it before.
-	var upto: int = marks.size() if trips_done.get(trip_id, 0) > 0 else reached
-	for i in upto:
+	if trips_done.get(trip_id, 0) > 0:
+		lo = 0
+		hi = marks.size()
+	for i in range(lo, hi):
 		seen[marks[i][1]] = true
 	_passed_cache[kind] = [key, seen]
 	return seen
@@ -1070,6 +1144,8 @@ func save_game() -> void:
 		drive_to = drive_to,
 		next_from = next_from,
 		next_to = next_to,
+		drive_back = drive_back,
+		next_back = next_back,
 		trip_began = trip_began,
 		trips_done = trips_done,
 		feet_today = feet_today,
@@ -1200,13 +1276,16 @@ func _load_trip(data: Dictionary) -> void:
 		next_trip_id = str(data.get("next_trip_id", ""))
 		drive_from = str(data.get("drive_from", ""))
 		drive_to = str(data.get("drive_to", ""))
+		drive_back = bool(data.get("drive_back", false))
 		if _stop_on(trip(), drive_from).is_empty():
 			drive_from = ""
-		if _stop_on(trip(), drive_to).is_empty() or drive_end_feet() <= drive_start_feet():
+		if _stop_on(trip(), drive_to).is_empty() or (drive_end_feet() <= drive_start_feet()) != drive_back:
 			drive_to = ""
-		trip_at = clampi(trip_at, 0, drive_end_feet() - 1)
+		var span := drive_span()
+		trip_at = clampi(trip_at, span[0] + (1 if drive_back else 0), span[1] - (0 if drive_back else 1))
 		next_from = str(data.get("next_from", ""))
 		next_to = str(data.get("next_to", ""))
+		next_back = bool(data.get("next_back", false))
 		trip_began = str(data.get("trip_began", ""))
 		var done = data.get("trips_done", {})
 		if done is Dictionary:
@@ -1388,7 +1467,7 @@ func load_game() -> void:
 	# went by (e.g. stops added in an update).
 	for each in Route.TRIPS:
 		for stop in each.stops:
-			var passed: bool = trips_done.get(each.id, 0) > 0 or (each.id == trip_id and Route.feet_at(stop) <= trip_at)
+			var passed: bool = trips_done.get(each.id, 0) > 0 or (each.id == trip_id and driven_over(Route.feet_at(stop)))
 			if not passed:
 				continue
 			for id in stop.rewards:

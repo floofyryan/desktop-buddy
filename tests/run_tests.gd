@@ -23,7 +23,7 @@ func _initialize() -> void:
 		"test_choose_next_trip", "test_long_jump_over_trips", "test_migrate_old_save", "test_remap_after_miles_change", "test_save_round_trip",
 		"test_backup_recovery", "test_rewards_from_earlier_stops", "test_daily_goal_once_a_day",
 		"test_roadside_event", "test_every_trip_is_sound", "test_weather", "test_holidays", "test_year_review",
-		"test_see_the_usa_needs_every_trip", "test_garage_filter", "test_travel_map", "test_states", "test_road_signs", "test_stop_card", "test_change_trip", "test_journal", "test_roads_and_towns", "test_town_signs", "test_award_order", "test_souvenirs", "test_terrain", "test_catalog_unique", "test_trip_runs", "test_export_import", "test_versions", "test_typing_speed", "test_palette", "test_own_trip",
+		"test_see_the_usa_needs_every_trip", "test_garage_filter", "test_travel_map", "test_states", "test_road_signs", "test_stop_card", "test_change_trip", "test_journal", "test_roads_and_towns", "test_town_signs", "test_award_order", "test_souvenirs", "test_terrain", "test_catalog_unique", "test_trip_runs", "test_export_import", "test_versions", "test_typing_speed", "test_palette", "test_own_trip", "test_backwards",
 	]:
 		_test = test
 		call(test)
@@ -952,5 +952,59 @@ func test_own_trip() -> void:
 	check(state.can_change_trip(), "the first miles count from the new start")
 	state.plan_trip("route66", "flagstaff", "amarillo")
 	check(state.drive_from == "" and state.drive_to == "" and state.trip_at == 0, "an end before the start: the whole trip")
+	state.free()
+	loaded.free()
+
+
+func test_backwards() -> void:
+	_cleanup()
+	var state := fresh()
+	state.trip_id = "greatlakes"
+	state.trip_at = 0
+	var trip := Route.find_trip("greatlakes")
+	var length := Route.trip_feet(trip)
+	state.plan_trip("greatlakes", "", "", true)
+	check(state.next_back and state.next_from == "" and state.next_to == "", "planned backwards for next time")
+	check(state.next_drive_text() == "Great Lakes backwards, from %s to %s" % [trip.stops[-1].name, trip.stops[0].name],
+			state.next_drive_text())
+	state.add_feet(length)
+	check(state.trips_done.get("greatlakes", 0) == 1, "the forward drive counts")
+	check(state.drive_back and state.trip_at == length, "sets off from the far end: %d of %d" % [state.trip_at, length])
+	check(not state.is_part_trip(), "the whole trip backwards isn't part of it")
+	check(state.next_stop().id == trip.stops[-2].id, "the next stop is the one before the end: %s" % state.next_stop().id)
+	check(state.feet_to(state.next_stop()) == length - Route.feet_at(trip.stops[-2]), "distance to it counts down")
+	var seen := []
+	var ends := []
+	state.stop_reached.connect(func(stop, _drive, _rewards):
+		seen.append(stop.id)
+		if state.ends_drive(stop):
+			ends.append(stop.id))
+	state.add_feet(length / 2)
+	check(state.trip_at == length - length / 2, "drives back down the trip: %d" % state.trip_at)
+	check(state.driven_over(length - 10) and not state.driven_over(10), "driven over behind, not ahead")
+	state.save_game()
+	var loaded := fresh()
+	loaded.load_game()
+	check(loaded.drive_back and loaded.trip_at == state.trip_at, "a backwards drive is saved")
+	state.add_feet(length - (length - state.trip_at) + 3 * MILE)
+	var expected := []
+	for i in range(trip.stops.size() - 2, -1, -1):
+		expected.append(trip.stops[i].id)
+	check(seen == expected, "stops in reverse order: %s" % [seen])
+	check(ends == [trip.stops[0].id], "it ends at the first stop: %s" % [ends])
+	check(state.trips_done.get("greatlakes", 0) == 2, "the whole trip backwards counts as driving it")
+	check(state.trip_runs[-1].part == [trip.stops[-1].id, trip.stops[0].id], "the log says it was backwards: %s" % [state.trip_runs[-1].part])
+	check(not state.drive_back and state.trip_at == 3 * MILE, "then on to the next trip forwards: %s %d" % [state.trip_id, state.trip_at])
+	# Part of a trip backwards, changed to just after setting off.
+	var amarillo := Route.find("amarillo")
+	var tulsa := Route.find("tulsa")
+	check(state.trip_id == "route66" and not amarillo.is_empty() and not tulsa.is_empty(), "on Route 66 with Amarillo and Tulsa")
+	state.plan_trip("route66", "amarillo", "tulsa", true)
+	check(state.drive_back and state.trip_at == Route.feet_at(amarillo), "sets off from Amarillo backwards")
+	check(state.drive_name() == "Route 66 backwards, Amarillo to Tulsa", state.drive_name())
+	check(state.is_part_trip(), "Amarillo to Tulsa is part of the trip")
+	state.plan_trip("route66", "tulsa", "amarillo", true)
+	check(state.drive_back and state.drive_from == "" and state.trip_at == Route.trip_feet(state.trip()),
+			"backwards the wrong way round: the whole trip backwards")
 	state.free()
 	loaded.free()

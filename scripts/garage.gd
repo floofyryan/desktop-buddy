@@ -244,7 +244,7 @@ func shortcut(event: InputEventKey) -> bool:
 			search.grab_focus()
 		_:
 			if event.keycode >= KEY_1 and event.keycode < KEY_1 + _tabs.get_tab_count():
-				_tabs.current_tab = event.keycode - KEY_1
+				_set_tab(event.keycode - KEY_1)
 				_focus_tabs()
 			else:
 				return false
@@ -252,7 +252,7 @@ func shortcut(event: InputEventKey) -> bool:
 
 
 func _step_tab(step: int) -> void:
-	_tabs.current_tab = posmod(_tabs.current_tab + step, _tabs.get_tab_count())
+	_set_tab(posmod(_tabs.current_tab + step, _tabs.get_tab_count()))
 	_focus_tabs()
 
 
@@ -282,7 +282,7 @@ func where() -> Array:
 
 
 func go_to(place: Array) -> void:
-	_tabs.current_tab = place[0]
+	_set_tab(place[0])
 	var pages := _current_pages()
 	if place[1] < pages.size():
 		_show_page(pages[place[1]])
@@ -300,7 +300,7 @@ func _current_pages() -> Array:
 ## Opens the Garage at the trip cards, to choose where to go next.
 func open_trip_choice() -> void:
 	open()
-	_tabs.current_tab = 0
+	_set_tab(0)
 	_show_page(_next_trip_page)
 
 
@@ -339,7 +339,7 @@ func end_tour() -> void:
 		_tour.visible = false
 	if not GameState.settings.tour_done:
 		GameState.set_setting("tour_done", true)
-	_tabs.current_tab = 0
+	_set_tab(0)
 
 
 func _build_tour() -> void:
@@ -393,7 +393,7 @@ func _build_tour() -> void:
 func _show_tour_step(step: int) -> void:
 	_tour_step = clampi(step, 0, TOUR.size() - 1)
 	var stop: Array = TOUR[_tour_step]
-	_tabs.current_tab = stop[0]
+	_set_tab(stop[0])
 	var pages := _current_pages()
 	if not pages.is_empty():
 		_show_page(pages[0])
@@ -443,14 +443,18 @@ func _build_ui() -> void:
 	tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	tabs.use_hidden_tabs_for_min_size = true  # as wide as the widest page, whichever is shown
 	layout.add_child(tabs)
+	# The Trip tab is built now; the others the first time they're shown,
+	# so the Garage opens sooner and holds only what you've looked at.
 	_build_trip_tab(_add_tab(tabs, "Trip"))
-	_build_buddy_tab(tabs)
-	_build_style_tab(tabs)
-	_build_vehicle_tab(_add_tab(tabs, "Vehicles"))
-	_build_postcards_tab(_add_tab(tabs, "Collection"))
-	_build_achievements_tab(_add_tab(tabs, "Awards"))
-	_build_stats_tab(_add_tab(tabs, "Stats"))
-	_build_settings_tab(_add_tab(tabs, "Settings"))
+	_built_tabs[0] = true
+	_lazy_tab(_page_holder(tabs, "Buddy"), _build_buddy_tab)
+	_lazy_tab(_page_holder(tabs, "Outfits"), _build_style_tab)
+	_lazy_tab(_add_tab(tabs, "Vehicles"), _build_vehicle_tab)
+	_lazy_tab(_add_tab(tabs, "Collection"), _build_postcards_tab)
+	_lazy_tab(_add_tab(tabs, "Awards"), _build_achievements_tab)
+	_lazy_tab(_add_tab(tabs, "Stats"), _build_stats_tab)
+	_lazy_tab(_add_tab(tabs, "Settings"), _build_settings_tab)
+	tabs.tab_changed.connect(build_tab)
 
 	var footer := HBoxContainer.new()
 	layout.add_child(footer)
@@ -932,7 +936,7 @@ func _build_stop_rows() -> void:
 
 ## Your buddy: skin, hair and face, each choice shown as a picture of your
 ## buddy with it. Everything here is free.
-func _build_buddy_tab(tabs: TabContainer) -> void:
+func _build_buddy_tab(tabs: Container) -> void:
 	var root := HBoxContainer.new()
 	root.name = "Buddy"
 	root.add_theme_constant_override("separation", 14)
@@ -1045,7 +1049,7 @@ func _style_look_tile(row: Dictionary) -> void:
 
 ## The wardrobe: your buddy in view on the left with the item you're looking
 ## at, and every hat, outfit and extra as a slot to click on the right.
-func _build_style_tab(tabs: TabContainer) -> void:
+func _build_style_tab(tabs: Container) -> void:
 	var root := HBoxContainer.new()
 	root.name = "Outfits"
 	root.add_theme_constant_override("separation", 14)
@@ -2586,6 +2590,55 @@ func _refresh_settings() -> void:
 	_shown_scale = scale
 
 
+## The builders of the tabs not built yet: tab index -> [container, builder].
+var _tab_builders := {}
+## The tabs built so far: index -> true.
+var _built_tabs := {}
+
+
+func _lazy_tab(container: Container, builder: Callable) -> void:
+	var tab: Node = container if container.get_parent() == _tabs else container.get_parent()
+	_tab_builders[tab.get_index()] = [container, builder]
+
+
+## A tab that fills itself (no scrolling of its own): Buddy and Outfits.
+func _page_holder(tabs: TabContainer, tab_name: String) -> VBoxContainer:
+	var holder := VBoxContainer.new()
+	holder.name = tab_name
+	tabs.add_child(holder)
+	return holder
+
+
+## Builds tab `index` if it isn't yet, and brings it up to date.
+func build_tab(index: int) -> void:
+	if _built_tabs.has(index) or not _tab_builders.has(index):
+		return
+	_built_tabs[index] = true
+	var entry: Array = _tab_builders[index]
+	_tab_builders.erase(index)
+	entry[1].call(entry[0])
+	if entry[0].get_parent() == _tabs:
+		# A page holder: its page fills the tab.
+		for child in entry[0].get_children():
+			child.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_refresh()
+	_refresh_look()
+	if visible:
+		_keep_wide_enough()
+
+
+## Shows tab `index`, built first if need be.
+func _set_tab(index: int) -> void:
+	build_tab(index)
+	_tabs.current_tab = index
+
+
+## Builds every tab (for the tests and the screenshot tools).
+func build_all_tabs() -> void:
+	for index in _tab_builders.keys():
+		build_tab(index)
+
+
 func _add_tab(tabs: TabContainer, tab_name: String) -> VBoxContainer:
 	var scroll := ScrollContainer.new()
 	scroll.follow_focus = true
@@ -2856,12 +2909,18 @@ func _refresh() -> void:
 	_apply_filters()
 	for row in _engine_rows:
 		_refresh_engine_button(row.button, row.level)
-	_refresh_awards()
+	# Only the tabs built so far.
+	if _awards_count:
+		_refresh_awards()
 	_update_paint_previews()
-	_refresh_stats()
-	_refresh_postcards()
-	_refresh_log()
-	_refresh_settings()
+	if _goal_picker:
+		_refresh_stats()
+	if _postcard_count:
+		_refresh_postcards()
+	if _log_empty:
+		_refresh_log()
+	if _size_picker:
+		_refresh_settings()
 
 
 func _refresh_engine_button(button: Button, level: int) -> void:

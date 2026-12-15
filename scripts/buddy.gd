@@ -20,10 +20,10 @@ enum MenuItem { GARAGE, PAUSE, MUTE, ENGINE, AUTOSTART, QUIT }
 ## Vehicles are laid out on a 48x48 grid; DESIGN_OFFSET centres that grid in
 ## the wider window, leaving room for things like the dragon's fire breath.
 const SCALE := 4.0
-const ART_SIZE := Vector2(64, 48)
+const ART_SIZE := Vector2(96, 48)
 ## Images in art/ have ART_RES pixels per art pixel (see tools/make_sprites.py).
 const ART_RES := 2.0
-const DESIGN_OFFSET := Vector2(8, 0)
+const DESIGN_OFFSET := Vector2(24, 0)
 
 const MAX_THROW_SPEED := 2500.0
 const THROW_SAMPLE_WINDOW := 0.1  # seconds of drag history used to compute throw velocity
@@ -963,7 +963,8 @@ func _draw_text_particles() -> void:
 			draw_string(font, at, p.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(OUTLINE, 1.0 - t))
 
 
-## A little badge above the buddy's head: footprints and the feet travelled so far.
+## A little badge above the buddy's head: footprints, the feet travelled so
+## far and how far it is to the next stop.
 func _draw_odometer() -> void:
 	if _odometer_time <= 0.0:
 		return
@@ -971,6 +972,12 @@ func _draw_odometer() -> void:
 	var font: Font = FONT
 	var font_size := 13
 	var text := "%s ft" % Fmt.with_commas(GameState.feet)
+	var next := GameState.next_stop()
+	var to_go := Route.feet_at(next) - GameState.trip_at
+	if to_go > 0:
+		var with_next := "%s · %s mi to %s" % [text, Fmt.miles_text(to_go), next.name]
+		if font.get_string_size(with_next, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x < ART_SIZE.x * SCALE - 40.0:
+			text = with_next
 	var text_width := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
 	var icon_width := FOOTPRINTS[0].length() * 2.0
 	var size := Vector2(icon_width + text_width + 18.0, 20.0)

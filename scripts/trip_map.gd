@@ -118,7 +118,14 @@ var _labelled := {}
 const TERRAIN_DATA := "res://data/terrain.json"
 const TERRAIN_WATER := Color("a8ccdb")
 const TERRAIN_BORDER := Color(1.0, 1.0, 1.0, 0.75)
+## The terrain at night: the land and sea darkened to this, with the towns
+## lit up (from DESKTOP_BUDDY_HOUR or the clock, as on the road).
+const TERRAIN_NIGHT := Color(0.4, 0.43, 0.62)
+const TERRAIN_NIGHT_WATER := Color(0.2, 0.24, 0.42)
+const CITY_LIGHT := Color(1.0, 0.82, 0.45)
+const LIGHTS_FROM := 15000  ## people: smaller towns stay dark
 static var _terrain_places := {}
+var _night := 0.0  ## how dark the terrain is this time it was drawn
 var _terrain_layer: Control
 var _terrain_textures := {}
 var _terrain_button: Button
@@ -449,6 +456,7 @@ func _clamp_view() -> void:
 
 func _draw() -> void:
 	var font := get_theme_default_font()
+	_night = night_level() if terrain_on() else 0.0
 	# Everything below is laid out for a map about 600 wide; a bigger map is
 	# drawn scaled up, with text drawn at its real size so it stays crisp.
 	# Not quite in step with the map's size, so a big map has room for more.
@@ -1002,7 +1010,9 @@ func _draw_terrain_layer() -> void:
 	var layer := _terrain_layer
 	layer.draw_set_transform(Vector2.ZERO, 0.0, Vector2(_k, _k))
 	var view := Rect2(Vector2(2, 2), _area - Vector2(4, 4))
-	layer.draw_rect(view, TERRAIN_WATER)
+	var night := _night
+	var tint := Color.WHITE.lerp(TERRAIN_NIGHT, night)
+	layer.draw_rect(view, terrain_water())
 	for each in _terrain_textures_for():
 		var texture: Texture2D = each[0]
 		var box: Array = each[1]  # [west, east, north, south]
@@ -1012,7 +1022,36 @@ func _draw_terrain_layer() -> void:
 		if shown.size.x <= 0.0 or shown.size.y <= 0.0:
 			continue
 		var scale := texture.get_size() / whole.size
-		layer.draw_texture_rect_region(texture, shown, Rect2((shown.position - whole.position) * scale, shown.size * scale))
+		layer.draw_texture_rect_region(texture, shown, Rect2((shown.position - whole.position) * scale, shown.size * scale), tint)
+	if night > 0.05:
+		_draw_city_lights(layer, view, night)
+
+
+## The sea and lakes on the terrain map, darker at night.
+func terrain_water() -> Color:
+	return TERRAIN_WATER * Color.WHITE.lerp(TERRAIN_NIGHT_WATER, _night)
+
+
+## How dark the terrain map is, 0 (day) to 1 (night).
+static func night_level() -> float:
+	return Scenery.darkness(Scenery.hour())
+
+
+## A warm glow over each town at night, bigger for bigger towns.
+func _draw_city_lights(layer: CanvasItem, view: Rect2, night: float) -> void:
+	var smallest := LIGHTS_FROM / _zoom
+	var glow := Color(CITY_LIGHT, 0.0)
+	for town in MapShapes.TOWNS:
+		if town[2] < smallest:
+			break
+		var at := _place(town[1][0], town[1][1])
+		if not view.grow(-2.0).has_point(at):
+			continue
+		var size := clampf(sqrt(town[2]) / 220.0, 0.8, 9.0) * sqrt(_zoom)
+		for ring in [[size * 2.6, 0.12], [size * 1.6, 0.2], [size, 0.4]]:
+			glow.a = ring[1] * night
+			layer.draw_circle(at, ring[0], glow, true, -1.0, true)
+		layer.draw_circle(at, maxf(0.6, size * 0.35), Color(1.0, 0.95, 0.8, 0.9 * night), true, -1.0, true)
 
 
 ## The map's lines over the terrain: lakes sharper than the picture's, state
@@ -1023,7 +1062,7 @@ func _draw_terrain_geography(shapes: Dictionary) -> void:
 			_c.draw_colored_polygon(piece, Color(PARK, 0.25 * _fade(PARKS_FROM)))
 			_c.draw_polyline(_closed(piece), Color(PARK_TEXT, 0.6 * _fade(PARKS_FROM)), _fine(0.8), true)
 	for piece in shapes.lakes:
-		_c.draw_colored_polygon(piece, TERRAIN_WATER)
+		_c.draw_colored_polygon(piece, terrain_water())
 	for line in shapes.borders:
 		_c.draw_polyline(line, Color(INK, 0.35), _fine(1.8), true)
 		_c.draw_polyline(line, TERRAIN_BORDER, _fine(1.0), true)

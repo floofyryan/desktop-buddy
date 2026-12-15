@@ -701,6 +701,13 @@ func test_souvenirs() -> void:
 
 
 func test_terrain() -> void:
+	# The terrain map goes dark at night, by the same clock as the road.
+	var trip_map = load("res://scripts/trip_map.gd")
+	OS.set_environment("DESKTOP_BUDDY_HOUR", "23")
+	check(trip_map.night_level() > 0.9, "the terrain is dark at 11 pm")
+	OS.set_environment("DESKTOP_BUDDY_HOUR", "13")
+	check(trip_map.night_level() == 0.0, "and light at 1 pm")
+	OS.unset_environment("DESKTOP_BUDDY_HOUR")
 	var places = JSON.parse_string(FileAccess.get_file_as_string("res://data/terrain.json"))
 	check(places is Dictionary and places.has("us"), "the terrain pictures are listed")
 	for trip in Route.TRIPS:

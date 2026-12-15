@@ -23,7 +23,7 @@ func _initialize() -> void:
 		"test_choose_next_trip", "test_long_jump_over_trips", "test_migrate_old_save", "test_remap_after_miles_change", "test_save_round_trip",
 		"test_backup_recovery", "test_rewards_from_earlier_stops", "test_daily_goal_once_a_day",
 		"test_roadside_event", "test_every_trip_is_sound", "test_weather", "test_holidays", "test_year_review",
-		"test_see_the_usa_needs_every_trip", "test_garage_filter", "test_travel_map", "test_states", "test_road_signs", "test_stop_card", "test_change_trip", "test_journal", "test_roads_and_towns", "test_town_signs", "test_award_order", "test_souvenirs", "test_terrain", "test_catalog_unique", "test_trip_runs", "test_export_import", "test_versions", "test_typing_speed", "test_palette", "test_own_trip", "test_backwards", "test_award_badges", "test_card_maps", "test_autostart_files", "test_volume_setting",
+		"test_see_the_usa_needs_every_trip", "test_garage_filter", "test_travel_map", "test_states", "test_road_signs", "test_stop_card", "test_change_trip", "test_journal", "test_roads_and_towns", "test_town_signs", "test_award_order", "test_souvenirs", "test_terrain", "test_catalog_unique", "test_trip_runs", "test_export_import", "test_versions", "test_typing_speed", "test_palette", "test_own_trip", "test_backwards", "test_award_badges", "test_card_maps", "test_autostart_files", "test_volume_setting", "test_photos",
 	]:
 		_test = test
 		call(test)
@@ -1071,5 +1071,38 @@ func test_volume_setting() -> void:
 	loaded = fresh()
 	loaded.load_game()
 	check(loaded.settings.volume == 1.0, "a volume out of range is kept in range")
+	state.free()
+	loaded.free()
+
+
+func test_photos() -> void:
+	# Loaded here, not named: Photo uses the GameState autoload, which a test script can't see when it's compiled.
+	var Photo: GDScript = load("res://scripts/photo.gd")
+	check(Photo.file_name("Near Joliet, IL", "2026-12-15", "14-03") == "Near Joliet, IL 2026-12-15 14-03.png", "a photo is named for where and when")
+	check(Photo.file_name("A/B: \"C\"?", "2026-12-15", "09-00") == "A-B C 2026-12-15 09-00.png", "a photo's name has nothing a file name can't")
+	check(Photo.caption_line("Route 66", "2025-07-04") == "Route 66 · Jul 4, 2025", "the caption has the trip and the date")
+	check(Photo.caption_line("", "") == "", "and nothing if there's neither")
+	check(Photo.long_date(_game_state.today()).ends_with(_game_state.today().left(4)), "a photo keeps its year, even this year")
+	check(Photo.size_for(Vector2i(384, 192)) == Vector2i(384 * Photo.ZOOM + Photo.BORDER * 2, 192 * Photo.ZOOM + Photo.BORDER + Photo.CAPTION), "the frame fits the shot")
+	var day: Array = Photo.sky(13.0)
+	var night: Array = Photo.sky(1.0)
+	check(day[0].v > night[0].v, "the sky is lighter by day")
+	var state := fresh()
+	state.trip_id = "route66"
+	state.trip_at = Route.feet_at(Route.find("joliet")) + 2000
+	check(state.place_now() == "At Joliet, IL", "a photo by a stop is taken at it")
+	state.trip_at = Route.feet_at(Route.find("joliet")) + 8 * MILE
+	var off: String = state.place_now()
+	check((off.begins_with("Near ") or off.begins_with("At ")) and off != "At Joliet, IL", "a little way off, it's somewhere else: %s" % off)
+	var taken := []
+	state.photo_taken.connect(func(photo): taken.append(photo))
+	for i in Photo.KEPT + 3:
+		state.add_photo({file = "/photos/%d.png" % i, day = "2026-12-15", time = "10:00", trip = "Route 66", place = "At Joliet, IL"})
+	check(taken.size() == Photo.KEPT + 3, "each photo is announced")
+	check(state.photos.size() == Photo.KEPT and state.photos[0].file == "/photos/3.png", "only the newest photos are kept")
+	state.save_game()
+	var loaded := fresh()
+	loaded.load_game()
+	check(loaded.photos == state.photos, "photos are saved")
 	state.free()
 	loaded.free()

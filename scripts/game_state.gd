@@ -38,6 +38,8 @@ signal town_reached(town: Dictionary)
 signal souvenir_found(souvenir: Dictionary)
 ## A minute of typing faster than ever before (in the days kept).
 signal typing_record(wpm: int)
+## A photo was taken and saved: {file, day, time, trip, place}.
+signal photo_taken(photo: Dictionary)
 
 const SAVE_PATH := "user://save.json"
 const AUTOSAVE_INTERVAL := 10.0
@@ -124,7 +126,11 @@ var trip_runs := []
 ## The drive you're on, for its trip_runs entry when it's done: {days (day ->
 ## feet), rides (vehicle -> feet), postcards, souvenirs, unlocked}.
 var trip_run := _new_run()
+## Photos taken on the road, oldest first: {file, day, time, trip, place}.
+var photos := []
 const RUNS_KEPT := 300
+## How close a town has to be for a photo to be taken "near" it.
+const PLACE_NEAR_MILES := 15
 ## Souvenirs the drive just finished already counted, so the next doesn't.
 var _run_claimed := {}
 ## Typing time each day, for words per minute: "YYYY-MM-DD" -> {keys, secs
@@ -819,6 +825,38 @@ func _log_day(day: String, start := feet) -> Dictionary:
 
 
 ## The day you picked up a souvenir ("" if the log doesn't say).
+## Where the buddy is now, for a photo: "Near <town>, <ST>" for the closest
+## town or stop on the road, or the trip's name if there's none close.
+func place_now() -> String:
+	var best := ""
+	var best_gap := int(PLACE_NEAR_MILES * Route.FEET_PER_MILE)
+	for stop in trip().stops:
+		var gap := absi(Route.feet_at(stop) - trip_at)
+		if gap <= best_gap:
+			best_gap = gap
+			best = Route.label(stop)
+	var marks: Array = Route.town_marks().get(trip_id, [])
+	if not marks.is_empty():
+		var i := marks.bsearch_custom([trip_at, null], func(x, y): return x[0] < y[0])
+		for j in [i - 1, i]:
+			if j >= 0 and j < marks.size() and absi(marks[j][0] - trip_at) < best_gap:
+				best_gap = absi(marks[j][0] - trip_at)
+				var town := Route.town_info(marks[j][1])
+				best = "%s, %s" % [town.name, town.state] if town.state else town.name
+	if best == "":
+		return "On the road, %s" % trip().name
+	return ("At %s" if best_gap < Route.FEET_PER_MILE else "Near %s") % best
+
+
+## Remembers a photo just saved (the newest KEPT are kept in the save).
+func add_photo(photo: Dictionary) -> void:
+	photos.append(photo)
+	if photos.size() > Photo.KEPT:
+		photos = photos.slice(photos.size() - Photo.KEPT)
+	_dirty = true
+	photo_taken.emit(photo)
+
+
 func souvenir_day(id: String) -> String:
 	var days := trip_log.keys()
 	days.sort()
@@ -1166,6 +1204,7 @@ func save_game() -> void:
 		trip_log = trip_log,
 		trip_runs = trip_runs,
 		trip_run = trip_run,
+		photos = photos,
 		months = months,
 		typing = typing,
 		update_checked = update_checked,
@@ -1387,6 +1426,12 @@ func load_game() -> void:
 						unlocked = strings.call("unlocked"), events = strings.call("events"), weather = strings.call("weather"),
 						souvenirs = strings.call("souvenirs")}
 
+	var saved_photos = data.get("photos", [])
+	if saved_photos is Array:
+		for photo in saved_photos:
+			if photo is Dictionary and str(photo.get("file", "")) != "":
+				photos.append({file = str(photo.file), day = str(photo.get("day", "")), time = str(photo.get("time", "")),
+						trip = str(photo.get("trip", "")), place = str(photo.get("place", ""))})
 	var saved_runs = data.get("trip_runs", [])
 	if saved_runs is Array:
 		for run in saved_runs:

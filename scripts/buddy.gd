@@ -14,7 +14,7 @@ extends Node2D
 ##   Right-click    menu (also on the tray icon)
 
 enum State { ACTIVE, DRAG, ASLEEP }
-enum MenuItem { GARAGE, PAUSE, MUTE, ENGINE, AUTOSTART, QUIT }
+enum MenuItem { GARAGE, PAUSE, MUTE, ENGINE, AUTOSTART, QUIT, PHOTO }
 
 ## 1 art pixel = SCALE screen pixels. The window is ART_SIZE art pixels.
 ## Vehicles are laid out on a 48x48 grid; DESIGN_OFFSET centres that grid in
@@ -133,6 +133,8 @@ var _town_style := StyleBoxFlat.new()
 var _last_hitbox := PackedVector2Array()
 
 var _menu := PopupMenu.new()
+var _taking_photo := false
+var _flash := 0.0  ## a camera flash after a photo, 1 fading to 0
 var _garage: Window
 var _stop_card: StopCard
 var _garage_idle := 0
@@ -236,6 +238,9 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	anim_time += delta
+	if _flash > 0.0:
+		_flash = maxf(_flash - delta * 2.5, 0.0)
+		queue_redraw()
 	heat = maxf(heat - HEAT_DECAY * delta, 0.0)
 	paint = GameState.paint_color(anim_time)
 	_update_blink(delta)
@@ -748,6 +753,7 @@ func _update_passthrough() -> void:
 
 func _build_menu() -> void:
 	_menu.add_item("Garage…", MenuItem.GARAGE)
+	_menu.add_item("Take a photo", MenuItem.PHOTO)
 	_menu.add_separator()
 	_menu.add_check_item("Pause the trip", MenuItem.PAUSE)
 	_menu.add_check_item("Mute sounds", MenuItem.MUTE)
@@ -767,6 +773,53 @@ func _refresh_menu() -> void:
 	_menu.set_item_checked(_menu.get_item_index(MenuItem.ENGINE), GameState.settings.engine_sounds)
 	if Autostart.is_supported():
 		_menu.set_item_checked(_menu.get_item_index(MenuItem.AUTOSTART), GameState.settings.autostart)
+
+
+## Takes a photo of the buddy on the road (without its speech bubble or
+## odometer), frames it with where and when, and saves it in
+## Pictures/Desktop Buddy/Photos. Returns the photo ({} if it couldn't).
+func take_photo() -> Dictionary:
+	if _taking_photo:
+		return {}
+	_taking_photo = true
+	queue_redraw()
+	_scenery_layer.queue_redraw()
+	await RenderingServer.frame_post_draw
+	await RenderingServer.frame_post_draw
+	var shot := get_viewport().get_texture().get_image()
+	_taking_photo = false
+	queue_redraw()
+	shot.convert(Image.FORMAT_RGBA8)
+	var now := Time.get_datetime_dict_from_system()
+	var photo := {file = "", day = GameState.today(), time = "%02d:%02d" % [now.hour, now.minute],
+			trip = GameState.trip().name, place = GameState.place_now()}
+	var frame := Photo.new()
+	frame.shot = shot
+	frame.place = photo.place
+	frame.trip_name = photo.trip
+	frame.day = photo.day
+	frame.at_hour = Scenery.hour()
+	var viewport := SubViewport.new()
+	viewport.size = Photo.size_for(shot.get_size())
+	viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
+	viewport.add_child(frame)
+	add_child(viewport)
+	await RenderingServer.frame_post_draw
+	await RenderingServer.frame_post_draw
+	var image := viewport.get_texture().get_image()
+	viewport.queue_free()
+	var folder := Photo.folder()
+	DirAccess.make_dir_recursive_absolute(folder)
+	var path := folder.path_join(Photo.file_name(photo.place, photo.day, photo.time.replace(":", "-")))
+	if image == null or image.save_png(path) != OK:
+		say("Couldn't save the photo, sorry.")
+		return {}
+	photo.file = path
+	GameState.add_photo(photo)
+	Sfx.play("postcard")
+	_flash = 1.0
+	say("Say cheese! Saved in your Pictures folder.")
+	return photo
 
 
 func open_garage() -> void:
@@ -837,6 +890,8 @@ func _on_menu_item(id: int) -> void:
 				GameState.set_setting("autostart", enable)
 			else:
 				say("Couldn't change that, sorry.")
+		MenuItem.PHOTO:
+			take_photo()
 		MenuItem.QUIT:
 			GameState.save_game()
 			get_tree().quit()
@@ -876,6 +931,10 @@ func _draw() -> void:
 	_draw_particles(true)
 	_scenery.draw_front(self, self)
 	draw_set_transform_matrix(Transform2D.IDENTITY)
+	if _taking_photo:
+		return  # just the buddy and the road in a photo
+	if _flash > 0.0:
+		draw_rect(Rect2(Vector2.ZERO, ART_SIZE * SCALE), Color(1, 1, 1, 0.55 * _flash))
 	_draw_text_particles()
 	if _town_sign_time > 0.0:
 		_draw_town_sign()  # in the odometer's place

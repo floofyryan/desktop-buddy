@@ -319,7 +319,7 @@ const TOUR := [
 	[2, "Outfits", "Hats, clothes and extras, like an inventory. Click a slot to see it on your buddy, "
 			+ "with where it comes from, and Wear it. A padlock means you haven't got it yet."],
 	[3, "Vehicles", "Faster rides take you further for every key. Paint and decals are here too."],
-	[4, "Collection", "The postcards, road signs and souvenirs you pick up along the way."],
+	[4, "Collection", "The postcards, road signs and souvenirs you pick up along the way, and the photos you take."],
 	[5, "Awards", "Awards to earn, the nearest to done first. Some give bonus miles or new things to wear."],
 	[6, "Stats", "How much you've typed and how fast, a chart of the last two weeks, your daily goal, "
 			+ "where you've been and a journal of the trip."],
@@ -1685,7 +1685,7 @@ func _refresh_choices(hovered_slot := "", hovered := {}) -> void:
 
 ## An album of the postcards from the trip's big stops.
 func _build_postcards_tab(tab: VBoxContainer) -> void:
-	var pages := _sub_pages(tab, ["Postcards", "Road signs", "Souvenirs"])
+	var pages := _sub_pages(tab, ["Postcards", "Road signs", "Souvenirs", "Photos"])
 	var list: VBoxContainer = pages[0]
 	var top := HBoxContainer.new()
 	top.add_theme_constant_override("separation", 10)
@@ -1737,6 +1737,93 @@ func _build_postcards_tab(tab: VBoxContainer) -> void:
 		_postcards.append({view = view, stop = stop, note = note})
 	_build_road_signs(pages[1])
 	_build_souvenirs(pages[2])
+	_build_photos(pages[3])
+
+
+## The photos you've taken on the road, newest first.
+var _photo_grid: GridContainer
+var _photo_note: Label
+var _photo_shown := -1  ## how many photos the grid was built for
+const PHOTOS_SHOWN := 24
+
+
+func _build_photos(list: VBoxContainer) -> void:
+	var top := HBoxContainer.new()
+	top.add_theme_constant_override("separation", 10)
+	list.add_child(top)
+	_photo_note = _dim_label("")
+	_photo_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_photo_note.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top.add_child(_photo_note)
+	var take := Button.new()
+	take.text = "Take a photo"
+	take.tooltip_text = "Snap your buddy on the road where they are now (also on the buddy's right-click menu)"
+	take.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	take.pressed.connect(func():
+		if get_parent().has_method("take_photo"):
+			get_parent().take_photo())
+	top.add_child(take)
+	var folder := Button.new()
+	folder.text = "Open folder"
+	folder.tooltip_text = "Open the folder your photos are saved in"
+	folder.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	folder.pressed.connect(func():
+		DirAccess.make_dir_recursive_absolute(Photo.folder())
+		OS.shell_open(Photo.folder()))
+	top.add_child(folder)
+	_photo_grid = GridContainer.new()
+	_photo_grid.columns = 2
+	_photo_grid.add_theme_constant_override("h_separation", 14)
+	_photo_grid.add_theme_constant_override("v_separation", 14)
+	_photo_grid.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	list.add_child(_photo_grid)
+	GameState.photo_taken.connect(func(_photo): _refresh_photos())
+	_refresh_photos()
+
+
+func _refresh_photos() -> void:
+	if _photo_grid == null or _photo_shown == GameState.photos.size():
+		return
+	_photo_shown = GameState.photos.size()
+	for child in _photo_grid.get_children():
+		child.queue_free()
+	var shown := 0
+	var missing := 0
+	for i in range(GameState.photos.size() - 1, -1, -1):
+		if shown >= PHOTOS_SHOWN:
+			break
+		var photo: Dictionary = GameState.photos[i]
+		var image := Image.load_from_file(photo.file) if FileAccess.file_exists(photo.file) else null
+		if image == null:
+			missing += 1
+			continue
+		shown += 1
+		var holder := VBoxContainer.new()
+		holder.add_theme_constant_override("separation", 2)
+		_photo_grid.add_child(holder)
+		var view := TextureButton.new()
+		view.texture_normal = ImageTexture.create_from_image(image)
+		view.ignore_texture_size = true
+		view.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
+		view.custom_minimum_size = Vector2(300, 300.0 * image.get_height() / image.get_width())
+		view.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		view.tooltip_text = "Open this photo"
+		view.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		view.pressed.connect(func(): OS.shell_open(photo.file))
+		holder.add_child(view)
+		var note := _dim_label("%s · %s" % [photo.place, Fmt.date_text(photo.day)] if photo.day else photo.place)
+		note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		note.custom_minimum_size.x = 300
+		holder.add_child(note)
+	if GameState.photos.is_empty():
+		_photo_note.text = "No photos yet. Press Take a photo (or right-click your buddy) to snap them on the road, " \
+				+ "framed with where and when. They're saved in your Pictures folder, under Desktop Buddy."
+	else:
+		var count := GameState.photos.size() - missing
+		_photo_note.text = "%d photo%s. Click one to open it." % [count, "" if count == 1 else "s"]
+		if count > shown:
+			_photo_note.text += " The newest %d are here; the rest are in the folder." % shown
 
 
 ## A sticker book of every road's sign: in colour once you've driven on it.

@@ -32,7 +32,7 @@ The game starts the key counter automatically. The Garage shows whether it's con
 | Left-drag | Pick up and throw |
 | Rub the mouse over it | Pet it |
 | Double-click | Vehicle trick: jump, honk, take off or loop, warp, breathe fire |
-| Right-click (or the tray icon) | Menu: Garage, Pause the trip, Mute sounds, Start with Windows (Start when I log in on a Mac or Linux), Quit |
+| Right-click (or the tray icon) | Menu: Garage, Take a photo, Pause the trip, Mute sounds, Start with Windows (Start when I log in on a Mac or Linux), Quit |
 | Left-click the tray icon | Open the Garage |
 
 ## The road trip
@@ -452,6 +452,7 @@ Saves from before the road trip start you as far along the road as you've typed 
 - The buddy **falls asleep** after 5 minutes without typing or clicks (flying vehicles land first) and drops to 10 FPS to save CPU. Typing or clicking wakes it up.
 - It says hello, chats about the road ahead, and cheers when you reach a town or unlock something. Pet it and it gets hearts.
 - It remembers where it was on screen and comes back there next time.
+- **Photos:** right-click the buddy and pick **Take a photo** (or press **Take a photo** on the Collection tab's **Photos** page) to snap it on the road where it is now, with the roadside behind it and the sky of the hour, framed like an instant photo with the nearest town, the trip and the date written underneath. The camera flashes and the photo is saved as a PNG in your Pictures folder, under *Desktop Buddy/Photos*. The **Photos** page shows the newest 24; click one to open it.
 - It breathes, blinks, squashes when it lands and stretches when it jumps, and casts a soft shadow on the taskbar. Fire, sparkles and lights glow.
 - Retro sound effects are generated in code (no audio files). While you type, the vehicle you're riding hums quietly: a car's putter, a boat's put-put, a plane's buzz, a saucer's warble, a bike's ticking freewheel, a skateboard's rumble, a surfboard's rush of water, a steamer's chuff, a snowmobile's buzz; it goes up a little at full throttle and fades when you stop. Opening the big map rustles like paper, and zooming blips. Mute everything from the menu, or just the engines with **Engine sounds**.
 - The road follows your **clock**: pink at dawn, golden in the evening and blue at night, when barn lofts light up, lighthouses sweep their beams and fireflies blink over the fields. Mornings on the coast, in the redwoods and on the Blue Ridge are foggy. The trees follow the **seasons** too: blossom in April and May, red, orange and gold leaves from September to November (New England's maples blaze: in the fall, leaves drift down across the road there, thickest at the October peak, when more of the trees are maples, cider stands open by the road, red covered bridges cross the creeks, and the roadside adventures include leaf peepers, cider donuts and apple picking), and bare branches from December to March (preview with `DESKTOP_BUDDY_MONTH`, for example `10`). On **holidays** the roadside joins in: snowmen, and twinkling string lights on the firs, fences, walls and cabins from December 15 to New Year's Day; jack-o'-lanterns that glow after dark in the last two weeks of October; and flags by day and fireworks at night around the Fourth of July. Your buddy says hello for the day ("Merry Christmas!", "Happy Halloween! Boo!") and chats about it, and the Garage shows a holiday banner (preview a day with `DESKTOP_BUDDY_DAY` along with the month). After dark the Little Car, Bicycle and Snowmobile light up the road ahead with their headlights, the Paddle Steamer's windows glow, and the Prop Plane flies with a green wing light and a blinking red beacon. (To preview another time, set `DESKTOP_BUDDY_HOUR`, for example to `21.5`.)
@@ -498,6 +499,7 @@ You can also run the counter yourself (`python tools\key_counter.py`). It keeps 
 | `scripts/sfx.gd` | Synthesized sound effects (autoload) |
 | `scripts/key_counter.gd` | Talks to the keystroke counter (autoload) |
 | `scripts/autostart.gd` | "Start with Windows" (or when you log in, on a Mac or Linux) |
+| `scripts/photo.gd` | Frames a photo of the buddy on the road (Take a photo) |
 | `tools/key_counter.py` | System-wide keystroke counter; also hides the window from the taskbar on Windows |
 | `tools/make_sprites.py` | Draws all the pixel art in `art/` |
 | `tools/spritekit.py` | The shape-shading toolkit `make_sprites.py` uses |

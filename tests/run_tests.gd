@@ -23,7 +23,7 @@ func _initialize() -> void:
 		"test_choose_next_trip", "test_long_jump_over_trips", "test_migrate_old_save", "test_remap_after_miles_change", "test_save_round_trip",
 		"test_backup_recovery", "test_rewards_from_earlier_stops", "test_daily_goal_once_a_day",
 		"test_roadside_event", "test_every_trip_is_sound", "test_weather", "test_holidays", "test_year_review",
-		"test_see_the_usa_needs_every_trip", "test_garage_filter", "test_travel_map", "test_states", "test_road_signs", "test_stop_card", "test_change_trip", "test_journal", "test_roads_and_towns", "test_town_signs", "test_award_order", "test_souvenirs", "test_terrain", "test_catalog_unique", "test_trip_runs", "test_export_import", "test_versions", "test_typing_speed", "test_palette", "test_own_trip", "test_backwards", "test_award_badges", "test_card_maps", "test_autostart_files", "test_volume_setting", "test_photos",
+		"test_see_the_usa_needs_every_trip", "test_garage_filter", "test_travel_map", "test_states", "test_road_signs", "test_stop_card", "test_change_trip", "test_journal", "test_roads_and_towns", "test_town_signs", "test_award_order", "test_souvenirs", "test_terrain", "test_catalog_unique", "test_trip_runs", "test_export_import", "test_versions", "test_typing_speed", "test_palette", "test_own_trip", "test_backwards", "test_award_badges", "test_card_maps", "test_garage_room", "test_autostart_files", "test_volume_setting", "test_photos",
 	]:
 		_test = test
 		call(test)
@@ -348,7 +348,7 @@ func test_palette() -> void:
 	var tabs := {}
 	for stop in garage.TOUR:
 		tabs[stop[0]] = true
-	check(tabs.size() == 8, "the tour visits all 8 tabs")
+	check(tabs.size() == 9, "the tour visits all 9 tabs")
 
 
 func test_rewards_from_earlier_stops() -> void:
@@ -1033,6 +1033,35 @@ func test_card_maps() -> void:
 		for place in [["Alabama", 32.8, -86.8], ["West Virginia", 38.6, -80.6], ["Ohio", 40.3, -82.8]]:
 			var at: Vector2 = card._at(place[2], place[1])
 			check(outlines.any(func(o): return Geometry2D.is_point_in_polygon(at, o)), "%s is filled in" % place[0])
+
+
+## The garage room: every souvenir has a spot of its own, every vehicle a
+## bay, and nothing sits on top of anything else.
+func test_garage_room() -> void:
+	var room: GDScript = load("res://scripts/garage_room.gd")
+	var places: Array = room.souvenir_places()
+	var souvenirs: Array = Souvenirs.reachable()
+	check(places.size() == souvenirs.size(), "a spot for each of the %d souvenirs (%d)" % [souvenirs.size(), places.size()])
+	var whole := Rect2(Vector2.ZERO, room.DESIGN)
+	var things: Array = room.hotspots().map(func(h): return h[1]) + [room.FRAME]
+	var clash := false
+	for i in places.size():
+		var rect: Rect2 = places[i][1]
+		clash = clash or not whole.encloses(rect) or things.any(func(t): return t.intersects(rect))
+		for j in i:
+			clash = clash or rect.intersects(places[j][1])
+	check(not clash, "souvenirs sit apart, clear of the map and the things on the wall")
+	check(room.souvenir_places() == places, "and in the same spots every time")
+	var parked: Array = room.parked()
+	check(parked.size() <= room.BAY_COLUMNS * room.BAY_ROWS.size(), "a bay for every vehicle (%d)" % parked.size())
+	check(not parked.any(func(v): return v.id == "feet"), "your feet don't park")
+	check(whole.encloses(room.bay(parked.size() - 1)), "the last bay is in the garage")
+	check(room.bay(0).end.y <= room.bay(room.BAY_COLUMNS).position.y and room.bay(0).position.y >= room.FLOOR_Y,
+			"the bays are on the floor, row after row")
+	for trip in Route.TRIPS:
+		var line: PackedVector2Array = room.trip_line(trip)
+		if not room.MAP.grow(1).has_point(line[0]) or not room.MAP.grow(1).has_point(line[-1]):
+			check(false, "%s is on the wall map" % trip.name)
 
 
 func test_autostart_files() -> void:

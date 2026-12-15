@@ -1505,6 +1505,37 @@ static func after(id: String) -> Dictionary:
 	return TRIPS[0]
 
 
+## The road of `trip` from its start to `at` feet in, as [lon, lat]
+## points through its via points; the whole road if `at` is past the end.
+static func road_line(trip: Dictionary, at: int) -> PackedVector2Array:
+	var line := PackedVector2Array([Vector2(trip.stops[0].lon, trip.stops[0].lat)])
+	for i in range(1, trip.stops.size()):
+		var stop: Dictionary = trip.stops[i]
+		var piece := PackedVector2Array([line[-1]])
+		for via in stop.get("via", []):
+			piece.append(Vector2(via[1], via[0]))
+		piece.append(Vector2(stop.lon, stop.lat))
+		var stop_at := Route.feet_at(stop)
+		if stop_at <= at:
+			line.append_array(piece.slice(1))
+			continue
+		var from := Route.feet_at(trip.stops[i - 1])
+		var length := 0.0
+		for j in range(1, piece.size()):
+			length += piece[j - 1].distance_to(piece[j])
+		var left := length * clampf(float(at - from) / maxf(1.0, stop_at - from), 0.0, 1.0)
+		for j in range(1, piece.size()):
+			var step := piece[j - 1].distance_to(piece[j])
+			if step >= left:
+				if left > 0.0:
+					line.append(piece[j - 1].lerp(piece[j], left / maxf(step, 0.0001)))
+				break
+			line.append(piece[j])
+			left -= step
+		break
+	return line
+
+
 ## How long a trip is.
 static func trip_feet(trip: Dictionary) -> int:
 	return trip.stops[-1].miles * FEET_PER_MILE

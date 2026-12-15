@@ -14,6 +14,8 @@ const OUTFIT_SLOTS := ["hat", "suit", "extra"]
 const PAINT_SHADER := preload("res://scripts/paint.gdshader")
 ## The window's size at 1x; it's scaled up on high-DPI screens.
 const BASE_SIZE := Vector2i(740, 720)
+## The tabs, in order. The garage room comes first and is where the Garage opens.
+enum {TAB_ROOM, TAB_TRIP, TAB_BUDDY, TAB_OUTFITS, TAB_VEHICLES, TAB_COLLECTION, TAB_AWARDS, TAB_STATS, TAB_SETTINGS}
 const BASE_MIN_SIZE := Vector2i(420, 420)
 ## How many days the trip log in the Stats tab shows.
 const LOG_DAYS := 14
@@ -85,6 +87,7 @@ var _plan_note: Label
 var _plan_key := ""
 var _how_far_label: Label
 var _tabs: TabContainer
+var _room: GarageRoom
 var _trip_cards: Array = []
 var _paint_previews: Array[ShaderMaterial] = []  # tinted with the equipped paint
 var _swatches: Array = []  # {button, key, index}
@@ -301,7 +304,7 @@ func _current_pages() -> Array:
 ## Opens the Garage at the trip cards, to choose where to go next.
 func open_trip_choice() -> void:
 	open()
-	_set_tab(0)
+	_set_tab(TAB_TRIP)
 	_show_page(_next_trip_page)
 
 
@@ -310,21 +313,22 @@ func open_trip_choice() -> void:
 ## The first time the Garage opens, a card along the bottom shows you round
 ## it, a tab at a time: [tab, title, text].
 const TOUR := [
-	[0, "Welcome to the Garage!", "Everything about your road trip is here, one tab each along the top. "
-			+ "This quick tour shows you what's where. You can see it again any time from Settings."],
-	[0, "Trip", "The map of the trip you're on, with your buddy where you are now. Click it for a big map. "
+	[TAB_ROOM, "Welcome to the Garage!", "This is your garage. Plan the next trip on the map on the wall (click a road to drive it next), "
+			+ "click a vehicle in its bay to ride it, and your souvenirs end up on the shelves. The mirror, coat hooks, "
+			+ "trophy board, calendar, photos, toolbox and paint cans take you to the rest. You can see this tour again from Settings."],
+	[TAB_TRIP, "Trip", "The map of the trip you're on, with your buddy where you are now. Click it for a big map. "
 			+ "The buttons above the map switch to the stops ahead, the next trip and your trip log."],
-	[1, "Buddy", "Change how your buddy looks: skin, hair, eyes, brows, mouth, beard and glasses. "
+	[TAB_BUDDY, "Buddy", "Change how your buddy looks: skin, hair, eyes, brows, mouth, beard and glasses. "
 			+ "Pick a page at the top, then click a face. It's all free."],
-	[2, "Outfits", "Hats, clothes and extras, like an inventory. Click a slot to see it on your buddy, "
+	[TAB_OUTFITS, "Outfits", "Hats, clothes and extras, like an inventory. Click a slot to see it on your buddy, "
 			+ "with where it comes from, and Wear it. A padlock means you haven't got it yet."],
-	[3, "Vehicles", "Faster rides take you further for every key. Paint and decals are here too."],
-	[4, "Collection", "The postcards, road signs and souvenirs you pick up along the way, and the photos you take."],
-	[5, "Awards", "Awards to earn, the nearest to done first. Some give bonus miles or new things to wear."],
-	[6, "Stats", "How much you've typed and how fast, a chart of the last two weeks, your daily goal, "
+	[TAB_VEHICLES, "Vehicles", "Faster rides take you further for every key. Paint and decals are here too."],
+	[TAB_COLLECTION, "Collection", "The postcards, road signs and souvenirs you pick up along the way, and the photos you take."],
+	[TAB_AWARDS, "Awards", "Awards to earn, the nearest to done first. Some give bonus miles or new things to wear."],
+	[TAB_STATS, "Stats", "How much you've typed and how fast, a chart of the last two weeks, your daily goal, "
 			+ "where you've been and a journal of the trip."],
-	[7, "Settings", "Sounds, the trip, text size and colours (high contrast or colour-blind friendly), "
-			+ "updates and your save. Keyboard: Ctrl+Tab changes tab, Ctrl+[ and ] change page, Tab and Enter pick."],
+	[TAB_SETTINGS, "Settings", "Sounds, the trip, text size and colours (high contrast or colour-blind friendly), "
+			+ "updates and your save. Keyboard: Ctrl+1 to 9 or Ctrl+Tab change tab, Ctrl+[ and ] change page, Tab and Enter pick."],
 ]
 
 
@@ -446,8 +450,10 @@ func _build_ui() -> void:
 	layout.add_child(tabs)
 	# The Trip tab is built now; the others the first time they're shown,
 	# so the Garage opens sooner and holds only what you've looked at.
+	_build_room(_page_holder(tabs, "Garage"))
+	_built_tabs[TAB_ROOM] = true
 	_build_trip_tab(_add_tab(tabs, "Trip"))
-	_built_tabs[0] = true
+	_built_tabs[TAB_TRIP] = true
 	_lazy_tab(_page_holder(tabs, "Buddy"), _build_buddy_tab)
 	_lazy_tab(_page_holder(tabs, "Outfits"), _build_style_tab)
 	_lazy_tab(_add_tab(tabs, "Vehicles"), _build_vehicle_tab)
@@ -473,6 +479,34 @@ func _build_ui() -> void:
 		GameState.save_game()
 		get_tree().quit())
 	footer.add_child(quit)
+
+
+## The garage room (see GarageRoom): the Garage's home, with a way to
+## everything else.
+func _build_room(holder: VBoxContainer) -> void:
+	_room = GarageRoom.new()
+	_room.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	holder.add_child(_room)
+	var reflection := PilotPreview.new()
+	reflection.follow_loadout = true
+	_room.set_reflection(reflection)
+	_room.trip_picked.connect(func(trip):
+		_on_trip_card_picked(trip)
+		_room.queue_redraw())
+	_room.souvenir_picked.connect(_open_souvenir)
+	_room.go.connect(go_to_place)
+
+
+## Shows one of the Garage's pages by name (the garage room's hotspots).
+func go_to_place(place: String) -> void:
+	var to := {trip = [TAB_TRIP, 0], plan = [TAB_TRIP, 2], buddy = [TAB_BUDDY, 0], outfits = [TAB_OUTFITS, 0],
+			vehicles = [TAB_VEHICLES, 0], paint = [TAB_VEHICLES, 1], collection = [TAB_COLLECTION, 0],
+			photos = [TAB_COLLECTION, 3], awards = [TAB_AWARDS, 0], stats = [TAB_STATS, 0],
+			settings = [TAB_SETTINGS, 0]}
+	if not to.has(place):
+		return
+	Sfx.play("paper")
+	go_to(to[place])
 
 
 ## A strip under the trip summary on holidays, saying what's out by the road.
@@ -3748,35 +3782,8 @@ class TravelMap extends Control:
 					_states.append_array(MapShapes.fillable(points, 0.8))
 		return _states
 
-	## The road of `trip` from its start to `at` feet in, as [lon, lat]
-	## points through its via points; the whole road if `at` is past the end.
 	static func driven_line(trip: Dictionary, at: int) -> PackedVector2Array:
-		var line := PackedVector2Array([Vector2(trip.stops[0].lon, trip.stops[0].lat)])
-		for i in range(1, trip.stops.size()):
-			var stop: Dictionary = trip.stops[i]
-			var piece := PackedVector2Array([line[-1]])
-			for via in stop.get("via", []):
-				piece.append(Vector2(via[1], via[0]))
-			piece.append(Vector2(stop.lon, stop.lat))
-			var stop_at := Route.feet_at(stop)
-			if stop_at <= at:
-				line.append_array(piece.slice(1))
-				continue
-			var from := Route.feet_at(trip.stops[i - 1])
-			var length := 0.0
-			for j in range(1, piece.size()):
-				length += piece[j - 1].distance_to(piece[j])
-			var left := length * clampf(float(at - from) / maxf(1.0, stop_at - from), 0.0, 1.0)
-			for j in range(1, piece.size()):
-				var step := piece[j - 1].distance_to(piece[j])
-				if step >= left:
-					if left > 0.0:
-						line.append(piece[j - 1].lerp(piece[j], left / maxf(step, 0.0001)))
-					break
-				line.append(piece[j])
-				left -= step
-			break
-		return line
+		return Route.road_line(trip, at)
 
 	func _road(points: PackedVector2Array) -> PackedVector2Array:
 		var out := PackedVector2Array()

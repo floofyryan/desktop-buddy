@@ -197,6 +197,13 @@ func test_remap_after_miles_change() -> void:
 	var miles: Array = route66.stops.map(func(stop): return float(stop.miles))
 	state._load_trip({trip_id = "route66", trip_at = 12345, trip_miles = miles})
 	check(state.trip_at == 12345, "a save with today's miles stays put: %d" % state.trip_at)
+	# A save from before Philadelphia began the New England trip: halfway
+	# from New York to New Haven stays halfway between them.
+	var newengland := Route.find_trip("newengland")
+	var before: Array = newengland.stops.slice(1).map(func(stop): return stop.miles - newengland.stops[1].miles)
+	state._load_trip({trip_id = "newengland", trip_at = before[1] * MILE / 2, trip_miles = before})
+	var halfway := (Route.feet_at(newengland.stops[1]) + Route.feet_at(newengland.stops[2])) / 2
+	check(absi(state.trip_at - halfway) <= 1, "a save from before Philadelphia keeps its place: %d vs %d" % [state.trip_at, halfway])
 	state.free()
 
 
@@ -482,7 +489,7 @@ func test_states() -> void:
 	check(Route.find("moab").rewards.has("offroad") and Catalog.find_any("offroad").feet > 0, "the off-roader at Moab")
 	# The New England coast adds four states and ends on top of Cadillac Mountain.
 	var newengland := Route.find_trip("newengland")
-	check(newengland.stops[0].id == "ne_nyc" and newengland.stops[-1].id == "acadia", "New England runs New York to Acadia")
+	check(newengland.stops[0].id == "philadelphia" and newengland.stops[1].id == "ne_nyc" and newengland.stops[-1].id == "acadia", "New England runs Philadelphia by New York to Acadia")
 	check(["CT", "RI", "NH", "ME"].all(func(state): return state in Route.all_states()), "New England's states on the map")
 	check(Route.find("portland_me").rewards.has("lobsterboat") and Catalog.find_any("lobsterboat").feet > 0, "the lobster boat at Portland")
 	check(Route.find("acadia").roads[-1][0] == "Cadillac Summit Road", "up the summit road to Acadia's end")

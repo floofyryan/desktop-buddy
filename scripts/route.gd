@@ -6,7 +6,7 @@ class_name Route
 ## the Blue Ridge Parkway and the Natchez Trace from Virginia to Natchez, and
 ## then along the Gulf Coast from New Orleans to Key West, and then through
 ## canyon country from Las Vegas round to the Grand Canyon and Hoover Dam, and
-## then up the New England coast from New York City to Acadia in Maine.
+## then up the New England coast from Philadelphia and New York City to Acadia in Maine.
 ##
 ## Distance is measured in feet. Every key you type moves you along by the
 ## stride of the best vehicle you've unlocked (Catalog.VEHICLES, `feet`): a
@@ -795,69 +795,91 @@ const SOUTHWEST := [
 ## Gloucester's fishing harbour to Maine, and along US 1 by the lighthouses
 ## and lobster boats to Bar Harbor and the top of Cadillac Mountain in Acadia.
 const NEW_ENGLAND := [
-	{id = "ne_nyc", name = "New York City", state = "NY", miles = 0, lat = 40.783, lon = -74.035, major = true,
-		region = "seacoast", sight = "Yellow cabs under the lights of Times Square", rewards = []},
-	{id = "new_haven", name = "New Haven", state = "CT", miles = 76, lat = 41.301, lon = -72.924,
+	{id = "philadelphia", name = "Philadelphia", state = "PA", miles = 0, lat = 39.948, lon = -75.142, major = true,
+		region = "newengland", sight = "The Liberty Bell and Independence Hall", rewards = []},
+	{id = "ne_nyc", name = "New York City", state = "NY", miles = 89, lat = 40.783, lon = -74.035, major = true,
+		region = "seacoast", sight = "Yellow cabs under the lights of Times Square", via = [[40.008, -75.072], [40.109, -74.893], [40.165, -74.9], [40.192, -74.882], [40.211, -74.763],
+			[40.452, -74.491], [40.468, -74.436], [40.56, -74.304], [40.707, -74.181], [40.74, -74.065]], roads = [["I-95", 0.1], ["US 1", 0.5], ["US 1", 0.86]],
+		rewards = ["paint_libertybell"]},
+	{id = "new_haven", name = "New Haven", state = "CT", miles = 165, lat = 41.301, lon = -72.924,
 		region = "seacoast", sight = "Thin, smoky pizza from a coal oven", via = [[40.858, -73.981], [40.844, -73.903], [40.862, -73.891], [40.857, -73.869], [41.018, -73.634],
-			[41.074, -73.468], [41.106, -73.424], [41.175, -73.152]], roads = [["US 1", 0.18], ["I-95", 0.59], ["US 1", 0.91]],
+			[41.074, -73.468], [41.106, -73.424], [41.175, -73.152]],
+		roads = [["US 1", 0.18], ["I-95", 0.59], ["US 1", 0.91]],
 		rewards = ["paint_clam"]},
-	{id = "mystic", name = "Mystic", state = "CT", miles = 130, lat = 41.354, lon = -71.966,
+	{id = "mystic", name = "Mystic", state = "CT", miles = 219, lat = 41.354, lon = -71.966,
 		region = "seacoast", sight = "Tall ships tied up at the old seaport", via = [[41.282, -72.865], [41.297, -72.751], [41.29, -72.42], [41.323, -72.331], [41.325, -72.25],
-			[41.375, -72.193], [41.364, -72.069], [41.346, -72.049]], roads = [["I-95", 0.31], ["I-95", 0.71], ["US 1", 0.92]],
+			[41.375, -72.193], [41.364, -72.069], [41.346, -72.049]],
+		roads = [["I-95", 0.31], ["I-95", 0.71], ["US 1", 0.92]],
 		rewards = ["decal_anchor"]},
-	{id = "ne_newport", name = "Newport", state = "RI", miles = 176, lat = 41.503, lon = -71.315, major = true,
+	{id = "ne_newport", name = "Newport", state = "RI", miles = 265, lat = 41.503, lon = -71.315, major = true,
 		region = "seacoast", sight = "Grand old mansions along the Cliff Walk", via = [[41.342, -71.935], [41.378, -71.832], [41.355, -71.803], [41.348, -71.743], [41.385, -71.66],
-			[41.399, -71.544], [41.452, -71.47], [41.531, -71.462], [41.526, -71.372], [41.508, -71.364]], roads = [["US 1", 0.37], ["RI 138", 0.9]],
+			[41.399, -71.544], [41.452, -71.47], [41.531, -71.462], [41.526, -71.372], [41.508, -71.364]],
+		roads = [["US 1", 0.37], ["RI 138", 0.9]],
 		rewards = ["suit_cableknit", "paint_nantucket"]},
-	{id = "providence", name = "Providence", state = "RI", miles = 207, lat = 41.813, lon = -71.36,
-		region = "newengland", sight = "Fires burning on the rivers downtown", via = [[41.633, -71.254], [41.734, -71.283], [41.754, -71.325]], roads = [["RI 114", 0.47]],
+	{id = "providence", name = "Providence", state = "RI", miles = 296, lat = 41.811, lon = -71.354,
+		region = "newengland", sight = "Fires burning on the rivers downtown", via = [[41.632, -71.254], [41.734, -71.283], [41.754, -71.325], [41.795, -71.329]],
+		roads = [["RI 114", 0.49]],
 		rewards = ["paint_seasmoke"]},
-	{id = "hyannis", name = "Hyannis", state = "MA", miles = 279, lat = 41.687, lon = -70.291,
+	{id = "hyannis", name = "Hyannis", state = "MA", miles = 368, lat = 41.687, lon = -70.291,
 		region = "seacoast", sight = "Dunes and beach roses on Cape Cod", via = [[41.767, -71.24], [41.683, -71.134], [41.658, -71.058], [41.667, -70.837], [41.759, -70.729],
-			[41.746, -70.618], [41.782, -70.545], [41.742, -70.507], [41.686, -70.365]], roads = [["I-195", 0.32], ["US 6", 0.79]],
+			[41.746, -70.618], [41.782, -70.545], [41.742, -70.507], [41.686, -70.365]],
+		roads = [["I-195", 0.27], ["US 6", 0.77]],
 		rewards = ["paint_shingle"]},
-	{id = "plymouth", name = "Plymouth", state = "MA", miles = 309, lat = 41.95, lon = -70.679,
-		region = "seacoast", sight = "An old sailing ship in the harbour, like the Mayflower", via = [[41.685, -70.362], [41.743, -70.509], [41.767, -70.543], [41.826, -70.56], [41.919, -70.624]], roads = [["US 6", 0.26], ["MA 3", 0.76]],
+	{id = "plymouth", name = "Plymouth", state = "MA", miles = 398, lat = 41.95, lon = -70.679,
+		region = "seacoast", sight = "An old sailing ship in the harbour, like the Mayflower", via = [[41.685, -70.362], [41.743, -70.509], [41.767, -70.543], [41.826, -70.559], [41.919, -70.623]],
+		roads = [["US 6", 0.27], ["MA 3", 0.77]],
 		rewards = []},
-	{id = "ne_boston", name = "Boston", state = "MA", miles = 349, lat = 42.362, lon = -71.055, major = true,
-		region = "newengland", sight = "Following the red line of the Freedom Trail", via = [[41.982, -70.716], [42.063, -70.728], [42.1, -70.755], [42.228, -71.022], [42.273, -71.05]], roads = [["MA 3", 0.37], ["US 1", 0.87]],
+	{id = "ne_boston", name = "Boston", state = "MA", miles = 438, lat = 42.362, lon = -71.055, major = true,
+		region = "newengland", sight = "Following the red line of the Freedom Trail", via = [[41.983, -70.716], [42.063, -70.727], [42.099, -70.754], [42.229, -71.02], [42.273, -71.05]],
+		roads = [["MA 3", 0.37], ["US 1", 0.87]],
 		rewards = ["paint_cranberry"]},
-	{id = "salem", name = "Salem", state = "MA", miles = 364, lat = 42.519, lon = -70.893,
-		region = "seacoast", sight = "Old sea captains' houses and spooky stories", via = [[42.454, -70.961], [42.483, -70.901]], roads = [["MA 1A", 0.14], ["MA 1A", 0.63]],
+	{id = "salem", name = "Salem", state = "MA", miles = 453, lat = 42.519, lon = -70.893,
+		region = "seacoast", sight = "Old sea captains' houses and spooky stories", via = [[42.454, -70.961], [42.483, -70.901]],
+		roads = [["MA 1A", 0.14], ["MA 1A", 0.63]],
 		rewards = []},
-	{id = "gloucester", name = "Gloucester", state = "MA", miles = 380, lat = 42.614, lon = -70.659,
-		region = "seacoast", sight = "The fisherman's statue looking out to sea", via = [[42.55, -70.869], [42.58, -70.721]], roads = [["MA 127", 0.55]],
+	{id = "gloucester", name = "Gloucester", state = "MA", miles = 469, lat = 42.614, lon = -70.659,
+		region = "seacoast", sight = "The fisherman's statue looking out to sea", via = [[42.55, -70.869], [42.58, -70.721]],
+		roads = [["MA 127", 0.56]],
 		rewards = ["suit_bibs"]},
-	{id = "portsmouth", name = "Portsmouth", state = "NH", miles = 436, lat = 43.071, lon = -70.762,
+	{id = "portsmouth", name = "Portsmouth", state = "NH", miles = 525, lat = 43.071, lon = -70.762,
 		region = "seacoast", sight = "Tugboats on the swift Piscataqua River", via = [[42.626, -70.705], [42.591, -70.759], [42.576, -70.892], [42.604, -70.888], [42.636, -70.844],
 			[42.676, -70.835], [42.71, -70.883], [42.774, -70.84], [42.81, -70.877], [42.842, -70.86],
-			[42.893, -70.873], [42.934, -70.838], [42.98, -70.834]], roads = [["MA 128", 0.14], ["MA 1A", 0.45], ["US 1", 0.82]],
+			[42.893, -70.873], [42.934, -70.838], [42.98, -70.834]],
+		roads = [["MA 128", 0.14], ["MA 1A", 0.45], ["US 1", 0.82]],
 		rewards = ["paint_buoy"]},
-	{id = "ogunquit", name = "Ogunquit", state = "ME", miles = 452, lat = 43.249, lon = -70.6,
-		region = "seacoast", sight = "A clifftop path along the Marginal Way", via = [[43.106, -70.741], [43.183, -70.625]], roads = [["US 1", 0.5]],
+	{id = "ogunquit", name = "Ogunquit", state = "ME", miles = 541, lat = 43.249, lon = -70.6,
+		region = "seacoast", sight = "A clifftop path along the Marginal Way", via = [[43.106, -70.741], [43.183, -70.625]],
+		roads = [["US 1", 0.5]],
 		rewards = ["extra_buoy"]},
-	{id = "portland_me", name = "Portland", state = "ME", miles = 487, lat = 43.664, lon = -70.264, major = true,
-		region = "seacoast", sight = "Portland Head Light on its rocky point", via = [[43.322, -70.581], [43.464, -70.49], [43.563, -70.398], [43.593, -70.329]], roads = [["US 1", 0.5]],
+	{id = "portland_me", name = "Portland", state = "ME", miles = 576, lat = 43.664, lon = -70.264, major = true,
+		region = "seacoast", sight = "Portland Head Light on its rocky point", via = [[43.322, -70.581], [43.464, -70.49], [43.563, -70.398], [43.593, -70.329]],
+		roads = [["US 1", 0.5]],
 		rewards = ["lobsterboat", "decal_lighthouse"]},
-	{id = "freeport", name = "Freeport", state = "ME", miles = 503, lat = 43.857, lon = -70.103,
-		region = "newengland", sight = "Shops open all night in a little white town", via = [[43.8, -70.187]], roads = [["US 1", 0.5]],
+	{id = "freeport", name = "Freeport", state = "ME", miles = 592, lat = 43.857, lon = -70.103,
+		region = "newengland", sight = "Shops open all night in a little white town", via = [[43.8, -70.187]],
+		roads = [["US 1", 0.5]],
 		rewards = ["paint_pinetree"]},
-	{id = "wiscasset", name = "Wiscasset", state = "ME", miles = 531, lat = 44.003, lon = -69.666,
-		region = "seacoast", sight = "A line for lobster rolls by the bridge", via = [[43.897, -70.067], [43.911, -70.027], [43.912, -69.803]], roads = [["US 1", 0.5]],
+	{id = "wiscasset", name = "Wiscasset", state = "ME", miles = 620, lat = 44.003, lon = -69.666,
+		region = "seacoast", sight = "A line for lobster rolls by the bridge", via = [[43.897, -70.067], [43.911, -70.027], [43.912, -69.803]],
+		roads = [["US 1", 0.5]],
 		rewards = ["hat_lobster", "paint_lobster"]},
-	{id = "camden", name = "Camden", state = "ME", miles = 572, lat = 44.209, lon = -69.065,
+	{id = "camden", name = "Camden", state = "ME", miles = 661, lat = 44.209, lon = -69.065,
 		region = "seacoast", sight = "Windjammers in the harbour under the hills", via = [[44.002, -69.615], [44.045, -69.51], [44.103, -69.444], [44.12, -69.278], [44.076, -69.2],
-			[44.102, -69.109]], roads = [["US 1", 0.5]],
+			[44.102, -69.109]],
+		roads = [["US 1", 0.5]],
 		rewards = []},
-	{id = "bucksport", name = "Bucksport", state = "ME", miles = 608, lat = 44.571, lon = -68.788,
+	{id = "bucksport", name = "Bucksport", state = "ME", miles = 697, lat = 44.571, lon = -68.788,
 		region = "newengland", sight = "Up the tower of the Penobscot Narrows Bridge", via = [[44.297, -69.007], [44.332, -68.957], [44.407, -68.991], [44.429, -69.021], [44.436, -68.943],
-			[44.498, -68.832]], roads = [["US 1", 0.5]],
+			[44.498, -68.832]],
+		roads = [["US 1", 0.5]],
 		rewards = ["hat_puffin"]},
-	{id = "bar_harbor", name = "Bar Harbor", state = "ME", miles = 647, lat = 44.387, lon = -68.204,
-		region = "seacoast", sight = "Whale-watching boats heading out to sea", via = [[44.543, -68.42], [44.483, -68.366], [44.422, -68.364], [44.429, -68.255]], roads = [["US 1", 0.26], ["ME 3", 0.76]],
+	{id = "bar_harbor", name = "Bar Harbor", state = "ME", miles = 736, lat = 44.387, lon = -68.204,
+		region = "seacoast", sight = "Whale-watching boats heading out to sea", via = [[44.543, -68.42], [44.483, -68.366], [44.422, -68.364], [44.429, -68.255]],
+		roads = [["US 1", 0.26], ["ME 3", 0.76]],
 		rewards = ["decal_whale", "paint_blueberry"]},
-	{id = "acadia", name = "Acadia", state = "ME", miles = 656, lat = 44.353, lon = -68.225, major = true,
-		region = "seacoast", sight = "The first sunrise in the country, from Cadillac Mountain", via = [[44.372, -68.197], [44.36, -68.205], [44.377, -68.219], [44.369, -68.238]], roads = [["Park Loop Road", 0.44], ["Cadillac Summit Road", 0.81]],
+	{id = "acadia", name = "Acadia", state = "ME", miles = 745, lat = 44.353, lon = -68.225, major = true,
+		region = "seacoast", sight = "The first sunrise in the country, from Cadillac Mountain", via = [[44.372, -68.197], [44.36, -68.205], [44.377, -68.219], [44.369, -68.238]],
+		roads = [["Park Loop Road", 0.44], ["Cadillac Summit Road", 0.81]],
 		rewards = ["paint_cadillac", "extra_blueberries"]},
 ]
 
@@ -945,8 +967,8 @@ const TRIPS := [
 		stops = GULF_COAST},
 	{id = "southwest", name = "Canyon Country", from = "Las Vegas", to = "Hoover Dam", shield = "12", sign = "sign12",
 		bounds = [-116.4, -108.4, 39.6, 34.7], lon_scale = 0.8, seas = [], stops = SOUTHWEST},
-	{id = "newengland", name = "New England Coast", from = "New York City", to = "Acadia", shield = "1", sign = "sign_us1",
-		bounds = [-74.6, -67.4, 45.3, 40.3], lon_scale = 0.74,
+	{id = "newengland", name = "New England Coast", from = "Philadelphia", to = "Acadia", shield = "1", sign = "sign_us1",
+		bounds = [-75.6, -67.4, 45.3, 39.6], lon_scale = 0.74,
 		seas = [["ATLANTIC\nOCEAN", [41.2, -69.6]], ["Gulf of Maine", [43.3, -68.9]], ["Long Island Sound", [41.08, -72.85]]],
 		stops = NEW_ENGLAND},
 	{id = "colorado", name = "Colorado Rockies", from = "Denver", to = "Pikes Peak", shield = "24", sign = "sign_us24",
@@ -967,6 +989,11 @@ const STATE_NAMES := {
 	SC = "SOUTH CAROLINA", VT = "VERMONT", WV = "WEST VIRGINIA", DC = "DISTRICT OF COLUMBIA",
 }
 
+
+
+## Stops added to a trip after it first came out (Philadelphia, December
+## 2026), so a save from before is put back between the same two stops.
+const STOPS_ADDED := {newengland = ["philadelphia"]}
 
 
 ## Each trip's stop miles before they were measured along the real roads
@@ -994,7 +1021,12 @@ const MILES_BEFORE_ROADS := {
 static func remap_feet(trip: Dictionary, at: int, old_miles: Array) -> int:
 	var stops: Array = trip.stops
 	if old_miles.size() != stops.size():
-		return clampi(at, 0, trip_feet(trip) - 1)
+		# Stops added to a trip since the save was made: map the old miles
+		# onto the stops that were there then.
+		var added: Array = STOPS_ADDED.get(trip.id, [])
+		stops = stops.filter(func(stop): return not stop.id in added)
+		if old_miles.size() != stops.size():
+			return clampi(at, 0, trip_feet(trip) - 1)
 	for i in range(1, stops.size()):
 		var from: int = int(old_miles[i - 1]) * FEET_PER_MILE
 		var to: int = int(old_miles[i]) * FEET_PER_MILE

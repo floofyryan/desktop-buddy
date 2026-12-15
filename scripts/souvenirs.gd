@@ -79,6 +79,8 @@ const LIST := [
 	{id = "red_rock", name = "Red Rock", place = "Moab, UT", lat = 38.57, lon = -109.55,
 		desc = "A piece of red sandstone, the colour of the arches."},
 	# The New England coast.
+	{id = "liberty_bell", name = "Liberty Bell", place = "Philadelphia, PA", lat = 39.95, lon = -75.15,
+		desc = "A little bell, crack and all, from Independence Hall."},
 	{id = "big_apple", name = "Big Apple", place = "New York City, NY", lat = 40.71, lon = -74.00,
 		desc = "A shiny red apple from the Big Apple."},
 	{id = "ship_bottle", name = "Ship in a Bottle", place = "Mystic, CT", lat = 41.36, lon = -71.97,
@@ -90,6 +92,12 @@ const LIST := [
 	{id = "crab", name = "Crab", place = "Portland, ME", lat = 43.66, lon = -70.26,
 		desc = "A little red crab from the docks of Portland."},
 	# The Colorado Rockies.
+	{id = "marmot", name = "Marmot", place = "Trail Ridge Road, CO", lat = 40.41, lon = -105.75,
+		desc = "A plush marmot, sunning itself on the rocks above the trees."},
+	{id = "toy_train", name = "Toy Train", place = "Georgetown, CO", lat = 39.71, lon = -105.70,
+		desc = "A little steam engine like the one that loops over the high bridge."},
+	{id = "aspen_leaf", name = "Aspen Leaf", place = "Buena Vista, CO", lat = 38.84, lon = -106.13,
+		desc = "A golden aspen leaf, pressed flat. In the fall the whole valley shimmers."},
 	{id = "gold_nugget", name = "Gold Nugget", place = "Leadville, CO", lat = 39.25, lon = -106.29,
 		desc = "Panned from a creek in the old silver and gold town."},
 	{id = "sand_jar", name = "Jar of Sand", place = "Great Sand Dunes, CO", lat = 37.73, lon = -105.51,

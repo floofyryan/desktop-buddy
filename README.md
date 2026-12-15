@@ -35,7 +35,7 @@ The game starts the key counter automatically. The Garage shows whether it's con
 
 ## The road trip
 
-The trip starts on Route 66: about 2,255 miles through 24 real towns, then on up the Pacific coast, down the Mississippi, coast to coast on I-90, down the Blue Ridge and the Natchez Trace, along the Gulf Coast to Key West, round canyon country from Las Vegas by the Grand Canyon to Hoover Dam, up the New England coast from New York City to Acadia, and through the Colorado Rockies from Denver to the top of Pikes Peak (below). The best vehicle you've unlocked sets how far each key takes you (whichever one you're riding), and engine upgrades multiply it (x1.4, x1.9, then x2.5), so the trip speeds up as you go: about 15,000 keys to reach the skateboard in Cicero, about 50,000 to get the car in Joliet, and about 570,000 for the whole of Route 66. At 10,000 keys a day, that's under two months. On later laps, the dragon with the Rocket Engine goes 125 ft per key.
+The trip starts on Route 66: about 2,255 miles through 24 real towns, then on up the Pacific coast, down the Mississippi, coast to coast on I-90, down the Blue Ridge and the Natchez Trace, along the Gulf Coast to Key West, round canyon country from Las Vegas by the Grand Canyon to Hoover Dam, up the coast from Philadelphia and New York City to Acadia, and through the Colorado Rockies from Denver to the top of Pikes Peak (below). The best vehicle you've unlocked sets how far each key takes you (whichever one you're riding), and engine upgrades multiply it (x1.4, x1.9, then x2.5), so the trip speeds up as you go: about 15,000 keys to reach the skateboard in Cicero, about 50,000 to get the car in Joliet, and about 570,000 for the whole of Route 66. At 10,000 keys a day, that's under two months. On later laps, the dragon with the Rocket Engine goes 125 ft per key.
 
 | Vehicle | Feet per key (before engine upgrades) |
 | --- | --- |
@@ -96,11 +96,11 @@ The trip starts on Route 66: about 2,255 miles through 24 real towns, then on up
 
 **Town signs:** between the stops, your buddy holds up a green sign for the real towns the road goes through ("WISCASSET, ME · POP. 3,732"), from the 6,000-odd towns along the trips' roads; at most one every half a minute, so a busy stretch doesn't fill the screen. Turn them off under **Settings**.
 
-**Postcards:** each of the big stops gives you a pixel-art postcard, 48 in all: on Route 66, the skyline on the lake in Chicago, the Gateway Arch, a windmill and an oil pump in the wheat, Cadillac Ranch, balloons over the Sandias, snowy peaks over the pines, and the pier at sunset; up the coast, Bixby Creek Bridge, the Golden Gate in the fog, the redwoods, Haystack Rock and Seattle under Mount Rainier; down the river, stepping stones at the Mississippi's source, the Stone Arch Bridge in Minneapolis, Tom Sawyer's fence in Hannibal, Beale Street at night and the balconies of the French Quarter; on I-90, a tall ship in Boston Harbor, Niagara Falls, the Corn Palace, Mount Rushmore and a fly fisher under Montana's big sky; on the Blue Ridge and the Trace, Skyline Drive, Mabry Mill, Asheville, Nashville and Natchez; on the Gulf Coast, New Orleans, Pensacola, the Everglades, Miami and Key West; in canyon country, the Strip at night, Zion Canyon, Delicate Arch at sunset, the buttes of Monument Valley, the Grand Canyon and Hoover Dam; on the New England coast, the Statue of Liberty, a Newport mansion on the Cliff Walk, Beacon Hill in autumn, Portland Head Light and sunrise from Cadillac Mountain; in Colorado, Denver's towers under the Front Range at dusk, Trail Ridge Road above the trees, Leadville's false-fronted main street, the Great Sand Dunes under the Sangre de Cristos and sunrise above the clouds on Pikes Peak. They're kept in the Garage's **Postcards** tab, with the day you got each one. Click one to see it twice as big, with a note from your buddy on the back, and **Save image** to keep it as a PNG in your Pictures folder (under *Desktop Buddy*).
+**Postcards:** each of the big stops gives you a pixel-art postcard, 49 in all: on Route 66, the skyline on the lake in Chicago, the Gateway Arch, a windmill and an oil pump in the wheat, Cadillac Ranch, balloons over the Sandias, snowy peaks over the pines, and the pier at sunset; up the coast, Bixby Creek Bridge, the Golden Gate in the fog, the redwoods, Haystack Rock and Seattle under Mount Rainier; down the river, stepping stones at the Mississippi's source, the Stone Arch Bridge in Minneapolis, Tom Sawyer's fence in Hannibal, Beale Street at night and the balconies of the French Quarter; on I-90, a tall ship in Boston Harbor, Niagara Falls, the Corn Palace, Mount Rushmore and a fly fisher under Montana's big sky; on the Blue Ridge and the Trace, Skyline Drive, Mabry Mill, Asheville, Nashville and Natchez; on the Gulf Coast, New Orleans, Pensacola, the Everglades, Miami and Key West; in canyon country, the Strip at night, Zion Canyon, Delicate Arch at sunset, the buttes of Monument Valley, the Grand Canyon and Hoover Dam; on the New England coast, Independence Hall and the Liberty Bell, the Statue of Liberty, a Newport mansion on the Cliff Walk, Beacon Hill in autumn, Portland Head Light and sunrise from Cadillac Mountain; in Colorado, Denver's towers under the Front Range at dusk, Trail Ridge Road above the trees, Leadville's false-fronted main street, the Great Sand Dunes under the Sangre de Cristos and sunrise above the clouds on Pikes Peak. They're kept in the Garage's **Postcards** tab, with the day you got each one. Click one to see it twice as big, with a note from your buddy on the back, and **Save image** to keep it as a PNG in your Pictures folder (under *Desktop Buddy*).
 
 **Road signs:** below the postcards is a sticker book of every road the trips take, from Route 66 and I-90 to Utah's Scenic Byway 12 and Acadia's Park Loop Road, each on its own kind of sign: a red-and-blue interstate shield, a US highway's white shield, a state route's oval or a brown sign for parkways and named roads. Each one goes in colour the first time you drive on it; hover over one to see which trips take it.
 
-**Souvenirs:** below the road signs is a shelf of 40 knick-knacks from famous places along the road, and you pick one up each time the trip takes you past the place: a little rocket from the spaceman in Wilmington, the Blue Whale of Catoosa, a spray can at Cadillac Ranch, a ball of twine from Darwin, Minnesota (a short detour off the Great River Road), Tom Sawyer's whitewash brush in Hannibal, Mardi Gras beads in New Orleans, a jackalope in Wall, a witch hat in Salem, a crab from the docks of Portland, Maine, a summit donut from the top of Pikes Peak, and more. Your buddy tells you when you get one, the journal notes it, and two awards count them. Until you've driven past a place its souvenir is a dark silhouette on the shelf; hover over it to see which trip goes there. (The list is `scripts/souvenirs.gd`, the art `tools/make_souvenirs.py`.)
+**Souvenirs:** below the road signs is a shelf of 44 knick-knacks from famous places along the road, and you pick one up each time the trip takes you past the place: a little rocket from the spaceman in Wilmington, the Blue Whale of Catoosa, a spray can at Cadillac Ranch, a ball of twine from Darwin, Minnesota (a short detour off the Great River Road), Tom Sawyer's whitewash brush in Hannibal, Mardi Gras beads in New Orleans, a jackalope in Wall, the Liberty Bell in Philadelphia, a witch hat in Salem, a crab from the docks of Portland, Maine, a marmot from Trail Ridge Road, a summit donut from the top of Pikes Peak, and more. Your buddy tells you when you get one, the journal notes it, and two awards count them. Until you've driven past a place its souvenir is a dark silhouette on the shelf; hover over it to see which trip goes there. (The list is `scripts/souvenirs.gd`, the art `tools/make_souvenirs.py`.)
 
 **The Pacific Coast Highway:** after Santa Monica, the trip carries on north up the coast for about 1,390 miles to Seattle, along Highway 1 and US 101 through Big Sur, San Francisco, the redwoods and the Oregon coast. It has its own map (the Garage switches to it, drawn with the road following the coast), its own roadside scenery (lighthouses, then fir forest and ferns) and roadside adventures (sea otters, banana slugs, whales), and its own rewards: 4 hats, 2 outfits, 3 extras, 3 car decals and 10 paint colours.
 
@@ -273,29 +273,30 @@ The trip starts on Route 66: about 2,255 miles through 24 real towns, then on up
 | Kingman, AZ | 1,010 | Diner Mint paint |
 | Hoover Dam, NV | 1,079 | Lake Mead Blue paint |
 
-**New England Coast:** the eighth trip, about 655 miles from New York City up the Atlantic coast to Acadia National Park in Maine. It follows I-95 and US 1 along Long Island Sound to New Haven and the old seaport at Mystic, crosses the bridges of Narragansett Bay to Newport, goes up to Providence and out onto Cape Cod, round by Plymouth to Boston, along the North Shore through Salem and Gloucester, and up US 1 through Portsmouth into Maine: Ogunquit, Portland, Wiscasset, Camden and the Penobscot River at Bucksport, to Bar Harbor and up the summit road to the top of Cadillac Mountain. It has its own scenery (spruce and birch on rocky shores, lighthouses, grey-shingled lobster shacks and traps stacked by the road, with fog rolling in on summer mornings and snow in winter), roadside adventures (puffins, seals, fried clams, wild blueberries, foghorns, lobster pounds, sea breezes), US 1 shields by the road, five postcards (the Statue of Liberty, a Newport mansion on the Cliff Walk, Beacon Hill in autumn, Portland Head Light and sunrise from Cadillac Mountain), and its own rewards: a **Lobster Boat** that chugs across its own little harbour (double-click to toss out a buoy), 2 hats, 2 outfits, 2 extras, 3 car decals and 10 paint colours.
+**New England Coast:** the eighth trip, about 745 miles from Philadelphia up the Atlantic coast to Acadia National Park in Maine. It starts at the Liberty Bell and Independence Hall, takes I-95 and US 1 across New Jersey to New York City, then follows I-95 and US 1 along Long Island Sound to New Haven and the old seaport at Mystic, crosses the bridges of Narragansett Bay to Newport, goes up to Providence and out onto Cape Cod, round by Plymouth to Boston, along the North Shore through Salem and Gloucester, and up US 1 through Portsmouth into Maine: Ogunquit, Portland, Wiscasset, Camden and the Penobscot River at Bucksport, to Bar Harbor and up the summit road to the top of Cadillac Mountain. It has its own scenery (spruce and birch on rocky shores, lighthouses, grey-shingled lobster shacks and traps stacked by the road, with fog rolling in on summer mornings and snow in winter), roadside adventures (puffins, seals, fried clams, wild blueberries, foghorns, lobster pounds, sea breezes), US 1 shields by the road, six postcards (Independence Hall, the Statue of Liberty, a Newport mansion on the Cliff Walk, Beacon Hill in autumn, Portland Head Light and sunrise from Cadillac Mountain), and its own rewards: a **Lobster Boat** that chugs across its own little harbour (double-click to toss out a buoy), 2 hats, 2 outfits, 2 extras, 3 car decals and 11 paint colours.
 
 | Stop | Mile | Unlocks |
 | --- | --- | --- |
-| New York City, NY | 0 | (a postcard) |
-| New Haven, CT | 76 | Clam Shack paint |
-| Mystic, CT | 130 | Anchor decal |
-| Newport, RI | 176 | Cable-Knit Sweater, Nantucket Red paint |
-| Providence, RI | 207 | Sea Smoke paint |
-| Hyannis, MA | 279 | Weathered Shingle paint |
-| Plymouth, MA | 309 | — |
-| Boston, MA | 349 | Cranberry paint |
-| Salem, MA | 364 | — |
-| Gloucester, MA | 380 | Fisherman's Bibs |
-| Portsmouth, NH | 436 | Buoy Yellow paint |
-| Ogunquit, ME | 452 | Lobster Buoy |
-| Portland, ME | 487 | Lobster Boat, Lighthouse decal |
-| Freeport, ME | 503 | Pine Tree State paint |
-| Wiscasset, ME | 531 | Lobster, Lobster Red paint |
-| Camden, ME | 572 | — |
-| Bucksport, ME | 608 | Puffin |
-| Bar Harbor, ME | 647 | Humpback decal, Wild Blueberry paint |
-| Acadia, ME | 656 | Cadillac Sunrise paint, Blueberry Pail |
+| Philadelphia, PA | 0 | (a postcard) |
+| New York City, NY | 89 | Liberty Bell paint |
+| New Haven, CT | 165 | Clam Shack paint |
+| Mystic, CT | 219 | Anchor decal |
+| Newport, RI | 265 | Cable-Knit Sweater, Nantucket Red paint |
+| Providence, RI | 296 | Sea Smoke paint |
+| Hyannis, MA | 368 | Weathered Shingle paint |
+| Plymouth, MA | 398 | — |
+| Boston, MA | 438 | Cranberry paint |
+| Salem, MA | 453 | — |
+| Gloucester, MA | 469 | Fisherman's Bibs |
+| Portsmouth, NH | 525 | Buoy Yellow paint |
+| Ogunquit, ME | 541 | Lobster Buoy |
+| Portland, ME | 576 | Lobster Boat, Lighthouse decal |
+| Freeport, ME | 592 | Pine Tree State paint |
+| Wiscasset, ME | 620 | Lobster, Lobster Red paint |
+| Camden, ME | 661 | — |
+| Bucksport, ME | 697 | Puffin |
+| Bar Harbor, ME | 736 | Humpback decal, Wild Blueberry paint |
+| Acadia, ME | 745 | Cadillac Sunrise paint, Blueberry Pail |
 
 **Colorado Rockies:** the ninth trip, about 645 miles from Denver up into the mountains and down to the top of Pikes Peak. It goes up US 36 to Boulder under the Flatirons, to Estes Park, over Trail Ridge Road, the highest paved through road in the country, to Grand Lake, down US 40 over Berthoud Pass to Winter Park, along I-70 to the old mining town of Georgetown and over Vail Pass, up to Leadville at two miles high, down the Arkansas valley under the Collegiate Peaks to Buena Vista and Salida, across the San Luis Valley to the Great Sand Dunes and Alamosa, over La Veta Pass and up I-25 along the Front Range through Pueblo to Colorado Springs, and up the Pikes Peak Highway to the summit. It has its own scenery (ponderosa pines and grassland along the Front Range; aspen groves, firs and grazing elk in the mountain valleys; bare tundra, rocks and snow fences above the trees; and dunes and rabbitbrush in the San Luis Valley), with afternoon thunderstorms in summer and plenty of snow in winter, roadside adventures (bugling elk and golden aspens in the fall, bighorn sheep, marmots, gold panning, whitewater rafting, hot springs, sandboarding, green chile roasting by the road in late summer, chinook winds), US 24 shields by the road, five postcards, and its own rewards: a **Steam Engine** that lays its own track along the taskbar (double-click for the whistle), 2 hats (including a Marmot that perches on your head), 1 outfit, 2 extras, 3 car decals and 12 paint colours.
 

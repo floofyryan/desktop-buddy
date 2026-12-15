@@ -529,6 +529,69 @@ def donut():
     return sp
 
 
+def liberty_bell():
+    sp = Sprite(N, N)
+    s = sp.s
+    shadow(sp, 8, 6)
+    sp.fill(s.rect(3, 1.5, 13, 3.2), "wood", mode="flat")
+    sp.fill(s.rect(7, 2.5, 9, 4.5), "brown", mode="flat")
+    bell = s.poly([(5.2, 6), (6.2, 4.2), (9.8, 4.2), (10.8, 6), (11.3, 11), (13, 13.5), (3, 13.5), (4.7, 11)])
+    sp.fill(bell, "orange", mode="vcyl", bias=-0.2)
+    sp.fill(s.ellipse(8, 13.6, 5, 1.1), "brown", mode="flat", outline=False)
+    sp.put(s.line([(8.6, 13.3), (8.2, 11.5), (8.9, 9.5), (8.4, 8)], 0.35), RAMPS["brown"][0])
+    sp.fill(s.circle(8, 14.4, 1), "steel", radius=1)
+    return sp
+
+
+def marmot():
+    sp = Sprite(N, N)
+    s = sp.s
+    shadow(sp, 8, 6)
+    sp.fill(s.ellipse(8, 14, 6, 1.6), "steel", mode="flat", bias=-0.15)
+    body = s.ellipse(8, 10.5, 4.2, 4) | s.ellipse(8, 6, 3, 2.7)
+    sp.fill(body, "brown", radius=3, bias=0.3, texture=0.25, seed=4)
+    sp.fill(s.ellipse(8, 11, 2.4, 2.6), "cream", mode="flat", outline=False, bias=-0.1)
+    sp.fill(s.ellipse(8, 7, 1.4, 1), "cream", mode="flat", outline=False)
+    for side in (1, -1):
+        sp.fill(s.circle(8 + 2.4 * side, 4.4, 1.1), "brown", radius=1, bias=0.3, outline=False)
+        sp.fill(s.ellipse(8 + 1.8 * side, 9.6, 1, 1.3), "brown", radius=1, bias=0.2)
+    sp.px([(6, 6), (9, 6)], RAMPS["black"][0])
+    sp.px([(7, 7), (8, 7)], RAMPS["brown"][0])
+    return sp
+
+
+def aspen_leaf():
+    sp = Sprite(N, N)
+    s = sp.s
+    shadow(sp, 8, 5)
+    sp.put(s.line([(8, 15), (8.5, 12), (8, 10)], 0.45), RAMPS["wood"][1])
+    leaf = s.poly([(8, 2), (11.5, 4), (13, 7), (12, 10), (8, 11), (4, 10), (3, 7), (4.5, 4)])
+    sp.fill(leaf, "gold", radius=3, bias=0.15)
+    sp.put(s.line([(8, 10.5), (8, 3)], 0.3), RAMPS["gold"][1])
+    for side in (1, -1):
+        sp.put(s.line([(8, 8), (8 + 3 * side, 6)], 0.25), RAMPS["gold"][1])
+        sp.put(s.line([(8, 6), (8 + 2.3 * side, 4)], 0.25), RAMPS["gold"][1])
+    return sp
+
+
+def toy_train():
+    sp = Sprite(N, N)
+    s = sp.s
+    shadow(sp, 8, 7)
+    sp.fill(s.rect(1, 14, 15, 15), "wood", mode="flat")
+    sp.fill(s.rect(2, 8, 11, 12.5, r=1), "black", mode="vcyl", bias=0.1)
+    sp.fill(s.rect(9, 4.5, 14, 12.5), "red", mode="flat", bias=0.05)
+    sp.fill(s.rect(10, 6, 13, 8.5), "glass", mode="flat", outline=False)
+    sp.fill(s.rect(8.5, 3.5, 14.5, 5), "black", mode="flat")
+    sp.fill(s.poly([(3, 8.2), (3.5, 4), (6, 4), (6.5, 8.2)]), "black", mode="vcyl")
+    sp.fill(s.rect(2.8, 3, 6.7, 4.2), "gold", mode="flat")
+    sp.fill(s.poly([(0.5, 12.5), (2, 10.5), (2, 12.5)]), "steel", mode="flat")
+    for x in (4, 7.5, 11.5):
+        sp.fill(s.circle(x, 13, 1.6), "red", radius=1, bias=-0.1)
+        sp.px([(int(x), 13)], RAMPS["gold"][3])
+    return sp
+
+
 SOUVENIRS = {
     "rocket": rocket, "blue_whale": blue_whale, "spray_can": spray_can, "meteorite": meteorite,
     "petrified_wood": petrified_wood, "ferris_wheel": ferris_wheel, "sea_otter": sea_otter, "cable_car": cable_car,
@@ -538,7 +601,8 @@ SOUVENIRS = {
     "cornmeal": cornmeal, "boot": boot, "magnolia": magnolia, "beads": beads, "sand_dollar": sand_dollar,
     "flamingo": flamingo, "conch": conch, "dice": dice, "mule": mule, "red_rock": red_rock, "big_apple": big_apple,
     "ship_bottle": ship_bottle, "pebble": pebble, "witch_hat": witch_hat, "crab": crab, "gold_nugget": gold_nugget,
-    "sand_jar": sand_jar, "donut": donut,
+    "sand_jar": sand_jar, "donut": donut, "liberty_bell": liberty_bell, "marmot": marmot,
+    "aspen_leaf": aspen_leaf, "toy_train": toy_train,
 }
 
 

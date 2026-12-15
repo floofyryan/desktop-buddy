@@ -1112,6 +1112,41 @@ def hoover_dam():
     return sp
 
 
+def philadelphia():
+    """Independence Hall's brick tower, with the Liberty Bell in front."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["78aee0", "96c2ea", "b8d6f0", "dcebf4"], 0, 58)
+    cloud(sp, 22, 12, 0.8)
+    cloud(sp, 108, 20, 0.7)
+    # The hall: red brick, white trim, rows of tall windows.
+    sp.fill(s.rect(4, 40, 124, 64), "rust", mode="vcyl", texture=0.08, seed=440)
+    sp.fill(s.poly([(2, 41), (10, 34), (118, 34), (126, 41)]), "steel", mode="flat")
+    sp.fill(s.rect(2, 40, 126, 42), "white", mode="flat")
+    for x in list(range(9, 50, 8)) + list(range(80, 121, 8)):
+        sp.fill(s.rect(x, 45, x + 4, 52, r=1.5), "glass", mode="flat")
+        sp.fill(s.rect(x, 55, x + 4, 62), "glass", mode="flat")
+    # The tower and its white steeple with the clock.
+    sp.fill(s.rect(50, 22, 78, 64), "rust", mode="vcyl", texture=0.08, seed=441)
+    sp.fill(s.rect(56, 50, 72, 64, r=6), "brown", mode="flat")
+    sp.fill(s.rect(48, 20, 80, 23), "white", mode="flat")
+    sp.fill(s.rect(54, 9, 74, 21), "white", mode="vcyl")
+    sp.fill(s.circle(64, 15, 4), "cream", radius=2)
+    sp.put(s.line([(64, 15), (64, 12)], 0.4) | s.line([(64, 15), (66, 16)], 0.4), RAMPS["black"][1])
+    sp.fill(s.poly([(56, 9), (64, 3), (72, 9)]), "white", mode="vcyl")
+    sp.put(s.rect(63.5, 0, 64.5, 4), RAMPS["steel"][2])
+    # The lawn and the path, and the bell on its frame.
+    sp.fill(s.rect(-1, 64, W + 1, H + 1), "leaf", mode="flat", outline=False, texture=0.3, seed=442)
+    sp.put(s.poly([(54, H + 1), (60, 64), (68, 64), (74, H + 1)]), "e8dcc0")
+    sp.fill(s.rect(86, 60, 120, 63), "wood", mode="flat")
+    for x in (88, 117):
+        sp.fill(s.rect(x - 1, 60, x + 1, 77), "wood", mode="vcyl")
+    bell = s.poly([(96, 67), (98, 63.5), (108, 63.5), (110, 67), (111, 73), (114, 77), (92, 77), (95, 73)])
+    sp.fill(bell, "orange", mode="vcyl", bias=-0.25)
+    sp.put(s.line([(104, 77), (103, 74), (104.5, 70), (103.5, 67)], 0.5), RAMPS["brown"][0])
+    return sp
+
+
 def ne_nyc():
     """New York Harbor: the Statue of Liberty in front of the Manhattan skyline."""
     sp = card()
@@ -1376,7 +1411,7 @@ POSTCARDS = {
     "everglades": everglades, "miami": miami, "key_west": key_west,
     "las_vegas": las_vegas, "zion": zion, "arches": arches, "monument_valley": monument_valley,
     "grand_canyon": grand_canyon, "hoover_dam": hoover_dam,
-    "ne_nyc": ne_nyc, "ne_newport": ne_newport, "ne_boston": ne_boston, "portland_me": portland_me, "acadia": acadia,
+    "philadelphia": philadelphia, "ne_nyc": ne_nyc, "ne_newport": ne_newport, "ne_boston": ne_boston, "portland_me": portland_me, "acadia": acadia,
     "co_denver": co_denver, "trail_ridge": trail_ridge, "leadville": leadville, "great_sand_dunes": great_sand_dunes,
     "pikes_peak": pikes_peak,
 }

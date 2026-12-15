@@ -153,6 +153,7 @@ const LANDMARKS := [
 	["Natural Bridges", [37.6, -110.0], "Three huge bridges of stone, cut by streams through a canyon's walls."],
 	["Valley of Fire", [36.43, -114.51], "Red sandstone that seems to burn in the sun, with ancient rock art."],
 	["Statue of Liberty", [40.69, -74.04], "A copper lady holding up her torch in New York Harbor since 1886."],
+	["Washington Crossing", [40.30, -74.87], "Where George Washington crossed the icy Delaware River on Christmas night, 1776."],
 	["Mount Washington", [44.27, -71.3], "The highest peak in the Northeast, where some of the world's strongest winds have been measured."],
 	["Martha's Vineyard", [41.39, -70.62], "An island off Cape Cod, with gingerbread cottages and lighthouses, reached by ferry."],
 	["Pemaquid Point", [43.84, -69.51], "A lighthouse on folded rock ledges, with the surf crashing below."],

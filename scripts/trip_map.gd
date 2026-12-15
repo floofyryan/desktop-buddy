@@ -617,11 +617,15 @@ func _draw_sheet() -> void:
 		if not _inside(at, 0.0):
 			continue
 		var color := ROAD_OUTLINE if stop.id == next.id else INK
-		_place_label(font, stop.name, 12, color, _around(font, stop.name, 12, at, 9.0), false, true, true)
+		var spots := _around(font, stop.name, 12, at, 9.0)
+		_make_room(font, stop.name, 12, spots, sights, true)
+		_place_label(font, stop.name, 12, color, spots, false, true, true)
 	for stop in minor_stops:
 		var at := _place(stop.lat, stop.lon)
 		if _inside(at, 0.0):
-			_place_label(font, stop.name, 10, INK, _around(font, stop.name, 10, at, 7.0), false, false, true)
+			var spots := _around(font, stop.name, 10, at, 7.0)
+			_make_room(font, stop.name, 10, spots, sights)
+			_place_label(font, stop.name, 10, INK, spots, false, false, true)
 	_label_sights(font, sights)
 	_draw_geography_labels(font)
 	_c = self
@@ -1098,6 +1102,71 @@ func _reserve_sights() -> Array:
 				kept.append([sight[0], at + nudge, mark, sight])
 				break
 	return kept
+
+
+## A stop's name comes before a sight's star: if the name has nowhere to go
+## but over stars, the first spot that only stars are in is cleared of them
+## (and those sights are left off the map).
+func _make_room(font: Font, text: String, font_size: int, spots: Array, sights: Array, force := false) -> void:
+	var dims := _text_size(font, text, font_size)
+	# Ring by ring out from the stop (_around gives 8 spots a ring): a spot
+	# near the stop with only stars in it beats a clear one further off. Next
+	# to the first ring go spots half a step round from it, which often miss
+	# a neighbouring stop's dot.
+	var rings := []
+	for ring in range(0, spots.size(), 8):
+		rings.append(spots.slice(ring, ring + 8))
+	if spots.size() >= 4:
+		var up := Vector2(0, dims.y * 0.6)
+		var along := Vector2(dims.x * 0.3, 0)
+		rings.insert(1, [spots[2] + up, spots[3] + up, spots[2] - up, spots[3] - up,
+				spots[0] + along, spots[0] - along, spots[1] + along, spots[1] - along])
+	for ring_spots in rings:
+		var clear = null
+		for at in ring_spots:
+			if _fits(Rect2(at - dims / 2.0, dims).grow(1.0), false):
+				clear = at
+				break
+		if clear != null:
+			spots.clear()
+			spots.append(clear)
+			return
+		for at in ring_spots:
+			var box := Rect2(at - dims / 2.0, dims).grow(1.0)
+			var in_the_way := sights.filter(func(sight): return sight[2].intersects(box))
+			if in_the_way.is_empty():
+				continue
+			for sight in in_the_way:
+				_taken.erase(sight[2])
+			if _fits(box, false):
+				for sight in in_the_way:
+					sights.erase(sight)
+				# Put the name in this spot, not a clear one earlier in the list.
+				spots.clear()
+				spots.append(at)
+				return
+			for sight in in_the_way:
+				_taken.append(sight[2])
+	if not force:
+		return
+	# No spot is clear even without the stars: the name will go where it
+	# covers least, so judge that without the stars, and clear the stars there.
+	var least := INF
+	var best := []
+	for at in spots:
+		var box := Rect2(at - dims / 2.0, dims).grow(1.0)
+		var in_the_way := sights.filter(func(sight): return sight[2].intersects(box))
+		for sight in in_the_way:
+			_taken.erase(sight[2])
+		var cover := _cover(box)
+		for sight in in_the_way:
+			_taken.append(sight[2])
+		if cover < least:
+			least = cover
+			best = in_the_way
+	for sight in best:
+		_taken.erase(sight[2])
+		sights.erase(sight)
 
 
 ## Sights' names, each right beside its star; a sight whose name doesn't

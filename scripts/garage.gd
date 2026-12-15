@@ -1626,9 +1626,31 @@ func _refresh_choices(hovered_slot := "", hovered := {}) -> void:
 func _build_postcards_tab(tab: VBoxContainer) -> void:
 	var pages := _sub_pages(tab, ["Postcards", "Road signs", "Souvenirs"])
 	var list: VBoxContainer = pages[0]
+	var top := HBoxContainer.new()
+	top.add_theme_constant_override("separation", 10)
+	list.add_child(top)
 	_postcard_count = _dim_label("")
 	_postcard_count.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	list.add_child(_postcard_count)
+	_postcard_count.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top.add_child(_postcard_count)
+	var share := Button.new()
+	share.text = "Save as picture"
+	share.tooltip_text = "Save your whole collection (postcards, souvenirs and totals) as one picture to share"
+	share.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	top.add_child(share)
+	var saved_row := HBoxContainer.new()
+	saved_row.add_theme_constant_override("separation", 10)
+	list.add_child(saved_row)
+	var saved := _dim_label("")
+	saved.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	saved.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	saved_row.add_child(saved)
+	var show := Button.new()
+	show.text = "Show in folder"
+	show.visible = false
+	saved_row.add_child(show)
+	share.pressed.connect(func():
+		_save_image(CollectionCard.new(), CollectionCard.card_size(), "My road-trip collection.png", saved, show))
 	var grid := GridContainer.new()
 	grid.columns = 2
 	grid.add_theme_constant_override("h_separation", 14)
@@ -2999,9 +3021,94 @@ class DayChart extends Control:
 					UiTheme.DIM_TEXT)
 
 
-## A year of the trip on one card: the big numbers, a bar for each month
-## and your buddy in their outfit. Drawn the same in the Stats tab and when
-## saved as a picture.
+## The whole collection on one page, to save as a picture and share: every
+## postcard (blank until collected), the souvenir shelf, and the totals.
+class CollectionCard extends Control:
+	const WIDTH := 760.0
+	const MARGIN := 26.0
+	const CARD_COLUMNS := 10
+	const THUMB := Vector2(64, 40)
+	const SOUVENIR_COLUMNS := 15
+	const SOUVENIR := 40.0
+	const PAPER := Color("fbf3df")
+	const INK := Color("3b2a4a")
+	const RULE := Color("c9b48a")
+	const RED := Color("8c3328")
+
+	static func _cards() -> Array:
+		var cards := []
+		for trip in Route.TRIPS:
+			cards.append_array(trip.stops.filter(func(stop): return stop.get("major", false)))
+		return cards
+
+	static func card_size() -> Vector2:
+		var rows := ceili(_cards().size() / float(CARD_COLUMNS))
+		var shelf := ceili(Souvenirs.reachable().size() / float(SOUVENIR_COLUMNS))
+		return Vector2(WIDTH, 138.0 + rows * (THUMB.y + 8.0) + 44.0 + shelf * (SOUVENIR + 6.0) + 40.0)
+
+	func _ready() -> void:
+		size = card_size()
+		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+
+	func _draw() -> void:
+		var font: Font = UiTheme.FONT
+		var bold: Font = UiTheme.FONT_BOLD
+		var page := StyleBoxFlat.new()
+		page.bg_color = PAPER
+		page.border_color = RULE
+		page.set_border_width_all(3)
+		page.set_corner_radius_all(10)
+		draw_style_box(page, Rect2(Vector2.ZERO, size))
+		draw_string(bold, Vector2(MARGIN, 46), "My road-trip collection", HORIZONTAL_ALIGNMENT_LEFT, -1, 26, INK)
+		var trips: int = Route.TRIPS.filter(func(t): return GameState.trips_done.get(t.id, 0) > 0).size()
+		var line := "Desktop Buddy · %s miles · %d of %d trips · %d states · %d roads" % [
+				Fmt.with_commas(GameState.feet / Route.FEET_PER_MILE), trips, Route.TRIPS.size(),
+				GameState.states_seen().size(), GameState.roads_driven()]
+		draw_string(font, Vector2(MARGIN + 1, 70), line, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(INK, 0.65))
+
+		var y := 104.0
+		var cards := _cards()
+		var got: int = cards.filter(func(stop): return GameState.postcards.has(stop.id)).size()
+		draw_line(Vector2(MARGIN, y - 8), Vector2(WIDTH - MARGIN, y - 8), RULE, 1.0)
+		draw_string(bold, Vector2(MARGIN, y + 16), "Postcards  %d of %d" % [got, cards.size()], HORIZONTAL_ALIGNMENT_LEFT,
+				-1, 16, RED)
+		y += 34.0
+		var gap := (WIDTH - 2 * MARGIN - CARD_COLUMNS * THUMB.x) / (CARD_COLUMNS - 1)
+		for i in cards.size():
+			var stop: Dictionary = cards[i]
+			var at := Vector2(MARGIN + (i % CARD_COLUMNS) * (THUMB.x + gap), y + (i / CARD_COLUMNS) * (THUMB.y + 8.0))
+			var box := Rect2(at, THUMB)
+			var path := "res://art/postcards/%s.png" % stop.id
+			if GameState.postcards.has(stop.id) and ResourceLoader.exists(path):
+				draw_rect(Rect2(at + Vector2(2, 2), THUMB), Color(0, 0, 0, 0.2))
+				draw_texture_rect(load(path), box, false)
+				draw_rect(box, INK, false, 1.0)
+			else:
+				draw_rect(box, Color(INK, 0.12))
+				draw_rect(box, Color(INK, 0.25), false, 1.0)
+				draw_string(bold, Vector2(at.x, at.y + 26), "?", HORIZONTAL_ALIGNMENT_CENTER, THUMB.x, 16, Color(INK, 0.3))
+		y += ceili(cards.size() / float(CARD_COLUMNS)) * (THUMB.y + 8.0) + 10.0
+
+		var found := GameState.souvenirs_found()
+		var shelf := Souvenirs.reachable()
+		var have: int = shelf.filter(func(souvenir): return found.has(souvenir.id)).size()
+		draw_line(Vector2(MARGIN, y - 8), Vector2(WIDTH - MARGIN, y - 8), RULE, 1.0)
+		draw_string(bold, Vector2(MARGIN, y + 16), "Souvenirs  %d of %d" % [have, shelf.size()], HORIZONTAL_ALIGNMENT_LEFT,
+				-1, 16, RED)
+		y += 34.0
+		var step := (WIDTH - 2 * MARGIN - SOUVENIR) / (SOUVENIR_COLUMNS - 1)
+		for i in shelf.size():
+			var souvenir: Dictionary = shelf[i]
+			var at := Vector2(MARGIN + (i % SOUVENIR_COLUMNS) * step, y + (i / SOUVENIR_COLUMNS) * (SOUVENIR + 6.0))
+			draw_texture_rect(Souvenirs.texture(souvenir.id), Rect2(at, Vector2(SOUVENIR, SOUVENIR)), false,
+					Color.WHITE if found.has(souvenir.id) else Color(INK, 0.18))
+		y += ceili(shelf.size() / float(SOUVENIR_COLUMNS)) * (SOUVENIR + 6.0) + 6.0
+		var awards: int = GameState.achievements.keys().size()
+		draw_string(font, Vector2(MARGIN, y + 14), "Awards: %d of %d · Road signs: %d of %d" % [
+				awards, Catalog.ACHIEVEMENTS.size(), GameState.roads_driven(), Route.all_roads().size()],
+				HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(INK, 0.65))
+
+
 ## The last week of the road-trip journal on a page, to save as a picture.
 class JournalCard extends Control:
 	const WIDTH := 480.0
@@ -3055,6 +3162,9 @@ class JournalCard extends Control:
 			y += 30.0 + font.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, WIDTH - 2 * MARGIN, 13).y
 
 
+## A year of the trip on one card: the big numbers, a bar for each month
+## and your buddy in their outfit. Drawn the same in the Stats tab and when
+## saved as a picture.
 class YearCard extends Control:
 	const CARD_SIZE := Vector2(480, 440)
 	const MONTHS := "JFMAMJJASOND"

@@ -71,6 +71,20 @@ const PROPS := {
 	"wildflowers": preload("res://art/scenery/wildflowers.png"),
 }
 
+## The numbers on the road signs, written on in the game's font so they're
+## easy to read: sign -> [number, its centre (in the sign's image pixels),
+## font size (screen pixels), colour].
+const SIGN_NUMBERS := {
+	"sign66": ["66", Vector2(8, 8.6), 13, Color("1a1228")],
+	"sign101": ["101", Vector2(9, 6.6), 12, Color("1a1228")],
+	"sign90": ["90", Vector2(9, 8), 13, Color.WHITE],
+	"sign12": ["12", Vector2(8, 8.8), 13, Color("1a1228")],
+	"sign_us1": ["1", Vector2(9, 6.6), 13, Color("1a1228")],
+	"sign_us24": ["24", Vector2(9, 6.6), 13, Color("1a1228")],
+	"sign_us97": ["97", Vector2(9, 6.6), 13, Color("1a1228")],
+	"sign_us90": ["90", Vector2(9, 6.6), 13, Color("1a1228")],
+}
+
 ## Which props grow where, with how often each turns up. "sign" is the road
 ## sign of the trip you're on (`sign` in Route.TRIPS).
 const REGIONS := {
@@ -481,6 +495,21 @@ func draw(canvas: CanvasItem, buddy: Buddy, region: String, floor_y: float, sign
 
 
 ## The prop colour `color` in the current light.
+## Writes the road number on a sign at `at` (art pixels), at the screen's own
+## resolution rather than in blocky art pixels.
+func _draw_sign_number(prop: String, at: Vector2, alpha: float) -> void:
+	var sign: Array = SIGN_NUMBERS[prop]
+	var font := UiTheme.FONT_BOLD
+	var font_size: int = sign[2]
+	var center: Vector2 = (at + sign[1] / Buddy.ART_RES) * Buddy.SCALE
+	var width := font.get_string_size(sign[0], HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+	# Digits are about 0.7 of the font size tall: centre them on the sign.
+	var baseline := Vector2(roundf(center.x - width / 2.0), roundf(center.y + font_size * 0.35))
+	_canvas.draw_set_transform_matrix(Transform2D.IDENTITY)
+	_canvas.draw_string(font, baseline, sign[0], HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, _lit(sign[3], alpha))
+	_canvas.draw_set_transform_matrix(Transform2D(0.0, Vector2(Buddy.SCALE, Buddy.SCALE), 0.0, Vector2.ZERO))
+
+
 func _lit(color: Color, alpha: float) -> Color:
 	return Color(color.r * _tint.r, color.g * _tint.g, color.b * _tint.b, alpha)
 
@@ -524,6 +553,8 @@ func _draw_props(buddy: Buddy, region: String, floor_y: float, left: float, widt
 		if _weather == "snow":
 			_canvas.draw_texture_rect(_art(prop + _season_suffix(prop) + "_snow"), Rect2(at, size), false,
 					_lit(Color.WHITE, alpha))
+		if SIGN_NUMBERS.has(prop):
+			_draw_sign_number(prop, at, alpha)
 		if _holiday == "winter":
 			_draw_bulbs(prop, at, alpha, slot)
 		if prop == "pumpkin" and _dark > 0.3:

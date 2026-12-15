@@ -1994,9 +1994,6 @@ def lobsterboat_front():
     sp.fill(hull & s.rect(0, 37.5, 64, 39), "white", mode="hcyl", outline_against=s.empty())
     sp.fill(hull & s.below(39), "red", mode="flat", bias=-0.3, outline=False)
     sp.fill(s.poly([(0, 27), (50, 27), (63.5, 20.5), (64, 23), (51, 29.6), (0, 29.6)]), "white", mode="hcyl")
-    # The boat's number painted on the bow.
-    sp.px([(52, 31), (53, 31), (54, 31), (54, 32), (53, 33), (54, 34), (52, 35), (53, 35), (54, 35),
-           (56, 31), (56, 32), (56, 33), (57, 33), (58, 33), (58, 31), (58, 32), (58, 34), (58, 35)], WHITE)
     return sp
 
 
@@ -2815,8 +2812,7 @@ def sign66():
     shield = s.poly([(1, 1), (5, 0), (8, 1.5), (11, 0), (15, 1), (15, 8), (12, 12), (8, 14), (4, 12), (1, 8)])
     sp.fill(shield, "white", mode="flat")
     sp.fill(s.rect(2.5, 2.5, 13.5, 4.5), "black", mode="flat", outline=False)
-    six = [(0, 0), (1, 0), (2, 0), (0, 1), (0, 2), (1, 2), (2, 2), (0, 3), (2, 3), (0, 4), (1, 4), (2, 4)]
-    sp.px([(4 + x, 6 + y) for x, y in six] + [(9 + x, 6 + y) for x, y in six], OUTLINE)
+    # The number is written on in the game (Scenery.SIGN_NUMBERS), in the same font as the rest.
     return sp
 
 
@@ -2827,10 +2823,7 @@ def sign101():
     sp.fill(s.rect(8, 12, 10.5, 28), "wood", mode="vcyl")
     shield = s.poly([(1, 1), (5, 0), (9, 1.5), (13, 0), (17, 1), (17, 8), (13, 12), (9, 14), (5, 12), (1, 8)])
     sp.fill(shield, "white", mode="flat")
-    one = [(1, 0), (0, 1), (1, 1), (1, 2), (1, 3), (0, 4), (1, 4), (2, 4)]
-    zero = [(0, 0), (1, 0), (2, 0), (0, 1), (2, 1), (0, 2), (2, 2), (0, 3), (2, 3), (0, 4), (1, 4), (2, 4)]
-    sp.px([(3 + x, 4 + y) for x, y in one] + [(7 + x, 4 + y) for x, y in zero] + [(12 + x, 4 + y) for x, y in one],
-          OUTLINE)
+    # The number is written on in the game (Scenery.SIGN_NUMBERS), in the same font as the rest.
     return sp
 
 
@@ -2984,9 +2977,7 @@ def sign90():
     shield = s.poly([(1, 1), (5, 0.3), (9, 1.5), (13, 0.3), (17, 1), (17, 7), (14, 11.5), (9, 14), (4, 11.5), (1, 7)])
     sp.fill(shield, "blue", mode="flat")
     sp.put(shield & s.above(3.5) & ~edge(shield), RAMPS["red"][2])
-    nine = [(0, 0), (1, 0), (2, 0), (0, 1), (2, 1), (0, 2), (1, 2), (2, 2), (2, 3), (0, 4), (1, 4), (2, 4)]
-    zero = [(0, 0), (1, 0), (2, 0), (0, 1), (2, 1), (0, 2), (2, 2), (0, 3), (2, 3), (0, 4), (1, 4), (2, 4)]
-    sp.px([(5 + x, 5 + y) for x, y in nine] + [(10 + x, 5 + y) for x, y in zero], "ffffff")
+    # The number is written on in the game (Scenery.SIGN_NUMBERS), in the same font as the rest.
     return sp
 
 
@@ -3233,9 +3224,7 @@ def sign12():
     hive = s.poly([(1, 13), (1.5, 9), (3, 5), (5.5, 2.2), (8, 1), (10.5, 2.2), (13, 5), (14.5, 9), (15, 13)])
     sp.fill(hive, "white", mode="flat")
     sp.put(edge(hive), OUTLINE)
-    one = [(1, 0), (0, 1), (1, 1), (1, 2), (1, 3), (0, 4), (1, 4), (2, 4)]
-    two = [(0, 0), (1, 0), (2, 0), (2, 1), (1, 2), (0, 3), (0, 4), (1, 4), (2, 4)]
-    sp.px([(4 + x, 6 + y) for x, y in one] + [(8 + x, 6 + y) for x, y in two], OUTLINE)
+    # The number is written on in the game (Scenery.SIGN_NUMBERS), in the same font as the rest.
     return sp
 
 
@@ -3305,8 +3294,7 @@ def sign_us1():
     sp.fill(s.rect(8, 12, 10.5, 28), "wood", mode="vcyl")
     shield = s.poly([(1, 1), (5, 0), (9, 1.5), (13, 0), (17, 1), (17, 8), (13, 12), (9, 14), (5, 12), (1, 8)])
     sp.fill(shield, "white", mode="flat")
-    one = [(1, 0), (0, 1), (1, 1), (1, 2), (1, 3), (0, 4), (1, 4), (2, 4)]
-    sp.px([(8 + x, 4 + y) for x, y in one], OUTLINE)
+    # The number is written on in the game (Scenery.SIGN_NUMBERS), in the same font as the rest.
     return sp
 
 
@@ -3453,9 +3441,7 @@ def sign_us24():
     sp.fill(s.rect(8, 12, 10.5, 28), "wood", mode="vcyl")
     shield = s.poly([(1, 1), (5, 0), (9, 1.5), (13, 0), (17, 1), (17, 8), (13, 12), (9, 14), (5, 12), (1, 8)])
     sp.fill(shield, "white", mode="flat")
-    two = [(0, 0), (1, 0), (2, 0), (2, 1), (1, 2), (0, 3), (0, 4), (1, 4), (2, 4)]
-    four = [(0, 0), (2, 0), (0, 1), (2, 1), (0, 2), (1, 2), (2, 2), (2, 3), (2, 4)]
-    sp.px([(5 + x, 4 + y) for x, y in two] + [(10 + x, 4 + y) for x, y in four], OUTLINE)
+    # The number is written on in the game (Scenery.SIGN_NUMBERS), in the same font as the rest.
     return sp
 
 
@@ -3524,9 +3510,7 @@ def sign_us97():
     sp.fill(s.rect(8, 12, 10.5, 28), "wood", mode="vcyl")
     shield = s.poly([(1, 1), (5, 0), (9, 1.5), (13, 0), (17, 1), (17, 8), (13, 12), (9, 14), (5, 12), (1, 8)])
     sp.fill(shield, "white", mode="flat")
-    nine = [(0, 0), (1, 0), (2, 0), (0, 1), (2, 1), (0, 2), (1, 2), (2, 2), (2, 3), (2, 4)]
-    seven = [(0, 0), (1, 0), (2, 0), (2, 1), (1, 2), (1, 3), (1, 4)]
-    sp.px([(5 + x, 4 + y) for x, y in nine] + [(10 + x, 4 + y) for x, y in seven], OUTLINE)
+    # The number is written on in the game (Scenery.SIGN_NUMBERS), in the same font as the rest.
     return sp
 
 
@@ -3608,9 +3592,7 @@ def sign_us90():
     sp.fill(s.rect(8, 12, 10.5, 28), "wood", mode="vcyl")
     shield = s.poly([(1, 1), (5, 0), (9, 1.5), (13, 0), (17, 1), (17, 8), (13, 12), (9, 14), (5, 12), (1, 8)])
     sp.fill(shield, "white", mode="flat")
-    nine = [(0, 0), (1, 0), (2, 0), (0, 1), (2, 1), (0, 2), (1, 2), (2, 2), (2, 3), (2, 4)]
-    zero = [(0, 0), (1, 0), (2, 0), (0, 1), (2, 1), (0, 2), (2, 2), (0, 3), (2, 3), (0, 4), (1, 4), (2, 4)]
-    sp.px([(5 + x, 4 + y) for x, y in nine] + [(10 + x, 4 + y) for x, y in zero], OUTLINE)
+    # The number is written on in the game (Scenery.SIGN_NUMBERS), in the same font as the rest.
     return sp
 
 SCENERY = {

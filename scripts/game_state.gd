@@ -36,6 +36,8 @@ signal roadside_event(event: Dictionary, feet: int)
 signal town_reached(town: Dictionary)
 ## A souvenir picked up from a place the road went past (Souvenirs.LIST).
 signal souvenir_found(souvenir: Dictionary)
+## A minute of typing faster than ever before (in the days kept).
+signal typing_record(wpm: int)
 
 const SAVE_PATH := "user://save.json"
 const AUTOSAVE_INTERVAL := 10.0
@@ -46,6 +48,15 @@ const DAILY_BONUS_KEYS := 1000
 const DAILY_BONUS_FEET := 1000
 const STREAK_MIN_KEYS := 500
 ## The daily goals you can pick in the Stats tab, in keys.
+## Typing speed: a word is 5 keys; a pause longer than this many seconds
+## doesn't count as time spent typing.
+const KEYS_PER_WORD := 5.0
+const TYPING_PAUSE := 2.0
+## A day's average needs this much typing time to count.
+const WPM_MIN_SECONDS := 30.0
+## A record is only cheered from this speed up.
+const WPM_RECORD_MIN := 20
+
 const DAILY_GOALS := [1000, 2500, 5000, 10000, 20000]
 ## Reaching the goal is worth this share of its keys in feet, plus 10% more
 ## for each day in a row (up to double).
@@ -102,6 +113,9 @@ var trip_run := _new_run()
 const RUNS_KEPT := 300
 ## Souvenirs the drive just finished already counted, so the next doesn't.
 var _run_claimed := {}
+## Typing time each day, for words per minute: "YYYY-MM-DD" -> {keys, secs
+## (seconds spent typing), best (the fastest minute's words per minute)}.
+var typing := {}
 ## Days the daily goal was met: "YYYY-MM-DD" -> true.
 var goal_days := {}
 ## Totals for each month, for the year in review: "YYYY-MM" -> {keys, feet,
@@ -134,6 +148,12 @@ var _feet_fraction := 0.0
 ## While typing is counted, add_feet leaves the achievements to add_keys.
 var _checks_held := false
 var _keys_to_event := Roadside.next_gap()
+## For typing speed: when keys last came in, when the current spell of typing
+## began, the last minute's [seconds, keys], and the record when it began.
+var _last_key_time := -100.0
+var _spell_began := 0.0
+var _minute: Array = []
+var _record_to_beat := 0
 
 
 func _ready() -> void:
@@ -181,6 +201,7 @@ func add_keys(count: int) -> void:
 	if history[day] >= STREAK_MIN_KEYS and history[day] - count < STREAK_MIN_KEYS:
 		month.streak = maxi(month.streak, streak())
 	_combo_samples.append([_now(), count])
+	_time_typing(day, count, _now())
 	_dirty = true
 	keys_counted.emit(count)
 	var boosted := mini(count, boost_keys)
@@ -204,6 +225,65 @@ func add_keys(count: int) -> void:
 		add_feet(DAILY_BONUS_FEET)
 	_checks_held = false
 	_check_achievements()
+
+
+## Counts the time spent typing and the fastest minute of it. `now` is in
+## seconds (the tests pass their own).
+func _time_typing(day: String, count: int, now: float) -> void:
+	if not typing.has(day):
+		typing[day] = {keys = 0, secs = 0.0, best = 0}
+	var entry: Dictionary = typing[day]
+	var gap := now - _last_key_time
+	if gap > TYPING_PAUSE:
+		_spell_began = now
+		_minute.clear()
+		_record_to_beat = best_wpm_ever()
+	else:
+		entry.secs += gap
+	entry.keys += count
+	_last_key_time = now
+	_minute.append([now, count])
+	while _minute[0][0] <= now - 60.0:
+		_minute.pop_front()
+	if now - _spell_began < 60.0:
+		return  # not a whole minute yet
+	var keys := 0
+	for sample in _minute:
+		keys += sample[1]
+	var wpm := int(keys / KEYS_PER_WORD)
+	if wpm > entry.best:
+		entry.best = wpm
+	if wpm > _record_to_beat and wpm >= WPM_RECORD_MIN and _record_to_beat > 0:
+		_record_to_beat = 9999  # once a spell
+		typing_record.emit(wpm)
+
+
+## Average words per minute on `day`, over the time spent typing; 0 if there
+## wasn't enough of it.
+func wpm_on(day: String) -> int:
+	var entry: Dictionary = typing.get(day, {})
+	if entry.get("secs", 0.0) < WPM_MIN_SECONDS:
+		return 0
+	return int(round(entry.keys / KEYS_PER_WORD / (entry.secs / 60.0)))
+
+
+## Average words per minute over the last `days` days (today included).
+func wpm_over(days: int) -> int:
+	var keys := 0
+	var secs := 0.0
+	for i in days:
+		var entry: Dictionary = typing.get(shift_day(today(), -i), {})
+		keys += entry.get("keys", 0)
+		secs += entry.get("secs", 0.0)
+	return int(round(keys / KEYS_PER_WORD / (secs / 60.0))) if secs >= WPM_MIN_SECONDS else 0
+
+
+## The fastest minute in the days kept.
+func best_wpm_ever() -> int:
+	var best := 0
+	for day in typing:
+		best = maxi(best, typing[day].best)
+	return best
 
 
 func _update_combo(delta: float) -> void:
@@ -881,6 +961,7 @@ func save_game() -> void:
 		trip_runs = trip_runs,
 		trip_run = trip_run,
 		months = months,
+		typing = typing,
 		update_checked = update_checked,
 		update_latest = update_latest,
 		update_told = update_told,
@@ -1059,6 +1140,14 @@ func load_game() -> void:
 	for day in saved_history:
 		if day >= oldest:
 			history[day] = int(saved_history[day])
+
+	var saved_typing = data.get("typing", {})
+	if saved_typing is Dictionary:
+		for day in saved_typing:
+			var entry = saved_typing[day]
+			if str(day) >= oldest and entry is Dictionary:
+				typing[str(day)] = {keys = int(entry.get("keys", 0)), secs = float(entry.get("secs", 0.0)),
+						best = int(entry.get("best", 0))}
 
 	var saved_log = data.get("trip_log", {})
 	if saved_log is Dictionary:

@@ -203,6 +203,7 @@ func _ready() -> void:
 				else " +%s ft" % Fmt.with_commas(feet))
 		say(text, 4.0)
 		Sfx.play("coin" if event.kind == "feet" else "whee"))
+	GameState.typing_record.connect(func(wpm): _celebrate("New record: %d words a minute!" % wpm, "achievement"))
 	GameState.goal_halfway.connect(func(): say("Halfway to today's goal!", 3.0))
 	GameState.town_reached.connect(_on_town_reached)
 	GameState.souvenir_found.connect(func(souvenir):

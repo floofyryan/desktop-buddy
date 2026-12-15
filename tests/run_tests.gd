@@ -23,7 +23,7 @@ func _initialize() -> void:
 		"test_choose_next_trip", "test_long_jump_over_trips", "test_migrate_old_save", "test_remap_after_miles_change", "test_save_round_trip",
 		"test_backup_recovery", "test_rewards_from_earlier_stops", "test_daily_goal_once_a_day",
 		"test_roadside_event", "test_every_trip_is_sound", "test_weather", "test_holidays", "test_year_review",
-		"test_see_the_usa_needs_every_trip", "test_garage_filter", "test_travel_map", "test_states", "test_road_signs", "test_stop_card", "test_change_trip", "test_journal", "test_roads_and_towns", "test_town_signs", "test_award_order", "test_souvenirs", "test_terrain", "test_catalog_unique", "test_trip_runs", "test_export_import", "test_versions",
+		"test_see_the_usa_needs_every_trip", "test_garage_filter", "test_travel_map", "test_states", "test_road_signs", "test_stop_card", "test_change_trip", "test_journal", "test_roads_and_towns", "test_town_signs", "test_award_order", "test_souvenirs", "test_terrain", "test_catalog_unique", "test_trip_runs", "test_export_import", "test_versions", "test_typing_speed",
 	]:
 		_test = test
 		call(test)
@@ -287,6 +287,38 @@ func test_export_import() -> void:
 		DirAccess.remove_absolute(path)
 	state.free()
 	elsewhere.free()
+	loaded.free()
+
+
+func test_typing_speed() -> void:
+	var state := fresh()
+	var day: String = state.today()
+	var records := []
+	state.typing_record.connect(func(wpm): records.append(wpm))
+	# Two minutes at 5 keys a second (60 wpm), reported every quarter second.
+	var t := 1000.0
+	for i in 480:
+		state._time_typing(day, 1 if i % 4 else 2, t)  # 5 keys a second
+		t += 0.25
+	check(absf(state.typing[day].secs - 119.75) < 0.01, "time spent typing: %s" % state.typing[day].secs)
+	check(state.wpm_on(day) == 60, "60 wpm, got %d" % state.wpm_on(day))
+	check(state.typing[day].best == 60, "best minute, got %d" % state.typing[day].best)
+	check(records.is_empty(), "no record without one to beat")
+	# A long pause isn't counted; then a faster spell beats the record, once.
+	t += 600.0
+	for i in 400:
+		state._time_typing(day, 2, t)  # 8 keys a second
+		t += 0.25
+	check(absf(state.typing[day].secs - (119.75 + 99.75)) < 0.01, "the pause isn't typing time")
+	check(state.typing[day].best == 96, "the faster minute: %d" % state.typing[day].best)
+	check(records.size() == 1 and records[0] > 60, "one record cheered: %s" % [records])
+	check(state.wpm_over(7) == state.wpm_on(day), "the week is just today")
+	check(state.wpm_on("2000-01-01") == 0, "no typing, no speed")
+	state.save_game()
+	var loaded := fresh()
+	loaded.load_game()
+	check(loaded.typing[day].best == 96 and loaded.wpm_on(day) == state.wpm_on(day), "speed is saved")
+	state.free()
 	loaded.free()
 
 

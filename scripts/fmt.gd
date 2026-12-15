@@ -26,3 +26,13 @@ static func with_commas(n: int) -> String:
 		out = "," + s.right(3) + out
 		s = s.left(s.length() - 3)
 	return ("-" if n < 0 else "") + s + out
+
+
+## "Mar 4" for a "YYYY-MM-DD" day this year, "Mar 4, 2025" for one before.
+static func date_text(day: String) -> String:
+	var parts := day.split("-")
+	if parts.size() != 3:
+		return day
+	const MONTHS := ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+	var text := "%s %d" % [MONTHS[clampi(int(parts[1]) - 1, 0, 11)], int(parts[2])]
+	return text if GameState.today().begins_with(parts[0]) else "%s, %s" % [text, parts[0]]

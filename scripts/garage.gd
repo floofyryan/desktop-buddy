@@ -30,6 +30,7 @@ var _summary_label: Label
 var _status_label: Label
 var _stats_labels := {}
 var _chart: DayChart
+var _chart_note: Label
 ## Everything that needs refreshing when the trip or the loadout change.
 var _tiles: Array = []  # {tile, slot, item, status, art, hover}: clickable item cards
 var _group_labels: Array = []  # {label, title, items}: "Route 66 · 3 of 5 unlocked"
@@ -1563,12 +1564,7 @@ func _save_postcard() -> void:
 
 ## "2026-12-14" -> "Dec 14" (with the year if it isn't this year).
 static func _date_text(day: String) -> String:
-	var parts := day.split("-")
-	if parts.size() != 3:
-		return day
-	const MONTHS := ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
-	var text := "%s %d" % [MONTHS[clampi(int(parts[1]) - 1, 0, 11)], int(parts[2])]
-	return text if GameState.today().begins_with(parts[0]) else "%s, %s" % [text, parts[0]]
+	return Fmt.date_text(day)
 
 
 func _build_achievements_tab(list: VBoxContainer) -> void:
@@ -1688,21 +1684,32 @@ func _build_stats_tab(list: VBoxContainer) -> void:
 	grid.columns = 2
 	grid.add_theme_constant_override("h_separation", 24)
 	list.add_child(grid)
-	for key in ["Keys today", "Best day", "Streak", "All-time keys", "Feet per key", "Feet travelled", "Miles travelled", "Trips completed", "Top speed",
+	for key in ["Keys today", "Best day", "Streak", "All-time keys", "Typing speed today", "Typing speed this week", "Fastest minute", "Feet per key", "Feet travelled", "Miles travelled", "Trips completed", "Top speed",
 			"Throws", "Roadside stops", "Items unlocked", "Achievements"]:
 		grid.add_child(_dim_label(key))
 		var value := Label.new()
 		grid.add_child(value)
 		_stats_labels[key] = value
 
-	_add_heading(list, "Last 14 days")
+	var chart_head := HBoxContainer.new()
+	list.add_child(chart_head)
+	_add_heading(chart_head, "Last 14 days").size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var chart_pick := OptionButton.new()
+	chart_pick.add_item("Keys typed")
+	chart_pick.add_item("Words per minute")
+	chart_pick.tooltip_text = "What the chart shows"
+	chart_head.add_child(chart_pick)
 	_chart = DayChart.new()
+	_chart.tooltip_text = " "  # each bar says its own (DayChart._get_tooltip)
+	chart_pick.item_selected.connect(func(index):
+		_chart.show_speed = index == 1
+		_chart_note.text = _chart_text()
+		_chart.queue_redraw())
 	_chart.custom_minimum_size = Vector2(0, 200)
 	list.add_child(_chart)
-	var chart_note := _dim_label("Green days met your daily goal (the dashed line). Days with %d+ keys keep your streak going." %
-			GameState.STREAK_MIN_KEYS)
-	chart_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	list.add_child(chart_note)
+	_chart_note = _dim_label(_chart_text())
+	_chart_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	list.add_child(_chart_note)
 
 	_add_heading(list, "Where I've been")
 	var travel_row := HBoxContainer.new()
@@ -1792,6 +1799,13 @@ func _build_stats_tab(list: VBoxContainer) -> void:
 		detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		box.add_child(detail)
 		_log_rows.append({box = box, title = title, detail = detail})
+
+
+func _chart_text() -> String:
+	if _chart.show_speed:
+		return ("Your average speed each day, counting 5 keys as a word and only the time you were typing "
+				+ "(pauses over %d seconds don't count). Hover a bar for the day's fastest minute.") % int(GameState.TYPING_PAUSE)
+	return "Green days met your daily goal (the dashed line). Days with %d+ keys keep your streak going." % GameState.STREAK_MIN_KEYS
 
 
 ## One line per day of the trip log, newest first.
@@ -2023,7 +2037,7 @@ func _add_tab(tabs: TabContainer, tab_name: String) -> VBoxContainer:
 	return list
 
 
-func _add_heading(list: VBoxContainer, text: String) -> Label:
+func _add_heading(list: Container, text: String) -> Label:
 	var label := Label.new()
 	label.text = text
 	label.add_theme_font_override("font", UiTheme.FONT_BOLD)
@@ -2231,6 +2245,9 @@ func _refresh_stats() -> void:
 		"Best day": Fmt.with_commas(GameState.best_day()),
 		"Streak": _days(GameState.streak()),
 		"All-time keys": Fmt.with_commas(GameState.total_keys),
+		"Typing speed today": _wpm_text(GameState.wpm_on(GameState.today())),
+		"Typing speed this week": _wpm_text(GameState.wpm_over(7)),
+		"Fastest minute": _wpm_text(GameState.best_wpm_ever()),
 		"Feet per key": Fmt.stride_text(),
 		"Feet travelled": Fmt.with_commas(GameState.feet),
 		"Miles travelled": Fmt.miles_text(GameState.feet),
@@ -2244,6 +2261,10 @@ func _refresh_stats() -> void:
 	for key in values:
 		_stats_labels[key].text = values[key]
 	_chart.queue_redraw()
+
+
+static func _wpm_text(wpm: int) -> String:
+	return "%d words a minute" % wpm if wpm > 0 else "-"
 
 
 static func _days(n: int) -> String:
@@ -2318,43 +2339,70 @@ class Postcard extends Control:
 					PAPER.darkened(0.35))
 
 
-## Bar chart of keys typed per day.
+## Bar chart of keys typed per day, or of the typing speed each day.
 class DayChart extends Control:
 	const DAYS := 14
 	const BAR_COLOR := Color("8270b0")
 	const TODAY_COLOR := UiTheme.GOLD
+	## Words per minute instead of keys.
+	var show_speed := false
+
+	func _days() -> Array:
+		var today := GameState.today()
+		var days := []
+		for i in DAYS:
+			days.append(GameState.shift_day(today, i - DAYS + 1))
+		return days
+
+	func _value(day: String) -> int:
+		return GameState.wpm_on(day) if show_speed else GameState.history.get(day, 0)
+
+	## The day's numbers when hovering its bar.
+	func _get_tooltip(at: Vector2) -> String:
+		var i := clampi(int(at.x / (size.x / DAYS)), 0, DAYS - 1)
+		var day: String = _days()[i]
+		var when := Fmt.date_text(day)
+		if show_speed:
+			var wpm := GameState.wpm_on(day)
+			if wpm == 0:
+				return "%s: not enough typing to tell" % when
+			var entry: Dictionary = GameState.typing.get(day, {})
+			var minutes := int(entry.get("secs", 0.0) / 60.0)
+			return "%s: %d words a minute on average over %s of typing%s" % [when, wpm,
+					"1 minute" if minutes == 1 else "%d minutes" % minutes,
+					", %d in the fastest minute" % entry.best if entry.get("best", 0) > 0 else ""]
+		var keys: int = GameState.history.get(day, 0)
+		return "%s: %s keys%s" % [when, Fmt.with_commas(keys), ", goal met" if GameState.goal_days.has(day) else ""]
 
 	func _draw() -> void:
 		var font := get_theme_default_font()
-		var today := GameState.today()
-		var days := []
+		var days := _days()
 		var most := 1
-		for i in DAYS:
-			var day := GameState.shift_day(today, i - DAYS + 1)
-			days.append(day)
-			most = maxi(most, GameState.history.get(day, 0))
-
+		for day in days:
+			most = maxi(most, _value(day))
 		var goal: int = GameState.settings.daily_goal
-		most = maxi(most, goal)
+		if not show_speed:
+			most = maxi(most, goal)
 		var label_height := 18.0
 		var slot := size.x / DAYS
 		var chart_height := size.y - label_height * 2.0
-		var goal_y := label_height + chart_height * (1.0 - float(goal) / most)
-		for x in range(0, int(size.x), 8):
-			draw_line(Vector2(x, goal_y), Vector2(minf(x + 4, size.x), goal_y), Color(UiTheme.GREEN, 0.7), 1.0)
+		if not show_speed:
+			var goal_y := label_height + chart_height * (1.0 - float(goal) / most)
+			for x in range(0, int(size.x), 8):
+				draw_line(Vector2(x, goal_y), Vector2(minf(x + 4, size.x), goal_y), Color(UiTheme.GREEN, 0.7), 1.0)
 		for i in DAYS:
-			var keys: int = GameState.history.get(days[i], 0)
-			var h := chart_height * keys / most
+			var value := _value(days[i])
+			var h := chart_height * value / most
 			var x := i * slot + slot * 0.15
 			var bar := Rect2(x, label_height + chart_height - h, slot * 0.7, h)
 			var color := TODAY_COLOR if i == DAYS - 1 else BAR_COLOR
-			if GameState.goal_days.has(days[i]):
+			if not show_speed and GameState.goal_days.has(days[i]):
 				color = UiTheme.GREEN
 			draw_rect(bar, color)
 			if h >= 2.0:
 				draw_rect(Rect2(bar.position, Vector2(bar.size.x, 2)), color.lightened(0.35))
-			if keys > 0:
-				var text := str(keys) if keys < 1000 else "%dk" % (keys / 1000)
+			if value > 0:
+				var text := str(value) if value < 1000 else "%dk" % (value / 1000)
 				draw_string(font, Vector2(i * slot, bar.position.y - 4), text, HORIZONTAL_ALIGNMENT_CENTER, slot, 11)
 			draw_string(font, Vector2(i * slot, size.y - 4), days[i].right(2), HORIZONTAL_ALIGNMENT_CENTER, slot, 11,
 					UiTheme.DIM_TEXT)

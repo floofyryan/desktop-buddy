@@ -3540,11 +3540,8 @@ class TripCard extends Control:
 				for part in state.parts:
 					var points := PackedVector2Array()
 					for i in range(0, part.size(), 2):
-						var p := _at(part[i], part[i + 1])
-						if points.is_empty() or points[-1].distance_to(p) > 0.8:
-							points.append(p)
-					if points.size() >= 3:
-						_states.append(points)
+						points.append(_at(part[i], part[i + 1]))
+					_states.append_array(MapShapes.fillable(points, 0.8))
 		return _states
 
 	func _draw() -> void:
@@ -3632,11 +3629,8 @@ class TravelMap extends Control:
 				for part in state.parts:
 					var points := PackedVector2Array()
 					for i in range(0, part.size(), 2):
-						var p := _at(part[i], part[i + 1])
-						if points.is_empty() or points[-1].distance_to(p) > 0.8:
-							points.append(p)
-					if points.size() >= 3:
-						_states.append(points)
+						points.append(_at(part[i], part[i + 1]))
+					_states.append_array(MapShapes.fillable(points, 0.8))
 		return _states
 
 	## The road of `trip` from its start to `at` feet in, as [lon, lat]

@@ -1377,7 +1377,9 @@ func _draw_geography_labels(font: Font) -> void:
 		if not MapGeo.STATE_LABELS.has(state.name):
 			continue
 		if _route_states.has(state.name):
-			_map_label(font, state.name, 11, Color(INK, 0.45), _state_label_spot(state.name))
+			# A state the trip goes through always gets its name, in the
+			# least crowded spot if the road and sights fill it.
+			_label_state(font, state.name, 11, Color(INK, 0.45))
 		else:
 			neighbours.append(state.name)
 	for sea in _trip.seas:
@@ -1407,7 +1409,7 @@ func _draw_geography_labels(font: Font) -> void:
 	if _zoom >= HIGHWAY_NAMES_FROM:
 		_label_highways(font, shapes.highways)
 	for name in neighbours:
-		_map_label(font, name, 10, Color(INK, 0.28), _state_label_spot(name))
+		_label_state(font, name, 10, Color(INK, 0.28))
 
 
 ## Cities near the road, for bearings; each only if its name fits next to it.
@@ -1607,6 +1609,51 @@ func _state_label_spot(name: String) -> Array:
 	return spot
 
 
+## A state's name: at its usual spot if that's clear, or moved round within
+## the state (never over into the next one) to where it covers nothing, or,
+## if the road and the sights fill the state, wherever in it covers least:
+## every state on the map gets its name.
+func _label_state(font: Font, name: String, font_size: int, color: Color) -> void:
+	var pieces := []
+	for i in MapShapes.STATES.size():
+		if MapShapes.STATES[i].name == name:
+			pieces = _shapes().states[i][1]
+			break
+	var spot := _state_label_spot(name)
+	var at: Vector2 = spot[0] if spot.size() == 1 else _place(spot[0], spot[1])
+	var half := _text_size(font, name, font_size) / 2.0
+	var spots := []
+	for radius in [0.0, 8.0, 16.0, 24.0, 32.0, 42.0, 52.0, 64.0, 78.0]:
+		var count := 1 if radius == 0.0 else 12
+		for i in count:
+			var angle := TAU * i / count - PI / 2.0
+			var p := at + Vector2(cos(angle) * radius * 1.6, sin(angle) * radius)
+			if _label_in_state(p, half, pieces):
+				spots.append(p)
+	if spots.is_empty():
+		return
+	_place_label(font, name, font_size, color, spots, true, true)
+
+
+## Whether a name centred at `at`, `half` its size each way, lies within
+## the state's outline (`pieces`, in map units) and on the visible map.
+func _label_in_state(at: Vector2, half: Vector2, pieces: Array) -> bool:
+	if not _inside(at, maxf(half.x, half.y)):
+		return false
+	# Clear of the compass in the bottom right corner.
+	if Rect2(at - half, half * 2.0).intersects(Rect2(_area - Vector2(42, 50), Vector2(36, 44))):
+		return false
+	for corner in [at, at - half, at + half, at + Vector2(half.x, -half.y), at + Vector2(-half.x, half.y)]:
+		var within := false
+		for piece in pieces:
+			if Geometry2D.is_point_in_polygon(corner, piece):
+				within = true
+				break
+		if not within:
+			return false
+	return true
+
+
 ## A little five-pointed star for a sight.
 func _draw_star(at: Vector2, radius: float) -> void:
 	var points := PackedVector2Array()
@@ -1624,14 +1671,14 @@ func _draw_star(at: Vector2, radius: float) -> void:
 ## `radii` are how far it may move from its spot to find room: a region's
 ## name is left off rather than drift far away from what it names.
 func _map_label(font: Font, text: String, font_size: int, color: Color, where: Array,
-		radii := [10.0, 20.0, 30.0, 42.0]) -> void:
+		radii := [10.0, 20.0, 30.0, 42.0], force := false) -> void:
 	var at: Vector2 = where[0] if where.size() == 1 else _place(where[0], where[1])
 	var spots := [at]
 	for radius in radii:
 		for i in 8:
 			var angle := TAU * i / 8.0 - PI / 2.0
 			spots.append(at + Vector2(cos(angle) * radius * 1.6, sin(angle) * radius))
-	_place_label(font, text, font_size, color, spots, true)
+	_place_label(font, text, font_size, color, spots, true, force)
 
 
 ## Centres for a label right next to a point: above, below, right, left,

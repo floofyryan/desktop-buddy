@@ -47,6 +47,43 @@ const NEAR_STATE := 0.15
 static var _state_shapes := []  # [name, bounds, [PackedVector2Array, ...]]
 
 
+## An outline thinned to points at least `gap` apart, as polygons that
+## draw_colored_polygon can fill. Thinning a jagged outline (West Virginia's
+## panhandles, Alabama round Mobile Bay) can make it cross itself, which
+## leaves it unfilled; then it's thinned less, or untangled into simple parts.
+static func fillable(points: PackedVector2Array, gap: float) -> Array:
+	for step in [gap, gap * 0.4, 0.0]:
+		var thin := PackedVector2Array()
+		for p in points:
+			if thin.is_empty() or thin[-1].distance_to(p) > step:
+				thin.append(p)
+		if thin.size() >= 3 and not Geometry2D.triangulate_polygon(thin).is_empty():
+			return [thin]
+	# Untangled into simple pieces; holes come back wound the other way
+	# from the biggest piece, and are left out.
+	var pieces := Geometry2D.merge_polygons(points, PackedVector2Array())
+	if pieces.is_empty():
+		return []
+	var biggest: PackedVector2Array = pieces[0]
+	for piece in pieces:
+		if _area(piece) > _area(biggest):
+			biggest = piece
+	var outer := Geometry2D.is_polygon_clockwise(biggest)
+	var parts := []
+	for piece in pieces:
+		if piece.size() >= 3 and Geometry2D.is_polygon_clockwise(piece) == outer \
+				and not Geometry2D.triangulate_polygon(piece).is_empty():
+			parts.append(piece)
+	return parts
+
+
+static func _area(points: PackedVector2Array) -> float:
+	var twice := 0.0
+	for i in points.size():
+		twice += points[i].cross(points[(i + 1) % points.size()])
+	return absf(twice) / 2.0
+
+
 ## The name of the state (as in STATES) at a latitude and longitude, or "".
 static func state_at(lat: float, lon: float) -> String:
 	if _state_shapes.is_empty():

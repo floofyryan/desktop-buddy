@@ -35,8 +35,10 @@ import urllib.request
 import zipfile
 from concurrent.futures import ThreadPoolExecutor
 
+import base64
+
 import numpy as np
-from PIL import Image, ImageFilter
+from PIL import Image, ImageDraw, ImageFilter
 
 Image.MAX_IMAGE_PIXELS = None
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -175,6 +177,25 @@ WATER = np.array([0.66, 0.80, 0.86], np.float32)
 WATER_DEEP = np.array([0.52, 0.70, 0.80], np.float32)
 
 
+def lakes(box, w, h):
+    """Where the big lakes are, from data/map_shapes.json (the outlines the
+    map draws): a boolean array. The lakes stand above sea level, so the
+    heights alone don't find them, and Natural Earth's 1:50m picture shows
+    even the Great Lakes as land."""
+    shapes = json.load(open(os.path.join(ROOT, "data", "map_shapes.json")))
+    west, east, north, south = box
+    mask = Image.new("L", (w, h), 0)
+    draw = ImageDraw.Draw(mask)
+    for lake in shapes["lakes"]:
+        pts = np.frombuffer(base64.b64decode(lake["points"]), np.float32).reshape(-1, 2)
+        if pts[:, 0].max() < west or pts[:, 0].min() > east or pts[:, 1].max() < south or pts[:, 1].min() > north:
+            continue
+        xs = (pts[:, 0] - west) / (east - west) * w
+        ys = (north - pts[:, 1]) / (north - south) * h
+        draw.polygon(list(zip(xs.tolist(), ys.tolist())), fill=255)
+    return np.asarray(mask) > 127
+
+
 def picture(world, box, w, h):
     rgb = colours(world, box, w, h)
     z = heights(box, w, h)
@@ -182,7 +203,7 @@ def picture(world, box, w, h):
     # more sharply than its 1:50m picture shows.
     ne_water = (rgb[..., 2] > rgb[..., 0] + 0.04) & (rgb[..., 2] > rgb[..., 1] - 0.02)
     near_water = np.asarray(Image.fromarray((ne_water * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(9))) > 0
-    water = (z <= 0.5) & near_water | (z < -20)
+    water = (z <= 0.5) & near_water | (z < -20) | lakes(box, w, h)
     land = ~water
     # The land: Natural Earth's colours, lightened a little like a road
     # atlas, brighter on slopes facing the light and darker on the far side.

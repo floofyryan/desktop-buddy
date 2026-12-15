@@ -952,3 +952,5 @@ func test_own_trip() -> void:
 	check(state.can_change_trip(), "the first miles count from the new start")
 	state.plan_trip("route66", "flagstaff", "amarillo")
 	check(state.drive_from == "" and state.drive_to == "" and state.trip_at == 0, "an end before the start: the whole trip")
+	state.free()
+	loaded.free()

@@ -92,7 +92,7 @@ func process(delta: float) -> void:
 			if not buddy.on_floor():
 				air_speed = cruise * 0.5
 				_set_phase(Phase.CRUISE)
-			elif motion_time > motion_duration or buddy.heat > 0.4:
+			elif buddy.heat > 0.4:  # only takes off when typed at
 				_set_phase(Phase.TAKEOFF)
 
 		Phase.TAKEOFF:

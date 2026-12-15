@@ -415,7 +415,7 @@ func _on_keys_counted(keys: int) -> void:
 	heat = minf(heat + keys * HEAT_PER_KEY, MAX_HEAT)
 	_odometer_time = ODOMETER_SHOW
 	_odometer_bump = 1.0
-	_scenery.advance(keys * sqrt(GameState.stride() / 2.5), facing)
+	_scenery.advance(keys * sqrt(GameState.stride() / 2.5), 1.0)  # the road always goes the same way
 
 
 func _on_combo_changed(tier: int) -> void:

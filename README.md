@@ -26,7 +26,7 @@ The game starts the key counter automatically. The Garage shows whether it's con
 
 | Input | Action |
 | --- | --- |
-| Type anywhere | Move along the road; the buddy gets excited and speeds up |
+| Type anywhere | Move along the road; the buddy gets excited and speeds up. They only go while you type, always forward, staying where you put them while the road scrolls past |
 | Left-drag | Pick up and throw |
 | Rub the mouse over it | Pet it |
 | Double-click | Vehicle trick: jump, honk, take off or loop, warp, breathe fire |

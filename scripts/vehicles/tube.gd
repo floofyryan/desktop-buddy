@@ -28,10 +28,3 @@ func on_double_click() -> void:
 		var dir := -1.0 if i % 2 == 0 else 1.0
 		buddy.spawn(Vector2(14 + dir * randf_range(4, 14), 40), Vector2(dir * randf_range(5, 22), randf_range(-45, -25)),
 				SPLASH if i % 3 else WATER_LIGHT, 0.7, 1.0, 0.0, 120.0)
-
-
-func animate(delta: float) -> void:
-	super(delta)
-	# A lazy spin now and then: the tube turns round as the river takes it.
-	if motion == Motion.MOVE and randf() < delta * 0.05:
-		buddy.facing = -buddy.facing

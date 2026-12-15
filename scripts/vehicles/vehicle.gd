@@ -36,6 +36,8 @@ var speed := 60.0  ## base speed in screen pixels per second
 var motion := Motion.FALL
 var motion_time := 0.0
 var motion_duration := 0.0
+## The way the trip goes: the road scrolls this way and the buddy faces it.
+const FORWARD := 1.0
 var rotation := 0.0  ## radians; negative tips the nose up
 var offset := Vector2.ZERO  ## visual-only offset such as bobbing, art px
 var frame := 0
@@ -66,8 +68,8 @@ func process(delta: float) -> void:
 		Motion.IDLE:
 			if not buddy.on_floor():
 				set_motion(Motion.FALL)
-			elif motion_time > motion_duration or buddy.heat > 0.4:
-				set_motion(Motion.MOVE)
+			elif buddy.heat > 0.4:
+				set_motion(Motion.MOVE)  # only ever moves when typed at
 		Motion.MOVE:
 			drive(delta)
 		Motion.FALL:
@@ -138,21 +140,18 @@ func set_motion(new_motion: Motion) -> void:
 			motion_duration = randf_range(1.5, 4.0)
 		Motion.MOVE:
 			motion_duration = randf_range(3.0, 8.0)
-			buddy.facing = [-1.0, 1.0].pick_random()
+			buddy.facing = FORWARD
 
 
-func drive(delta: float) -> void:
+## Going along the road: always forward, and in place, with the road
+## scrolling past underneath, so the buddy stays where you put them.
+func drive(_delta: float) -> void:
 	if not buddy.on_floor():
 		set_motion(Motion.FALL)
 		return
-	var bounds := buddy.bounds()
-	buddy.pos.x += buddy.facing * current_speed() * delta
-	if buddy.pos.x <= bounds.position.x or buddy.pos.x >= bounds.end.x:
-		buddy.pos.x = clampf(buddy.pos.x, bounds.position.x, bounds.end.x)
-		buddy.facing = -buddy.facing
-	buddy.apply_position()
-	# Keep going while being typed at.
-	if motion_time > motion_duration and buddy.heat < 0.2:
+	buddy.facing = FORWARD
+	# Keep going while being typed at, and stop soon after.
+	if motion_time > 0.5 and buddy.heat < 0.2:
 		set_motion(Motion.IDLE)
 
 

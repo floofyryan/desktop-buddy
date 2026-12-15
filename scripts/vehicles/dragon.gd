@@ -67,7 +67,7 @@ func process(delta: float) -> void:
 		Phase.PERCHED:
 			if not buddy.on_floor():
 				_set_phase(Phase.FLYING)
-			elif motion_time > motion_duration or buddy.heat > 0.4:
+			elif buddy.heat > 0.4:  # only takes off when typed at
 				buddy.facing = [-1.0, 1.0].pick_random()
 				_set_phase(Phase.FLYING)
 				_target_y = bounds.end.y - 150.0

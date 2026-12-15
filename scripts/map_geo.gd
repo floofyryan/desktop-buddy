@@ -98,6 +98,8 @@ const PLACES := [
 	["Platte Valley", [40.85, -99.9]], ["Sandhills", [41.9, -101.0]], ["Wind River Range", [43.0, -109.6]],
 	["Great Divide Basin", [42.0, -108.2]], ["Snake River Plain", [43.15, -113.6]], ["Blue Mountains", [45.15, -118.35]],
 	["Flint Hills", [38.8, -96.5]],
+	["Teton Range", [43.75, -110.95]], ["Absaroka Range", [44.95, -110.0]], ["Paradise Valley", [45.38, -110.72]],
+	["Gallatin Valley", [45.75, -111.3]], ["Mission Mts.", [47.45, -113.85]], ["Flathead Lake", [47.9, -114.15]],
 	["Wet Mountains", [38.1, -105.1]], ["Big Bend", [29.85, -83.75]], ["Cumberland Plateau", [35.6, -85.3]], ["Piedmont", [36.2, -79.8]],
 ]
 ## Sights near the road, marked with a star: name, [lat, lon], what it is.
@@ -171,6 +173,12 @@ const LANDMARKS := [
 	["Devil's Gate", [42.44, -107.21], "A deep, narrow notch the Sweetwater River cut straight through a granite ridge."],
 	["Craters of the Moon", [43.42, -113.52], "Lava flows and cinder cones so black and bare the astronauts trained here."],
 	["Multnomah Falls", [45.576, -122.115], "A waterfall dropping 620 feet in two steps, with a footbridge across between them."],
+	["Yellowstone N.P.", [44.6, -110.5], "The first national park, in 1872: half the world's geysers, and herds of bison and elk."],
+	["Grand Teton N.P.", [43.79, -110.68], "Jagged granite peaks rising straight up from the lakes of Jackson Hole."],
+	["Glacier N.P.", [48.7, -113.75], "Glacier-carved peaks and lakes on the Continental Divide, crossed by the Going-to-the-Sun Road."],
+	["Roosevelt Arch", [45.03, -110.705], "The stone arch at Yellowstone's north gate: For the benefit and enjoyment of the people."],
+	["Lewis and Clark Caverns", [45.82, -111.85], "Limestone caves full of stalactites, high above the Jefferson River."],
+	["Bison Range", [47.37, -114.26], "Prairie hills set aside in 1908 for some of the last wild bison."],
 	["Monterey Bay Aquarium", [36.62, -121.9], "A huge aquarium on Cannery Row, with a kelp forest you can watch through glass."],
 	["Effigy Mounds", [43.09, -91.19], "Ancient earth mounds shaped like bears and birds, on the bluffs above the river."],
 	["Cahokia Mounds", [38.66, -90.06], "The biggest earthwork in North America, built by a city here a thousand years ago."],

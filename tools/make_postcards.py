@@ -16,6 +16,7 @@ import numpy as np
 from make_sprites import umbrella as umbrella_art
 from make_sprites import birch, cypress, fern, fir, lighthouse, palm, pumpjack, saguaro, sign66, sign101, windmill
 from make_sprites import covered_wagon, pronghorn, sage
+from make_sprites import bison, geyser, goat, moose
 from spritekit import OUTLINE, RAMPS, Sprite, edge
 
 W, H = 128, 80
@@ -2215,6 +2216,203 @@ def pioneer_oregon_city():
     sp.put(s.rect(-1, 56, W + 1, 60), "ffffff", alpha=0.6)
     return sp
 
+
+def tetons(sp, y, seed=0, snow=True):
+    """The Teton Range: a wall of jagged grey peaks, the Grand in the middle."""
+    s = sp.s
+    peaks = s.poly([(-1, y), (8, y - 12), (14, y - 9), (24, y - 26), (30, y - 20), (38, y - 38), (42, y - 34), (46, y - 40),
+                    (52, y - 28), (60, y - 32), (70, y - 18), (80, y - 22), (92, y - 8), (104, y - 12), (W + 1, y - 2), (W + 1, y)])
+    sp.fill(peaks, "steel", mode="vcyl", bias=0.0, texture=0.25, clump=1.5, seed=seed, outline=False)
+    if snow:
+        sp.put(peaks & s.above(y - 27), "ffffff", alpha=0.9)
+        for x, h in ((26, 18), (40, 26), (58, 20), (78, 12)):
+            sp.put(s.line([(x, y - h - 4), (x + 3, y - h + 10)], 0.6) & peaks, "f2f6fa")
+    return peaks
+
+
+def bigsky_jackson():
+    """Jackson's town square: an arch of shed elk antlers, the boardwalk and the hills behind."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["3f7ccc", "78a8e0", "c4dcf0"], 0, 44)
+    sp.fill(s.poly([(-1, 44), (20, 26), (40, 34), (70, 20), (100, 32), (W + 1, 24), (W + 1, 48), (-1, 48)]), "leaf",
+            mode="flat", outline=False, texture=0.4, seed=1100)
+    for x0 in (4, 74, 98):
+        sp.fill(s.rect(x0, 40, x0 + 22, 60), "wood", mode="flat", texture=0.3, seed=x0, outline=False)
+        sp.fill(s.rect(x0 - 1, 37, x0 + 23, 41), "brown", mode="flat", outline=False)
+        sp.put(s.rect(x0 + 4, 46, x0 + 9, 53) | s.rect(x0 + 13, 46, x0 + 18, 53), "ffe9a0")
+    ground(sp, 60, "cream", seed=1101)
+    arch = s.empty()
+    for k in range(17):
+        a = math.pi * k / 16
+        arch |= s.circle(50 - math.cos(a) * 18, 64 - math.sin(a) * 26, 3.2)
+    arch &= ~s.ellipse(50, 66, 12, 21)
+    sp.fill(arch, "cream", mode="flat", bias=-0.05, texture=0.45, clump=1.2, seed=1102)
+    return sp
+
+
+def bigsky_jenny_lake():
+    """The Grand Teton rising straight up behind Jenny Lake."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["2f6cc0", "6a9ad8", "b8d4ee"], 0, 46)
+    cloud(sp, 100, 10, 1.0)
+    tetons(sp, 50, seed=1110)
+    sp.fill(s.rect(-1, 46, W + 1, 54), "green", mode="flat", outline=False, texture=0.45, seed=1111)
+    for x in range(2, 128, 7):
+        pine(sp, x, 52 + (x * 5) % 4, 10, seed=x + 1110)
+    water(sp, 56, H, ["1e5a8a", "3a86b8", "d8ecf8"], seed=1112)
+    return sp
+
+
+def bigsky_old_faithful():
+    """Old Faithful going up, white against the blue, the inn's roof in the pines."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["3878c8", "74a4dc", "c0d8ee"], 0, 56)
+    for x in range(0, 128, 6):
+        pine(sp, x, 56, 12 + (x * 3) % 6, seed=x + 1120)
+    sp.fill(s.poly([(92, 50), (104, 38), (116, 50)]), "brown", mode="flat", outline=False)
+    sp.fill(s.rect(94, 50, 114, 56), "wood", mode="flat", outline=False)
+    ground(sp, 56, "cream", seed=1121)
+    plume = s.poly([(42, 64), (40, 40), (34, 24), (38, 12), (46, 6), (54, 10), (58, 22), (54, 40), (52, 64)])
+    sp.fill(plume | s.circle(38, 16, 7) | s.circle(52, 12, 8) | s.circle(30, 26, 5) | s.circle(58, 24, 5), "white",
+            mode="vcyl", bias=0.1, outline=False)
+    sp.fill(s.poly([(44, 64), (45.5, 30), (48.5, 30), (50, 64)]), "white", mode="flat", outline=False, bias=0.2)
+    sp.fill(s.ellipse(47, 65, 18, 4), "cream", mode="flat", outline=False, bias=0.15)
+    stamp(sp, bison(), 92, 64)
+    return sp
+
+
+def bigsky_grand_prismatic():
+    """Grand Prismatic Spring from above: rings of blue, green, yellow and orange in a cloud of steam."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["5a8ccc", "92b8e0", "d4e4f2"], 0, 24)
+    for x in range(0, 128, 7):
+        pine(sp, x, 24, 8, seed=x + 1130)
+    ground(sp, 22, "cream", seed=1131)
+    for (rx, ry), color in zip(((60, 24), (52, 20), (44, 17), (36, 14), (26, 10), (16, 6)),
+                               ("b8502a", "ec8233", "e5c13a", "8cc06a", "3aa0c8", "1f6fae")):
+        sp.put(s.ellipse(64, 52, rx, ry), color)
+    sp.put(s.ellipse(50, 44, 30, 8), "ffffff", alpha=0.5)
+    sp.put(s.ellipse(80, 50, 22, 5), "ffffff", alpha=0.35)
+    return sp
+
+
+def bigsky_canyon():
+    """The Lower Falls dropping into the yellow-walled Grand Canyon of the Yellowstone."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["3c78c8", "76a6dc", "c2d8ee"], 0, 20)
+    for x in range(0, 128, 6):
+        pine(sp, x, 20, 9, seed=x + 1140)
+    left = s.poly([(-1, 18), (40, 18), (50, 40), (54, 80), (-1, 81)])
+    right = s.poly([(W + 1, 18), (80, 18), (72, 40), (70, 80), (W + 1, 81)])
+    sp.fill(left | right, "gold", mode="vcyl", bias=0.1, texture=0.4, clump=1.5, seed=1141, outline=False)
+    sp.put((left | right) & s.rect(-1, 30, W + 1, 34), RAMPS["orange"][2], alpha=0.6)
+    sp.put((left | right) & s.rect(-1, 52, W + 1, 55), RAMPS["cream"][3], alpha=0.6)
+    falls = s.poly([(56, 22), (66, 22), (66, 66), (56, 66)])
+    sp.fill(falls, "white", mode="flat", outline=False)
+    sp.fill(s.poly([(40, 18), (80, 18), (72, 40), (66, 22), (56, 22), (50, 40)]), "green", mode="flat", outline=False, seed=1142, texture=0.4)
+    sp.fill(s.poly([(54, 66), (70, 66), (70, 81), (54, 81)]), "cyan", mode="vcyl", outline=False)
+    sp.put(s.ellipse(61, 68, 10, 3), "ffffff", alpha=0.7)
+    return sp
+
+
+def bigsky_mammoth():
+    """Mammoth Hot Springs: terraces of white travertine stepping down the hill."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["4a84cc", "84b0e0", "c8dcf0"], 0, 30)
+    sp.fill(s.poly([(-1, 30), (30, 16), (70, 24), (100, 12), (W + 1, 22), (W + 1, 34), (-1, 34)]), "sage", mode="flat",
+            outline=False, texture=0.4, seed=1150)
+    sp.fill(s.rect(-1, 33, W + 1, H + 1), "cream", mode="flat", outline=False, bias=-0.1, texture=0.35, seed=1156)
+    for k, (x0, x1, y) in enumerate(((10, 118, 34), (14, 108, 44), (22, 98, 54), (30, 90, 64), (40, 82, 72))):
+        step = s.poly([(x0, y), (x1, y), (x1 + 4, y + 10), (x0 - 4, y + 10)])
+        sp.fill(step, "white", mode="vcyl", bias=0.05, texture=0.2, seed=1151 + k, outline=False)
+        sp.put(s.rect(x0, y + 1, x1, y + 3), ["d9b07a", "e8c088", "c48a5a"][k % 3], alpha=0.8)
+        sp.put(s.rect(x0 + 4, y - 0.5, x1 - 4, y + 1), "7fc8e0", alpha=0.7)
+    sp.put(s.ellipse(40, 30, 14, 5), "ffffff", alpha=0.45)
+    return sp
+
+
+def bigsky_helena():
+    """Helena: the capitol's copper dome and the old cathedral spires under the hills."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["3f78c4", "7aa8dc", "c6dcf0"], 0, 48)
+    sp.fill(s.poly([(-1, 46), (24, 30), (50, 38), (82, 22), (W + 1, 36), (W + 1, 50), (-1, 50)]), "sage", mode="flat",
+            outline=False, texture=0.4, seed=1160)
+    sp.fill(s.rect(-1, 48, W + 1, H + 1), "sage", mode="flat", outline=False, bias=-0.1, texture=0.35, seed=1163)
+    for x in (30, 40):
+        sp.fill(s.poly([(x, 52), (x, 24), (x + 3, 14), (x + 6, 24), (x + 6, 52)]), "steel", mode="vcyl", outline=False)
+    sp.fill(s.rect(64, 44, 112, 62), "cream", mode="vcyl", outline=False)
+    sp.fill(s.rect(80, 34, 96, 44), "cream", mode="vcyl", outline=False)
+    sp.fill(s.ellipse(88, 34, 8, 8) & s.above(34), "green", mode="vcyl", bias=0.1, outline=False)
+    for x in range(67, 110, 5):
+        sp.put(s.rect(x, 48, x + 1.5, 60), RAMPS["cream"][1])
+    building(sp, 2, 50, 24, 64, ramp="brown", seed=1161)
+    ground(sp, 62, "leaf", seed=1162)
+    return sp
+
+
+def bigsky_lake_mcdonald():
+    """Lake McDonald: red, green and blue pebbles under clear water, the peaks beyond."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["3470c0", "6c9cd8", "b8d4ee"], 0, 30)
+    peaks = s.poly([(-1, 30), (14, 14), (26, 22), (44, 6), (60, 20), (78, 10), (96, 22), (112, 12), (W + 1, 24), (W + 1, 32), (-1, 32)])
+    sp.fill(peaks, "steel", mode="vcyl", outline=False, texture=0.3, seed=1170)
+    sp.put(peaks & s.above(14), "ffffff")
+    sp.fill(s.rect(-1, 28, W + 1, 36), "green", mode="flat", outline=False, texture=0.45, seed=1171)
+    water(sp, 36, 52, ["2a6c96", "4a8cb8", "d8ecf8"], seed=1172)
+    sp.put(s.rect(-1, 52, W + 1, H + 1), "6fa9b8")
+    rng = np.random.RandomState(1173)
+    for _ in range(140):
+        x, y = rng.randint(0, W), rng.randint(52, H)
+        r = 1.2 + (y - 52) / 12
+        color = ["b0443a", "4a8a4c", "3a5f9e", "c87a3a", "7a4a8a"][rng.randint(0, 5)]
+        sp.put(s.ellipse(x, y, r * 1.3, r), color)
+    sp.put(s.rect(-1, 52, W + 1, H + 1), "9fd8f0", alpha=0.25)
+    return sp
+
+
+def bigsky_logan_pass():
+    """Logan Pass: a mountain goat on the meadow, the Garden Wall and Going-to-the-Sun Road behind."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["2e68bc", "6496d4", "b0ceec"], 0, 40)
+    cloud(sp, 30, 12, 1.1)
+    wall = s.poly([(-1, 44), (10, 20), (22, 26), (36, 8), (50, 18), (64, 12), (82, 26), (98, 16), (116, 28), (W + 1, 22), (W + 1, 50), (-1, 50)])
+    sp.fill(wall, "steel", mode="vcyl", outline=False, texture=0.3, clump=1.5, seed=1180)
+    sp.put(wall & s.above(18), "ffffff")
+    sp.put(s.line([(-1, 40), (40, 34), (80, 38), (W + 1, 32)], 0.8), "8a8496")
+    ground(sp, 48, "leaf", seed=1181)
+    rng = np.random.RandomState(1182)
+    for _ in range(60):
+        x, y = rng.randint(0, W), rng.randint(50, H)
+        sp.put(s.rect(x, y, x + 1, y + 1), ["fff28a", "f0a0c8", "ffffff", "c8a0f0"][rng.randint(0, 4)])
+    stamp(sp, goat(), 70, 70)
+    return sp
+
+
+def bigsky_st_mary():
+    """Wild Goose Island, a little tuft of trees in the wind-ruffled blue of St. Mary Lake."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["3a74c4", "78a6dc", "c4dcf0"], 0, 40)
+    mts = s.poly([(-1, 42), (16, 18), (30, 28), (50, 10), (70, 26), (90, 14), (110, 30), (W + 1, 24), (W + 1, 44), (-1, 44)])
+    sp.fill(mts, "steel", mode="vcyl", outline=False, texture=0.3, seed=1190)
+    sp.put(mts & s.above(20), "ffffff")
+    sp.put(mts & s.below(34), RAMPS["leaf"][1], alpha=0.7)
+    water(sp, 42, H, ["1f4f86", "2f6aa8", "d0e4f4"], seed=1191)
+    sp.fill(s.ellipse(64, 54, 9, 2.2), "cream", mode="flat", outline=False, bias=-0.1)
+    for x in (58, 62, 66, 70):
+        pine(sp, x, 54, 8 + (x % 3), seed=x + 1192)
+    return sp
+
+
 POSTCARDS = {
     "chicago": chicago, "st_louis": st_louis, "okc": oklahoma_city, "amarillo": amarillo,
     "albuquerque": albuquerque, "flagstaff": flagstaff, "santa_monica": santa_monica,
@@ -2240,6 +2438,10 @@ POSTCARDS = {
     "scotts_bluff": pioneer_scotts_bluff, "fort_laramie": pioneer_fort_laramie, "independence_rock": pioneer_independence_rock,
     "south_pass": pioneer_south_pass, "twin_falls": pioneer_twin_falls, "boise": pioneer_boise,
     "baker_city": pioneer_baker_city, "the_dalles": pioneer_the_dalles, "oregon_city": pioneer_oregon_city,
+    "jackson": bigsky_jackson, "jenny_lake": bigsky_jenny_lake, "old_faithful": bigsky_old_faithful,
+    "grand_prismatic": bigsky_grand_prismatic, "canyon": bigsky_canyon, "mammoth": bigsky_mammoth,
+    "helena": bigsky_helena, "lake_mcdonald": bigsky_lake_mcdonald, "logan_pass": bigsky_logan_pass,
+    "st_mary": bigsky_st_mary,
 }
 
 

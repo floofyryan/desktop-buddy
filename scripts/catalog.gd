@@ -46,6 +46,8 @@ const VEHICLES := [
 		desc = "Floats lazily down its own little river in a big black inner tube, a cooler bobbing along behind. Double-click to splash."},
 	{id = "freighter", name = "Lake Freighter", feet = 48.0, script = "res://scripts/vehicles/freighter.gd",
 		desc = "A long Great Lakes ore boat, pilothouse up front and engines at the back, on its own little lake. Double-click for the whistle."},
+	{id = "horse", name = "Horse", feet = 47.0, script = "res://scripts/vehicles/horse.gd",
+		desc = "A trusty bay horse in a western saddle, trotting the trail through Big Sky Country. Double-click to rear up and whinny."},
 	{id = "wagon", name = "Covered Wagon", feet = 49.0, script = "res://scripts/vehicles/wagon.gd",
 		desc = "A prairie schooner with a white canvas top, pulled by a patient ox along the old trail. Double-click to crack on."},
 	{id = "balloon", name = "Hot Air Balloon", feet = 22.0, script = "res://scripts/vehicles/balloon.gd",
@@ -96,6 +98,7 @@ const HATS := [
 	{id = "hat_armadillo", name = "Armadillo", texture = "res://art/hat_armadillo.png", perch = true},
 	{id = "hat_moose", name = "Moose Antlers", texture = "res://art/hat_moose.png", perch = true},
 	{id = "hat_bonnet", name = "Sunbonnet", texture = "res://art/hat_bonnet.png"},
+	{id = "hat_bison", name = "Bison Cap", texture = "res://art/hat_bison.png"},
 ]
 
 ## The default jumpsuit is part of the pilot sprite; the others are drawn over it.
@@ -164,6 +167,7 @@ const EXTRAS := [
 	{id = "extra_peaches", name = "Peach Basket", texture = "res://art/extra_peaches.png"},
 	{id = "extra_paddle", name = "Kayak Paddle", texture = "res://art/extra_paddle.png", behind = true},
 	{id = "extra_fiddle", name = "Fiddle", texture = "res://art/extra_fiddle.png"},
+	{id = "extra_lasso", name = "Lasso", texture = "res://art/extra_lasso.png"},
 ]
 
 ## Paint applies to whichever vehicle you're using. "rainbow" cycles colours.
@@ -336,6 +340,24 @@ const PAINTS := [
 	{id = "paint_columbia", name = "Columbia Blue", color = "2c5d8f"},
 	{id = "paint_mthood", name = "Mount Hood Snow", color = "e6eef2"},
 	{id = "paint_willamette", name = "Willamette Green", color = "3f6b4f"},
+	{id = "paint_grandteton", name = "Grand Teton Granite", color = "7d8896"},
+	{id = "paint_oxbow", name = "Oxbow Bend", color = "3d7f8f"},
+	{id = "paint_westthumb", name = "West Thumb Blue", color = "2b8fb8"},
+	{id = "paint_prismatic", name = "Prismatic Orange", color = "e07a2c"},
+	{id = "paint_norris", name = "Norris Milk", color = "b9d7d2"},
+	{id = "paint_lowerfalls", name = "Canyon Yellow", color = "d9b43c"},
+	{id = "paint_lamar", name = "Lamar Valley", color = "8a9a4f"},
+	{id = "paint_travertine", name = "Travertine", color = "efe7d6"},
+	{id = "paint_northgate", name = "North Gate Stone", color = "8b7766"},
+	{id = "paint_paradise", name = "Paradise Valley", color = "6e9a5e"},
+	{id = "paint_bridger", name = "Bridger Blue", color = "4f6fa0"},
+	{id = "paint_headwaters", name = "Headwaters", color = "3f7c6e"},
+	{id = "paint_lastchance", name = "Last Chance Gold", color = "c9962e"},
+	{id = "paint_clarkfork", name = "Clark Fork", color = "4d7f99"},
+	{id = "paint_flathead", name = "Flathead Cherry", color = "9e2434"},
+	{id = "paint_mcdonald", name = "Lake McDonald Pebble", color = "a8553f"},
+	{id = "paint_sunroad", name = "Going-to-the-Sun", color = "e9a23b"},
+	{id = "paint_stmary", name = "St. Mary Blue", color = "2a5f8c"},
 	{id = "paint_rainbow", name = "Rainbow", color = "rainbow"},
 ]
 
@@ -383,6 +405,9 @@ const DECALS := [
 	{id = "decal_pony", name = "Pony Express Rider", texture = "res://art/vehicles/decal_pony.png"},
 	{id = "decal_chimney", name = "Chimney Rock", texture = "res://art/vehicles/decal_chimney.png"},
 	{id = "decal_wagonwheel", name = "Wagon Wheel", texture = "res://art/vehicles/decal_wagonwheel.png"},
+	{id = "decal_teton", name = "Teton Peaks", texture = "res://art/vehicles/decal_teton.png"},
+	{id = "decal_geyser", name = "Geyser", texture = "res://art/vehicles/decal_geyser.png"},
+	{id = "decal_goat", name = "Mountain Goat", texture = "res://art/vehicles/decal_goat.png"},
 ]
 
 ## Speeds up every vehicle and multiplies your feet per key, installed as soon
@@ -427,6 +452,7 @@ const ACHIEVEMENTS := [
 	{id = "trip_11", name = "Lone Star", desc = "Drive through the Hill Country to Big Bend, San Antonio to Santa Elena Canyon", stat = "drove_hillcountry", goal = 1, feet = 50000},
 	{id = "trip_12", name = "Inland Seas", desc = "Drive the Great Lakes, the Sleeping Bear Dunes to Duluth", stat = "drove_greatlakes", goal = 1, feet = 50000},
 	{id = "trip_13", name = "Go West", desc = "Drive the Pioneer Trail, Independence to Oregon City", stat = "drove_pioneer", goal = 1, feet = 50000},
+	{id = "trip_14", name = "Big Sky", desc = "Drive Big Sky Country, Jackson to St. Mary", stat = "drove_bigsky", goal = 1, feet = 50000},
 	{id = "all_trips", name = "See the USA", desc = "Finish every trip at least once", stat = "trips_seen", goal = -1, item = "hat_stars"},
 	{id = "states_5", name = "State Line", desc = "Pass a stop in 5 different states", stat = "states", goal = 5, feet = 5000},
 	{id = "states_10", name = "State Hopper", desc = "Pass a stop in 10 different states", stat = "states", goal = 10, item = "decal_stickers"},

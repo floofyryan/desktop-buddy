@@ -50,6 +50,9 @@ PREFER = {
                 ('US:WY', '220'), US(287), ('US:WY', '28'), US(191), ('US:WY', '372'), ('US:WY', '412'), US(189),
                 ('US:ID', '34'), I(15), I(86), I(84), US(93), US(20), ('US:OR', '86'), US(197), ('US:OR', '216'),
                 ('US:OR', '35'), ('US:OR', '213'), ('US:OR', '99E'), ('name', 'South Pass')],
+    'bigsky': [US(89), US(191), US(26), US(287), ('name', 'Teton Park Road'), ('name', 'Grand Loop Road'),
+               ('name', 'Norris Canyon Road'), ('name', 'Dunraven'), US(212), I(90), US(12), US(287), ('US:MT', '200'),
+               US(93), ('US:MT', '35'), US(2), ('name', 'Going-to-the-Sun Road'), ('name', 'Going to the Sun Road')],
 }
 # Legs that need a hint: (trip, to-stop) -> extra preferences for that leg only.
 LEG_PREFER = {}

@@ -148,6 +148,19 @@ const LIST := [
 		desc = "A great big Idaho potato, a good pound and a half. Bake it in the campfire coals."},
 	{id = "huckleberry_jam", name = "Huckleberry Jam", place = "Government Camp, OR", lat = 45.3, lon = -121.75,
 		desc = "A jar of wild huckleberry jam from the slopes of Mount Hood, purple as the berries."},
+	# Big Sky Country.
+	{id = "antler_arch", name = "Antler Arch", place = "Jackson, WY", lat = 43.48, lon = -110.76,
+		desc = "A little model of the arches of shed elk antlers on Jackson's town square."},
+	{id = "geyser_globe", name = "Geyser Snow Globe", place = "Old Faithful, WY", lat = 44.46, lon = -110.83,
+		desc = "Shake it and Old Faithful goes up in a flurry of white. Right on time."},
+	{id = "bison_plush", name = "Bison Plush", place = "Tower-Roosevelt, WY", lat = 44.91, lon = -110.42,
+		desc = "A soft, shaggy little bison. Much friendlier than the real ones: don't pet those."},
+	{id = "gold_pan", name = "Gold Pan", place = "Helena, MT", lat = 46.59, lon = -112.04,
+		desc = "A little prospector's pan from Last Chance Gulch, with a few flakes of gold still shining in the bottom."},
+	{id = "flathead_cherries", name = "Flathead Cherries", place = "Polson, MT", lat = 47.69, lon = -114.16,
+		desc = "A paper sack of dark sweet cherries from the orchards along Flathead Lake."},
+	{id = "glacier_pebbles", name = "Rainbow Pebbles", place = "Lake McDonald, MT", lat = 48.52, lon = -113.99,
+		desc = "A photo of the red, green and blue pebbles of Lake McDonald. You leave the real ones there."},
 ]
 
 static var _marks := {}

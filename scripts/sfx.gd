@@ -29,6 +29,7 @@ const ENGINES := {
 	tube = {wave = "noise", rumble = true, volume = 0.1},
 	freighter = {wave = "saw", hz = 38, chug = 4, volume = 0.24},
 	wagon = {wave = "noise", rumble = true, chug = 3, volume = 0.12},
+	horse = {wave = "tick", hz = 5, volume = 0.3},
 }
 const ENGINE_DB := -22.0
 

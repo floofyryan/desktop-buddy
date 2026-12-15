@@ -9,8 +9,9 @@ class_name Route
 ## then up the New England coast from Philadelphia and New York City to Acadia in Maine,
 ## through the Colorado Rockies, past the Cascade volcanoes from Seattle to Crater Lake,
 ## from San Antonio through the Texas Hill Country to Big Bend, along the
-## Great Lakes from the Sleeping Bear Dunes to Duluth, and west on the old
-## wagon road of the Pioneer Trail from Independence to Oregon City.
+## Great Lakes from the Sleeping Bear Dunes to Duluth, west on the old
+## wagon road of the Pioneer Trail from Independence to Oregon City, and
+## through Big Sky Country from Jackson Hole and Yellowstone to Glacier.
 ##
 ## Distance is measured in feet. Every key you type moves you along by the
 ## stride of the best vehicle you've unlocked (Catalog.VEHICLES, `feet`): a
@@ -1295,6 +1296,91 @@ const PIONEER := [
 		rewards = ["paint_willamette"]},
 ]
 
+## Big Sky Country: from Jackson Hole under the Tetons, round Yellowstone's
+## geysers, hot springs and canyon, out through the north gate and up
+## Paradise Valley, across Montana's wide valleys by Bozeman, Helena and
+## Missoula, up Flathead Lake, and over the Going-to-the-Sun Road in Glacier.
+const BIG_SKY := [
+	{id = "jackson", name = "Jackson", state = "WY", miles = 0, lat = 43.48, lon = -110.762, major = true,
+		region = "tetons", sight = "Arches of shed elk antlers on the corners of the town square", rewards = []},
+	{id = "jenny_lake", name = "Jenny Lake", state = "WY", miles = 20, lat = 43.75, lon = -110.719, major = true,
+		region = "tetons", sight = "The Grand Teton rising straight out of the lake, nearly 7,000 feet above the water", via = [[43.651, -110.708], [43.685, -110.732]],
+		roads = [["US 89", 0.31], ["Teton Park Road", 0.81]],
+		rewards = ["paint_grandteton"]},
+	{id = "oxbow_bend", name = "Oxbow Bend", state = "WY", miles = 34, lat = 43.866, lon = -110.571,
+		region = "tetons", sight = "A still bend of the Snake River with Mount Moran mirrored in it, and moose in the willows", via = [[43.789, -110.705], [43.809, -110.623], [43.844, -110.61]],
+		roads = [["Teton Park Road", 0.46]],
+		rewards = ["decal_teton", "paint_oxbow"]},
+	{id = "west_thumb", name = "West Thumb", state = "WY", miles = 80, lat = 44.414, lon = -110.579,
+		region = "geysers", sight = "Hot pools steaming right on the shore of Yellowstone Lake", via = [[43.898, -110.576], [43.917, -110.636], [43.966, -110.637], [44.019, -110.695], [44.127, -110.66],
+			[44.154, -110.675], [44.213, -110.661], [44.349, -110.586]], roads = [["US 89", 0.26]],
+		rewards = ["paint_westthumb"]},
+	{id = "old_faithful", name = "Old Faithful", state = "WY", miles = 97, lat = 44.454, lon = -110.83, major = true,
+		region = "geysers", sight = "The geyser that goes up like clockwork, about every hour and a half", via = [[44.43, -110.672], [44.452, -110.687], [44.43, -110.767]], roads = [["Grand Loop Road", 0.5]],
+		rewards = ["horse", "decal_geyser"]},
+	{id = "grand_prismatic", name = "Grand Prismatic Spring", state = "WY", miles = 104, lat = 44.529, lon = -110.835, major = true,
+		region = "geysers", sight = "A hot spring wider than a football field, ringed in orange, yellow, green and deep blue", via = [[44.472, -110.858], [44.519, -110.825]],
+		roads = [["Grand Loop Road", 0.5]],
+		rewards = ["paint_prismatic"]},
+	{id = "norris", name = "Norris Geyser Basin", state = "WY", miles = 127, lat = 44.727, lon = -110.697,
+		region = "geysers", sight = "The hottest, most restless geyser basin, all hissing vents and milky pools", via = [[44.551, -110.805], [44.645, -110.859], [44.657, -110.745], [44.706, -110.745]], roads = [["Grand Loop Road", 0.5]],
+		rewards = ["paint_norris"]},
+	{id = "canyon", name = "Canyon Village", state = "WY", miles = 139, lat = 44.736, lon = -110.493, major = true,
+		region = "geysers", sight = "The Lower Falls plunging into the yellow-walled Grand Canyon of the Yellowstone", via = [[44.703, -110.586]],
+		roads = [["Grand Loop Road", 0.5]],
+		rewards = ["hat_bison", "paint_lowerfalls"]},
+	{id = "tower", name = "Tower-Roosevelt", state = "WY", miles = 157, lat = 44.915, lon = -110.414,
+		region = "bigsky", sight = "Bison herds out in the Lamar Valley, and wolves if you're lucky", via = [[44.769, -110.455], [44.839, -110.442], [44.874, -110.382]], roads = [["Grand Loop Road", 0.5]],
+		rewards = ["paint_lamar"]},
+	{id = "mammoth", name = "Mammoth Hot Springs", state = "WY", miles = 175, lat = 44.976, lon = -110.702, major = true,
+		region = "geysers", sight = "Terraces of white travertine stepping down the hill like a waterfall turned to stone", via = [[44.958, -110.486], [44.941, -110.633]],
+		roads = [["Grand Loop Road", 0.49]],
+		rewards = ["paint_travertine"]},
+	{id = "gardiner", name = "Gardiner", state = "MT", miles = 180, lat = 45.031, lon = -110.705,
+		region = "bigsky", sight = "The old stone arch at the park's north gate, where elk wander through town", roads = [["US 89", 0.5]], rewards = ["paint_northgate"]},
+	{id = "livingston", name = "Livingston", state = "MT", miles = 234, lat = 45.645, lon = -110.568,
+		region = "bigsky", sight = "Up Paradise Valley beside the Yellowstone River, with the Absaroka peaks alongside", via = [[45.066, -110.766], [45.155, -110.822], [45.198, -110.9], [45.312, -110.817], [45.344, -110.757],
+			[45.409, -110.697], [45.432, -110.639], [45.592, -110.571]],
+		roads = [["US 89", 0.5]],
+		rewards = ["paint_paradise"]},
+	{id = "bozeman_mt", name = "Bozeman", state = "MT", miles = 259, lat = 45.677, lon = -111.015,
+		region = "bigsky", sight = "A college town under the Bridger Mountains, with dinosaur bones in its museum", via = [[45.668, -110.809], [45.64, -110.914]],
+		roads = [["US 191", 0.5]],
+		rewards = ["extra_lasso", "paint_bridger"]},
+	{id = "three_forks", name = "Three Forks", state = "MT", miles = 292, lat = 45.903, lon = -111.54,
+		region = "bigsky", sight = "Where the Jefferson, Madison and Gallatin rivers meet to make the Missouri", via = [[45.845, -111.312]],
+		roads = [["I-90", 0.53]],
+		rewards = ["paint_headwaters"]},
+	{id = "helena", name = "Helena", state = "MT", miles = 360, lat = 46.598, lon = -112.039, major = true,
+		region = "bigsky", sight = "Last Chance Gulch, the gold strike that built the state capital", via = [[45.917, -111.597], [46.028, -111.577], [46.18, -111.442], [46.351, -111.54], [46.537, -111.73],
+			[46.583, -111.854]], roads = [["US 287", 0.5]],
+		rewards = ["paint_lastchance"]},
+	{id = "missoula_mt", name = "Missoula", state = "MT", miles = 472, lat = 46.869, lon = -113.98,
+		region = "bigsky", sight = "Where five valleys meet, with a big white M on the hill above town", via = [[46.607, -112.077], [46.575, -112.17], [46.589, -112.269], [46.56, -112.312], [46.556, -112.363],
+			[46.599, -112.626], [46.592, -112.655], [46.542, -112.689], [46.523, -112.812], [46.598, -112.94],
+			[46.619, -113.058], [46.671, -113.147], [46.718, -113.293], [46.697, -113.354], [46.697, -113.486],
+			[46.725, -113.573], [46.727, -113.691], [46.785, -113.718], [46.877, -113.895]], roads = [["US 12", 0.2], ["I-90", 0.69]],
+		rewards = ["paint_clarkfork"]},
+	{id = "polson", name = "Polson", state = "MT", miles = 542, lat = 47.687, lon = -114.124,
+		region = "glacier", sight = "The foot of Flathead Lake, with cherry stands all along the shore", via = [[46.914, -114.035], [46.953, -114.131], [47.013, -114.122], [47.092, -114.041], [47.14, -114.044],
+			[47.244, -114.168], [47.28, -114.185], [47.327, -114.097], [47.672, -114.106]], roads = [["I-90", 0.07], ["MT 200", 0.33], ["US 93", 0.76]],
+		rewards = ["paint_flathead"]},
+	{id = "lake_mcdonald", name = "Lake McDonald", state = "MT", miles = 627, lat = 48.522, lon = -113.989, major = true,
+		region = "glacier", sight = "Pebbles of red, green and blue under the clear water, below the peaks of Glacier", via = [[47.689, -114.053], [47.763, -114.015], [47.84, -114.04], [47.873, -114.027], [47.988, -114.039],
+			[48.028, -114.072], [48.183, -114.11], [48.19, -114.158], [48.226, -114.163], [48.214, -114.277],
+			[48.249, -114.276], [48.32, -114.241], [48.37, -114.241], [48.364, -114.15], [48.384, -114.119],
+			[48.389, -114.044], [48.44, -114.041], [48.495, -113.981]],
+		roads = [["MT 35", 0.32], ["US 2", 0.8]],
+		rewards = ["decal_goat", "paint_mcdonald"]},
+	{id = "logan_pass", name = "Logan Pass", state = "MT", miles = 657, lat = 48.696, lon = -113.718, major = true,
+		region = "glacier", sight = "The top of the Going-to-the-Sun Road, with mountain goats on the meadows", via = [[48.591, -113.892], [48.698, -113.816], [48.726, -113.76], [48.755, -113.8], [48.727, -113.725]],
+		roads = [["Going-to-the-Sun Road", 0.5]],
+		rewards = ["paint_sunroad"]},
+	{id = "st_mary", name = "St. Mary", state = "MT", miles = 674, lat = 48.747, lon = -113.439, major = true,
+		region = "glacier", sight = "Wild Goose Island in the wind-ruffled blue of St. Mary Lake", via = [[48.702, -113.668], [48.68, -113.658], [48.674, -113.612], [48.689, -113.528]], roads = [["Going-to-the-Sun Road", 0.5]],
+		rewards = ["paint_stmary"]},
+]
+
 const TRIPS := [
 	{id = "route66", name = "Route 66", from = "Chicago", to = "Santa Monica", shield = "66", sign = "sign66",
 		bounds = [-119.6, -86.8, 42.4, 33.4], lon_scale = 0.8, seas = [["PACIFIC\nOCEAN", [33.55, -119.45]]], stops = ROUTE_66},
@@ -1328,6 +1414,8 @@ const TRIPS := [
 		sign = "sign_us2", bounds = [-92.5, -83.9, 47.75, 44.5], lon_scale = 0.69, seas = [], stops = GREAT_LAKES},
 	{id = "pioneer", name = "Pioneer Trail", from = "Independence", to = "Oregon City", shield = "26",
 		sign = "sign_us26", bounds = [-123.3, -93.7, 46.3, 38.4], lon_scale = 0.75, seas = [], stops = PIONEER},
+	{id = "bigsky", name = "Big Sky Country", from = "Jackson", to = "St. Mary", shield = "89",
+		sign = "sign_us89", bounds = [-114.7, -109.6, 49.1, 43.2], lon_scale = 0.69, seas = [], stops = BIG_SKY},
 ]
 
 ## State names as the map has them, for each stop's state.

@@ -1,52 +1,408 @@
 extends Window
-## The shop/wardrobe: spend coins on vehicles, outfits, paint and upgrades,
-## and check achievements and typing stats. Built in code so the whole UI
+## The road-trip planner and wardrobe: see the trip map and what each stop
+## unlocks, equip vehicles, outfits and paint, and check achievements and
+## typing stats. Built in code so the whole UI
 ## lives in one readable file.
 
 const PILOT_IDLE := preload("res://art/pilot_idle.png")
-const PREVIEW_SIZE := Vector2(96, 66)
-const DONE_COLOR := Color("7ddc7a")
+## Previews are shown at a whole-number scale so pixels stay square.
+## Vehicle tiles: 3x for most vehicles (the dragon is 80 image pixels wide).
+const PREVIEW_SIZE := Vector2(160, 96)
+## Outfit tiles: the 32x44 buddy at 3x, with room above for crowns.
+## The dressing-room preview in the Style tab: 5x.
+const OUTFIT_SLOTS := ["hat", "suit", "extra"]
+const PAINT_SHADER := preload("res://scripts/paint.gdshader")
+## The window's size at 1x; it's scaled up on high-DPI screens.
+const BASE_SIZE := Vector2i(740, 720)
+const BASE_MIN_SIZE := Vector2i(420, 420)
+## How many days the trip log in the Stats tab shows.
+const LOG_DAYS := 14
+## How wide each road sign in the Postcards tab's sticker book is.
+const ROAD_TILE_WIDTH := 128.0
+const SOUVENIR_TILE_WIDTH := 96.0
+const SOUVENIR_ZOOM := 4.0  ## souvenirs are little 16-pixel pieces of art, drawn big on the shelf
 
-var _coins_label: Label
+var _trip_label: Label
 var _summary_label: Label
 var _status_label: Label
 var _stats_labels := {}
 var _chart: DayChart
-## Every row that needs refreshing when coins or the loadout change.
-var _item_rows: Array = []  # {button, slot, id}
+var _chart_note: Label
+## Everything that needs refreshing when the trip or the loadout change.
+var _tiles: Array = []  # {tile, slot, item, status, art, hover}: clickable item cards
+var _group_labels: Array = []  # {label, title, items}: "Route 66 · 3 of 5 unlocked"
+var _choices: Array = []  # {button, slot, item}: paint swatches and decal buttons
+## The search box and "Show" filter on the Style and Vehicles tabs.
+## Each scope ("style", "vehicles") has its own {text, show}.
+var _filters := {style = {text = "", show = 0}, vehicles = {text = "", show = 0}}
+var _filter_items: Array = []  # {node, item, scope}: a tile or button, shown if its item matches
+## {nodes, items, scope}: headings and groups, shown while any of `items`
+## matches; with no items, shown only while nothing is being filtered.
+var _filter_sections: Array = []
+var _filter_empty := {}  # scope -> "Nothing matches" label
+var _dressing: PilotPreview  # the big preview in the Style tab
+var _try_label: Label
+var _detail_name: Label
+var _detail_button: Button
+## The outfit item the panel by the preview is about (the last one clicked).
+var _detail_slot := "hat"
+var _detail_item := {}
+var _look_tiles: Array = []  # {tile, part, value, hover}: the Buddy tab's pictures
+## scope -> the sub-pages its filter searches, to show one with matches.
+var _page_sets := {}
+var _car_decal: TextureRect  # on the paint preview car
+var _choice_label: Label
+var _paint_try = null  # the paint id being hovered, or null
+var _decal_try = null  # the decal item being hovered, or null
 var _engine_rows: Array = []  # {button, level}
-var _achievement_rows: Array = []  # {achievement, status, progress}
-var _paint_previews: Array[TextureRect] = []  # tinted with the equipped paint
+var _achievement_rows: Array = []  # {achievement, status, progress, bar, holder}
+var _awards_list: VBoxContainer
+var _awards_count: Label
+var _awards_todo: Label
+var _awards_done: Label
+var _stop_rows: Array = []  # {stop, status, bar}, for the trip you're on
+var _stops_list: VBoxContainer
+var _stops_heading: Label
+var _stops_trip := ""  # which trip's stops are listed
+var _small_map: TripMap
+var _year_card: YearCard
+var _year_picker: OptionButton
+var _year_saved: Label
+var _year_show: Button
+var _journal_saved: Label
+var _journal_show: Button
+var _travel_map: TravelMap
+var _travel_saved: Label
+var _travel_show: Button
+var _next_trip_label: Label
+var _next_trip_page: VBoxContainer
+## "Your own trip": where the next drive starts and ends.
+var _plan_from: OptionButton
+var _plan_to: OptionButton
+var _plan_whole: Button
+var _plan_note: Label
+var _plan_key := ""
+var _how_far_label: Label
+var _tabs: TabContainer
+var _trip_cards: Array = []
+var _paint_previews: Array[ShaderMaterial] = []  # tinted with the equipped paint
+var _swatches: Array = []  # {button, key, index}
+var _blush_toggle: CheckButton
+var _big_map: Window
+var _postcards: Array = []  # {view, stop, note}
+var _road_signs: Array = []  # {road, sign, name}
+var _road_count: Label
+var _souvenirs: Array = []  # {souvenir, holder, art, name}
+var _souvenir_count: Label
+var _souvenir_window: Window
+var _trip_log_list: VBoxContainer
+var _trip_log_key := ""
+var _trip_log_window: Window
+var _root: Control
+var _souvenir_art: TextureRect
+var _souvenir_title: Label
+var _souvenir_note: Label
+var _souvenir_where: Label
+var _card_window: Window
+var _big_card: Postcard
+var _card_note: Label
+var _card_saved: Label
+var _card_show: Button
+var _postcard_count: Label
+var _log_rows: Array = []  # {box, title, detail}, newest day first
+var _log_empty: Label
+var _goal_picker: OptionButton
+## Settings tab: setting key -> its CheckBox.
+var _setting_boxes := {}
+var _size_picker: OptionButton
+var _save_note: Label
+var _update_label: Label
+var _update_get: Button
+var _shown_scale := 0.0
+var _tour: PanelContainer
+var _tour_step := 0
+var _tour_title: Label
+var _tour_text: Label
+var _tour_count: Label
+var _tour_back: Button
+var _tour_next: Button
+var _built_palette := _palette_key()  # the colours the Garage was built in
+var _page_sets_all: Array = []  # every row of pages made by _sub_pages
+var _goal_bar: ProgressBar
+var _goal_label: Label
+var _goal_note: Label
+var _holiday_banner: PanelContainer
+var _holiday_title: Label
+var _holiday_text: Label
+## The banner's colour for each holiday.
+const HOLIDAY_COLORS := {winter = Color("2f6b4a"), halloween = Color("8a4a1c"), fourth = Color("2c4a8a")}
 
 
 func _init() -> void:
 	title = "Garage"
-	size = Vector2i(560, 640)
-	min_size = Vector2i(420, 420)
+	theme = UiTheme.make()
+	size = BASE_SIZE
+	min_size = BASE_MIN_SIZE
 	visible = false
 	close_requested.connect(hide)
 
 
 func _ready() -> void:
+	add_child(KeyShortcuts.new())
 	_build_ui()
-	GameState.coins_changed.connect(_refresh)
-	GameState.loadout_changed.connect(_refresh)
-	GameState.achievement_unlocked.connect(func(_a): _refresh())
-	GameState.settings_changed.connect(_refresh)
-	KeyCounter.connection_changed.connect(func(_c): _refresh())
+	_refresh_holiday()
+	_refresh_look()
+	# Typing moves you along with every key: while the Garage is hidden that
+	# only marks it out of date, and while it's open it catches up a few
+	# times a second, so it never slows the typing down.
+	GameState.feet_changed.connect(_queue_refresh)
+	GameState.achievement_unlocked.connect(func(_a): _queue_refresh())
+	KeyCounter.connection_changed.connect(func(_c): _queue_refresh())
+	GameState.loadout_changed.connect(_refresh_now)
+	GameState.settings_changed.connect(_refresh_now)
+	GameState.look_changed.connect(_refresh_look)
 	_refresh()
 
 
+## Whether the Garage needs refreshing (see _queue_refresh), and when it last was.
+var _stale := false
+var _refreshed_ms := 0
+const REFRESH_EVERY_MS := 250
+
+
+func _queue_refresh() -> void:
+	_stale = true
+	if visible and Time.get_ticks_msec() - _refreshed_ms >= REFRESH_EVERY_MS:
+		_refresh()
+
+
+## For changes made in the Garage itself, shown at once (when it's open).
+func _refresh_now() -> void:
+	if visible:
+		_refresh()
+	else:
+		_stale = true
+
+
 func _process(_delta: float) -> void:
-	if visible and GameState.equipped("paint").color == "rainbow":
+	if visible and _stale and Time.get_ticks_msec() - _refreshed_ms >= REFRESH_EVERY_MS:
+		_refresh()
+	if visible and (GameState.equipped("paint").color == "rainbow" or _paint_try == "paint_rainbow"):
 		_update_paint_previews()
 
 
 func open() -> void:
-	_refresh()
+	_refresh_holiday()
+	if _stale:
+		_refresh()
+	if not visible:
+		UiTheme.fit_window(self, BASE_SIZE, BASE_MIN_SIZE)
+	_keep_wide_enough()
 	show()
 	move_to_center()
 	grab_focus()
+	if not GameState.settings.tour_done:
+		start_tour()
+
+
+## Never lets the window get narrower than its widest page (the tiles two
+## across), so nothing is cut off at the right; it can be as short as you like.
+func _keep_wide_enough() -> void:
+	var needed := int(ceil(_root.get_combined_minimum_size().x * content_scale_factor))
+	if min_size.x < needed:
+		min_size.x = needed
+	if size.x < needed:
+		size.x = needed
+
+
+## The Garage's keys (see KeyShortcuts). Returns true if it used the key.
+func shortcut(event: InputEventKey) -> bool:
+	var ctrl := event.ctrl_pressed or event.meta_pressed
+	if event.keycode == KEY_ESCAPE and not ctrl:
+		if _tour and _tour.visible:
+			end_tour()
+		else:
+			hide()
+		return true
+	if not ctrl:
+		return false
+	match event.keycode:
+		KEY_TAB:
+			_step_tab(-1 if event.shift_pressed else 1)
+		KEY_PAGEDOWN:
+			_step_tab(1)
+		KEY_PAGEUP:
+			_step_tab(-1)
+		KEY_BRACKETRIGHT:
+			_step_page(1)
+		KEY_BRACKETLEFT:
+			_step_page(-1)
+		KEY_F:
+			var search := _tabs.get_current_tab_control().find_child("Search", true, false) as LineEdit
+			if search == null:
+				return false
+			search.grab_focus()
+		_:
+			if event.keycode >= KEY_1 and event.keycode < KEY_1 + _tabs.get_tab_count():
+				_tabs.current_tab = event.keycode - KEY_1
+				_focus_tabs()
+			else:
+				return false
+	return true
+
+
+func _step_tab(step: int) -> void:
+	_tabs.current_tab = posmod(_tabs.current_tab + step, _tabs.get_tab_count())
+	_focus_tabs()
+
+
+## Puts the keyboard on the tab row, so Tab goes on into the page.
+func _focus_tabs() -> void:
+	_tabs.get_tab_bar().grab_focus()
+
+
+func _step_page(step: int) -> void:
+	var pages := _current_pages()
+	if pages.is_empty():
+		return
+	var place: Array = where()
+	var button: Button = pages[posmod(place[1] + step, pages.size())].get_meta("button")
+	button.button_pressed = true
+	button.grab_focus()
+
+
+## Which tab and page are showing, for go_to.
+func where() -> Array:
+	var pages := _current_pages()
+	var page := 0
+	for i in pages.size():
+		if pages[i].visible:
+			page = i
+	return [_tabs.current_tab, page]
+
+
+func go_to(place: Array) -> void:
+	_tabs.current_tab = place[0]
+	var pages := _current_pages()
+	if place[1] < pages.size():
+		_show_page(pages[place[1]])
+
+
+## The row of pages on the tab that's showing (empty if it has none).
+func _current_pages() -> Array:
+	var tab := _tabs.get_current_tab_control()
+	for pages in _page_sets_all:
+		if tab.is_ancestor_of(pages[0]):
+			return pages
+	return []
+
+
+## Opens the Garage at the trip cards, to choose where to go next.
+func open_trip_choice() -> void:
+	open()
+	_tabs.current_tab = 0
+	_show_page(_next_trip_page)
+
+
+# --- Tour ---------------------------------------------------------------------
+
+## The first time the Garage opens, a card along the bottom shows you round
+## it, a tab at a time: [tab, title, text].
+const TOUR := [
+	[0, "Welcome to the Garage!", "Everything about your road trip is here, one tab each along the top. "
+			+ "This quick tour shows you what's where. You can see it again any time from Settings."],
+	[0, "Trip", "The map of the trip you're on, with your buddy where you are now. Click it for a big map. "
+			+ "The buttons above the map switch to the stops ahead, the next trip and your trip log."],
+	[1, "Buddy", "Change how your buddy looks: skin, hair, eyes, brows, mouth, beard and glasses. "
+			+ "Pick a page at the top, then click a face. It's all free."],
+	[2, "Outfits", "Hats, clothes and extras, like an inventory. Click a slot to see it on your buddy, "
+			+ "with where it comes from, and Wear it. A padlock means you haven't got it yet."],
+	[3, "Vehicles", "Faster rides take you further for every key. Paint and decals are here too."],
+	[4, "Collection", "The postcards, road signs and souvenirs you pick up along the way."],
+	[5, "Awards", "Awards to earn, the nearest to done first. Some give bonus miles or new things to wear."],
+	[6, "Stats", "How much you've typed and how fast, a chart of the last two weeks, your daily goal, "
+			+ "where you've been and a journal of the trip."],
+	[7, "Settings", "Sounds, the trip, text size and colours (high contrast or colour-blind friendly), "
+			+ "updates and your save. Keyboard: Ctrl+Tab changes tab, Ctrl+[ and ] change page, Tab and Enter pick."],
+]
+
+
+func start_tour() -> void:
+	if _tour == null:
+		_build_tour()
+	_tour.visible = true
+	_show_tour_step(0)
+
+
+func end_tour() -> void:
+	if _tour:
+		_tour.visible = false
+	if not GameState.settings.tour_done:
+		GameState.set_setting("tour_done", true)
+	_tabs.current_tab = 0
+
+
+func _build_tour() -> void:
+	_tour = PanelContainer.new()
+	var box := UiTheme._box(UiTheme.CARD, 3, 10, 12)
+	box.border_color = UiTheme.GOLD
+	box.shadow_color = Color(0, 0, 0, 0.5)
+	box.shadow_size = 8
+	_tour.add_theme_stylebox_override("panel", box)
+	_tour.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	_tour.offset_left = 24
+	_tour.offset_right = -24
+	_tour.offset_bottom = -56
+	_tour.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_root.add_sibling(_tour)
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 6)
+	_tour.add_child(column)
+	_tour_title = Label.new()
+	_tour_title.add_theme_font_override("font", UiTheme.FONT_BOLD)
+	_tour_title.add_theme_font_size_override("font_size", 20)
+	_tour_title.add_theme_color_override("font_color", UiTheme.GOLD)
+	column.add_child(_tour_title)
+	_tour_text = Label.new()
+	_tour_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_tour_text.custom_minimum_size.x = 300
+	column.add_child(_tour_text)
+	var buttons := HBoxContainer.new()
+	buttons.add_theme_constant_override("separation", 8)
+	column.add_child(buttons)
+	_tour_count = _dim_label("")
+	_tour_count.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	buttons.add_child(_tour_count)
+	var skip := Button.new()
+	skip.text = "Skip the tour"
+	skip.pressed.connect(end_tour)
+	buttons.add_child(skip)
+	_tour_back = Button.new()
+	_tour_back.text = "Back"
+	_tour_back.pressed.connect(func(): _show_tour_step(_tour_step - 1))
+	buttons.add_child(_tour_back)
+	_tour_next = Button.new()
+	_tour_next.pressed.connect(func():
+		if _tour_step == TOUR.size() - 1:
+			end_tour()
+		else:
+			_show_tour_step(_tour_step + 1))
+	buttons.add_child(_tour_next)
+
+
+func _show_tour_step(step: int) -> void:
+	_tour_step = clampi(step, 0, TOUR.size() - 1)
+	var stop: Array = TOUR[_tour_step]
+	_tabs.current_tab = stop[0]
+	var pages := _current_pages()
+	if not pages.is_empty():
+		_show_page(pages[0])
+	_tour_title.text = stop[1]
+	_tour_text.text = stop[2]
+	_tour_count.text = "%d of %d" % [_tour_step + 1, TOUR.size()]
+	_tour_back.disabled = _tour_step == 0
+	_tour_next.text = "Done" if _tour_step == TOUR.size() - 1 else "Next"
+	_tour_next.grab_focus()
 
 
 # --- Layout -------------------------------------------------------------------
@@ -61,35 +417,47 @@ func _build_ui() -> void:
 	for side in ["left", "right", "top", "bottom"]:
 		margin.add_theme_constant_override("margin_" + side, 12)
 	add_child(margin)
+	_root = margin
 
 	var layout := VBoxContainer.new()
 	layout.add_theme_constant_override("separation", 6)
 	margin.add_child(layout)
 
-	_coins_label = Label.new()
-	_coins_label.add_theme_font_size_override("font_size", 24)
-	_coins_label.add_theme_color_override("font_color", Color(1.0, 0.85, 0.3))
-	layout.add_child(_coins_label)
+	_trip_label = Label.new()
+	_trip_label.add_theme_font_override("font", UiTheme.FONT_BOLD)
+	_trip_label.add_theme_font_size_override("font_size", 24)
+	_trip_label.add_theme_color_override("font_color", UiTheme.GOLD)
+	_trip_label.add_theme_color_override("font_outline_color", UiTheme.OUTLINE)
+	_trip_label.add_theme_constant_override("outline_size", 6)
+	layout.add_child(_trip_label)
 	_summary_label = Label.new()
+	_summary_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	layout.add_child(_summary_label)
 	_status_label = _dim_label("")
 	_status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	layout.add_child(_status_label)
+	_build_holiday_banner(layout)
 
 	var tabs := TabContainer.new()
+	_tabs = tabs
 	tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	tabs.use_hidden_tabs_for_min_size = true  # as wide as the widest page, whichever is shown
 	layout.add_child(tabs)
-	_build_outfit_tab(_add_tab(tabs, "Outfit"))
+	_build_trip_tab(_add_tab(tabs, "Trip"))
+	_build_buddy_tab(tabs)
+	_build_style_tab(tabs)
 	_build_vehicle_tab(_add_tab(tabs, "Vehicles"))
-	_build_achievements_tab(_add_tab(tabs, "Achievements"))
+	_build_postcards_tab(_add_tab(tabs, "Collection"))
+	_build_achievements_tab(_add_tab(tabs, "Awards"))
 	_build_stats_tab(_add_tab(tabs, "Stats"))
+	_build_settings_tab(_add_tab(tabs, "Settings"))
 
 	var footer := HBoxContainer.new()
 	layout.add_child(footer)
 	if OS.has_feature("editor"):
 		var cheat := Button.new()
-		cheat.text = "+1000 coins (debug)"
-		cheat.pressed.connect(GameState.add_coins.bind(1000))
+		cheat.text = "+10 miles (debug)"
+		cheat.pressed.connect(GameState.add_feet.bind(10 * Route.FEET_PER_MILE))
 		footer.add_child(cheat)
 	var spacer := Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -102,51 +470,439 @@ func _build_ui() -> void:
 	footer.add_child(quit)
 
 
-func _build_outfit_tab(list: VBoxContainer) -> void:
-	_add_heading(list, "Hats")
-	for item in Catalog.HATS:
-		_add_item_row(list, "hat", item, _pilot_layers(item.texture, false))
-	_add_heading(list, "Suits")
-	for item in Catalog.SUITS:
-		_add_item_row(list, "suit", item, _pilot_layers(item.texture, false))
-	_add_heading(list, "Extras")
-	for item in Catalog.EXTRAS:
-		_add_item_row(list, "extra", item, _pilot_layers(item.texture, item.get("behind", false)))
+## A strip under the trip summary on holidays, saying what's out by the road.
+func _build_holiday_banner(layout: VBoxContainer) -> void:
+	_holiday_banner = PanelContainer.new()
+	layout.add_child(_holiday_banner)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	_holiday_banner.add_child(row)
+	_holiday_title = Label.new()
+	_holiday_title.add_theme_font_override("font", UiTheme.FONT_BOLD)
+	_holiday_title.add_theme_color_override("font_color", UiTheme.GOLD)
+	row.add_child(_holiday_title)
+	_holiday_text = Label.new()
+	_holiday_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_holiday_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	row.add_child(_holiday_text)
 
 
-func _build_vehicle_tab(list: VBoxContainer) -> void:
-	_add_heading(list, "Vehicles")
-	for item in Catalog.VEHICLES:
-		var layers := [[PILOT_IDLE, Color.WHITE, false]]
-		if item.id != "feet":
-			layers = _vehicle_layers(item.id, null)
-		_add_item_row(list, "vehicle", item, layers, item.desc)
-
-	_add_heading(list, "Paint (all vehicles)")
-	for item in Catalog.PAINTS:
-		var color := Color.WHITE if item.color == "rainbow" else Color(item.color)
-		_add_item_row(list, "paint", item, _vehicle_layers("car", color))
-
-	_add_heading(list, "Car decals")
-	var car: Dictionary = Vehicle.load_frames("car", "front")[0]
-	for item in Catalog.DECALS:
-		var layers := [[car.paint, null, true], [car.lines, Color.WHITE, false]]
-		if item.texture:
-			layers.append([load(item.texture), Color.WHITE, false])
-		_add_item_row(list, "decal", item, layers)
-
-	_add_heading(list, "Engine (speeds up every vehicle)")
-	for level in range(1, Catalog.ENGINE_LEVELS.size()):
-		var info: Dictionary = Catalog.ENGINE_LEVELS[level]
-		var row := _add_row(list, info.name, "%d coins · %s speed" % [info.price,
-				("x%.1f" % info.multiplier).trim_suffix(".0")], [])
-		row.button.pressed.connect(GameState.buy_engine_upgrade)
-		_engine_rows.append({button = row.button, level = level})
+func _refresh_holiday() -> void:
+	var date := Scenery.date_now()
+	var banner := Scenery.holiday_banner(date)
+	_holiday_banner.visible = not banner.is_empty()
+	if banner.is_empty():
+		return
+	var box := UiTheme._box(HOLIDAY_COLORS[Scenery.holiday(date)], 2, 6, 6)
+	box.content_margin_left = 10
+	_holiday_banner.add_theme_stylebox_override("panel", box)
+	_holiday_title.text = banner[0]
+	_holiday_text.text = banner[1]
 
 
-func _build_achievements_tab(list: VBoxContainer) -> void:
-	for ach in Catalog.ACHIEVEMENTS:
-		var reward: String = "%s coins" % with_commas(ach.coins) if ach.has("coins") else Catalog.find_any(ach.item).name
+## The trip map in its own big window, sized to the screen, with room for
+## more names and sharper detail. It can be resized or maximised.
+func _open_big_map() -> void:
+	if _big_map == null:
+		_big_map = Window.new()
+		_big_map.theme = theme
+		_big_map.min_size = Vector2i(640, 340)
+		_big_map.close_requested.connect(_big_map.hide)
+		var background := Panel.new()
+		background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		_big_map.add_child(background)
+		var margin := MarginContainer.new()
+		margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		for side in ["left", "right", "top", "bottom"]:
+			margin.add_theme_constant_override("margin_" + side, 10)
+		_big_map.add_child(margin)
+		var map := TripMap.new()
+		map.zoomable = true
+		margin.add_child(map)
+		add_child(_big_map)
+	_big_map.title = "%s map" % GameState.trip().name
+	var screen := DisplayServer.screen_get_usable_rect(DisplayServer.window_get_current_screen(get_window_id()))
+	var scale := UiTheme.ui_scale(DisplayServer.window_get_current_screen(get_window_id()))
+	var width := mini(int(screen.size.x * 0.9), int(1800 * scale))
+	var height := mini(int(width * 0.5), int(screen.size.y * 0.9))
+	if Route.map_aspect(GameState.trip()) < 1.2:
+		height = int(screen.size.y * 0.9)
+		width = mini(width, int(height * 1.25))
+	# On a high-DPI screen the same share of the screen, with its contents scaled.
+	_big_map.content_scale_factor = scale
+	_big_map.min_size = Vector2i(Vector2(640, 340) * scale)
+	_big_map.size = Vector2i(width, height)
+	_big_map.show()
+	Sfx.play("paper")
+	_big_map.move_to_center()
+	_big_map.grab_focus()
+
+
+func _build_trip_tab(list: VBoxContainer) -> void:
+	var pages := _sub_pages(list, ["Map", "Stops", "Next trip", "Trip log"])
+	var map_page: VBoxContainer = pages[0]
+	var map := TripMap.new()
+	_small_map = map
+	map.close_up = true
+	map.custom_minimum_size = Vector2(0, 280)
+	map.tooltip_text = "Click for a bigger map"
+	map.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	map.gui_input.connect(func(event: InputEvent):
+		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+			_open_big_map())
+	_keyboard_clickable(map)
+	map_page.add_child(map)
+	var map_row := HBoxContainer.new()
+	map_row.add_theme_constant_override("separation", 10)
+	map_page.add_child(map_row)
+	_how_far_label = _dim_label("")
+	_how_far_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_how_far_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	map_row.add_child(_how_far_label)
+	var bigger := Button.new()
+	bigger.text = "Open big map"
+	bigger.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	bigger.pressed.connect(_open_big_map)
+	map_row.add_child(bigger)
+
+	_stops_heading = _add_heading(pages[1], "Stops")
+	_stops_list = VBoxContainer.new()
+	pages[1].add_child(_stops_list)
+
+	_next_trip_page = pages[2]
+	_next_trip_label = _dim_label("")
+	_next_trip_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	pages[2].add_child(_next_trip_label)
+	_build_plan(pages[2])
+	_add_heading(pages[2], "Trips")
+	var cards := HFlowContainer.new()
+	cards.add_theme_constant_override("h_separation", 10)
+	cards.add_theme_constant_override("v_separation", 10)
+	pages[2].add_child(cards)
+	_trip_cards.clear()
+	for trip in Route.TRIPS:
+		var card := TripCard.new()
+		card.trip = trip
+		card.tooltip_text = "Take %s next" % trip.name
+		card.picked.connect(_on_trip_card_picked.bind(trip))
+		_keyboard_clickable(card)
+		cards.add_child(card)
+		_trip_cards.append(card)
+
+	_trip_log_list = VBoxContainer.new()
+	pages[3].add_child(_trip_log_list)
+	_build_stop_rows()
+
+
+## Just after finishing a trip, a card swaps the one you've set off on;
+## otherwise it picks the trip after this one.
+func _on_trip_card_picked(trip: Dictionary) -> void:
+	if GameState.can_change_trip():
+		GameState.change_trip(trip.id)
+	else:
+		GameState.choose_next_trip(trip.id)
+	Sfx.play("pick")
+	_refresh_trip_cards()
+
+
+## "Your own trip": drive just part of the chosen trip, from one of its
+## stops to a later one.
+func _build_plan(page: VBoxContainer) -> void:
+	_add_heading(page, "Your own trip")
+	_plan_note = _dim_label("")
+	_plan_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	page.add_child(_plan_note)
+	var row := HFlowContainer.new()
+	row.add_theme_constant_override("h_separation", 8)
+	row.add_theme_constant_override("v_separation", 6)
+	page.add_child(row)
+	row.add_child(_dim_label("Start at"))
+	_plan_from = OptionButton.new()
+	_plan_from.tooltip_text = "The stop to set off from"
+	row.add_child(_plan_from)
+	row.add_child(_dim_label("End at"))
+	_plan_to = OptionButton.new()
+	_plan_to.tooltip_text = "The stop to finish at"
+	row.add_child(_plan_to)
+	_plan_whole = Button.new()
+	_plan_whole.text = "Whole trip"
+	_plan_whole.tooltip_text = "Drive the whole trip, start to end"
+	row.add_child(_plan_whole)
+	_plan_from.item_selected.connect(func(_i): _on_plan_changed(true))
+	_plan_to.item_selected.connect(func(_i): _on_plan_changed(false))
+	_plan_whole.pressed.connect(func():
+		GameState.plan_trip(_plan_trip().id, "", "")
+		Sfx.play("pick")
+		_refresh_trip_cards())
+
+
+## The trip "Your own trip" plans: the one you've just set off on, while it
+## can still be changed, or else the next.
+func _plan_trip() -> Dictionary:
+	return GameState.trip() if GameState.can_change_trip() else GameState.upcoming_trip()
+
+
+## A start at or after the end moves the other end along to just past it.
+func _on_plan_changed(moved_start: bool) -> void:
+	var trip := _plan_trip()
+	var a: int = _plan_from.get_selected_id()
+	var b: int = _plan_to.get_selected_id()
+	if a >= b:
+		if moved_start:
+			b = a + 1
+		else:
+			a = b - 1
+	GameState.plan_trip(trip.id, trip.stops[a].id, trip.stops[b].id)
+	Sfx.play("pick")
+	_refresh_trip_cards()
+
+
+func _refresh_plan() -> void:
+	var trip := _plan_trip()
+	var now := GameState.can_change_trip()
+	var from := GameState.drive_from if now else GameState.next_from
+	var to := GameState.drive_to if now else GameState.next_to
+	var key := "%s|%s|%s|%s" % [trip.id, from, to, now]
+	if key == _plan_key:
+		return
+	_plan_key = key
+	_plan_note.text = ("Drive just part of %s: pick the stop to start at and the one to end at. You're on it now, so it starts at once." if now
+			else "Drive just part of %s next: pick the stop to start at and the one to end at. Only the whole trip counts as driving it.") % trip.name
+	_plan_from.clear()
+	_plan_to.clear()
+	var start := 0
+	var end: int = trip.stops.size() - 1
+	for i in trip.stops.size():
+		var stop: Dictionary = trip.stops[i]
+		var text := "%s (mile %s)" % [Route.label(stop), Fmt.with_commas(stop.miles)]
+		if i < trip.stops.size() - 1:
+			_plan_from.add_item(text, i)
+		if i > 0:
+			_plan_to.add_item(text, i)
+		if stop.id == from:
+			start = i
+		if stop.id == to:
+			end = i
+	_plan_from.select(_plan_from.get_item_index(start))
+	_plan_to.select(_plan_to.get_item_index(end))
+	_plan_whole.disabled = from == "" and to == ""
+
+
+## Marks the trip you're on and the one you'll take after it.
+func _refresh_trip_cards() -> void:
+	var upcoming := GameState.upcoming_trip()
+	if GameState.can_change_trip():
+		_next_trip_label.text = "You've just set off on %s. Click a trip to take it instead, in the first %d miles." % [
+				GameState.trip().name, GameState.CHANGE_TRIP_MILES]
+	else:
+		_next_trip_label.text = "After %s, you'll set off on %s. Click a trip to take it next instead." % [
+				GameState.drive_end_stop().name, GameState.next_drive_text()]
+	for card in _trip_cards:
+		card.current = card.trip.id == GameState.trip_id
+		card.chosen = card.trip.id == upcoming.id
+		card.queue_redraw()
+	_refresh_plan()
+	_refresh_trip_log()
+
+
+## A row for each trip you've finished, opening its page in the trip log.
+func _refresh_trip_log() -> void:
+	var key := "%s|%d" % [GameState.trips_done, GameState.trip_runs.size()]
+	if key == _trip_log_key:
+		return
+	_trip_log_key = key
+	for child in _trip_log_list.get_children():
+		child.queue_free()
+	var any := false
+	for trip in Route.TRIPS:
+		var times: int = GameState.trips_done.get(trip.id, 0)
+		var runs := GameState.runs_of(trip.id)
+		if times == 0 and runs.is_empty():
+			continue
+		any = true
+		var parts := runs.filter(func(run): return run.get("part", []).size() == 2).size()
+		var bits := []
+		if times > 0:
+			bits.append("Driven once" if times == 1 else "Driven %d times" % times)
+		if parts > 0:
+			bits.append("part of it once" if parts == 1 and times > 0 else ("Part of it once" if parts == 1 else
+					("part of it %d times" if times > 0 else "Part of it %d times") % parts))
+		var timed := runs.filter(func(run): return run.days > 0 and run.get("part", []).is_empty())
+		if not timed.is_empty():
+			var fastest: int = timed.map(func(run): return run.days).min()
+			bits.append(("in %s" if times == 1 else "fastest in %s") % _days_text(fastest))
+		if not runs.is_empty():
+			bits.append("last finished %s" % _date_text(runs[-1].ended))
+		var row := _add_row(_trip_log_list, trip.name, " · ".join(bits))
+		row.button.text = "Open"
+		row.button.pressed.connect(_open_trip_log.bind(trip))
+	if not any:
+		var note := _dim_label("Finish a trip and it goes in the log here: when you drove it, how many days it took, your best day on it and what you picked up on the way.")
+		note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_trip_log_list.add_child(note)
+
+
+static func _days_text(days: int) -> String:
+	return "1 day" if days == 1 else "%d days" % days
+
+
+## A trip's page in the trip log: its road, each time you drove it (when,
+## how long, the best day, the favourite ride and what you first got on it),
+## and its postcards and souvenirs.
+func _open_trip_log(trip: Dictionary) -> void:
+	if _trip_log_window == null:
+		_trip_log_window = Window.new()
+		_trip_log_window.theme = theme
+		_trip_log_window.close_requested.connect(_trip_log_window.hide)
+		add_child(_trip_log_window)
+	for child in _trip_log_window.get_children():
+		child.queue_free()
+	_trip_log_window.title = "Trip log: %s" % trip.name
+	var background := Panel.new()
+	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_trip_log_window.add_child(background)
+	var scroll := ScrollContainer.new()
+	scroll.follow_focus = true
+	scroll.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_trip_log_window.add_child(scroll)
+	var margin := MarginContainer.new()
+	margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for side in ["left", "right", "top", "bottom"]:
+		margin.add_theme_constant_override("margin_" + side, 16)
+	scroll.add_child(margin)
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 8)
+	margin.add_child(column)
+
+	var top := HBoxContainer.new()
+	top.add_theme_constant_override("separation", 14)
+	column.add_child(top)
+	var map := TripCard.new()
+	map.trip = trip
+	map.current = trip.id == GameState.trip_id
+	map.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	top.add_child(map)
+	var about := VBoxContainer.new()
+	about.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top.add_child(about)
+	var runs := GameState.runs_of(trip.id)
+	var times: int = GameState.trips_done.get(trip.id, 0)
+	var facts := ["%d stops, %d of them big" % [trip.stops.size(), trip.stops.filter(func(stop): return stop.get("major", false)).size()]]
+	var timed := runs.filter(func(run): return run.days > 0)
+	if not timed.is_empty():
+		facts.append("Fastest: %s" % _days_text(timed.map(func(run): return run.days).min()))
+	var best := {}
+	for run in runs:
+		if best.is_empty() or run.best_miles > best.best_miles:
+			best = run
+	if not best.is_empty() and best.best_miles > 0:
+		facts.append("Best day: %s miles" % Fmt.with_commas(best.best_miles))
+	for fact in facts:
+		var label := _dim_label(fact)
+		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		about.add_child(label)
+
+	_add_heading(column, "Drives")
+	for i in range(runs.size() - 1, -1, -1):
+		var run: Dictionary = runs[i]
+		var when := _date_text(run.ended)
+		if run.began != "" and run.began != run.ended:
+			when = "%s to %s" % [_date_text(run.began), when]
+		var heading := Label.new()
+		heading.add_theme_font_override("font", UiTheme.FONT_BOLD)
+		var which := "Drive %d" % run.drive
+		var own: Array = run.get("part", [])
+		if own.size() == 2:
+			which = "Your own trip, %s to %s" % [Route.find(own[0]).get("name", "?"), Route.find(own[1]).get("name", "?")]
+		heading.text = "%s · %s%s" % [which, when, " (%s)" % _days_text(run.days) if run.days > 0 else ""]
+		column.add_child(heading)
+		var lines := []
+		if run.best_day != "" and run.best_miles > 0:
+			lines.append("Best day: %s, %s miles." % [_date_text(run.best_day), Fmt.with_commas(run.best_miles)])
+		var ride := Catalog.find("vehicle", run.ride)
+		if not ride.is_empty():
+			lines.append("Mostly by %s." % ride.name)
+		var got := []
+		for part in [[run.postcards.size(), "postcard"], [run.souvenirs.size(), "souvenir"], [run.unlocked.size(), "reward"]]:
+			if part[0] > 0:
+				got.append("%d %s%s" % [part[0], part[1], "" if part[0] == 1 else "s"])
+		if not got.is_empty():
+			lines.append("New on this drive: %s." % Journal._and_list(got))
+		var detail := _dim_label(" ".join(lines) if not lines.is_empty() else "Finished.")
+		detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		column.add_child(detail)
+	if times > runs.size():
+		var older := times - runs.size()
+		var note := _dim_label(("%s from before the trip log began." % ("1 drive" if older == 1 else "%d drives" % older)) if not runs.is_empty()
+				else "Driven before the trip log began: from now on, each drive is written up here.")
+		note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		column.add_child(note)
+
+	var majors: Array = trip.stops.filter(func(stop): return stop.get("major", false))
+	_add_heading(column, "Postcards (%d of %d)" % [majors.filter(func(stop): return GameState.postcards.has(stop.id)).size(), majors.size()])
+	var cards := HFlowContainer.new()
+	cards.add_theme_constant_override("h_separation", 8)
+	cards.add_theme_constant_override("v_separation", 8)
+	column.add_child(cards)
+	for stop in majors:
+		var art := TextureRect.new()
+		var path := "res://art/postcards/%s.png" % stop.id
+		art.texture = load(path) if ResourceLoader.exists(path) else null
+		art.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		art.custom_minimum_size = Postcard.ART
+		art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		var have := GameState.postcards.has(stop.id)
+		art.modulate = Color.WHITE if have else Color(0.3, 0.26, 0.42, 0.7)
+		art.tooltip_text = stop.name if have else "Reach %s for this one" % stop.name
+		cards.add_child(art)
+
+	var ids := []
+	for mark in Souvenirs.marks(trip):
+		if not mark[1] in ids:
+			ids.append(mark[1])
+	var found := GameState.souvenirs_found()
+	_add_heading(column, "Souvenirs (%d of %d)" % [ids.filter(func(id): return found.has(id)).size(), ids.size()])
+	var shelf := HFlowContainer.new()
+	shelf.add_theme_constant_override("h_separation", 6)
+	column.add_child(shelf)
+	for id in ids:
+		var souvenir := Souvenirs.find(id)
+		var icon := TextureRect.new()
+		icon.texture = Souvenirs.texture(id)
+		icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		icon.custom_minimum_size = Vector2(56, 56)
+		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		icon.modulate = Color.WHITE if found.has(id) else Color(0.3, 0.26, 0.42, 0.7)
+		icon.tooltip_text = "%s, from %s" % [souvenir.name, souvenir.place] if found.has(id) else "??? from %s" % souvenir.place
+		shelf.add_child(icon)
+
+	var close := Button.new()
+	close.text = "Close"
+	close.size_flags_horizontal = Control.SIZE_SHRINK_END
+	close.pressed.connect(_trip_log_window.hide)
+	column.add_child(close)
+	UiTheme.fit_window(_trip_log_window, Vector2i(600, 640), Vector2i(480, 400))
+	_trip_log_window.show()
+	_trip_log_window.move_to_center()
+	_trip_log_window.grab_focus()
+	Sfx.play("pick")
+
+
+
+## Lists the stops of the trip you're on, with what each unlocks.
+func _build_stop_rows() -> void:
+	var trip := GameState.trip()
+	_stops_trip = trip.id
+	# A tall trip (up the coast) gets a taller map.
+	_small_map.custom_minimum_size.y = 280 if Route.map_aspect(trip) > 1.2 else 480
+	_stops_heading.text = "Stops on %s, %s to %s" % [trip.name, trip.from, trip.to]
+	for child in _stops_list.get_children():
+		child.queue_free()
+	_stop_rows.clear()
+	var list := _stops_list
+	for stop in trip.stops:
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 12)
 		list.add_child(row)
@@ -154,40 +910,1685 @@ func _build_achievements_tab(list: VBoxContainer) -> void:
 		text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(text)
 		var name_label := Label.new()
+		name_label.text = "%s · mile %s" % [Route.label(stop), Fmt.with_commas(stop.miles)]
+		name_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		text.add_child(name_label)
+		var details: String = stop.sight
+		if not stop.rewards.is_empty():
+			details += " · Unlocks: " + ", ".join(stop.rewards.map(func(id): return Catalog.find_any(id).name))
+		var detail_label := _dim_label(details)
+		detail_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		text.add_child(detail_label)
+		var bar := _progress_bar()
+		text.add_child(bar)
+		var status := Label.new()
+		status.custom_minimum_size = Vector2(110, 0)
+		status.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		status.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		row.add_child(status)
+		list.add_child(HSeparator.new())
+		_stop_rows.append({stop = stop, status = status, bar = bar})
+
+
+## Your buddy: skin, hair and face, each choice shown as a picture of your
+## buddy with it. Everything here is free.
+func _build_buddy_tab(tabs: TabContainer) -> void:
+	var root := HBoxContainer.new()
+	root.name = "Buddy"
+	root.add_theme_constant_override("separation", 14)
+	tabs.add_child(root)
+
+	var left := VBoxContainer.new()
+	left.add_theme_constant_override("separation", 8)
+	root.add_child(left)
+	var preview := PilotPreview.new()
+	preview.follow_loadout = true
+	preview.zoom = 4
+	preview.custom_minimum_size = Vector2(32 * 4 + 16, 44 * 4 + 24)
+	left.add_child(_card(preview))
+	var note := _dim_label("Click a picture to change your buddy. It's all free.")
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	note.custom_minimum_size.x = 32 * 4 + 16
+	left.add_child(note)
+	var shuffle := Button.new()
+	shuffle.text = "Surprise me"
+	shuffle.tooltip_text = "A random skin, hair and face (your outfit stays)"
+	shuffle.pressed.connect(func():
+		GameState.replace_look(Look.random())
+		Sfx.play("pick"))
+	left.add_child(shuffle)
+	var reset := Button.new()
+	reset.text = "Back to the start"
+	reset.tooltip_text = "The look your buddy started with"
+	reset.pressed.connect(func(): GameState.replace_look(Look.DEFAULT))
+	left.add_child(reset)
+
+	var scroll := ScrollContainer.new()
+	scroll.follow_focus = true
+	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	root.add_child(scroll)
+	var list := VBoxContainer.new()
+	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	list.add_theme_constant_override("separation", 8)
+	scroll.add_child(list)
+	var pages := _sub_pages(list, ["Skin", "Hair", "Hair colour", "Eyes", "Brows", "Mouth", "Beard", "Glasses"])
+	var skins := _look_flow(pages[0])
+	for i in Look.SKIN_TONES.size():
+		skins.add_child(_look_tile("skin", i, "Skin %d" % (i + 1)))
+	_blush_toggle = CheckButton.new()
+	_blush_toggle.text = "Rosy cheeks"
+	_blush_toggle.toggled.connect(func(on): GameState.set_look("blush", on))
+	pages[0].add_child(_blush_toggle)
+	var hair_colours := _look_flow(pages[2])
+	for i in Look.HAIR_COLORS.size():
+		hair_colours.add_child(_look_tile("hair_color", i, "Colour %d" % (i + 1)))
+	var part_pages := {hair = pages[1], eyes = pages[3], brows = pages[4], mouth = pages[5], beard = pages[6], glasses = pages[7]}
+	for part in part_pages:
+		var flow := _look_flow(part_pages[part])
+		for id in Look.PARTS[part]:
+			flow.add_child(_look_tile(part, id, Look.PARTS[part][id]))
+	pages[6].add_child(_dim_label("Beards are the hair colour."))
+
+
+func _look_flow(page: VBoxContainer) -> HFlowContainer:
+	var flow := HFlowContainer.new()
+	flow.add_theme_constant_override("h_separation", 8)
+	flow.add_theme_constant_override("v_separation", 8)
+	page.add_child(flow)
+	return flow
+
+
+## A picture of your buddy's head with one choice (part = value), to click.
+func _look_tile(part: String, value, title: String) -> PanelContainer:
+	var tile := PanelContainer.new()
+	tile.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	tile.tooltip_text = title
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 0)
+	tile.add_child(box)
+	var head := PilotPreview.new()
+	head.head_only = true
+	head.look_override = {part: value}
+	head.custom_minimum_size = Vector2(76, 70)
+	box.add_child(head)
+	var name_label := Label.new()
+	name_label.text = title
+	name_label.add_theme_font_size_override("font_size", 13)
+	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	name_label.custom_minimum_size.x = 76
+	name_label.clip_text = true
+	box.add_child(name_label)
+	_ignore_mouse(box)
+	var row := {tile = tile, part = part, value = value, hover = false}
+	tile.gui_input.connect(func(event: InputEvent):
+		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+			GameState.set_look(part, value)
+			Sfx.play("pick"))
+	tile.mouse_entered.connect(func():
+		row.hover = true
+		_style_look_tile(row))
+	tile.mouse_exited.connect(func():
+		row.hover = false
+		_style_look_tile(row))
+	_look_tiles.append(row)
+	_keyboard_clickable(tile)
+	return tile
+
+
+func _style_look_tile(row: Dictionary) -> void:
+	var chosen: bool = GameState.look[row.part] == row.value
+	var box := UiTheme._box(UiTheme.CARD_HOVER if row.hover else UiTheme.CARD, 3 if chosen else 2, 8, 4)
+	box.border_color = UiTheme.GOLD if chosen else UiTheme.OUTLINE
+	row.tile.add_theme_stylebox_override("panel", box)
+
+
+## The wardrobe: your buddy in view on the left with the item you're looking
+## at, and every hat, outfit and extra as a slot to click on the right.
+func _build_style_tab(tabs: TabContainer) -> void:
+	var root := HBoxContainer.new()
+	root.name = "Outfits"
+	root.add_theme_constant_override("separation", 14)
+	tabs.add_child(root)
+
+	var left := VBoxContainer.new()
+	left.add_theme_constant_override("separation", 6)
+	left.custom_minimum_size.x = 32 * 4 + 16
+	root.add_child(left)
+	_dressing = PilotPreview.new()
+	_dressing.follow_loadout = true
+	_dressing.zoom = 4
+	_dressing.custom_minimum_size = Vector2(32 * 4 + 16, 44 * 4 + 24)
+	left.add_child(_card(_dressing))
+	_detail_name = Label.new()
+	_detail_name.add_theme_font_override("font", UiTheme.FONT_BOLD)
+	_detail_name.add_theme_color_override("font_color", UiTheme.GOLD)
+	_detail_name.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_detail_name.custom_minimum_size.x = 32 * 4 + 16
+	left.add_child(_detail_name)
+	_try_label = _dim_label("")
+	_try_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_try_label.custom_minimum_size.x = 32 * 4 + 16
+	left.add_child(_try_label)
+	_detail_button = Button.new()
+	_detail_button.pressed.connect(func():
+		if not _detail_item.is_empty():
+			_choose(_detail_slot, _detail_item))
+	left.add_child(_detail_button)
+
+	var right := VBoxContainer.new()
+	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	root.add_child(right)
+	right.add_child(_filter_bar("style", "Search outfits"))
+	var scroll := ScrollContainer.new()
+	scroll.follow_focus = true
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	right.add_child(scroll)
+	var list := VBoxContainer.new()
+	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	list.add_theme_constant_override("separation", 6)
+	scroll.add_child(list)
+	_add_empty_note(list, "style")
+	var pages := _sub_pages(list, ["Hats", "Clothes", "Extras"])
+	_add_outfit_groups(pages[0], "hat", Catalog.HATS)
+	var hint := _dim_label("\"Any colour\" clothes come in the colour picked here:")
+	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	pages[1].add_child(hint)
+	pages[1].add_child(_swatch_grid("clothes", Look.CLOTHES_COLORS, 7))
+	_add_outfit_groups(pages[1], "suit", Catalog.SUITS)
+	_add_outfit_groups(pages[2], "extra", Catalog.EXTRAS)
+	_page_sets["style"] = pages
+	_show_details("hat", GameState.equipped("hat"))
+
+
+## Items grouped by where they come from: [title, items], first what you
+## start with and achievement rewards, then each trip's, in trip order.
+## Groups with nothing in them are left out.
+static func _groups(items: Array) -> Array:
+	var groups := [["To start with, and awards", []]]
+	for trip in Route.TRIPS:
+		groups.append([trip.name, []])
+	for item in items:
+		var index := 0
+		var stop := Route.stop_for(item.id)
+		if not stop.is_empty():
+			var trip_id: String = Route.trip_of(stop).id
+			for i in Route.TRIPS.size():
+				if Route.TRIPS[i].id == trip_id:
+					index = i + 1
+		groups[index][1].append(item)
+	return groups.filter(func(group): return not group[1].is_empty())
+
+
+## A small heading for a group of items, with how many are unlocked.
+func _group_label(list: Control, title: String, items: Array) -> Label:
+	var label := Label.new()
+	label.add_theme_font_size_override("font_size", 15)
+	list.add_child(label)
+	_group_labels.append({label = label, title = title, items = items})
+	return label
+
+
+func _refresh_groups() -> void:
+	for group in _group_labels:
+		var owned: int = group.items.filter(func(item): return GameState.owns(item.id)).size()
+		group.label.text = "%s · %d of %d" % [group.title, owned, group.items.size()]
+		group.label.add_theme_color_override("font_color", UiTheme.GREEN if owned == group.items.size() else UiTheme.TEXT)
+
+
+func _add_outfit_groups(list: VBoxContainer, slot: String, items: Array) -> void:
+	for group in _groups(items):
+		var label := _group_label(list, group[0], group[1])
+		var grid := _outfit_grid(slot, group[1])
+		list.add_child(grid)
+		_filter_sections.append({nodes = [label, grid], items = group[1], scope = "style"})
+
+
+func _outfit_grid(slot: String, items: Array) -> HFlowContainer:
+	var flow := HFlowContainer.new()
+	flow.add_theme_constant_override("h_separation", 6)
+	flow.add_theme_constant_override("v_separation", 6)
+	for item in items:
+		flow.add_child(_slot(slot, item))
+	return flow
+
+
+## One item as an inventory slot: a small picture of your buddy wearing it,
+## faded with a padlock while it's locked and edged in gold while worn.
+## Click to wear it; the panel on the left says more.
+func _slot(slot: String, item: Dictionary) -> PanelContainer:
+	var tile := PanelContainer.new()
+	tile.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	tile.tooltip_text = item.name
+	var preview := PilotPreview.new()
+	preview.follow_loadout = true
+	preview.wearing = {slot: item}
+	preview.head_only = slot == "hat"
+	preview.custom_minimum_size = Vector2(64, 72)
+	tile.add_child(preview)
+	var badge := SlotBadge.new()
+	badge.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	preview.add_child(badge)
+	_ignore_mouse(tile)
+	tile.mouse_filter = Control.MOUSE_FILTER_STOP
+	var row := {tile = tile, slot = slot, item = item, status = null, art = preview, badge = badge, hover = false}
+	tile.gui_input.connect(func(event: InputEvent):
+		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+			_choose(slot, item))
+	tile.mouse_entered.connect(func():
+		row.hover = true
+		_style_tile(row)
+		_try_on(slot, item))
+	tile.mouse_exited.connect(func():
+		row.hover = false
+		_style_tile(row)
+		_try_on(slot, {}))
+	_tiles.append(row)
+	_filter_items.append({node = tile, item = item, scope = "style"})
+	_keyboard_clickable(tile)
+	return tile
+
+
+func _grid(columns: int) -> GridContainer:
+	var grid := GridContainer.new()
+	grid.columns = columns
+	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	grid.add_theme_constant_override("h_separation", 8)
+	grid.add_theme_constant_override("v_separation", 8)
+	return grid
+
+
+## A clickable card for one item: its preview, name and status. Click to
+## equip; hover to try it on (outfits) in the dressing room.
+func _tile(slot: String, item: Dictionary, art: Control, detail := "") -> PanelContainer:
+	var tile := PanelContainer.new()
+	tile.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	tile.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 2)
+	tile.add_child(box)
+	art.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	box.add_child(art)
+	var name_label := Label.new()
+	name_label.text = item.name
+	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	name_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	box.add_child(name_label)
+	if detail:
+		var detail_label := _dim_label(detail)
+		detail_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		detail_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		box.add_child(detail_label)
+	var status := _dim_label("")
+	status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	box.add_child(status)
+	_ignore_mouse(box)
+
+	var row := {tile = tile, slot = slot, item = item, status = status, art = art, hover = false}
+	tile.gui_input.connect(func(event: InputEvent):
+		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+			_choose(slot, item))
+	tile.mouse_entered.connect(func():
+		row.hover = true
+		_style_tile(row)
+		_try_on(slot, item))
+	tile.mouse_exited.connect(func():
+		row.hover = false
+		_style_tile(row)
+		_try_on(slot, {}))
+	_tiles.append(row)
+	_filter_items.append({node = tile, item = item, scope = "vehicles" if slot == "vehicle" else "style"})
+	_keyboard_clickable(tile)
+	return tile
+
+
+func _ignore_mouse(node: Node) -> void:
+	if node is Control:
+		node.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for child in node.get_children():
+		_ignore_mouse(child)
+
+
+## Equips an item if it's unlocked.
+func _choose(slot: String, item: Dictionary) -> void:
+	if slot in OUTFIT_SLOTS:
+		_show_details(slot, item)
+	if GameState.owns(item.id):
+		if GameState.loadout[slot] != item.id:
+			GameState.equip(slot, item.id)
+			Sfx.play("pick")
+	else:
+		Sfx.play("nope")
+		# Say why nothing happened, where the click was.
+		var why := "Not yet: the %s isn't unlocked." % item.name
+		var stop := Route.stop_for(item.id)
+		var award := Catalog.achievement_for(item.id)
+		if not stop.is_empty():
+			why = "Not yet: the %s unlocks in %s." % [item.name, Route.label(stop)]
+		elif not award.is_empty():
+			why = "Not yet: the %s comes with the %s award." % [item.name, award.name]
+		if slot in OUTFIT_SLOTS and _try_label:
+			# The panel already says where it comes from.
+			_try_label.text = "Not yet unlocked. " + _try_label.text
+		elif _choice_label:
+			_choice_label.text = why
+
+
+## "Free", "Unlocked", "Unlocks in Tulsa, OK"...
+func _status_text(item: Dictionary) -> String:
+	var text := "Free" if item.get("free", false) else (
+			"Unlocked" if GameState.owns(item.id) else GameState.unlock_hint(item.id))
+	if item.get("tint", false):
+		text += " · any colour"
+	return text
+
+
+func _style_tile(row: Dictionary) -> void:
+	var equipped: bool = GameState.loadout[row.slot] == row.item.id
+	var owned := GameState.owns(row.item.id)
+	var color := UiTheme.CARD if owned else UiTheme.CARD_DARK
+	if row.hover:
+		color = UiTheme.CARD_HOVER if owned else UiTheme.CARD_DARK.lerp(UiTheme.CARD, 0.4)
+	var box := UiTheme._box(color, 3 if equipped else 2, 8, 6)
+	box.border_color = UiTheme.GOLD if equipped else UiTheme.OUTLINE
+	row.tile.add_theme_stylebox_override("panel", box)
+	row.art.modulate.a = 1.0 if owned else 0.45
+	if row.has("badge"):
+		row.badge.locked = not owned
+		row.badge.worn = equipped
+		row.badge.queue_redraw()
+	if row.status:
+		row.status.text = ("Riding" if row.slot == "vehicle" else "Wearing") if equipped else _status_text(row.item)
+		row.status.add_theme_color_override("font_color", UiTheme.GOLD if equipped else UiTheme.DIM_TEXT)
+
+
+## Shows an outfit item on the big preview while the mouse is over it, and
+## says about it in the panel below; then back to the one last clicked.
+func _try_on(slot: String, item: Dictionary) -> void:
+	if not slot in OUTFIT_SLOTS or _dressing == null:
+		return
+	if item.is_empty():
+		_dressing.wearing.erase(slot)
+		_show_details(_detail_slot, _detail_item)
+	else:
+		_dressing.wearing[slot] = item
+		_fill_details(slot, item)
+	_dressing.queue_redraw()
+
+
+## Makes `item` the one the panel by the preview is about.
+func _show_details(slot: String, item: Dictionary) -> void:
+	_detail_slot = slot
+	_detail_item = item
+	if _detail_name:
+		_fill_details(slot, item)
+
+
+## The name, where it comes from, and a button to wear it.
+func _fill_details(slot: String, item: Dictionary) -> void:
+	if item.is_empty():
+		return
+	_detail_name.text = item.name
+	var lines := []
+	var stop := Route.stop_for(item.id)
+	var award := Catalog.achievement_for(item.id)
+	if item.get("free", false):
+		lines.append("Free, from the start.")
+	elif not stop.is_empty():
+		lines.append("%s %s, on %s." % ["Picked up in" if GameState.owns(item.id) else "Unlocks in", Route.label(stop),
+				Route.trip_of(stop).name])
+	elif not award.is_empty():
+		lines.append("%s the %s award: %s" % ["Came with" if GameState.owns(item.id) else "Comes with", award.name,
+				award.get("desc", "")])
+	if item.get("tint", false):
+		lines.append("Comes in any colour: pick it above the clothes.")
+	if item.get("desc", ""):
+		lines.append(item.desc)
+	_try_label.text = "\n".join(lines)
+	var worn: bool = GameState.loadout[slot] == item.id
+	_detail_button.disabled = worn or not GameState.owns(item.id)
+	_detail_button.text = "Wearing it" if worn else ("Wear it" if GameState.owns(item.id) else "Locked")
+
+
+func _swatch_grid(key: String, colors: Array, columns: int) -> GridContainer:
+	var grid := GridContainer.new()
+	grid.columns = columns
+	grid.add_theme_constant_override("h_separation", 4)
+	grid.add_theme_constant_override("v_separation", 4)
+	for i in colors.size():
+		var button := Button.new()
+		button.custom_minimum_size = Vector2(28, 28)
+		button.tooltip_text = "Colour %d" % (i + 1)
+		button.pressed.connect(func():
+			GameState.set_look(key, i)
+			Sfx.play("pick"))
+		grid.add_child(button)
+		_swatches.append({button = button, key = key, index = i, color = Color(colors[i])})
+	return grid
+
+
+func _refresh_look() -> void:
+	var look := GameState.look
+	for row in _look_tiles:
+		_style_look_tile(row)
+	for swatch in _swatches:
+		var chosen: bool = look[swatch.key] == swatch.index
+		var box := UiTheme._box(swatch.color, 4 if chosen else 2, 6)
+		box.border_color = UiTheme.GOLD if chosen else UiTheme.OUTLINE
+		for state in ["normal", "hover", "pressed", "focus"]:
+			swatch.button.add_theme_stylebox_override(state, box)
+	if _blush_toggle:
+		_blush_toggle.set_pressed_no_signal(look.blush)
+
+
+func _build_vehicle_tab(tab: VBoxContainer) -> void:
+	tab.add_child(_filter_bar("vehicles", "Search vehicles, paint and decals"))
+	_add_empty_note(tab, "vehicles")
+	var pages := _sub_pages(tab, ["Rides", "Paint and decals", "Engine"])
+	_page_sets["vehicles"] = pages.slice(0, 2)
+	var list: VBoxContainer = pages[0]
+	var heading := _add_heading(list, "Vehicles")
+	var hint := _dim_label("Each key moves you as far as the best vehicle you've unlocked goes, whichever one you ride.")
+	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	list.add_child(hint)
+	_filter_sections.append({nodes = [heading, hint], items = Catalog.VEHICLES, scope = "vehicles"})
+	var grid := _grid(3)
+	list.add_child(grid)
+	for item in Catalog.VEHICLES:
+		var art: Control
+		if item.id == "feet":
+			art = PilotPreview.new()
+			art.follow_loadout = true
+			art.custom_minimum_size = PREVIEW_SIZE
+		else:
+			art = _layer_stack(_vehicle_layers(item.id, null), PREVIEW_SIZE)
+		grid.add_child(_tile("vehicle", item, art, "%s ft per key · %s" % [Fmt.number(item.feet), item.desc]))
+
+	list = pages[1]
+	var paint_heading := _add_heading(list, "Paint and decals")
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 14)
+	list.add_child(row)
+	_filter_sections.append({nodes = [paint_heading, row], items = Catalog.PAINTS + Catalog.DECALS,
+			scope = "vehicles"})
+	var car: Dictionary = Vehicle.load_frames("car", "front")[0]
+	var stack := _layer_stack([[car.paint, null, true], [car.lines, Color.WHITE, false], [car.lines, Color.WHITE, false]],
+			Vector2(200, 128))
+	_car_decal = stack.get_child(2)
+	var car_card := _card(stack)
+	car_card.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	row.add_child(car_card)
+	var side := VBoxContainer.new()
+	side.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	side.add_theme_constant_override("separation", 6)
+	row.add_child(side)
+	_choice_label = _dim_label("")
+	_choice_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	side.add_child(_choice_label)
+	var paint_label := _dim_label("Paint (every vehicle)")
+	side.add_child(paint_label)
+	_filter_sections.append({nodes = [paint_label], items = Catalog.PAINTS, scope = "vehicles"})
+	for group in _groups(Catalog.PAINTS):
+		var label := _group_label(side, group[0], group[1])
+		var swatches := HFlowContainer.new()
+		swatches.add_theme_constant_override("h_separation", 5)
+		swatches.add_theme_constant_override("v_separation", 5)
+		side.add_child(swatches)
+		_filter_sections.append({nodes = [label, swatches], items = group[1], scope = "vehicles"})
+		for item in group[1]:
+			var button := Button.new()
+			button.custom_minimum_size = Vector2(36, 36)
+			if item.color == "rainbow":
+				button.icon = _rainbow_icon()
+				button.expand_icon = true
+			_add_choice(button, "paint", item)
+			swatches.add_child(button)
+	var decal_label := _dim_label("Car decals")
+	side.add_child(decal_label)
+	_filter_sections.append({nodes = [decal_label], items = Catalog.DECALS, scope = "vehicles"})
+	for group in _groups(Catalog.DECALS):
+		var label := _group_label(side, group[0], group[1])
+		var decals := HFlowContainer.new()
+		decals.add_theme_constant_override("h_separation", 6)
+		decals.add_theme_constant_override("v_separation", 6)
+		side.add_child(decals)
+		_filter_sections.append({nodes = [label, decals], items = group[1], scope = "vehicles"})
+		for item in group[1]:
+			var button := Button.new()
+			button.text = item.name
+			_add_choice(button, "decal", item)
+			decals.add_child(button)
+
+	var engine := VBoxContainer.new()
+	pages[2].add_child(engine)
+	_add_heading(engine, "Engine (speeds up every vehicle and multiplies feet per key)")
+	for level in range(1, Catalog.ENGINE_LEVELS.size()):
+		var info: Dictionary = Catalog.ENGINE_LEVELS[level]
+		var engine_row := _add_row(engine, info.name, "%s · %s speed and feet per key" % [GameState.unlock_hint(info.id),
+				("x%.1f" % info.multiplier).trim_suffix(".0")])
+		_engine_rows.append({button = engine_row.button, level = level})
+
+
+## A search box and a "Show" picker (everything, unlocked, locked or one
+## trip's) that narrow the items listed in `scope`.
+func _filter_bar(scope: String, hint: String) -> HBoxContainer:
+	var bar := HBoxContainer.new()
+	bar.add_theme_constant_override("separation", 8)
+	var search := LineEdit.new()
+	search.name = "Search"
+	search.placeholder_text = hint
+	search.clear_button_enabled = true
+	search.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	search.text_changed.connect(func(text: String):
+		_filters[scope].text = text.strip_edges().to_lower()
+		_apply_filters())
+	bar.add_child(search)
+	var picker := OptionButton.new()
+	picker.tooltip_text = "Show only some items"
+	picker.fit_to_longest_item = false
+	picker.clip_text = true
+	picker.custom_minimum_size = Vector2(150, 0)
+	for option in filter_options():
+		picker.add_item(option)
+	picker.item_selected.connect(func(index: int):
+		_filters[scope].show = index
+		_apply_filters())
+	bar.add_child(picker)
+	return bar
+
+
+## The "Show" choices: everything, unlocked, locked, then where items come from.
+static func filter_options() -> Array:
+	var options := ["Everything", "Unlocked", "Still locked", "To start with, and awards"]
+	for trip in Route.TRIPS:
+		options.append(trip.name)
+	return options
+
+
+## Whether `item` passes a filter: `text` (lower case) found in its name,
+## description or trip, and `show_index` an index into filter_options().
+static func filter_match(item: Dictionary, text: String, show_index: int) -> bool:
+	var stop := Route.stop_for(item.id)
+	var trip_name: String = "" if stop.is_empty() else Route.trip_of(stop).name
+	match show_index:
+		1:
+			if not GameState.owns(item.id):
+				return false
+		2:
+			if GameState.owns(item.id):
+				return false
+		3:
+			if not stop.is_empty():
+				return false
+		_:
+			if show_index >= 4 and trip_name != Route.TRIPS[show_index - 4].name:
+				return false
+	if text.is_empty():
+		return true
+	for words in [item.name, item.get("desc", ""), trip_name]:
+		if text in String(words).to_lower():
+			return true
+	return false
+
+
+func _add_empty_note(list: VBoxContainer, scope: String) -> void:
+	var note := _dim_label("Nothing matches. Try another word, or show everything.")
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	note.visible = false
+	list.add_child(note)
+	_filter_empty[scope] = note
+
+
+## Shows the items that match each tab's filter, and hides headings and
+## groups left with nothing in them.
+func _apply_filters() -> void:
+	var shown := {}
+	for scope in _filters:
+		shown[scope] = 0
+	var matches := {}
+	for entry in _filter_items:
+		var filter: Dictionary = _filters[entry.scope]
+		var ok := filter_match(entry.item, filter.text, filter.show)
+		entry.node.visible = ok
+		matches[entry.item.id] = ok
+		if ok:
+			shown[entry.scope] += 1
+	for section in _filter_sections:
+		var filter: Dictionary = _filters[section.scope]
+		var on: bool
+		if section.items.is_empty():
+			on = filter.text.is_empty() and filter.show == 0
+		else:
+			on = section.items.any(func(item): return matches.get(item.id, false))
+		for node in section.nodes:
+			node.visible = on
+	for scope in _filter_empty:
+		_filter_empty[scope].visible = shown[scope] == 0
+	# A search turns to a page with something to show, if this one has nothing.
+	for scope in _page_sets:
+		var filter: Dictionary = _filters[scope]
+		if filter.text.is_empty() and filter.show == 0:
+			continue
+		var counts := []
+		var current := -1
+		for page in _page_sets[scope]:
+			if page.visible:
+				current = counts.size()
+			var count := 0
+			for entry in _filter_items:
+				if entry.scope == scope and entry.node.visible and page.is_ancestor_of(entry.node):
+					count += 1
+			counts.append(count)
+		if current >= 0 and counts[current] == 0:
+			for i in counts.size():
+				if counts[i] > 0:
+					_show_page(_page_sets[scope][i])
+					break
+
+
+## A paint swatch or decal button: click to equip, hover to see it on the car.
+func _add_choice(button: Button, slot: String, item: Dictionary) -> void:
+	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	button.pressed.connect(_choose.bind(slot, item))
+	button.mouse_entered.connect(func():
+		if slot == "paint":
+			_paint_try = item.id
+		else:
+			_decal_try = item
+		_refresh_choices(slot, item))
+	button.mouse_exited.connect(func():
+		_paint_try = null
+		_decal_try = null
+		_refresh_choices())
+	_choices.append({button = button, slot = slot, item = item})
+	_filter_items.append({node = button, item = item, scope = "vehicles"})
+
+
+func _rainbow_icon() -> GradientTexture2D:
+	var gradient := Gradient.new()
+	gradient.colors = PackedColorArray([Color("ff6b6b"), Color("f7cf4a"), Color("79cf6c"), Color("6cc0e6"),
+			Color("a06ccc")])
+	gradient.offsets = PackedFloat32Array([0.0, 0.25, 0.5, 0.75, 1.0])
+	var texture := GradientTexture2D.new()
+	texture.gradient = gradient
+	texture.width = 24
+	texture.height = 24
+	return texture
+
+
+## Updates the paint swatches, decal buttons and the preview car, and says
+## what's under the mouse (`hovered`, in `hovered_slot`) or what's equipped.
+func _refresh_choices(hovered_slot := "", hovered := {}) -> void:
+	if _choice_label == null:
+		return
+	for choice in _choices:
+		var item: Dictionary = choice.item
+		var equipped: bool = GameState.loadout[choice.slot] == item.id
+		var owned := GameState.owns(item.id)
+		# Restyled only when it changes: there are well over a hundred.
+		var look := "%s%s%s" % [equipped, owned, UiTheme.GOLD]
+		if choice.get("look") == look:
+			continue
+		choice.look = look
+		choice.button.modulate.a = 1.0 if owned else 0.4
+		choice.button.tooltip_text = "%s · %s" % [item.name, _status_text(item)]
+		if choice.slot == "paint":
+			var color := UiTheme.BACKGROUND if item.color == "rainbow" else Color(item.color)
+			var box := UiTheme._box(color, 4 if equipped else 2, 8)
+			box.border_color = UiTheme.GOLD if equipped else UiTheme.OUTLINE
+			for state in ["normal", "hover", "pressed", "focus"]:
+				choice.button.add_theme_stylebox_override(state, box)
+		else:
+			choice.button.add_theme_color_override("font_color", UiTheme.GOLD if equipped else UiTheme.TEXT)
+	var decal: Dictionary = _decal_try if _decal_try != null else GameState.equipped("decal")
+	_car_decal.texture = load(decal.texture) if decal.texture else null
+	_update_paint_previews()
+	if hovered.is_empty():
+		_choice_label.text = "%s paint · %s. Hover to try one on; faded ones unlock later." % [
+				GameState.equipped("paint").name, GameState.equipped("decal").name]
+	else:
+		var on: bool = GameState.loadout[hovered_slot] == hovered.id
+		_choice_label.text = "%s · %s" % [hovered.name, "Equipped" if on else _status_text(hovered)]
+
+
+## An album of the postcards from the trip's big stops.
+func _build_postcards_tab(tab: VBoxContainer) -> void:
+	var pages := _sub_pages(tab, ["Postcards", "Road signs", "Souvenirs"])
+	var list: VBoxContainer = pages[0]
+	var top := HBoxContainer.new()
+	top.add_theme_constant_override("separation", 10)
+	list.add_child(top)
+	_postcard_count = _dim_label("")
+	_postcard_count.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_postcard_count.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top.add_child(_postcard_count)
+	var share := Button.new()
+	share.text = "Save as picture"
+	share.tooltip_text = "Save your whole collection (postcards, souvenirs and totals) as one picture to share"
+	share.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	top.add_child(share)
+	var saved_row := HBoxContainer.new()
+	saved_row.add_theme_constant_override("separation", 10)
+	list.add_child(saved_row)
+	var saved := _dim_label("")
+	saved.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	saved.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	saved_row.add_child(saved)
+	var show := Button.new()
+	show.text = "Show in folder"
+	show.visible = false
+	saved_row.add_child(show)
+	share.pressed.connect(func():
+		_save_image(CollectionCard.new(), CollectionCard.card_size(), "My road-trip collection.png", saved, show))
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 14)
+	grid.add_theme_constant_override("v_separation", 14)
+	grid.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	list.add_child(grid)
+	for stop in Route.TRIPS.reduce(func(all, trip): return all + trip.stops, []):
+		if not stop.get("major", false):
+			continue
+		var holder := VBoxContainer.new()
+		holder.add_theme_constant_override("separation", 2)
+		grid.add_child(holder)
+		var view := Postcard.new()
+		view.stop = stop
+		view.opened.connect(_open_postcard.bind(stop))
+		_keyboard_clickable(view)
+		holder.add_child(view)
+		var note := _dim_label("")
+		note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		note.custom_minimum_size.x = Postcard.ART.x * Postcard.ZOOM + Postcard.BORDER * 2
+		holder.add_child(note)
+		_postcards.append({view = view, stop = stop, note = note})
+	_build_road_signs(pages[1])
+	_build_souvenirs(pages[2])
+
+
+## A sticker book of every road's sign: in colour once you've driven on it.
+func _build_road_signs(list: VBoxContainer) -> void:
+	_road_count = _dim_label("")
+	_road_count.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	list.add_child(_road_count)
+	var grid := GridContainer.new()
+	grid.columns = 4
+	grid.add_theme_constant_override("h_separation", 10)
+	grid.add_theme_constant_override("v_separation", 12)
+	grid.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	list.add_child(grid)
+	for entry in Route.all_roads():
+		var holder := VBoxContainer.new()
+		holder.add_theme_constant_override("separation", 3)
+		holder.custom_minimum_size.x = ROAD_TILE_WIDTH
+		holder.tooltip_text = "%s, on %s" % [entry.road, " and ".join(entry.trips.map(func(trip): return trip.name))]
+		grid.add_child(holder)
+		var sign := StopCard.RoadSign.new()
+		sign.road = entry.road
+		sign.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		sign.mouse_filter = Control.MOUSE_FILTER_PASS
+		holder.add_child(sign)
+		var name := _dim_label(entry.road)
+		name.add_theme_font_size_override("font_size", 12)
+		name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		name.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		name.custom_minimum_size.x = ROAD_TILE_WIDTH
+		holder.add_child(name)
+		_road_signs.append({road = entry.road, sign = sign, name = name})
+
+
+## A shelf of souvenirs from the famous places along the road: a dark
+## silhouette until you've driven past the place.
+func _build_souvenirs(list: VBoxContainer) -> void:
+	_souvenir_count = _dim_label("")
+	_souvenir_count.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	list.add_child(_souvenir_count)
+	var grid := GridContainer.new()
+	grid.columns = 5
+	grid.add_theme_constant_override("h_separation", 8)
+	grid.add_theme_constant_override("v_separation", 12)
+	grid.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	list.add_child(grid)
+	for souvenir in Souvenirs.reachable():
+		var holder := VBoxContainer.new()
+		holder.add_theme_constant_override("separation", 2)
+		holder.custom_minimum_size.x = SOUVENIR_TILE_WIDTH
+		grid.add_child(holder)
+		var art := TextureRect.new()
+		art.texture = Souvenirs.texture(souvenir.id)
+		art.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		art.custom_minimum_size = art.texture.get_size() * SOUVENIR_ZOOM
+		art.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		art.mouse_filter = Control.MOUSE_FILTER_PASS
+		holder.add_child(art)
+		var name := _dim_label(souvenir.name)
+		name.add_theme_font_size_override("font_size", 12)
+		name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		name.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		name.custom_minimum_size.x = SOUVENIR_TILE_WIDTH
+		holder.add_child(name)
+		var place := _dim_label(souvenir.place)
+		place.add_theme_font_size_override("font_size", 10)
+		place.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		place.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		place.custom_minimum_size.x = SOUVENIR_TILE_WIDTH
+		holder.add_child(place)
+		holder.mouse_filter = Control.MOUSE_FILTER_STOP
+		holder.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		holder.gui_input.connect(_on_souvenir_input.bind(souvenir))
+		_keyboard_clickable(holder)
+		_souvenirs.append({souvenir = souvenir, holder = holder, art = art, name = name})
+
+
+func _on_souvenir_input(event: InputEvent, souvenir: Dictionary) -> void:
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		_open_souvenir(souvenir)
+
+
+## A souvenir up close in its own little window: where it's from, the day
+## you picked it up, and where each trip that goes by passes it.
+func _open_souvenir(souvenir: Dictionary) -> void:
+	if _souvenir_window == null:
+		_souvenir_window = Window.new()
+		_souvenir_window.theme = theme
+		_souvenir_window.close_requested.connect(_souvenir_window.hide)
+		_souvenir_window.wrap_controls = true
+		var background := Panel.new()
+		background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		_souvenir_window.add_child(background)
+		var margin := MarginContainer.new()
+		margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		for side in ["left", "right", "top", "bottom"]:
+			margin.add_theme_constant_override("margin_" + side, 16)
+		_souvenir_window.add_child(margin)
+		var column := VBoxContainer.new()
+		column.add_theme_constant_override("separation", 8)
+		margin.add_child(column)
+		_souvenir_art = TextureRect.new()
+		_souvenir_art.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		_souvenir_art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		_souvenir_art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		_souvenir_art.custom_minimum_size = Vector2(128, 128)
+		_souvenir_art.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		column.add_child(_souvenir_art)
+		_souvenir_title = Label.new()
+		_souvenir_title.add_theme_font_size_override("font_size", 20)
+		_souvenir_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		column.add_child(_souvenir_title)
+		_souvenir_note = Label.new()
+		_souvenir_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_souvenir_note.custom_minimum_size.x = 340
+		column.add_child(_souvenir_note)
+		_souvenir_where = _dim_label("")
+		_souvenir_where.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_souvenir_where.custom_minimum_size.x = 340
+		column.add_child(_souvenir_where)
+		var close := Button.new()
+		close.text = "Close"
+		close.size_flags_horizontal = Control.SIZE_SHRINK_END
+		close.pressed.connect(_souvenir_window.hide)
+		column.add_child(close)
+		add_child(_souvenir_window)
+	var found := GameState.souvenirs_found().has(souvenir.id)
+	_souvenir_art.texture = Souvenirs.texture(souvenir.id)
+	_souvenir_art.modulate = Color.WHITE if found else Color(0.3, 0.26, 0.42, 0.7)
+	_souvenir_title.text = souvenir.name if found else "???"
+	_souvenir_window.title = "Souvenir from %s" % souvenir.place
+	var lines := []
+	for trip in Souvenirs.trips_passing(souvenir.id):
+		for mark in Souvenirs.marks(trip):
+			if mark[1] == souvenir.id:
+				lines.append("%s, mile %s" % [trip.name, Fmt.with_commas(int(mark[0] / Route.FEET_PER_MILE))])
+				break
+	if found:
+		var day := GameState.souvenir_day(souvenir.id)
+		_souvenir_note.text = "%s\n\n%s" % [souvenir.desc,
+				"Picked up in %s on %s." % [souvenir.place, _date_text(day)] if day else "Picked up in %s." % souvenir.place]
+	else:
+		_souvenir_note.text = "Drive past %s to pick this one up." % souvenir.place
+	_souvenir_where.text = "On the road: " + "; ".join(lines) + "."
+	var base := Vector2i(372, 330)
+	UiTheme.fit_window(_souvenir_window, base, base)
+	_souvenir_window.show()
+	_souvenir_window.move_to_center()
+	_souvenir_window.grab_focus()
+	Sfx.play("coin" if found else "pick")
+
+
+func _refresh_souvenirs() -> void:
+	var found := GameState.souvenirs_found()
+	for row in _souvenirs:
+		var souvenir: Dictionary = row.souvenir
+		var done: bool = found.has(souvenir.id)
+		row.art.modulate = Color.WHITE if done else Color(0.1, 0.08, 0.16, 0.35)
+		row.name.add_theme_color_override("font_color", UiTheme.TEXT if done else UiTheme.DIM_TEXT.darkened(0.3))
+		var trips := " or ".join(Souvenirs.trips_passing(souvenir.id).map(func(trip): return trip.name))
+		row.holder.tooltip_text = "%s\n%s" % [souvenir.name, souvenir.desc] if done \
+				else "%s\nDrive past %s on %s to pick this one up." % [souvenir.name, souvenir.place, trips]
+	_souvenir_count.text = "%d of %d souvenirs. Pick one up each time the road takes you past a famous place; hover over one to see where it's from, or click it for a closer look." % [
+			found.size(), _souvenirs.size()]
+
+
+func _refresh_road_signs() -> void:
+	var driven := GameState.roads_driven_set()
+	for row in _road_signs:
+		var done: bool = driven.has(row.road)
+		# Not driven yet: a faint outline of the sign, like an empty space in a
+		# sticker book.
+		row.sign.modulate = Color.WHITE if done else Color(1, 1, 1, 0.22)
+		row.name.add_theme_color_override("font_color", UiTheme.TEXT if done else UiTheme.DIM_TEXT.darkened(0.3))
+	_road_count.text = "%d of %d roads driven. Each road's sign goes in colour the first time you drive on it; hover over one to see which trips take it." % [
+			driven.size(), _road_signs.size()]
+
+
+func _refresh_postcards() -> void:
+	for card in _postcards:
+		var day: String = GameState.postcards.get(card.stop.id, "null")
+		card.view.collected = day != "null"
+		card.view.queue_redraw()
+		if not card.view.collected:
+			card.note.text = "Reach %s · mile %s of %s" % [card.stop.name, Fmt.with_commas(card.stop.miles),
+					Route.trip_of(card.stop).name]
+		elif day == "":
+			card.note.text = Route.label(card.stop)
+		else:
+			card.note.text = "%s · collected %s" % [Route.label(card.stop), _date_text(day)]
+	_refresh_road_signs()
+	_refresh_souvenirs()
+	_postcard_count.text = "%d of %d postcards. Reach each big stop on the trip to get its postcard; click one to see it big." % [
+			GameState.postcards.size(), _postcards.size()]
+
+
+## A postcard at twice the size in its own window, with what the buddy wrote
+## on the back and a button to save it as a picture.
+func _open_postcard(stop: Dictionary) -> void:
+	if _card_window == null:
+		_card_window = Window.new()
+		_card_window.theme = theme
+		_card_window.close_requested.connect(_card_window.hide)
+		_card_window.wrap_controls = true  # grows to fit the "Saved as" line
+		var background := Panel.new()
+		background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		_card_window.add_child(background)
+		var margin := MarginContainer.new()
+		margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		for side in ["left", "right", "top", "bottom"]:
+			margin.add_theme_constant_override("margin_" + side, 16)
+		_card_window.add_child(margin)
+		var column := VBoxContainer.new()
+		column.add_theme_constant_override("separation", 10)
+		margin.add_child(column)
+		_big_card = Postcard.new()
+		_big_card.big = 2.0
+		_big_card.collected = true
+		_big_card.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		column.add_child(_big_card)
+		_card_note = Label.new()
+		_card_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_card_note.custom_minimum_size.x = 400
+		column.add_child(_card_note)
+		var buttons := HBoxContainer.new()
+		buttons.add_theme_constant_override("separation", 10)
+		column.add_child(buttons)
+		var save := Button.new()
+		save.text = "Save image"
+		save.pressed.connect(_save_postcard)
+		buttons.add_child(save)
+		_card_show = Button.new()
+		_card_show.text = "Show in folder"
+		buttons.add_child(_card_show)
+		var gap := Control.new()
+		gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		buttons.add_child(gap)
+		var close := Button.new()
+		close.text = "Close"
+		close.pressed.connect(func(): _card_window.hide())
+		buttons.add_child(close)
+		_card_saved = _dim_label("")
+		_card_saved.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_card_saved.custom_minimum_size.x = 400
+		column.add_child(_card_saved)
+		add_child(_card_window)
+	_big_card.stop = stop
+	_big_card.load_art()
+	_big_card.queue_redraw()
+	_card_window.title = "Postcard from %s" % Route.label(stop)
+	var day: String = GameState.postcards.get(stop.id, "")
+	var where := "Mile %s of %s." % [Fmt.with_commas(stop.miles), Route.trip_of(stop).name]
+	_card_note.text = "%s\n\n%s%s" % [_postcard_message(stop), "Collected %s · " % _date_text(day) if day else "", where]
+	_card_saved.text = ""
+	_card_show.visible = false
+	var base := Vector2i(Vector2(_big_card.custom_minimum_size) + Vector2(32, 190))
+	UiTheme.fit_window(_card_window, base, base)
+	_card_window.show()
+	_card_window.move_to_center()
+	_card_window.grab_focus()
+	Sfx.play("postcard")
+
+
+## What the buddy wrote on the back of the card.
+func _postcard_message(stop: Dictionary) -> String:
+	var trip := Route.trip_of(stop)
+	if Route.feet_at(stop) == 0:
+		return "Dear you, we're off! %s starts right here. %s." % [trip.name, stop.get("sight", "What a view")]
+	if Route.is_trip_end(stop):
+		return "Dear you, we made it all the way along %s! %s. Love, your buddy" % [trip.name, stop.get("sight", "")]
+	return "Dear you, greetings from %s! %s. Wish you were here. Love, your buddy" % [stop.name, stop.get("sight", "")]
+
+
+## The years there's anything to look back on, newest first (always this one).
+func _refresh_years() -> void:
+	var years := {int(GameState.today().left(4)): true}
+	for key in GameState.months:
+		years[int(str(key).left(4))] = true
+	var sorted := years.keys()
+	sorted.sort()
+	sorted.reverse()
+	if _year_picker.item_count == sorted.size():
+		_year_card.queue_redraw()
+		return
+	_year_picker.clear()
+	for year in sorted:
+		_year_picker.add_item(str(year), year)
+	_year_picker.select(maxi(0, sorted.find(_year_card.year)))
+	_year_card.queue_redraw()
+
+
+## Saves the year in review as a PNG next to the postcards: drawn again off
+## screen, at twice the size, so it's crisp whatever the Garage's size.
+##
+## As a postcard (`as_postcard`), it's YearPostcard instead: the year on the
+## back of a postcard of a favourite stop, handy to share.
+func _save_year_card(as_postcard := false) -> void:
+	var card: Control = YearPostcard.new() if as_postcard else YearCard.new()
+	card.year = _year_card.year
+	var file_name := ("My %d road trip postcard.png" if as_postcard else "My %d road trip.png") % card.year
+	_save_image(card, YearPostcard.CARD_SIZE if as_postcard else YearCard.CARD_SIZE, file_name, _year_saved, _year_show)
+
+
+## Draws `card` again off screen at twice the size and saves it as a PNG in
+## Pictures/Desktop Buddy (or the save folder if there's no Pictures folder),
+## then says where in `note` and offers `show` to open the folder.
+func _save_image(card: Control, card_size: Vector2, file_name: String, note: Label, show_button: Button) -> void:
+	var viewport := SubViewport.new()
+	viewport.size = Vector2i(card_size * 2.0)
+	viewport.transparent_bg = true
+	viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
+	viewport.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST
+	var holder := Control.new()
+	holder.theme = theme
+	holder.scale = Vector2(2, 2)
+	holder.size = card_size
+	viewport.add_child(holder)
+	holder.add_child(card)
+	add_child(viewport)
+	await RenderingServer.frame_post_draw
+	await RenderingServer.frame_post_draw
+	var image := viewport.get_texture().get_image()
+	viewport.queue_free()
+	var folder := OS.get_system_dir(OS.SYSTEM_DIR_PICTURES)
+	folder = folder.path_join("Desktop Buddy") if folder else ProjectSettings.globalize_path("user://postcards")
+	DirAccess.make_dir_recursive_absolute(folder)
+	var path := folder.path_join(file_name)
+	if image.save_png(path) == OK:
+		note.text = "Saved as %s" % path
+		show_button.visible = true
+		for connection in show_button.pressed.get_connections():
+			show_button.pressed.disconnect(connection.callable)
+		show_button.pressed.connect(func(): OS.shell_show_in_file_manager(path))
+		Sfx.play("paper")
+	else:
+		note.text = "Couldn't save it to %s, sorry." % folder
+
+
+## Saves the whole road-trip journal as a text file next to the pictures.
+func _save_journal_text() -> void:
+	var folder := OS.get_system_dir(OS.SYSTEM_DIR_PICTURES)
+	folder = folder.path_join("Desktop Buddy") if folder else ProjectSettings.globalize_path("user://postcards")
+	DirAccess.make_dir_recursive_absolute(folder)
+	var path := folder.path_join("Road-trip journal.txt")
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	if file == null:
+		_journal_saved.text = "Couldn't save it to %s, sorry." % folder
+		return
+	file.store_string(Journal.as_text(GameState.trip_log, GameState.history))
+	file.close()
+	_journal_saved.text = "Saved as %s" % path
+	_journal_show.visible = true
+	for connection in _journal_show.pressed.get_connections():
+		_journal_show.pressed.disconnect(connection.callable)
+	_journal_show.pressed.connect(func(): OS.shell_show_in_file_manager(path))
+	Sfx.play("paper")
+
+
+## Saves the big postcard as a PNG in Pictures/Desktop Buddy (or the save
+## folder if there's no Pictures folder), at the size it's shown.
+func _save_postcard() -> void:
+	await RenderingServer.frame_post_draw
+	var shot := _card_window.get_texture().get_image()
+	var area := Rect2i(_card_window.get_final_transform() * _big_card.get_global_rect())
+	area = area.intersection(Rect2i(Vector2i.ZERO, shot.get_size()))
+	var card := shot.get_region(area)
+	var folder := OS.get_system_dir(OS.SYSTEM_DIR_PICTURES)
+	folder = folder.path_join("Desktop Buddy") if folder else ProjectSettings.globalize_path("user://postcards")
+	DirAccess.make_dir_recursive_absolute(folder)
+	var path := folder.path_join("Postcard from %s.png" % _big_card.stop.name)
+	if card.save_png(path) == OK:
+		_card_saved.text = "Saved as %s" % path
+		_card_show.visible = true
+		for connection in _card_show.pressed.get_connections():
+			_card_show.pressed.disconnect(connection.callable)
+		_card_show.pressed.connect(func(): OS.shell_show_in_file_manager(path))
+		Sfx.play("paper")
+	else:
+		_card_saved.text = "Couldn't save it to %s, sorry." % folder
+
+
+## "2026-12-14" -> "Dec 14" (with the year if it isn't this year).
+static func _date_text(day: String) -> String:
+	return Fmt.date_text(day)
+
+
+func _build_achievements_tab(list: VBoxContainer) -> void:
+	_awards_list = list
+	_awards_count = _dim_label("")
+	_awards_count.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	list.add_child(_awards_count)
+	_awards_todo = _add_heading(list, "Still to earn")
+	_awards_done = _add_heading(list, "Earned")
+	for ach in Catalog.ACHIEVEMENTS:
+		var reward: String = "+%s ft" % Fmt.with_commas(ach.feet) if ach.has("feet") else Catalog.find_any(ach.item).name
+		var holder := VBoxContainer.new()
+		list.add_child(holder)
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 12)
+		holder.add_child(row)
+		var text := VBoxContainer.new()
+		text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(text)
+		var name_label := Label.new()
 		name_label.text = ach.name
 		text.add_child(name_label)
-		text.add_child(_dim_label("%s · Reward: %s" % [ach.desc, reward]))
+		var about := _dim_label("%s · Reward: %s" % [ach.desc, reward])
+		about.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		text.add_child(about)
 		var progress := _dim_label("")
 		text.add_child(progress)
+		var bar := _progress_bar()
+		text.add_child(bar)
 		var status := Label.new()
 		status.custom_minimum_size = Vector2(70, 0)
 		status.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		status.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		row.add_child(status)
-		list.add_child(HSeparator.new())
-		_achievement_rows.append({achievement = ach, status = status, progress = progress})
+		holder.add_child(HSeparator.new())
+		_achievement_rows.append({achievement = ach, status = status, progress = progress, bar = bar, holder = holder})
 
 
-func _build_stats_tab(list: VBoxContainer) -> void:
+## The awards still to earn come first, the nearest to done at the top, then
+## the ones earned, each kept in the catalog's order otherwise.
+static func award_order(rows: Array) -> Array:
+	var order := range(rows.size())
+	order.sort_custom(func(a, b):
+		var x: Dictionary = rows[a]
+		var y: Dictionary = rows[b]
+		if x.done != y.done:
+			return y.done
+		if not x.done and not is_equal_approx(x.share, y.share):
+			return x.share > y.share
+		return a < b)
+	return order
+
+
+func _refresh_awards() -> void:
+	var rows := []
+	var earned := 0
+	for row in _achievement_rows:
+		var ach: Dictionary = row.achievement
+		var goal := Catalog.goal_of(ach)
+		var value := mini(GameState.stat_value(ach.stat), goal)
+		var done := GameState.achievements.has(ach.id)
+		earned += int(done)
+		row.progress.text = "%s / %s" % [Fmt.with_commas(value), Fmt.with_commas(goal)]
+		row.status.text = "Done!" if done else "%d%%" % int(100.0 * value / goal)
+		row.bar.value = 100.0 * value / goal
+		row.bar.add_theme_stylebox_override("fill", UiTheme._box(UiTheme.GREEN if done else UiTheme.GOLD, 0, 4))
+		row.status.add_theme_color_override("font_color", UiTheme.GREEN if done else UiTheme.DIM_TEXT)
+		rows.append({done = done, share = float(value) / goal})
+	_awards_count.text = "%d of %d awards earned." % [earned, _achievement_rows.size()]
+	if earned < _achievement_rows.size():
+		var next: Dictionary = _achievement_rows[award_order(rows)[0]].achievement
+		_awards_count.text += " Closest: %s." % next.name
+	# Put them in order, moving only what's out of place.
+	var at := _awards_count.get_index() + 1
+	var placed_done := false
+	_awards_todo.visible = earned < _achievement_rows.size()
+	_awards_list.move_child(_awards_todo, at)
+	at += 1
+	for index in award_order(rows):
+		if rows[index].done and not placed_done:
+			placed_done = true
+			_awards_list.move_child(_awards_done, at)
+			at += 1
+		_awards_list.move_child(_achievement_rows[index].holder, at)
+		at += 1
+	_awards_done.visible = placed_done
+	if not placed_done:
+		_awards_list.move_child(_awards_done, at)
+
+
+func _build_stats_tab(tab: VBoxContainer) -> void:
+	var pages := _sub_pages(tab, ["Today", "Last 14 days", "Where I've been", "Year", "Journal"])
+	var list: VBoxContainer = pages[0]
+	_add_heading(list, "Daily goal")
+	var goal_row := HBoxContainer.new()
+	goal_row.add_theme_constant_override("separation", 12)
+	list.add_child(goal_row)
+	_goal_picker = OptionButton.new()
+	for goal in GameState.DAILY_GOALS:
+		_goal_picker.add_item("%s keys" % Fmt.with_commas(goal))
+	_goal_picker.tooltip_text = "How many keys you'd like to type each day"
+	_goal_picker.item_selected.connect(func(index): GameState.set_setting("daily_goal", GameState.DAILY_GOALS[index]))
+	goal_row.add_child(_goal_picker)
+	var goal_text := VBoxContainer.new()
+	goal_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	goal_text.alignment = BoxContainer.ALIGNMENT_CENTER
+	goal_row.add_child(goal_text)
+	_goal_label = Label.new()
+	goal_text.add_child(_goal_label)
+	_goal_bar = _progress_bar()
+	_goal_bar.custom_minimum_size.y = 12
+	goal_text.add_child(_goal_bar)
+	_goal_note = _dim_label("")
+	_goal_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	list.add_child(_goal_note)
+
+	_add_heading(list, "Totals")
 	var grid := GridContainer.new()
 	grid.columns = 2
 	grid.add_theme_constant_override("h_separation", 24)
 	list.add_child(grid)
-	for key in ["Keys today", "Best day", "Streak", "All-time keys", "Best combo", "Throws", "Items unlocked", "Achievements"]:
+	for key in ["Keys today", "Best day", "Streak", "All-time keys", "Typing speed today", "Typing speed this week", "Fastest minute", "Feet per key", "Feet travelled", "Miles travelled", "Trips completed", "Top speed",
+			"Throws", "Roadside stops", "Items unlocked", "Achievements"]:
 		grid.add_child(_dim_label(key))
 		var value := Label.new()
 		grid.add_child(value)
 		_stats_labels[key] = value
 
-	_add_heading(list, "Last 14 days")
+	list = pages[1]
+	var chart_head := HBoxContainer.new()
+	list.add_child(chart_head)
+	_add_heading(chart_head, "Last 14 days").size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var chart_pick := OptionButton.new()
+	chart_pick.add_item("Keys typed")
+	chart_pick.add_item("Words per minute")
+	chart_pick.tooltip_text = "What the chart shows"
+	chart_head.add_child(chart_pick)
 	_chart = DayChart.new()
+	_chart.tooltip_text = " "  # each bar says its own (DayChart._get_tooltip)
+	chart_pick.item_selected.connect(func(index):
+		_chart.show_speed = index == 1
+		_chart_note.text = _chart_text()
+		_chart.queue_redraw())
 	_chart.custom_minimum_size = Vector2(0, 200)
 	list.add_child(_chart)
-	list.add_child(_dim_label("Days with %d+ keys keep your streak going." % GameState.STREAK_MIN_KEYS))
+	_chart_note = _dim_label(_chart_text())
+	_chart_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	list.add_child(_chart_note)
+
+	list = pages[2]
+	_add_heading(list, "Where I've been")
+	var travel_row := HBoxContainer.new()
+	travel_row.add_theme_constant_override("separation", 10)
+	list.add_child(travel_row)
+	var save_travel := Button.new()
+	save_travel.text = "Save image"
+	save_travel.tooltip_text = "Save this map as a picture in your Pictures folder"
+	save_travel.pressed.connect(func():
+		_save_image(TravelMap.new(), TravelMap.CARD_SIZE, "Where I've been.png", _travel_saved, _travel_show))
+	travel_row.add_child(save_travel)
+	_travel_show = Button.new()
+	_travel_show.text = "Show in folder"
+	_travel_show.visible = false
+	travel_row.add_child(_travel_show)
+	_travel_map = TravelMap.new()
+	_travel_map.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	list.add_child(_travel_map)
+	_travel_saved = _dim_label("")
+	_travel_saved.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	list.add_child(_travel_saved)
+
+	list = pages[3]
+	_add_heading(list, "Year in review")
+	var year_row := HBoxContainer.new()
+	year_row.add_theme_constant_override("separation", 10)
+	list.add_child(year_row)
+	_year_picker = OptionButton.new()
+	_year_picker.tooltip_text = "Which year to look back on"
+	_year_picker.item_selected.connect(func(index):
+		_year_card.year = _year_picker.get_item_id(index)
+		_year_card.queue_redraw())
+	year_row.add_child(_year_picker)
+	var save_year := Button.new()
+	save_year.text = "Save image"
+	save_year.tooltip_text = "Save this card as a picture in your Pictures folder"
+	save_year.pressed.connect(_save_year_card)
+	year_row.add_child(save_year)
+	var save_postcard := Button.new()
+	save_postcard.text = "Save as postcard"
+	save_postcard.tooltip_text = "Save the year as a postcard of your favourite stop, handy for sharing"
+	save_postcard.pressed.connect(_save_year_card.bind(true))
+	year_row.add_child(save_postcard)
+	_year_show = Button.new()
+	_year_show.text = "Show in folder"
+	_year_show.visible = false
+	year_row.add_child(_year_show)
+	_year_card = YearCard.new()
+	_year_card.year = int(GameState.today().left(4))
+	_year_card.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	list.add_child(_year_card)
+	_year_saved = _dim_label("")
+	_year_saved.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	list.add_child(_year_saved)
+
+	list = pages[4]
+	_add_heading(list, "Road-trip journal")
+	var journal_row := HBoxContainer.new()
+	journal_row.add_theme_constant_override("separation", 8)
+	list.add_child(journal_row)
+	var save_text := Button.new()
+	save_text.text = "Save as text"
+	save_text.tooltip_text = "Save the whole journal as a text file in your Pictures folder"
+	save_text.pressed.connect(_save_journal_text)
+	journal_row.add_child(save_text)
+	var save_picture := Button.new()
+	save_picture.text = "Save as picture"
+	save_picture.tooltip_text = "Save the last week of the journal as a picture in your Pictures folder"
+	save_picture.pressed.connect(func():
+		_save_image(JournalCard.new(), JournalCard.card_size(), "Road-trip journal.png", _journal_saved, _journal_show))
+	journal_row.add_child(save_picture)
+	_journal_show = Button.new()
+	_journal_show.text = "Show"
+	_journal_show.visible = false
+	journal_row.add_child(_journal_show)
+	_journal_saved = _dim_label("")
+	_journal_saved.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	list.add_child(_journal_saved)
+	_log_empty = _dim_label("Type to get going: each day's drive is written up here.")
+	_log_empty.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	list.add_child(_log_empty)
+	for i in LOG_DAYS:
+		var box := VBoxContainer.new()
+		box.add_theme_constant_override("separation", 0)
+		list.add_child(box)
+		var title := Label.new()
+		box.add_child(title)
+		var detail := _dim_label("")
+		detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		box.add_child(detail)
+		_log_rows.append({box = box, title = title, detail = detail})
+
+
+func _chart_text() -> String:
+	if _chart.show_speed:
+		return ("Your average speed each day, counting 5 keys as a word and only the time you were typing "
+				+ "(pauses over %d seconds don't count). Hover a bar for the day's fastest minute.") % int(GameState.TYPING_PAUSE)
+	return "Green days met your daily goal (the dashed line). Days with %d+ keys keep your streak going." % GameState.STREAK_MIN_KEYS
+
+
+## One line per day of the trip log, newest first.
+func _refresh_log() -> void:
+	var days := GameState.trip_log.keys()
+	days.sort()
+	days.reverse()
+	_log_empty.visible = days.is_empty()
+	for i in _log_rows.size():
+		var row: Dictionary = _log_rows[i]
+		row.box.visible = i < days.size()
+		if i >= days.size():
+			continue
+		var day: String = days[i]
+		var entry: Dictionary = GameState.trip_log[day]
+		var when := "Today" if day == GameState.today() else _date_text(day)
+		if day == GameState.shift_day(GameState.today(), -1):
+			when = "Yesterday"
+		row.title.text = "%s · %s mi" % [when if when in ["Today", "Yesterday"] else Journal.title(day),
+				Fmt.miles_text(entry.end - entry.start)]
+		row.detail.text = Journal.day_text(entry, GameState.history.get(day, 0))
+
+
+## Text and window sizes for the Settings tab; 0 is "match the screen".
+const UI_SIZES := [0.0, 1.0, 1.5, 2.0, 2.5, 3.0]
+
+
+func _build_settings_tab(tab: VBoxContainer) -> void:
+	var pages := _sub_pages(tab, ["Buddy and trip", "Text and colours", "Updates and save"])
+	var list: VBoxContainer = pages[0]
+	_add_heading(list, "Sound")
+	_setting_box(list, "muted", "Mute all sounds")
+	_setting_box(list, "engine_sounds", "Engine sounds while you type")
+	_add_heading(list, "Trip")
+	_setting_box(list, "paused", "Pause the trip (typing doesn't move you)")
+	_setting_box(list, "roadside", "Roadside adventures")
+	_setting_box(list, "weather", "Weather on the road (rain, snow in winter, desert heat)")
+	_setting_box(list, "stop_card", "Show a card by the buddy at each stop (postcard, unlocks, the road ahead)")
+	_setting_box(list, "town_signs", "Show a town's sign as you pass through it")
+	_setting_box(list, "terrain_map", "Terrain map: the land from above, with its forests, deserts, mountains and water")
+	list.add_child(_dim_label("Your daily goal is in the Stats tab."))
+	_add_heading(list, "Buddy")
+	_setting_box(list, "chatty", "Chat now and then (it still talks about stops and rewards)")
+	if Autostart.is_supported():
+		_setting_box(list, "autostart", "Start with Windows")
+	list = pages[1]
+	_add_heading(list, "Text size")
+	var size_row := HBoxContainer.new()
+	size_row.add_theme_constant_override("separation", 12)
+	list.add_child(size_row)
+	_size_picker = OptionButton.new()
+	for size in UI_SIZES:
+		_size_picker.add_item("Match the screen" if size == 0.0 else "%d%%" % int(size * 100))
+	_size_picker.item_selected.connect(func(index): GameState.set_setting("ui_scale", UI_SIZES[index]))
+	size_row.add_child(_size_picker)
+	var size_note := _dim_label("How big the text and buttons are in the Garage and the big map. Pick a bigger size if the words are hard to read.")
+	size_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	size_note.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	size_row.add_child(size_note)
+	_add_heading(list, "Colours")
+	_setting_box(list, "high_contrast", "High contrast: near-black panels, white text and bright edges")
+	_setting_box(list, "colour_blind",
+			"Colour-blind friendly: \"done\" is shown in blue instead of green, so it can't be mixed up with gold")
+	list.add_child(_dim_label("The Garage redraws itself straight away in the new colours."))
+	_add_heading(list, "Help")
+	var tour_row := HBoxContainer.new()
+	tour_row.add_theme_constant_override("separation", 12)
+	list.add_child(tour_row)
+	var tour := Button.new()
+	tour.text = "Show me around"
+	tour.pressed.connect(start_tour)
+	tour_row.add_child(tour)
+	var keys_note := _dim_label("A quick tour of the Garage's tabs. Keyboard: Ctrl+Tab and Ctrl+Shift+Tab change tab, "
+			+ "Ctrl+[ and Ctrl+] change page, Tab moves between buttons, Enter or Space picks, Esc closes.")
+	keys_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	keys_note.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	tour_row.add_child(keys_note)
+	list = pages[2]
+	_add_heading(list, "Updates")
+	_setting_box(list, "check_updates", "Check GitHub once a day for a new version (it only asks for the version number)")
+	var update_row := HBoxContainer.new()
+	update_row.add_theme_constant_override("separation", 12)
+	list.add_child(update_row)
+	var check_now := Button.new()
+	check_now.text = "Check now"
+	check_now.pressed.connect(func():
+		Updates.check(true)
+		_refresh_updates())
+	update_row.add_child(check_now)
+	_update_get = Button.new()
+	_update_get.text = "Get it"
+	_update_get.tooltip_text = "Open the download page"
+	_update_get.pressed.connect(func(): OS.shell_open(Updates.RELEASES_PAGE))
+	update_row.add_child(_update_get)
+	_update_label = _dim_label("")
+	_update_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_update_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	update_row.add_child(_update_label)
+	Updates.checked.connect(_refresh_updates)
+	_add_heading(list, "Save")
+	var save_row := HBoxContainer.new()
+	save_row.add_theme_constant_override("separation", 12)
+	list.add_child(save_row)
+	var folder := Button.new()
+	folder.text = "Open save folder"
+	folder.pressed.connect(func(): OS.shell_open(ProjectSettings.globalize_path("user://")))
+	save_row.add_child(folder)
+	var export := Button.new()
+	export.text = "Export save…"
+	export.tooltip_text = "Save a copy of your trip as a file, to keep or to take to another computer"
+	export.pressed.connect(_export_save)
+	save_row.add_child(export)
+	var import := Button.new()
+	import.text = "Import save…"
+	import.tooltip_text = "Carry on from a save exported on another computer"
+	import.pressed.connect(_pick_import)
+	save_row.add_child(import)
+	var save_note := _dim_label("save.json is your trip; save.json.bak is the save before it, kept in case. "
+			+ "To move to another computer, export here, then import it there.")
+	save_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	list.add_child(save_note)
+	_save_note = _dim_label("")
+	_save_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_save_note.visible = false
+	list.add_child(_save_note)
+
+
+## A file picker for exporting and importing saves, starting in Documents.
+func _save_dialog(mode: FileDialog.FileMode, title_text: String) -> FileDialog:
+	var dialog := FileDialog.new()
+	dialog.title = title_text
+	dialog.file_mode = mode
+	dialog.access = FileDialog.ACCESS_FILESYSTEM
+	dialog.use_native_dialog = true
+	dialog.filters = PackedStringArray(["*.json ; Desktop Buddy saves"])
+	var documents := OS.get_system_dir(OS.SYSTEM_DIR_DOCUMENTS)
+	dialog.current_dir = documents if documents else ProjectSettings.globalize_path("user://")
+	dialog.size = Vector2i(Vector2(720, 480) * content_scale_factor)
+	dialog.content_scale_factor = content_scale_factor
+	dialog.canceled.connect(dialog.queue_free)
+	add_child(dialog)
+	return dialog
+
+
+func _export_save() -> void:
+	var dialog := _save_dialog(FileDialog.FILE_MODE_SAVE_FILE, "Export your save")
+	dialog.current_file = "Desktop Buddy save %s.json" % GameState.today()
+	dialog.file_selected.connect(func(path: String):
+		dialog.queue_free()
+		_show_save_note("Saved a copy as %s" % path if GameState.export_save(path) else "Couldn't save to %s, sorry." % path))
+	dialog.popup_centered()
+
+
+func _pick_import() -> void:
+	var dialog := _save_dialog(FileDialog.FILE_MODE_OPEN_FILE, "Import a save")
+	dialog.file_selected.connect(func(path: String):
+		dialog.queue_free()
+		_confirm_import(path))
+	dialog.popup_centered()
+
+
+## Says what's in the save before swapping to it, then restarts to load it.
+func _confirm_import(path: String) -> void:
+	var about := GameState.describe_save(path)
+	if about.is_empty():
+		_show_save_note("%s isn't a Desktop Buddy save." % path.get_file())
+		return
+	var confirm := ConfirmationDialog.new()
+	confirm.title = "Import this save?"
+	confirm.dialog_text = ("%s\n\nOn %s · %s mi travelled · %s keys%s\n\nIt replaces the trip you're on now, which is kept as "
+			+ "save.json.before-import in the save folder. Desktop Buddy restarts to load it.") % [
+			path.get_file(), about.trip, Fmt.with_commas(about.miles), Fmt.with_commas(about.keys),
+			" · last typed %s" % _date_text(about.day) if about.day else ""]
+	confirm.dialog_autowrap = true
+	confirm.ok_button_text = "Import and restart"
+	confirm.content_scale_factor = content_scale_factor
+	confirm.size = Vector2i(Vector2(440, 0) * content_scale_factor)
+	confirm.canceled.connect(confirm.queue_free)
+	confirm.confirmed.connect(func():
+		confirm.queue_free()
+		var problem := GameState.import_save(path)
+		if problem:
+			_show_save_note(problem)
+			return
+		OS.set_restart_on_exit(true, OS.get_cmdline_args())
+		get_tree().quit())
+	add_child(confirm)
+	confirm.popup_centered()
+
+
+func _show_save_note(text: String) -> void:
+	_save_note.text = text
+	_save_note.visible = true
+	Sfx.play("paper")
+
+
+func _refresh_updates() -> void:
+	var newer := Updates.newer_version()
+	_update_get.visible = newer != ""
+	if Updates.checking:
+		_update_label.text = "Checking…"
+	elif newer:
+		_update_label.text = "Version %s is out! You have %s." % [newer, Updates.current()]
+	elif Updates.problem:
+		_update_label.text = Updates.problem
+	elif GameState.update_checked:
+		_update_label.text = "You have version %s, the latest." % Updates.current()
+	else:
+		_update_label.text = "You have version %s." % Updates.current()
+
+
+func _setting_box(list: VBoxContainer, key: String, text: String) -> void:
+	var box := CheckBox.new()
+	box.text = text
+	box.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	box.toggled.connect(func(on: bool):
+		if on == GameState.settings[key]:
+			return
+		if key == "autostart" and not Autostart.set_enabled(on):
+			box.set_pressed_no_signal(not on)
+			return
+		GameState.set_setting(key, on))
+	list.add_child(box)
+	_setting_boxes[key] = box
+
+
+func _refresh_settings() -> void:
+	# New colours: build the Garage again in them (the buddy swaps it for a new one).
+	if _built_palette != _palette_key():
+		_built_palette = _palette_key()
+		if is_inside_tree() and get_parent().has_method("rebuild_garage"):
+			get_parent().rebuild_garage.call_deferred()
+	for key in _setting_boxes:
+		_setting_boxes[key].set_pressed_no_signal(GameState.settings[key])
+	_size_picker.select(maxi(0, UI_SIZES.find(GameState.settings.ui_scale)))
+	_refresh_updates()
+	# A new size takes effect straight away.
+	var scale := UiTheme.ui_scale(current_screen)
+	if visible and _shown_scale > 0.0 and scale != _shown_scale:
+		UiTheme.fit_window(self, BASE_SIZE, BASE_MIN_SIZE)
+		_keep_wide_enough()
+		move_to_center()
+		if _big_map and _big_map.visible:
+			_open_big_map()
+	_shown_scale = scale
 
 
 func _add_tab(tabs: TabContainer, tab_name: String) -> VBoxContainer:
 	var scroll := ScrollContainer.new()
+	scroll.follow_focus = true
 	scroll.name = tab_name
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	tabs.add_child(scroll)
@@ -197,38 +2598,107 @@ func _add_tab(tabs: TabContainer, tab_name: String) -> VBoxContainer:
 	return list
 
 
-func _add_heading(list: VBoxContainer, text: String) -> void:
+## Splits a page into short sub-pages, picked with a row of buttons at the
+## top, so there's less to scroll through. Returns the pages (VBoxContainers);
+## the first is shown. Each page's button is in its "button" meta.
+func _sub_pages(list: VBoxContainer, names: Array) -> Array:
+	var bar := HFlowContainer.new()
+	bar.add_theme_constant_override("h_separation", 6)
+	bar.add_theme_constant_override("v_separation", 6)
+	list.add_child(bar)
+	var group := ButtonGroup.new()
+	var pages := []
+	for i in names.size():
+		var button := Button.new()
+		button.text = names[i]
+		button.toggle_mode = true
+		button.button_group = group
+		button.theme_type_variation = "PageButton"
+		bar.add_child(button)
+		var page := VBoxContainer.new()
+		page.add_theme_constant_override("separation", 6)
+		page.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		page.visible = i == 0
+		page.set_meta("button", button)
+		list.add_child(page)
+		pages.append(page)
+		button.toggled.connect(func(on: bool):
+			page.visible = on
+			if on:
+				var scroll := page.get_parent()
+				while scroll and not scroll is ScrollContainer:
+					scroll = scroll.get_parent()
+				if scroll:
+					scroll.scroll_vertical = 0)
+	pages[0].get_meta("button").set_pressed_no_signal(true)
+	_page_sets_all.append(pages)
+	return pages
+
+
+static func _palette_key() -> String:
+	return "%s %s" % [UiTheme.high_contrast, UiTheme.colour_blind]
+
+
+## Lets the keyboard use a clickable picture as well as the mouse: Tab moves
+## onto it (with a gold ring, and it's tried on as if hovered) and Enter or
+## Space clicks it.
+func _keyboard_clickable(control: Control) -> void:
+	control.focus_mode = Control.FOCUS_ALL
+	var ring := FocusRing.new()
+	control.add_child(ring)
+	# Tried on as if hovered, unless the mouse is on it already.
+	var state := {mouse = false, faking = false}
+	control.mouse_entered.connect(func():
+		if not state.faking:
+			state.mouse = true)
+	control.mouse_exited.connect(func():
+		if not state.faking:
+			state.mouse = false)
+	var fake_hover := func(entered: bool):
+		ring.queue_redraw()
+		if state.mouse:
+			return
+		state.faking = true
+		if entered:
+			control.mouse_entered.emit()
+		else:
+			control.mouse_exited.emit()
+		state.faking = false
+	control.focus_entered.connect(fake_hover.bind(true))
+	control.focus_exited.connect(fake_hover.bind(false))
+	control.gui_input.connect(func(event: InputEvent):
+		if event is InputEventKey and event.is_action_pressed("ui_accept", false, true):
+			control.accept_event()
+			var click := InputEventMouseButton.new()
+			click.button_index = MOUSE_BUTTON_LEFT
+			click.pressed = true
+			click.position = control.size / 2.0
+			if control.has_method("_gui_input"):
+				control._gui_input(click)
+			control.gui_input.emit(click))
+
+
+## Shows one of the pages made by _sub_pages.
+static func _show_page(page: Control) -> void:
+	page.get_meta("button").button_pressed = true
+
+
+func _add_heading(list: Container, text: String) -> Label:
 	var label := Label.new()
 	label.text = text
-	label.add_theme_font_size_override("font_size", 18)
-	label.add_theme_color_override("font_color", Color(1.0, 0.85, 0.3))
+	label.add_theme_font_override("font", UiTheme.FONT_BOLD)
+	label.add_theme_font_size_override("font_size", 20)
+	label.add_theme_color_override("font_color", UiTheme.GOLD)
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	list.add_child(label)
+	return label
 
 
-func _add_item_row(list: VBoxContainer, slot: String, item: Dictionary, layers: Array, desc := "") -> void:
-	var price_text := "Free"
-	if item.price > 0:
-		price_text = "%s coins" % with_commas(item.price)
-	elif item.price < 0:
-		price_text = "Reward: %s" % Catalog.achievement_for(item.id).get("name", "?")
-	if desc:
-		price_text += " · " + desc
-	var row := _add_row(list, item.name, price_text, layers)
-	row.button.pressed.connect(func():
-		if GameState.owns(item.id):
-			GameState.equip(slot, item.id)
-		else:
-			GameState.buy(slot, item.id))
-	_item_rows.append({button = row.button, slot = slot, id = item.id})
-
-
-func _add_row(list: VBoxContainer, title_text: String, subtitle: String, layers: Array) -> Dictionary:
+## A row with a title, a subtitle and a button on the right.
+func _add_row(list: VBoxContainer, title_text: String, subtitle: String) -> Dictionary:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 12)
 	list.add_child(row)
-	if not layers.is_empty():
-		row.add_child(_make_preview(layers))
-
 	var text := VBoxContainer.new()
 	text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	text.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -248,28 +2718,26 @@ func _add_row(list: VBoxContainer, title_text: String, subtitle: String, layers:
 	return {button = button}
 
 
+func _progress_bar() -> ProgressBar:
+	var bar := ProgressBar.new()
+	bar.show_percentage = false
+	bar.custom_minimum_size = Vector2(0, 8)
+	bar.add_theme_stylebox_override("background", UiTheme._box(UiTheme.BACKGROUND, 0, 4))
+	bar.add_theme_stylebox_override("fill", UiTheme._box(UiTheme.GOLD, 0, 4))
+	return bar
+
+
 func _dim_label(text: String) -> Label:
 	var label := Label.new()
 	label.text = text
-	label.modulate = Color(1, 1, 1, 0.6)
+	label.add_theme_color_override("font_color", UiTheme.DIM_TEXT)
+	label.add_theme_font_size_override("font_size", 14)
 	return label
 
 
 # --- Previews -----------------------------------------------------------------
 
-## Layers are [texture, colour, behind] for the pilot...
-func _pilot_layers(overlay_path: String, behind: bool) -> Array:
-	var layers := [[PILOT_IDLE, Color.WHITE, false]]
-	if overlay_path:
-		var overlay := [load(overlay_path), Color.WHITE, false]
-		if behind:
-			layers.push_front(overlay)
-		else:
-			layers.append(overlay)
-	return layers
-
-
-## ...and [texture, colour or null for "equipped paint", is_paint] for vehicles.
+## Layers are [texture, colour or null for "equipped paint", is_paint].
 func _vehicle_layers(vehicle_id: String, color) -> Array:
 	var layers := []
 	for layer in ["back", "front"]:
@@ -283,105 +2751,159 @@ func _vehicle_layers(vehicle_id: String, color) -> Array:
 	return layers
 
 
-## Stacks sprite layers on top of each other, scaled up with crisp pixels.
-func _make_preview(layers: Array) -> Control:
+func _card(content: Control) -> PanelContainer:
+	var card := PanelContainer.new()
+	card.add_theme_stylebox_override("panel", UiTheme._box(UiTheme.BACKGROUND, 2, 8, 4))
+	card.add_child(content)
+	return card
+
+
+## Stacks sprite layers on top of each other, scaled up by a whole number
+## (as big as fits in `box`) so the pixels stay crisp. Paint layers use the
+## paint shader; a null colour follows the equipped paint.
+func _layer_stack(layers: Array, box: Vector2) -> Control:
 	var stack := Control.new()
-	stack.custom_minimum_size = PREVIEW_SIZE
+	stack.custom_minimum_size = box
+	var art_size: Vector2 = layers[0][0].get_size()
+	var zoom := maxf(1.0, floorf(minf(box.x / art_size.x, box.y / art_size.y)))
 	for layer in layers:
 		var rect := TextureRect.new()
 		rect.texture = layer[0]
 		rect.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		rect.stretch_mode = TextureRect.STRETCH_SCALE
+		rect.set_anchors_preset(Control.PRESET_CENTER)
+		var shown := art_size * zoom
+		rect.offset_left = -shown.x / 2.0
+		rect.offset_top = -shown.y / 2.0
+		rect.offset_right = shown.x / 2.0
+		rect.offset_bottom = shown.y / 2.0
+		var paint := ShaderMaterial.new()
+		paint.shader = PAINT_SHADER
+		rect.material = paint
 		if layer.size() > 2 and layer[2] and layer[1] == null:
-			_paint_previews.append(rect)
+			_paint_previews.append(paint)
 		else:
-			rect.modulate = layer[1] if layer[1] != null else Color.WHITE
+			paint.set_shader_parameter("tint", layer[1] if layer[1] != null else Color.WHITE)
 		stack.add_child(rect)
 	return stack
 
 
 func _update_paint_previews() -> void:
-	var color := GameState.paint_color(Time.get_ticks_msec() / 1000.0)
-	for rect in _paint_previews:
-		rect.modulate = color
+	var time := Time.get_ticks_msec() / 1000.0
+	var color := GameState.paint_color(time)
+	if _paint_try != null:
+		var hex: String = Catalog.find_any(_paint_try).color
+		color = Color.from_hsv(fmod(time * 0.15, 1.0), 0.65, 0.95) if hex == "rainbow" else Color(hex)
+	for paint in _paint_previews:
+		paint.set_shader_parameter("tint", color)
 
 
 # --- Refresh ------------------------------------------------------------------
 
 func _refresh() -> void:
-	if _coins_label == null:
+	if _trip_label == null:
 		return
-	_coins_label.text = "%s coins" % with_commas(GameState.coins)
-	var summary := "Today: %s keys · Streak: %s" % [with_commas(GameState.keys_today()), _days(GameState.streak())]
+	_stale = false
+	_refreshed_ms = Time.get_ticks_msec()
+	if GameState.trip().id != _stops_trip:
+		_build_stop_rows()
+	var feet := GameState.trip_at
+	var next := GameState.next_stop()
+	_trip_label.text = "%s ft travelled" % Fmt.with_commas(GameState.feet)
+	var feet_left: int = Route.feet_at(next) - feet
+	var summary := "Mile %s of %s · Next stop: %s in %s ft · Today: %s ft" % [Fmt.miles_text(feet),
+			Fmt.with_commas(GameState.trip().stops[-1].miles), Route.label(next), Fmt.with_commas(feet_left),
+			Fmt.with_commas(GameState.today_feet())]
 	if GameState.combo_tier > 0:
-		summary += " · Combo x%s!" % str(GameState.COMBO_MULTIPLIERS[GameState.combo_tier]).trim_suffix(".0")
+		summary += " · %s!" % GameState.COMBO_NAMES[GameState.combo_tier]
+	if GameState.boost_keys > 0:
+		summary += " · Double distance: %s keys left" % Fmt.with_commas(GameState.boost_keys)
+	if not GameState.goal_days.has(GameState.today()):
+		summary += " · Goal: %d%%" % int(100.0 * GameState.keys_today() / GameState.settings.daily_goal)
 	_summary_label.text = summary
+	var best := GameState.best_vehicle()
+	var how := "on foot" if best.id == "feet" else "with the %s" % best.name.to_lower()
+	_how_far_label.text = "Every key you type, anywhere, moves you %s ft along %s (%s). Unlock faster rides to go farther per key." % [
+			Fmt.stride_text(), GameState.trip().name, how]
+	_status_label.visible = GameState.settings.paused or not KeyCounter.connected
 	if GameState.settings.paused:
-		_status_label.text = "Typing coins are paused (right-click the buddy to resume)."
-	elif KeyCounter.connected:
-		_status_label.text = "Key counter is running. Type anything, anywhere, to earn coins."
-	else:
-		_status_label.text = "Key counter isn't connected, so typing won't earn coins. See README.md."
+		_status_label.text = "The trip is paused (right-click the buddy to set off again)."
+	elif not KeyCounter.connected:
+		_status_label.text = "Key counter isn't connected, so typing won't move you along. See README.md."
 
-	for row in _item_rows:
-		_refresh_item_button(row.button, row.slot, row.id)
+	_refresh_trip_cards()
+
+	for row in _stop_rows:
+		var at: int = Route.feet_at(row.stop)
+		var stops: Array = GameState.trip().stops
+		var index := stops.find(row.stop)
+		var from: int = Route.feet_at(stops[maxi(index - 1, 0)])
+		var visited := at <= feet or (index == 0)
+		row.bar.visible = row.stop.id == next.id
+		row.bar.value = 100.0 * (feet - from) / maxf(1.0, at - from)
+		if visited:
+			row.status.text = "Visited" if index > 0 or GameState.feet > 0 else "Start"
+			row.status.add_theme_color_override("font_color", UiTheme.GREEN)
+		else:
+			row.status.text = "%s mi to go" % Fmt.miles_text(at - feet)
+			row.status.add_theme_color_override("font_color", UiTheme.GOLD if row.stop.id == next.id else UiTheme.DIM_TEXT)
+
+	for row in _tiles:
+		_style_tile(row)
+	_refresh_groups()
+	_refresh_choices()
+	_apply_filters()
 	for row in _engine_rows:
 		_refresh_engine_button(row.button, row.level)
-	for row in _achievement_rows:
-		var ach: Dictionary = row.achievement
-		var goal := Catalog.goal_of(ach)
-		var value := mini(GameState.stat_value(ach.stat), goal)
-		var done := GameState.achievements.has(ach.id)
-		row.progress.text = "%s / %s" % [with_commas(value), with_commas(goal)]
-		row.status.text = "Done!" if done else "%d%%" % int(100.0 * value / goal)
-		row.status.add_theme_color_override("font_color", DONE_COLOR if done else Color(1, 1, 1, 0.6))
+	_refresh_awards()
 	_update_paint_previews()
 	_refresh_stats()
-
-
-func _refresh_item_button(button: Button, slot: String, id: String) -> void:
-	var item := Catalog.find(slot, id)
-	if GameState.loadout[slot] == id:
-		button.text = "Equipped"
-		button.disabled = true
-	elif GameState.owns(id):
-		button.text = "Equip"
-		button.disabled = false
-	elif item.price < 0:
-		button.text = "Locked"
-		button.disabled = true
-	else:
-		button.text = "Buy"
-		button.disabled = not GameState.can_afford(item.price)
+	_refresh_postcards()
+	_refresh_log()
+	_refresh_settings()
 
 
 func _refresh_engine_button(button: Button, level: int) -> void:
-	if not GameState.has_vehicle():
-		button.text = "Need a vehicle"
-		button.disabled = true
-	elif level <= GameState.engine_level:
-		button.text = "Installed"
-		button.disabled = true
-	elif level == GameState.engine_level + 1:
-		button.text = "Buy"
-		button.disabled = not GameState.can_afford(Catalog.ENGINE_LEVELS[level].price)
-	else:
-		button.text = "Locked"
-		button.disabled = true
+	button.text = "Installed" if level <= GameState.engine_level else "Locked"
+	button.disabled = true
+
+
+func _refresh_goal() -> void:
+	var goal: int = GameState.settings.daily_goal
+	var keys := GameState.keys_today()
+	var done := GameState.goal_days.has(GameState.today())
+	_goal_picker.select(GameState.DAILY_GOALS.find(goal))
+	_goal_label.text = "Today: %s / %s keys%s" % [Fmt.with_commas(keys), Fmt.with_commas(goal), " · Done!" if done else ""]
+	_goal_label.add_theme_color_override("font_color", UiTheme.GREEN if done else UiTheme.TEXT)
+	_goal_bar.value = 100.0 * mini(keys, goal) / goal
+	_goal_bar.add_theme_stylebox_override("fill", UiTheme._box(UiTheme.GREEN if done else UiTheme.GOLD, 0, 4))
+	var days := GameState.goal_streak()
+	var bonus := int(goal * GameState.GOAL_BONUS_SHARE * GameState.stride() * minf(1.0 + 0.1 * days, 2.0))
+	var note := "Goal streak: %s. " % _days(days)
+	note += "Tomorrow's goal is worth +%s ft." % Fmt.with_commas(bonus) if done else "Reaching it today is worth +%s ft." % Fmt.with_commas(bonus)
+	_goal_note.text = note + " Every day in a row adds 10% more, up to double."
 
 
 func _refresh_stats() -> void:
-	var combo := str(GameState.COMBO_MULTIPLIERS[GameState.stats.max_combo]).trim_suffix(".0")
+	_refresh_goal()
+	_refresh_years()
 	var values := {
-		"Keys today": with_commas(GameState.keys_today()),
-		"Best day": with_commas(GameState.best_day()),
+		"Keys today": Fmt.with_commas(GameState.keys_today()),
+		"Best day": Fmt.with_commas(GameState.best_day()),
 		"Streak": _days(GameState.streak()),
-		"All-time keys": with_commas(GameState.total_keys),
-		"Best combo": "x" + combo,
-		"Throws": with_commas(GameState.stats.throws),
-		"Items unlocked": str(GameState.owned.size()),
+		"All-time keys": Fmt.with_commas(GameState.total_keys),
+		"Typing speed today": _wpm_text(GameState.wpm_on(GameState.today())),
+		"Typing speed this week": _wpm_text(GameState.wpm_over(7)),
+		"Fastest minute": _wpm_text(GameState.best_wpm_ever()),
+		"Feet per key": Fmt.stride_text(),
+		"Feet travelled": Fmt.with_commas(GameState.feet),
+		"Miles travelled": Fmt.miles_text(GameState.feet),
+		"Trips completed": str(GameState.trips_completed()),
+		"Top speed": GameState.COMBO_NAMES[GameState.stats.max_combo] if GameState.stats.max_combo > 0 else "-",
+		"Throws": Fmt.with_commas(GameState.stats.throws),
+		"Roadside stops": Fmt.with_commas(GameState.stats.roadside),
+		"Items unlocked": str(GameState.stat_value("items_owned")),
 		"Achievements": "%d / %d" % [GameState.achievements.size(), Catalog.ACHIEVEMENTS.size()],
 	}
 	for key in values:
@@ -389,46 +2911,831 @@ func _refresh_stats() -> void:
 	_chart.queue_redraw()
 
 
+static func _wpm_text(wpm: int) -> String:
+	return "%d words a minute" % wpm if wpm > 0 else "-"
+
+
 static func _days(n: int) -> String:
 	return "1 day" if n == 1 else "%d days" % n
 
 
-static func with_commas(n: int) -> String:
-	var s := str(absi(n))
-	var out := ""
-	while s.length() > 3:
-		out = "," + s.right(3) + out
-		s = s.left(s.length() - 3)
-	return ("-" if n < 0 else "") + s + out
+## A postcard: the stop's picture (art/postcards/<stop id>.png, from
+## tools/make_postcards.py) at 2x in a white border, with "Greetings from" and
+## a stamp. Not collected yet: a faded, blank card.
+class Postcard extends Control:
+	## Clicked, when it's been collected.
+	signal opened
+	const ART := Vector2(128, 80)
+	const ZOOM := 2
+	const BORDER := 7.0
+	const CAPTION := 30.0
+	const PAPER := Color("fbf6ea")
+	const INK := Color("3b2f4a")
+	var stop := {}
+	var collected := false
+	## How much bigger than usual to draw it.
+	var big := 1.0
+	var _art: Texture2D
+
+	func _ready() -> void:
+		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		custom_minimum_size = (ART * ZOOM + Vector2(BORDER * 2, BORDER + CAPTION)) * big
+		load_art()
+
+	func load_art() -> void:
+		var path := "res://art/postcards/%s.png" % stop.get("id", "")
+		_art = load(path) if ResourceLoader.exists(path) else null
+
+	func _gui_input(event: InputEvent) -> void:
+		if collected and event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+			opened.emit()
+			accept_event()
+
+	func _notification(what: int) -> void:
+		if what == NOTIFICATION_MOUSE_ENTER or what == NOTIFICATION_DRAW:
+			mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if collected and big == 1.0 else Control.CURSOR_ARROW
+
+	func _draw() -> void:
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2(big, big))
+		var card := Rect2(Vector2.ZERO, custom_minimum_size / big)
+		var tilt := Vector2(3, 3)
+		draw_rect(Rect2(card.position + tilt, card.size), Color(0, 0, 0, 0.25))
+		draw_rect(card, PAPER if collected else PAPER.darkened(0.55))
+		draw_rect(card, UiTheme.OUTLINE, false, 2.0)
+		var photo := Rect2(Vector2(BORDER, BORDER), ART * ZOOM)
+		var font := UiTheme.FONT_BOLD
+		if collected and _art:
+			draw_texture_rect(_art, photo, false)
+			draw_rect(photo, INK, false, 1.0)
+			draw_string(font, Vector2(BORDER + 2, photo.end.y + 21), "Greetings from", HORIZONTAL_ALIGNMENT_LEFT, -1, 12,
+					INK.lightened(0.3))
+			var after := BORDER + 8 + font.get_string_size("Greetings from", HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
+			draw_string(font, Vector2(after, photo.end.y + 21), stop.name, HORIZONTAL_ALIGNMENT_LEFT,
+					photo.end.x - 26 - after, 16, Color("b0412e"))
+			# The stamp.
+			var stamp := Rect2(Vector2(photo.end.x - 22, photo.end.y + 5), Vector2(20, 22))
+			draw_rect(stamp, Color("e8d9b8"))
+			draw_rect(stamp.grow(-2), Color("c95a3b"))
+			var number: String = Route.trip_of(stop).shield
+			draw_string(font, stamp.position + Vector2(0, 15), number, HORIZONTAL_ALIGNMENT_CENTER, stamp.size.x,
+					12 if number.length() <= 2 else 9, PAPER)
+		else:
+			draw_rect(photo, Color(0, 0, 0, 0.3))
+			draw_string(font, Vector2(photo.position.x, photo.get_center().y + 8), "?", HORIZONTAL_ALIGNMENT_CENTER,
+					photo.size.x, 32, PAPER.darkened(0.3))
+			draw_string(font, Vector2(BORDER + 2, photo.end.y + 21), "Not collected yet", HORIZONTAL_ALIGNMENT_LEFT, -1, 12,
+					PAPER.darkened(0.35))
 
 
-## Bar chart of keys typed per day.
+## Bar chart of keys typed per day, or of the typing speed each day.
 class DayChart extends Control:
 	const DAYS := 14
-	const BAR_COLOR := Color("3b6fd8")
-	const TODAY_COLOR := Color("f5c542")
+	## Words per minute instead of keys.
+	var show_speed := false
+
+	func _days() -> Array:
+		var today := GameState.today()
+		var days := []
+		for i in DAYS:
+			days.append(GameState.shift_day(today, i - DAYS + 1))
+		return days
+
+	func _value(day: String) -> int:
+		return GameState.wpm_on(day) if show_speed else GameState.history.get(day, 0)
+
+	## The day's numbers when hovering its bar.
+	func _get_tooltip(at: Vector2) -> String:
+		var i := clampi(int(at.x / (size.x / DAYS)), 0, DAYS - 1)
+		var day: String = _days()[i]
+		var when := Fmt.date_text(day)
+		if show_speed:
+			var wpm := GameState.wpm_on(day)
+			if wpm == 0:
+				return "%s: not enough typing to tell" % when
+			var entry: Dictionary = GameState.typing.get(day, {})
+			var minutes := int(entry.get("secs", 0.0) / 60.0)
+			return "%s: %d words a minute on average over %s of typing%s" % [when, wpm,
+					"1 minute" if minutes == 1 else "%d minutes" % minutes,
+					", %d in the fastest minute" % entry.best if entry.get("best", 0) > 0 else ""]
+		var keys: int = GameState.history.get(day, 0)
+		return "%s: %s keys%s" % [when, Fmt.with_commas(keys), ", goal met" if GameState.goal_days.has(day) else ""]
 
 	func _draw() -> void:
 		var font := get_theme_default_font()
-		var today := GameState.today()
-		var days := []
+		var days := _days()
 		var most := 1
-		for i in DAYS:
-			var day := GameState.shift_day(today, i - DAYS + 1)
-			days.append(day)
-			most = maxi(most, GameState.history.get(day, 0))
-
+		for day in days:
+			most = maxi(most, _value(day))
+		var goal: int = GameState.settings.daily_goal
+		if not show_speed:
+			most = maxi(most, goal)
 		var label_height := 18.0
 		var slot := size.x / DAYS
 		var chart_height := size.y - label_height * 2.0
+		if not show_speed:
+			var goal_y := label_height + chart_height * (1.0 - float(goal) / most)
+			for x in range(0, int(size.x), 8):
+				draw_line(Vector2(x, goal_y), Vector2(minf(x + 4, size.x), goal_y), Color(UiTheme.GREEN, 0.7), 1.0)
 		for i in DAYS:
-			var keys: int = GameState.history.get(days[i], 0)
-			var h := chart_height * keys / most
+			var value := _value(days[i])
+			var h := chart_height * value / most
 			var x := i * slot + slot * 0.15
 			var bar := Rect2(x, label_height + chart_height - h, slot * 0.7, h)
-			draw_rect(bar, TODAY_COLOR if i == DAYS - 1 else BAR_COLOR)
-			if keys > 0:
-				var text := str(keys) if keys < 1000 else "%dk" % (keys / 1000)
+			var color := UiTheme.GOLD if i == DAYS - 1 else UiTheme.LIP.lightened(0.15)
+			if not show_speed and GameState.goal_days.has(days[i]):
+				color = UiTheme.GREEN
+			draw_rect(bar, color)
+			if h >= 2.0:
+				draw_rect(Rect2(bar.position, Vector2(bar.size.x, 2)), color.lightened(0.35))
+			if value > 0:
+				var text := str(value) if value < 1000 else "%dk" % (value / 1000)
 				draw_string(font, Vector2(i * slot, bar.position.y - 4), text, HORIZONTAL_ALIGNMENT_CENTER, slot, 11)
 			draw_string(font, Vector2(i * slot, size.y - 4), days[i].right(2), HORIZONTAL_ALIGNMENT_CENTER, slot, 11,
-					Color(1, 1, 1, 0.6))
+					UiTheme.DIM_TEXT)
+
+
+## The whole collection on one page, to save as a picture and share: every
+## postcard (blank until collected), the souvenir shelf, and the totals.
+class CollectionCard extends Control:
+	const WIDTH := 760.0
+	const MARGIN := 26.0
+	const CARD_COLUMNS := 10
+	const THUMB := Vector2(64, 40)
+	const SOUVENIR_COLUMNS := 15
+	const SOUVENIR := 40.0
+	const PAPER := Color("fbf3df")
+	const INK := Color("3b2a4a")
+	const RULE := Color("c9b48a")
+	const RED := Color("8c3328")
+
+	static func _cards() -> Array:
+		var cards := []
+		for trip in Route.TRIPS:
+			cards.append_array(trip.stops.filter(func(stop): return stop.get("major", false)))
+		return cards
+
+	static func card_size() -> Vector2:
+		var rows := ceili(_cards().size() / float(CARD_COLUMNS))
+		var shelf := ceili(Souvenirs.reachable().size() / float(SOUVENIR_COLUMNS))
+		return Vector2(WIDTH, 138.0 + rows * (THUMB.y + 8.0) + 44.0 + shelf * (SOUVENIR + 6.0) + 40.0)
+
+	func _ready() -> void:
+		size = card_size()
+		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+
+	func _draw() -> void:
+		var font: Font = UiTheme.FONT
+		var bold: Font = UiTheme.FONT_BOLD
+		var page := StyleBoxFlat.new()
+		page.bg_color = PAPER
+		page.border_color = RULE
+		page.set_border_width_all(3)
+		page.set_corner_radius_all(10)
+		draw_style_box(page, Rect2(Vector2.ZERO, size))
+		draw_string(bold, Vector2(MARGIN, 46), "My road-trip collection", HORIZONTAL_ALIGNMENT_LEFT, -1, 26, INK)
+		var trips: int = Route.TRIPS.filter(func(t): return GameState.trips_done.get(t.id, 0) > 0).size()
+		var line := "Desktop Buddy · %s miles · %d of %d trips · %d states · %d roads" % [
+				Fmt.with_commas(GameState.feet / Route.FEET_PER_MILE), trips, Route.TRIPS.size(),
+				GameState.states_seen().size(), GameState.roads_driven()]
+		draw_string(font, Vector2(MARGIN + 1, 70), line, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(INK, 0.65))
+
+		var y := 104.0
+		var cards := _cards()
+		var got: int = cards.filter(func(stop): return GameState.postcards.has(stop.id)).size()
+		draw_line(Vector2(MARGIN, y - 8), Vector2(WIDTH - MARGIN, y - 8), RULE, 1.0)
+		draw_string(bold, Vector2(MARGIN, y + 16), "Postcards  %d of %d" % [got, cards.size()], HORIZONTAL_ALIGNMENT_LEFT,
+				-1, 16, RED)
+		y += 34.0
+		var gap := (WIDTH - 2 * MARGIN - CARD_COLUMNS * THUMB.x) / (CARD_COLUMNS - 1)
+		for i in cards.size():
+			var stop: Dictionary = cards[i]
+			var at := Vector2(MARGIN + (i % CARD_COLUMNS) * (THUMB.x + gap), y + (i / CARD_COLUMNS) * (THUMB.y + 8.0))
+			var box := Rect2(at, THUMB)
+			var path := "res://art/postcards/%s.png" % stop.id
+			if GameState.postcards.has(stop.id) and ResourceLoader.exists(path):
+				draw_rect(Rect2(at + Vector2(2, 2), THUMB), Color(0, 0, 0, 0.2))
+				draw_texture_rect(load(path), box, false)
+				draw_rect(box, INK, false, 1.0)
+			else:
+				draw_rect(box, Color(INK, 0.12))
+				draw_rect(box, Color(INK, 0.25), false, 1.0)
+				draw_string(bold, Vector2(at.x, at.y + 26), "?", HORIZONTAL_ALIGNMENT_CENTER, THUMB.x, 16, Color(INK, 0.3))
+		y += ceili(cards.size() / float(CARD_COLUMNS)) * (THUMB.y + 8.0) + 10.0
+
+		var found := GameState.souvenirs_found()
+		var shelf := Souvenirs.reachable()
+		var have: int = shelf.filter(func(souvenir): return found.has(souvenir.id)).size()
+		draw_line(Vector2(MARGIN, y - 8), Vector2(WIDTH - MARGIN, y - 8), RULE, 1.0)
+		draw_string(bold, Vector2(MARGIN, y + 16), "Souvenirs  %d of %d" % [have, shelf.size()], HORIZONTAL_ALIGNMENT_LEFT,
+				-1, 16, RED)
+		y += 34.0
+		var step := (WIDTH - 2 * MARGIN - SOUVENIR) / (SOUVENIR_COLUMNS - 1)
+		for i in shelf.size():
+			var souvenir: Dictionary = shelf[i]
+			var at := Vector2(MARGIN + (i % SOUVENIR_COLUMNS) * step, y + (i / SOUVENIR_COLUMNS) * (SOUVENIR + 6.0))
+			draw_texture_rect(Souvenirs.texture(souvenir.id), Rect2(at, Vector2(SOUVENIR, SOUVENIR)), false,
+					Color.WHITE if found.has(souvenir.id) else Color(INK, 0.18))
+		y += ceili(shelf.size() / float(SOUVENIR_COLUMNS)) * (SOUVENIR + 6.0) + 6.0
+		var awards: int = GameState.achievements.keys().size()
+		draw_string(font, Vector2(MARGIN, y + 14), "Awards: %d of %d · Road signs: %d of %d" % [
+				awards, Catalog.ACHIEVEMENTS.size(), GameState.roads_driven(), Route.all_roads().size()],
+				HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(INK, 0.65))
+
+
+## The last week of the road-trip journal on a page, to save as a picture.
+class JournalCard extends Control:
+	const WIDTH := 480.0
+	const MARGIN := 24.0
+	const DAYS := 7
+	const PAPER := Color("fbf3df")
+	const INK := Color("3b2a4a")
+	const RULE := Color("c9b48a")
+
+	static func _days() -> Array:
+		var days := GameState.trip_log.keys()
+		days.sort()
+		return days.slice(maxi(0, days.size() - DAYS))
+
+	## How tall the page is with the days it holds.
+	static func card_size() -> Vector2:
+		var font: Font = UiTheme.FONT
+		var height := 96.0
+		for day in _days():
+			var text := Journal.day_text(GameState.trip_log[day], GameState.history.get(day, 0))
+			height += 30.0 + font.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, WIDTH - 2 * MARGIN, 13).y
+		return Vector2(WIDTH, maxf(height + 14.0, 160.0))
+
+	func _ready() -> void:
+		size = card_size()
+
+	func _draw() -> void:
+		var font: Font = UiTheme.FONT
+		var bold: Font = UiTheme.FONT_BOLD
+		var page := StyleBoxFlat.new()
+		page.bg_color = PAPER
+		page.border_color = RULE
+		page.set_border_width_all(3)
+		page.set_corner_radius_all(10)
+		draw_style_box(page, Rect2(Vector2.ZERO, size))
+		draw_string(bold, Vector2(MARGIN, 44), "My road-trip journal", HORIZONTAL_ALIGNMENT_LEFT, -1, 24, INK)
+		draw_string(font, Vector2(MARGIN + 1, 66), "Desktop Buddy · %s" % GameState.trip().name,
+				HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(INK, 0.6))
+		var y := 96.0
+		var days := _days()
+		if days.is_empty():
+			draw_string(font, Vector2(MARGIN, y + 16), "Nothing yet: type to get going!", HORIZONTAL_ALIGNMENT_LEFT, -1,
+					13, INK)
+		for day in days:
+			draw_line(Vector2(MARGIN, y), Vector2(WIDTH - MARGIN, y), RULE, 1.0)
+			draw_string(bold, Vector2(MARGIN, y + 20), Journal.title(day), HORIZONTAL_ALIGNMENT_LEFT, -1, 14,
+					Color("8c3328"))
+			var text := Journal.day_text(GameState.trip_log[day], GameState.history.get(day, 0))
+			draw_multiline_string(font, Vector2(MARGIN, y + 38), text, HORIZONTAL_ALIGNMENT_LEFT,
+					WIDTH - 2 * MARGIN, 13, -1, INK)
+			y += 30.0 + font.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, WIDTH - 2 * MARGIN, 13).y
+
+
+## A year of the trip on one card: the big numbers, a bar for each month
+## and your buddy in their outfit. Drawn the same in the Stats tab and when
+## saved as a picture.
+class YearCard extends Control:
+	const CARD_SIZE := Vector2(480, 440)
+	const MONTHS := "JFMAMJJASOND"
+	const MONTH_NAMES := ["January", "February", "March", "April", "May", "June", "July", "August", "September",
+			"October", "November", "December"]
+	const BAR := Color("8270b0")
+	var year := 2026
+	var _pilot: PilotPreview
+
+	func _ready() -> void:
+		custom_minimum_size = CARD_SIZE
+		size = CARD_SIZE
+		_pilot = PilotPreview.new()
+		_pilot.follow_loadout = true
+		_pilot.zoom = 2
+		_pilot.position = Vector2(CARD_SIZE.x - 92, 14)
+		_pilot.size = Vector2(76, 98)
+		add_child(_pilot)
+		GameState.feet_changed.connect(queue_redraw)
+
+	func _draw() -> void:
+		var font := get_theme_default_font()
+		var bold: Font = UiTheme.FONT_BOLD
+		var review := GameState.year_review(year)
+		var card := StyleBoxFlat.new()
+		card.bg_color = UiTheme.PANEL
+		card.border_color = UiTheme.GOLD
+		card.set_border_width_all(3)
+		card.set_corner_radius_all(12)
+		draw_style_box(card, Rect2(Vector2.ZERO, CARD_SIZE))
+		draw_string(bold, Vector2(20, 42), "My %d road trip" % year, HORIZONTAL_ALIGNMENT_LEFT, -1, 26, UiTheme.GOLD)
+		draw_string(font, Vector2(21, 64), "Desktop Buddy · year in review", HORIZONTAL_ALIGNMENT_LEFT, -1, 13,
+				UiTheme.DIM_TEXT)
+		var miles: int = review.feet / Route.FEET_PER_MILE
+		var best: String = "–" if review.best_day == "" else "%s keys, %s" % [Fmt.with_commas(review.best_keys),
+				_date(review.best_day)]
+		var numbers := [
+			["Keys typed", Fmt.with_commas(review.keys)],
+			["Miles on the road", Fmt.with_commas(miles)],
+			["Towns passed", Fmt.with_commas(review.stops)],
+			["Trips finished", Fmt.with_commas(review.trips) + (", %d new" % review.new_trips.size() if not review.new_trips.is_empty() else "")],
+			["Postcards", Fmt.with_commas(review.postcards)],
+			["Souvenirs", Fmt.with_commas(review.souvenirs)],
+			["Longest streak", "–" if review.streak == 0 else ("1 day" if review.streak == 1 else "%d days" % review.streak)],
+			["Best day", best],
+			["Favourite ride", _ride(review)],
+		]
+		for i in numbers.size():
+			var at := Vector2(20 + (i % 2) * 180, 96 + (i / 2) * 44)
+			draw_string(font, at, numbers[i][0], HORIZONTAL_ALIGNMENT_LEFT, -1, 12, UiTheme.DIM_TEXT)
+			var big: String = numbers[i][1]
+			var long := i >= 7
+			draw_string(bold, at + Vector2(0, 20), big, HORIZONTAL_ALIGNMENT_LEFT, 175 if i % 2 == 0 else 270,
+					18 if not long else 14, UiTheme.TEXT)
+		# A bar for each month, the busiest in gold.
+		var chart := Rect2(20, 308, CARD_SIZE.x - 40, 56)
+		var most := 1
+		for keys in review.month_keys:
+			most = maxi(most, keys)
+		var slot := chart.size.x / 12.0
+		for m in 12:
+			var keys: int = review.month_keys[m]
+			var h := chart.size.y * keys / most
+			var color := UiTheme.GOLD if keys > 0 and m == review.busiest_month else BAR
+			var bar := Rect2(chart.position.x + m * slot + slot * 0.15, chart.end.y - h, slot * 0.7, h)
+			if keys > 0:
+				draw_rect(bar, color)
+				draw_rect(Rect2(bar.position, Vector2(bar.size.x, minf(2.0, h))), color.lightened(0.35))
+			else:
+				draw_rect(Rect2(bar.position.x, chart.end.y - 1, bar.size.x, 1), Color(BAR, 0.5))
+			draw_string(font, Vector2(chart.position.x + m * slot, chart.end.y + 15), MONTHS[m], HORIZONTAL_ALIGNMENT_CENTER,
+					slot, 12, UiTheme.DIM_TEXT)
+		var footer := "Busiest month: %s" % MONTH_NAMES[review.busiest_month] if review.keys > 0 \
+				else "Nothing typed yet this year. Off we go!"
+		draw_string(font, Vector2(20, CARD_SIZE.y - 10), footer, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, UiTheme.DIM_TEXT)
+		# The trips driven for the first time this year.
+		if not review.new_trips.is_empty():
+			var names: Array = review.new_trips.map(func(id): return Route.find_trip(id).name)
+			draw_string(font, Vector2(20, CARD_SIZE.y - 30), "First time on: " + Journal._and_list(names),
+					HORIZONTAL_ALIGNMENT_LEFT, CARD_SIZE.x - 40, 12, UiTheme.TEXT)
+
+	## "Little Car, 1,234 mi": the vehicle that went furthest this year.
+	static func _ride(review: Dictionary) -> String:
+		if review.favourite == "":
+			return "–"
+		var name: String = Catalog.find("vehicle", review.favourite).get("name", review.favourite)
+		return "%s, %s mi" % [name, Fmt.with_commas(review.favourite_feet / Route.FEET_PER_MILE)]
+
+	static func _date(day: String) -> String:
+		var parts := day.split("-")
+		if parts.size() != 3:
+			return day
+		return "%s %d" % [MONTH_NAMES[clampi(int(parts[1]) - 1, 0, 11)].left(3), int(parts[2])]
+
+
+## The year in review as a postcard to share: on the left the picture of the
+## year's favourite stop (the last postcard collected that year, or the start
+## of the first trip) with "Greetings from the road", on the right the back of
+## the card, with a stamp of your buddy and the year's numbers written in.
+class YearPostcard extends Control:
+	const CARD_SIZE := Vector2(640, 380)
+	const PAPER := Color("fbf6ea")
+	const INK := Color("3b2f4a")
+	const RED := Color("b0412e")
+	const PHOTO := Rect2(18, 18, 384, 240)
+	var year := 2026
+	var _art: Texture2D
+	var _stop := {}
+	var _pilot: PilotPreview
+
+	func _ready() -> void:
+		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		custom_minimum_size = CARD_SIZE
+		size = CARD_SIZE
+		_stop = favourite_stop(year)
+		var path := "res://art/postcards/%s.png" % _stop.get("id", "")
+		_art = load(path) if ResourceLoader.exists(path) else null
+		_pilot = PilotPreview.new()
+		_pilot.follow_loadout = true
+		_pilot.zoom = 2
+		_pilot.position = Vector2(CARD_SIZE.x - 100, 26)
+		_pilot.size = Vector2(76, 96)
+		add_child(_pilot)
+
+	## The stop to picture: the last postcard collected in `year`, else the
+	## start of the first trip.
+	static func favourite_stop(for_year: int) -> Dictionary:
+		var best := ""
+		var best_day := ""
+		for id in GameState.postcards:
+			var day: String = GameState.postcards[id]
+			if day.left(4) == str(for_year) and day >= best_day and not Route.find(id).is_empty():
+				best = id
+				best_day = day
+		return Route.find(best) if best != "" else Route.TRIPS[0].stops[0]
+
+	func _draw() -> void:
+		var font := get_theme_default_font()
+		var bold: Font = UiTheme.FONT_BOLD
+		var review := GameState.year_review(year)
+		var card := Rect2(Vector2.ZERO, CARD_SIZE)
+		draw_rect(card, PAPER)
+		draw_rect(card, UiTheme.OUTLINE, false, 3.0)
+		# The picture side.
+		if _art:
+			draw_texture_rect(_art, PHOTO, false)
+		draw_rect(PHOTO, INK, false, 2.0)
+		draw_string(bold, Vector2(PHOTO.position.x + 2, PHOTO.end.y + 34), "Greetings from the road!",
+				HORIZONTAL_ALIGNMENT_LEFT, -1, 26, RED)
+		draw_string(font, Vector2(PHOTO.position.x + 2, PHOTO.end.y + 58),
+				"Pictured: %s · my %d with Desktop Buddy" % [Route.label(_stop), year], HORIZONTAL_ALIGNMENT_LEFT,
+				PHOTO.size.x, 13, INK.lightened(0.3))
+		# The back: a dividing line, the stamp and the numbers on address lines.
+		var back_x := PHOTO.end.x + 18
+		draw_line(Vector2(back_x - 9, 18), Vector2(back_x - 9, CARD_SIZE.y - 18), Color(INK, 0.35), 2.0)
+		var stamp := Rect2(_pilot.position - Vector2(6, 8), _pilot.size + Vector2(12, 14))
+		draw_rect(stamp, Color("e8d9b8"))
+		draw_rect(stamp.grow(-3), Color("8fb8d8"))
+		for i in 7:
+			var y := stamp.position.y + 4 + i * (stamp.size.y - 8) / 6.0
+			draw_circle(Vector2(stamp.position.x, y), 2.5, PAPER)
+			draw_circle(Vector2(stamp.end.x, y), 2.5, PAPER)
+		draw_string(bold, Vector2(back_x, 52), str(year), HORIZONTAL_ALIGNMENT_LEFT, -1, 32, INK)
+		draw_string(font, Vector2(back_x, 72), "road trip", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, INK.lightened(0.3))
+		var miles: int = review.feet / Route.FEET_PER_MILE
+		var lines := [
+			["%s miles" % Fmt.with_commas(miles), "on the road"],
+			["%s keys" % Fmt.with_commas(review.keys), "typed"],
+			["%s towns" % Fmt.with_commas(review.stops), "%d trips finished" % review.trips],
+			["%s postcards" % Fmt.with_commas(review.postcards), ("1 souvenir" if review.souvenirs == 1 else "%s souvenirs" % Fmt.with_commas(review.souvenirs)) + " picked up"],
+			[YearCard._ride(review), "favourite ride"],
+		]
+		for i in lines.size():
+			var y := 152.0 + i * 44.0
+			draw_string(bold, Vector2(back_x, y), lines[i][0], HORIZONTAL_ALIGNMENT_LEFT, CARD_SIZE.x - back_x - 16,
+					17 if lines[i][0].length() < 20 else 13, INK)
+			draw_string(font, Vector2(back_x, y + 16), lines[i][1], HORIZONTAL_ALIGNMENT_LEFT, -1, 12, INK.lightened(0.35))
+			draw_line(Vector2(back_x, y + 22), Vector2(CARD_SIZE.x - 18, y + 22), Color(INK, 0.2), 1.0)
+
+
+## A trip to choose for next time: a little map of the country with the trip's
+## road on it, its name and length, and how much of it you've collected.
+class TripCard extends Control:
+	signal picked
+	const SIZE := Vector2(232, 176)
+	const MAP := Rect2(8, 8, 216, 104)
+	## The lower 48, [west, east, north, south], drawn a little squashed.
+	const VIEW := [-125.0, -66.5, 49.6, 23.6]
+	const LAND := Color("efe2c4")
+	const LAND_EDGE := Color("c9b48f")
+	const SEA := Color("b9dbe0")
+	const ROAD := Color("d8343b")
+	var trip := {}
+	var current := false
+	var chosen := false
+	static var _states: Array = []  ## outlines in card coordinates, made once
+
+	func _ready() -> void:
+		custom_minimum_size = SIZE
+		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		mouse_entered.connect(queue_redraw)
+		mouse_exited.connect(queue_redraw)
+
+	func _gui_input(event: InputEvent) -> void:
+		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+			picked.emit()
+			accept_event()
+
+	static func _at(lon: float, lat: float) -> Vector2:
+		return MAP.position + Vector2((lon - VIEW[0]) / (VIEW[1] - VIEW[0]) * MAP.size.x,
+				(VIEW[2] - lat) / (VIEW[2] - VIEW[3]) * MAP.size.y)
+
+	static func _outlines() -> Array:
+		if _states.is_empty():
+			for state in MapShapes.STATES:
+				if not state.us:
+					continue
+				for part in state.parts:
+					var points := PackedVector2Array()
+					for i in range(0, part.size(), 2):
+						var p := _at(part[i], part[i + 1])
+						if points.is_empty() or points[-1].distance_to(p) > 0.8:
+							points.append(p)
+					if points.size() >= 3:
+						_states.append(points)
+		return _states
+
+	func _draw() -> void:
+		var hover := get_global_rect().has_point(get_global_mouse_position())
+		var box := StyleBoxFlat.new()
+		box.bg_color = UiTheme.CARD_HOVER if hover else UiTheme.CARD
+		box.border_color = UiTheme.GOLD if chosen else UiTheme.OUTLINE
+		box.set_border_width_all(3 if chosen else 2)
+		box.set_corner_radius_all(8)
+		draw_style_box(box, Rect2(Vector2.ZERO, SIZE))
+		# The map: sea, the states, then the trip's road with its ends.
+		draw_rect(MAP, SEA)
+		for outline in _outlines():
+			if Geometry2D.triangulate_polygon(outline).size() > 0:
+				draw_colored_polygon(outline, LAND)
+			draw_polyline(outline, LAND_EDGE, 1.0)
+		var road := PackedVector2Array()
+		for stop in trip.stops:
+			for via in stop.get("via", []):
+				road.append(_at(via[1], via[0]))
+			road.append(_at(stop.lon, stop.lat))
+		TripMap.draw_round_line(self, road, Color(UiTheme.OUTLINE, 0.6), 4.0)
+		TripMap.draw_round_line(self, road, ROAD, 2.0)
+		draw_circle(road[0], 3.0, UiTheme.OUTLINE)
+		draw_circle(road[0], 2.0, Color.WHITE)
+		draw_circle(road[-1], 3.0, UiTheme.OUTLINE)
+		draw_circle(road[-1], 2.0, UiTheme.GOLD)
+		draw_rect(MAP, UiTheme.OUTLINE, false, 1.0)
+		var tag := "You're on it" if current else ("Up next" if chosen else "")
+		if tag != "":
+			var font: Font = UiTheme.FONT_BOLD
+			var width := font.get_string_size(tag, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x + 10
+			var pill := Rect2(MAP.end.x - width - 4, MAP.position.y + 4, width, 16)
+			draw_rect(pill, UiTheme.GOLD if chosen else UiTheme.ACCENT)
+			draw_string(font, pill.position + Vector2(5, 12), tag, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, UiTheme.OUTLINE)
+		# What it is, and what you've got from it.
+		var bold: Font = UiTheme.FONT_BOLD
+		var font := get_theme_default_font()
+		draw_string(bold, Vector2(10, MAP.end.y + 20), trip.name, HORIZONTAL_ALIGNMENT_LEFT, SIZE.x - 20, 14,
+				UiTheme.GOLD if chosen else UiTheme.TEXT)
+		draw_string(font, Vector2(10, MAP.end.y + 37), "%s to %s · %s mi" % [trip.from, trip.to,
+				Fmt.with_commas(trip.stops[-1].miles)], HORIZONTAL_ALIGNMENT_LEFT, SIZE.x - 20, 12, UiTheme.DIM_TEXT)
+		var rewards := 0
+		var owned := 0
+		for stop in trip.stops:
+			for id in stop.rewards:
+				rewards += 1
+				if GameState.owns(id):
+					owned += 1
+		var times: int = GameState.trips_done.get(trip.id, 0)
+		var driven := "not driven yet" if times == 0 else ("driven once" if times == 1 else "driven %d times" % times)
+		draw_string(font, Vector2(10, MAP.end.y + 54), "%d of %d rewards · %s" % [owned, rewards, driven],
+				HORIZONTAL_ALIGNMENT_LEFT, SIZE.x - 20, 12, UiTheme.GREEN if owned == rewards else UiTheme.DIM_TEXT)
+
+
+## Every trip on one map of the lower 48: the roads you've driven in red,
+## the rest dotted, a stamp at each postcard stop you've collected, and
+## where you are now. Shown in the Stats tab and saved as a picture.
+class TravelMap extends Control:
+	const CARD_SIZE := Vector2(520, 380)
+	const MAP := Rect2(12, 62, 496, 276)
+	const VIEW := [-125.0, -66.5, 49.6, 24.0]  ## [west, east, north, south]
+	const LAND := Color("efe2c4")
+	const LAND_EDGE := Color("c9b48f")
+	const SEA := Color("b9dbe0")
+	const ROAD := Color("d8343b")
+	const TO_DRIVE := Color("6b5a4c")
+	const STAMP := Color("fff8ea")
+	static var _states: Array = []
+
+	func _ready() -> void:
+		custom_minimum_size = CARD_SIZE
+		size = CARD_SIZE
+		GameState.feet_changed.connect(queue_redraw)
+
+	static func _at(lon: float, lat: float) -> Vector2:
+		return MAP.position + Vector2((lon - VIEW[0]) / (VIEW[1] - VIEW[0]) * MAP.size.x,
+				(VIEW[2] - lat) / (VIEW[2] - VIEW[3]) * MAP.size.y)
+
+	static func _outlines() -> Array:
+		if _states.is_empty():
+			for state in MapShapes.STATES:
+				if not state.us:
+					continue
+				for part in state.parts:
+					var points := PackedVector2Array()
+					for i in range(0, part.size(), 2):
+						var p := _at(part[i], part[i + 1])
+						if points.is_empty() or points[-1].distance_to(p) > 0.8:
+							points.append(p)
+					if points.size() >= 3:
+						_states.append(points)
+		return _states
+
+	## The road of `trip` from its start to `at` feet in, as [lon, lat]
+	## points through its via points; the whole road if `at` is past the end.
+	static func driven_line(trip: Dictionary, at: int) -> PackedVector2Array:
+		var line := PackedVector2Array([Vector2(trip.stops[0].lon, trip.stops[0].lat)])
+		for i in range(1, trip.stops.size()):
+			var stop: Dictionary = trip.stops[i]
+			var piece := PackedVector2Array([line[-1]])
+			for via in stop.get("via", []):
+				piece.append(Vector2(via[1], via[0]))
+			piece.append(Vector2(stop.lon, stop.lat))
+			var stop_at := Route.feet_at(stop)
+			if stop_at <= at:
+				line.append_array(piece.slice(1))
+				continue
+			var from := Route.feet_at(trip.stops[i - 1])
+			var length := 0.0
+			for j in range(1, piece.size()):
+				length += piece[j - 1].distance_to(piece[j])
+			var left := length * clampf(float(at - from) / maxf(1.0, stop_at - from), 0.0, 1.0)
+			for j in range(1, piece.size()):
+				var step := piece[j - 1].distance_to(piece[j])
+				if step >= left:
+					if left > 0.0:
+						line.append(piece[j - 1].lerp(piece[j], left / maxf(step, 0.0001)))
+					break
+				line.append(piece[j])
+				left -= step
+			break
+		return line
+
+	func _road(points: PackedVector2Array) -> PackedVector2Array:
+		var out := PackedVector2Array()
+		for p in points:
+			out.append(_at(p.x, p.y))
+		return out
+
+	func _draw_dots(line: PackedVector2Array, color: Color) -> void:
+		var gap := 0.0
+		for i in range(1, line.size()):
+			var a := line[i - 1]
+			var b := line[i]
+			var length := a.distance_to(b)
+			var t := gap
+			while t < length:
+				draw_circle(a.lerp(b, t / length), 1.2, color)
+				t += 5.0
+			gap = t - length
+
+	func _draw_stamp(at: Vector2) -> void:
+		var box := Rect2(at + Vector2(-4, -12), Vector2(8, 9))
+		draw_line(at, at + Vector2(0, -3), UiTheme.OUTLINE, 1.0)
+		draw_rect(box.grow(1), UiTheme.OUTLINE)
+		draw_rect(box, STAMP)
+		draw_rect(box.grow(-2), ROAD)
+
+	func _draw() -> void:
+		var font := get_theme_default_font()
+		var bold: Font = UiTheme.FONT_BOLD
+		var card := StyleBoxFlat.new()
+		card.bg_color = UiTheme.PANEL
+		card.border_color = UiTheme.GOLD
+		card.set_border_width_all(3)
+		card.set_corner_radius_all(12)
+		draw_style_box(card, Rect2(Vector2.ZERO, CARD_SIZE))
+		draw_string(bold, Vector2(16, 32), "My road trips", HORIZONTAL_ALIGNMENT_LEFT, -1, 22, UiTheme.GOLD)
+		var seen: int = Route.TRIPS.filter(func(t): return GameState.trips_done.get(t.id, 0) > 0).size()
+		var summary := "%s miles · %d of %d trips · %d states · %d roads · %s towns · %d postcards" % [
+				Fmt.with_commas(GameState.feet / Route.FEET_PER_MILE), seen, Route.TRIPS.size(), GameState.states_seen().size(),
+				GameState.roads_driven(), Fmt.with_commas(GameState.towns_passed()), GameState.postcards.size()]
+		draw_string(font, Vector2(17, 52), summary, HORIZONTAL_ALIGNMENT_LEFT, CARD_SIZE.x - 30, 13, UiTheme.DIM_TEXT)
+
+		draw_rect(MAP, SEA)
+		for outline in _outlines():
+			if Geometry2D.triangulate_polygon(outline).size() > 0:
+				draw_colored_polygon(outline, LAND)
+			draw_polyline(outline, LAND_EDGE, 1.0)
+		# Roads still to drive first, then the driven ones over them.
+		for trip in Route.TRIPS:
+			_draw_dots(_road(driven_line(trip, Route.trip_feet(trip))), TO_DRIVE)
+		for trip in Route.TRIPS:
+			var at := -1
+			if GameState.trips_done.get(trip.id, 0) > 0:
+				at = Route.trip_feet(trip)
+			elif trip.id == GameState.trip_id:
+				at = GameState.trip_at
+			if at < 0:
+				continue
+			var line := _road(driven_line(trip, at))
+			if line.size() >= 2:
+				TripMap.draw_round_line(self, line, Color(UiTheme.OUTLINE, 0.6), 4.0)
+				TripMap.draw_round_line(self, line, ROAD, 2.2)
+		# Postcards, north to south so the stamps overlap neatly.
+		var stamps := []
+		for id in GameState.postcards:
+			var stop := Route.find(id)
+			if not stop.is_empty():
+				stamps.append(_at(stop.lon, stop.lat))
+		stamps.sort_custom(func(a, b): return a.y < b.y)
+		for at in stamps:
+			_draw_stamp(at)
+		# You are here.
+		var trip := GameState.trip()
+		var here := _road(driven_line(trip, GameState.trip_at))[-1]
+		draw_circle(here, 5.0, UiTheme.OUTLINE)
+		draw_circle(here, 3.6, UiTheme.GOLD)
+		draw_rect(MAP, UiTheme.OUTLINE, false, 1.0)
+
+		# The key.
+		var y := MAP.end.y + 24
+		draw_line(Vector2(18, y - 4), Vector2(38, y - 4), ROAD, 2.5)
+		draw_string(font, Vector2(44, y), "Driven", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, UiTheme.DIM_TEXT)
+		_draw_dots(PackedVector2Array([Vector2(104, y - 4), Vector2(124, y - 4)]), UiTheme.DIM_TEXT)
+		draw_string(font, Vector2(130, y), "Still to drive", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, UiTheme.DIM_TEXT)
+		_draw_stamp(Vector2(232, y + 2))
+		draw_string(font, Vector2(242, y), "Postcard", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, UiTheme.DIM_TEXT)
+		draw_circle(Vector2(318, y - 4), 5.0, UiTheme.OUTLINE)
+		draw_circle(Vector2(318, y - 4), 3.6, UiTheme.GOLD)
+		draw_string(font, Vector2(328, y), "You are here", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, UiTheme.DIM_TEXT)
+		draw_string(font, Vector2(0, y), "Desktop Buddy", HORIZONTAL_ALIGNMENT_RIGHT, CARD_SIZE.x - 16, 12,
+				Color(UiTheme.DIM_TEXT, 0.6))
+
+
+## The player's character (with their look), optionally wearing an outfit,
+## scaled up by a whole number and centred.
+class PilotPreview extends Control:
+	const SIZE := Vector2(32, 44)  # the pilot canvas, in image pixels
+	const HEAD := Vector2(32, 27)  # the head and hair at its top
+	var outfit := {}
+	## Wear what's equipped (with `wearing` swapped in: slot -> Catalog item)
+	## instead of `outfit`.
+	var follow_loadout := false
+	var wearing := {}
+	var zoom := 0  # 0: as big as fits
+	## Just the head, close up.
+	var head_only := false
+	## Parts of the look to show instead of yours (e.g. {hair = "afro"}).
+	var look_override := {}
+
+	func _ready() -> void:
+		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		clip_contents = true
+		var paint := ShaderMaterial.new()
+		paint.shader = PAINT_SHADER
+		material = paint
+		GameState.look_changed.connect(queue_redraw)
+		GameState.loadout_changed.connect(queue_redraw)
+		resized.connect(queue_redraw)
+
+	func _draw() -> void:
+		var shown := HEAD if head_only else SIZE
+		# Leave room above for crowns raised over big hair.
+		var room := 3 if head_only else 2
+		var z := zoom if zoom > 0 else maxi(1, floori(minf(size.x / shown.x, size.y / (shown.y + room))))
+		var origin := ((size - (shown + Vector2(0, room)) * z) / 2.0 + Vector2(0, room * z)).floor()
+		var draw := func(tex: Texture2D, at: Vector2, color: Color) -> void:
+			draw_texture_rect(tex, Rect2(origin + at * Buddy.ART_RES * z, tex.get_size() * z), false, color)
+		var worn := outfit
+		if follow_loadout:
+			var items := []
+			for slot in OUTFIT_SLOTS:
+				items.append(wearing.get(slot, GameState.equipped(slot)))
+			worn = Look.outfit_of(items)
+		var look: Dictionary = GameState.look if look_override.is_empty() else GameState.look.merged(look_override, true)
+		Look.draw_pilot(draw, look, PILOT_IDLE, Vector2.ZERO, Vector2.ZERO, false, worn)
+
+
+## Drawn over an inventory slot: a padlock while it's locked, a tick while
+## it's worn.
+class SlotBadge extends Control:
+	var locked := false
+	var worn := false
+
+	func _ready() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		# Not tinted by the slot's paint shader.
+		use_parent_material = false
+
+	func _draw() -> void:
+		if locked:
+			var at := Vector2(size.x - 15, size.y - 17)
+			draw_arc(at + Vector2(6, 6), 4.0, PI, TAU, 10, UiTheme.OUTLINE, 4.0)
+			draw_arc(at + Vector2(6, 6), 4.0, PI, TAU, 10, UiTheme.DIM_TEXT, 2.0)
+			draw_rect(Rect2(at + Vector2(0, 6), Vector2(12, 10)), UiTheme.OUTLINE)
+			draw_rect(Rect2(at + Vector2(1, 7), Vector2(10, 8)), UiTheme.GOLD.darkened(0.15))
+			draw_rect(Rect2(at + Vector2(5, 9), Vector2(2, 3)), UiTheme.OUTLINE)
+		elif worn:
+			var at := Vector2(size.x - 16, size.y - 16)
+			draw_circle(at + Vector2(7, 7), 8.0, UiTheme.OUTLINE)
+			draw_circle(at + Vector2(7, 7), 6.5, UiTheme.GOLD)
+			draw_polyline(PackedVector2Array([at + Vector2(3.5, 7), at + Vector2(6, 9.5), at + Vector2(10.5, 4.5)]),
+					UiTheme.OUTLINE, 2.0)
+
+
+## The gold ring round a picture the keyboard is on (see _keyboard_clickable).
+class FocusRing extends Control:
+	func _ready() -> void:
+		set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		use_parent_material = false
+		z_index = 1
+
+	func _draw() -> void:
+		if get_parent().has_focus():
+			draw_rect(Rect2(Vector2.ZERO, size).grow(-1), UiTheme.GOLD, false, 3.0)
+
+
+## Catches the Garage's keys before the buttons do (Ctrl+Tab would otherwise
+## just move between buttons), and lets go of the keyboard's place after a
+## mouse click, so the gold ring only shows while you use the keyboard.
+class KeyShortcuts extends Node:
+	func _input(event: InputEvent) -> void:
+		var garage := get_parent()
+		if event is InputEventKey and event.pressed and not event.echo:
+			if garage.shortcut(event):
+				get_viewport().set_input_as_handled()
+		elif event is InputEventMouseButton and event.pressed:
+			_let_go.call_deferred()
+
+	func _let_go() -> void:
+		var owner_control := get_viewport().gui_get_focus_owner()
+		if owner_control and not (owner_control is LineEdit or owner_control is SpinBox):
+			get_viewport().gui_release_focus()

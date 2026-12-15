@@ -7,12 +7,14 @@ var _puff_timer := 0.0
 
 
 func setup() -> void:
+	back = load_frames("car", "back")
 	front = load_frames("car", "front")
 	origin = Vector2(8, 28)
 	pilot_at = Vector2(11, 24)
 	body = Rect2(8, 27, 32, 21)
 	pivot = Vector2(24, 38)
 	exhaust = Vector2(8, 42)
+	headlight = Vector2(38.5, 39.5)
 	speed = 80.0
 	refresh()
 
@@ -43,7 +45,8 @@ func animate(delta: float) -> void:
 
 func draw() -> void:
 	var bob := Vector2(0, frame) if motion == Motion.MOVE else Vector2.ZERO
+	draw_layer(back)
 	buddy.draw_pilot(pilot_at + bob)
 	draw_layer(front)
 	if decal:
-		buddy.draw_texture(decal, origin)
+		buddy.draw_art(decal, origin)

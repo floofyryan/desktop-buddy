@@ -60,7 +60,7 @@ func on_double_click() -> void:
 	_target_y = buddy.bounds().position.y + 60.0
 	for i in 16:
 		buddy.spawn(Vector2(randf_range(8, 40), 34), Vector2(randf_range(-10, 10), randf_range(10, 30)),
-				SPARKLES.pick_random(), 0.8, 1.0, 0.0)
+				SPARKLES.pick_random(), 0.8, 1.0, 0.0, 0.0, true)
 
 
 func process(delta: float) -> void:
@@ -72,7 +72,7 @@ func process(delta: float) -> void:
 			rotation = 0.0
 			if not buddy.on_floor():
 				_set_phase(Phase.GLIDING)
-			elif motion_time > motion_duration or buddy.heat > 0.4:
+			elif buddy.heat > 0.4:  # only takes off when typed at
 				buddy.facing = [-1.0, 1.0].pick_random()
 				_set_phase(Phase.GLIDING)
 				_target_y = bounds.end.y - 120.0
@@ -116,7 +116,7 @@ func animate(delta: float) -> void:
 		if _sparkle_timer <= 0.0:
 			_sparkle_timer = 0.08
 			buddy.spawn(Vector2(randf_range(6, 12), randf_range(31, 36)), Vector2(-15, randf_range(-5, 5)),
-					SPARKLES.pick_random(), 0.7, 1.0, -0.5)
+					SPARKLES.pick_random(), 0.7, 1.0, -0.5, 0.0, true)
 
 
 func _set_phase(new_phase: Phase) -> void:

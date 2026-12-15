@@ -1,0 +1,263 @@
+class_name UiTheme
+## The cosy look of the Garage (and other windows): warm purple panels,
+## cream text, gold headings and chunky rounded buttons in a pixel font.
+
+const FONT := preload("res://fonts/AtkinsonHyperlegible-Regular.ttf")
+const FONT_BOLD := preload("res://fonts/AtkinsonHyperlegible-Bold.ttf")
+
+## The colours, which the high-contrast and colour-blind settings change
+## (see apply_palette). Windows built after a change pick up the new ones.
+static var BACKGROUND := Color("2b2140")
+static var PANEL := Color("3a2d55")
+static var CARD := Color("47386a")
+static var CARD_HOVER := Color("56457e")
+static var CARD_DARK := Color("2f2546")  ## locked tiles, unpicked page chips and tabs
+static var OUTLINE := Color("1a1228")
+static var LIP := Color("6b5a96")  ## the raised edge of buttons
+static var TEXT := Color("fff3e0")
+static var DIM_TEXT := Color("c9b9e0")
+static var GOLD := Color("f7cf4a")
+## "Done": a finished group, a met goal, an earned award.
+static var GREEN := Color("79cf6c")
+static var ACCENT := Color("e8739a")
+static var high_contrast := false
+static var colour_blind := false
+
+const _NORMAL := {BACKGROUND = Color("2b2140"), PANEL = Color("3a2d55"), CARD = Color("47386a"),
+		CARD_HOVER = Color("56457e"), CARD_DARK = Color("2f2546"), OUTLINE = Color("1a1228"), LIP = Color("6b5a96"),
+		TEXT = Color("fff3e0"), DIM_TEXT = Color("c9b9e0"), GOLD = Color("f7cf4a"), GREEN = Color("79cf6c"),
+		ACCENT = Color("e8739a")}
+## Near-black panels, white text and bright edges, for reading at a glance.
+const _HIGH_CONTRAST := {BACKGROUND = Color("07050c"), PANEL = Color("120e1c"), CARD = Color("2a2240"),
+		CARD_HOVER = Color("3d3260"), CARD_DARK = Color("0d0a15"), OUTLINE = Color("000000"), LIP = Color("e0d8f8"),
+		TEXT = Color("ffffff"), DIM_TEXT = Color("ece6f8"), GOLD = Color("ffdd33"), GREEN = Color("5cff7a"),
+		ACCENT = Color("ff7fb0")}
+
+
+## Sets the colours for the high-contrast and colour-blind settings. Colour-blind
+## swaps "done" green for sky blue, which can't be mistaken for the gold of
+## "chosen" or "on the way" with red-green colour blindness, and pink for orange.
+static func apply_palette(contrast: bool, blind: bool) -> void:
+	high_contrast = contrast
+	colour_blind = blind
+	var colours: Dictionary = _HIGH_CONTRAST if contrast else _NORMAL
+	BACKGROUND = colours.BACKGROUND
+	PANEL = colours.PANEL
+	CARD = colours.CARD
+	CARD_HOVER = colours.CARD_HOVER
+	CARD_DARK = colours.CARD_DARK
+	OUTLINE = colours.OUTLINE
+	LIP = colours.LIP
+	TEXT = colours.TEXT
+	DIM_TEXT = colours.DIM_TEXT
+	GOLD = colours.GOLD
+	GREEN = colours.GREEN
+	ACCENT = colours.ACCENT
+	if blind:
+		GREEN = Color("7cc8ff") if contrast else Color("5fb0f0")
+		ACCENT = Color("ff9f3a") if contrast else Color("f0963c")
+
+
+static func make() -> Theme:
+	var theme := Theme.new()
+	theme.default_font = FONT
+	theme.default_font_size = 16
+
+	theme.set_stylebox("panel", "Panel", _box(BACKGROUND, 0, 0))
+	theme.set_stylebox("panel", "PanelContainer", _box(PANEL, 2, 8))
+	theme.set_color("font_color", "Label", TEXT)
+
+	# Buttons.
+	theme.set_stylebox("normal", "Button", _button(CARD, LIP))
+	theme.set_stylebox("hover", "Button", _button(CARD_HOVER, LIP.lightened(0.15)))
+	theme.set_stylebox("pressed", "Button", _button(CARD_DARK, CARD_DARK, true))
+	theme.set_stylebox("disabled", "Button", _button(CARD_DARK.lerp(BACKGROUND, 0.3), CARD_DARK))
+	# A gold ring round whatever the keyboard is on (Tab moves it).
+	theme.set_stylebox("focus", "Button", _focus())
+	for type in ["CheckBox", "CheckButton", "OptionButton", "LineEdit", "TabBar"]:
+		theme.set_stylebox("focus", type, _focus())
+	theme.set_color("font_color", "Button", TEXT)
+	theme.set_color("font_hover_color", "Button", Color.WHITE)
+	theme.set_color("font_pressed_color", "Button", GOLD)
+	theme.set_color("font_disabled_color", "Button", Color(TEXT, 0.4))
+
+	# Page buttons: the row of rounded chips that picks a page within a tab.
+	theme.set_type_variation("PageButton", "Button")
+	theme.set_stylebox("normal", "PageButton", _chip(CARD_DARK, LIP if high_contrast else OUTLINE))
+	theme.set_stylebox("hover", "PageButton", _chip(CARD_DARK.lerp(CARD, 0.5), LIP))
+	theme.set_stylebox("pressed", "PageButton", _chip(CARD, GOLD))
+	theme.set_stylebox("hover_pressed", "PageButton", _chip(CARD_HOVER, GOLD))
+	theme.set_color("font_color", "PageButton", DIM_TEXT)
+	theme.set_color("font_pressed_color", "PageButton", GOLD)
+	theme.set_color("font_hover_pressed_color", "PageButton", GOLD)
+	theme.set_font("font", "PageButton", FONT_BOLD)
+	theme.set_font_size("font_size", "PageButton", 15)
+
+	# Tabs.
+	theme.set_stylebox("panel", "TabContainer", _box(PANEL, 2, 8, 12))
+	theme.set_stylebox("tab_selected", "TabContainer", _tab(PANEL))
+	theme.set_stylebox("tab_unselected", "TabContainer", _tab(CARD_DARK))
+	theme.set_stylebox("tab_hovered", "TabContainer", _tab(CARD_DARK.lerp(CARD, 0.5)))
+	theme.set_color("font_selected_color", "TabContainer", GOLD)
+	theme.set_color("font_unselected_color", "TabContainer", DIM_TEXT)
+	theme.set_color("font_hovered_color", "TabContainer", TEXT)
+	theme.set_font("font", "TabContainer", FONT_BOLD)
+
+	# Tick boxes: a clear box, gold with a tick when on; the row is a calm card
+	# either way (not a raised button), lit up under the mouse.
+	for type in ["CheckBox"]:
+		var row := _box(CARD_DARK, 2, 6)
+		row.border_color = LIP.darkened(0.35) if high_contrast else OUTLINE
+		row.content_margin_left = 8
+		row.content_margin_right = 8
+		row.content_margin_top = 5
+		row.content_margin_bottom = 5
+		var lit: StyleBoxFlat = row.duplicate()
+		lit.bg_color = CARD_DARK.lerp(CARD, 0.6)
+		theme.set_stylebox("normal", type, row)
+		theme.set_stylebox("pressed", type, row)
+		theme.set_stylebox("hover", type, lit)
+		theme.set_stylebox("hover_pressed", type, lit)
+		theme.set_icon("unchecked", type, _tick_box(false))
+		theme.set_icon("checked", type, _tick_box(true))
+		theme.set_constant("h_separation", type, 8)
+		theme.set_color("font_pressed_color", type, TEXT)
+		theme.set_color("font_hover_pressed_color", type, Color.WHITE)
+
+	var line := StyleBoxLine.new()
+	line.color = Color(OUTLINE, 0.6)
+	line.thickness = 2
+	theme.set_stylebox("separator", "HSeparator", line)
+
+	# Scroll bars: a slim rounded thumb.
+	theme.set_stylebox("scroll", "VScrollBar", _box(Color(OUTLINE, 0.4), 0, 4))
+	theme.set_stylebox("grabber", "VScrollBar", _box(LIP, 0, 4))
+	theme.set_stylebox("grabber_highlight", "VScrollBar", _box(LIP.lightened(0.15), 0, 4))
+	theme.set_stylebox("grabber_pressed", "VScrollBar", _box(GOLD, 0, 4))
+
+	# Dialogs (asking before importing a save, the file picker).
+	theme.set_stylebox("panel", "AcceptDialog", _box(PANEL, 0, 0, 12))
+	theme.set_stylebox("panel", "Tree", _box(BACKGROUND, 2, 6, 4))
+
+	# The right-click menu.
+	theme.set_stylebox("panel", "PopupMenu", _box(PANEL, 2, 6, 6))
+	theme.set_stylebox("hover", "PopupMenu", _box(CARD_HOVER, 0, 4))
+	theme.set_color("font_color", "PopupMenu", TEXT)
+	theme.set_color("font_hover_color", "PopupMenu", Color.WHITE)
+	return theme
+
+
+static func _box(color: Color, border: int, radius: int, padding := 0) -> StyleBoxFlat:
+	var box := StyleBoxFlat.new()
+	box.bg_color = color
+	box.border_color = OUTLINE
+	# High contrast: panels get a light edge, so each one stands out.
+	if high_contrast and border > 0 and color != BACKGROUND:
+		box.border_color = LIP.darkened(0.35)
+	box.set_border_width_all(border)
+	box.set_corner_radius_all(radius)
+	box.set_content_margin_all(padding)
+	return box
+
+
+## A raised card with a thick, darker "lip" along the bottom that flattens
+## when pressed.
+static func _button(color: Color, lip: Color, pressed := false) -> StyleBoxFlat:
+	var box := _box(color, 2, 6)
+	box.border_color = OUTLINE if pressed else lip.darkened(0.45)
+	box.border_width_bottom = 2 if pressed else 5
+	box.content_margin_left = 12
+	box.content_margin_right = 12
+	box.content_margin_top = 8 if pressed else 6
+	box.content_margin_bottom = 4 if pressed else 6
+	return box
+
+
+## An 18-pixel tick box: an outline when off, gold with a dark tick when on.
+static func _tick_box(on: bool) -> ImageTexture:
+	const N := 18
+	var image := Image.create(N, N, false, Image.FORMAT_RGBA8)
+	var edge := GOLD if on else TEXT
+	for y in N:
+		for x in N:
+			var corner := (x < 2 or x > N - 3) and (y < 2 or y > N - 3) and not (x in [1, N - 2] and y in [1, N - 2])
+			if corner:
+				continue
+			var border := x < 2 or y < 2 or x > N - 3 or y > N - 3
+			if border:
+				image.set_pixel(x, y, edge)
+			elif on:
+				image.set_pixel(x, y, GOLD)
+	if on:
+		# The tick: down from (4, 9) to (7, 12), then up to (13, 5), two pixels thick.
+		for i in 4:
+			for t in 2:
+				image.set_pixel(4 + i, 9 + i - t, OUTLINE)
+		for i in 7:
+			for t in 2:
+				image.set_pixel(7 + i, 12 - i - t, OUTLINE)
+	return ImageTexture.create_from_image(image)
+
+
+## The ring round the control the keyboard is on.
+static func _focus() -> StyleBoxFlat:
+	var box := StyleBoxFlat.new()
+	box.draw_center = false
+	box.border_color = GOLD
+	box.set_border_width_all(3 if high_contrast else 2)
+	box.set_corner_radius_all(8)
+	box.set_expand_margin_all(2)
+	return box
+
+
+static func _chip(color: Color, border: Color) -> StyleBoxFlat:
+	var box := _box(color, 2, 14)
+	box.border_color = border
+	box.content_margin_left = 12
+	box.content_margin_right = 12
+	box.content_margin_top = 4
+	box.content_margin_bottom = 4
+	return box
+
+
+static func _tab(color: Color) -> StyleBoxFlat:
+	var box := _box(color, 2, 0)
+	box.corner_radius_top_left = 8
+	box.corner_radius_top_right = 8
+	box.border_width_bottom = 0
+	box.set_content_margin_all(8)
+	box.content_margin_left = 9
+	box.content_margin_right = 9
+	return box
+
+
+## How much to scale up windows (the Garage and the big map) on a high-DPI
+## screen, e.g. 1.5 at Windows' 150% or 2 on a Retina Mac: from the screen's
+## scale or, where that's always 1 (Windows, Linux), its DPI. In steps of 0.5.
+## Set the DESKTOP_BUDDY_UI_SCALE environment variable (e.g. 1.5) to choose.
+static func ui_scale(screen: int) -> float:
+	var forced := OS.get_environment("DESKTOP_BUDDY_UI_SCALE").to_float()
+	if forced > 0.0:
+		return clampf(forced, 0.5, 4.0)
+	# The Garage's Settings tab can pick a size too.
+	var tree := Engine.get_main_loop() as SceneTree
+	var state := tree.root.get_node_or_null("GameState") if tree else null
+	if state and state.settings.get("ui_scale", 0.0) > 0.0:
+		return state.settings.ui_scale
+	var scale := DisplayServer.screen_get_scale(screen)
+	if scale <= 1.0:
+		var dpi := DisplayServer.screen_get_dpi(screen)
+		scale = dpi / 96.0 if dpi > 0 else 1.0
+	return clampf(snappedf(scale, 0.5), 1.0, 3.0)
+
+
+## Scales a window's contents for its screen; `base` is its size at 1x. The
+## window is kept to fit on the screen.
+static func fit_window(window: Window, base: Vector2i, base_min: Vector2i) -> void:
+	var screen := window.current_screen
+	var scale := ui_scale(screen)
+	var usable := DisplayServer.screen_get_usable_rect(screen).size
+	window.content_scale_factor = scale
+	window.min_size = Vector2i((Vector2(base_min) * scale).min(Vector2(usable) * 0.9))
+	window.size = Vector2i((Vector2(base) * scale).min(Vector2(usable) * 0.95))
+

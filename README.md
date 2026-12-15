@@ -1,10 +1,10 @@
 # Desktop Buddy
 
-A little pixel-art pilot built with [Godot 4](https://godotengine.org) (4.4+) that lives on top of your other windows. **Typing earns coins**: every key you press anywhere on your computer is worth 1 coin, more during a typing combo. Spend coins in the Garage on vehicles, outfits, paint jobs and upgrades.
+A little pixel-art pilot built with [Godot 4](https://godotengine.org) (4.4+) that lives on top of your other windows and is on a **road trip down Route 66**, from Chicago to the Santa Monica Pier. **Every key you type moves you along the road**: on foot, a key is one real step of about 2.5 feet. Reaching a town on the way unlocks vehicles, outfits, paint jobs and engine upgrades, and every new vehicle makes each key go farther: 4 ft on a skateboard, 6 ft on a bike, 10 ft in the car, all the way up to 50 ft on a dragon. Engine upgrades multiply that again.
 
 ## Quick start (Windows, no installs)
 
-Every push builds a ready-to-run zip on GitHub: open the repository's **Actions** tab, then the latest **Windows build** run, and download **DesktopBuddy-windows** under *Artifacts*. Unzip it anywhere and run `DesktopBuddy.exe`. The zip includes `key_counter.exe`, so you don't need Python.
+Every push builds a ready-to-run zip on GitHub: open the repository's **Actions** tab, then the latest **Windows build** run, and download **DesktopBuddy-windows** under *Artifacts* (the run's summary page also has a direct link, and shows how the tests went). Unzip it anywhere and run `DesktopBuddy.exe`. The zip includes `key_counter.exe`, so you don't need Python.
 
 Pushing a tag such as `v1.0` also publishes the zip as a GitHub release.
 
@@ -26,54 +26,411 @@ The game starts the key counter automatically. The Garage shows whether it's con
 
 | Input | Action |
 | --- | --- |
-| Type anywhere | Earn coins; the buddy gets excited and speeds up |
+| Type anywhere | Move along the road; the buddy gets excited and speeds up. They only go while you type, always forward, staying where you put them while the road scrolls past |
 | Left-drag | Pick up and throw |
 | Rub the mouse over it | Pet it |
 | Double-click | Vehicle trick: jump, honk, take off or loop, warp, breathe fire |
-| Right-click (or the tray icon) | Menu: Garage, Pause typing coins, Mute sounds, Start with Windows, Quit |
+| Right-click (or the tray icon) | Menu: Garage, Pause the trip, Mute sounds, Start with Windows, Quit |
 | Left-click the tray icon | Open the Garage |
 
-## What you can unlock
+## The road trip
 
-**Vehicles:** each one moves differently.
+The trip starts on Route 66: about 2,255 miles through 24 real towns, then on up the Pacific coast, down the Mississippi, coast to coast on I-90, down the Blue Ridge and the Natchez Trace, along the Gulf Coast to Key West, round canyon country from Las Vegas by the Grand Canyon to Hoover Dam, up the coast from Philadelphia and New York City to Acadia, through the Colorado Rockies from Denver to the top of Pikes Peak, past the Cascade volcanoes from Seattle to Crater Lake, through the Texas Hill Country from San Antonio out west to Big Bend, and along the Great Lakes from the Sleeping Bear Dunes to Duluth (below). The best vehicle you've unlocked sets how far each key takes you (whichever one you're riding), and engine upgrades multiply it (x1.4, x1.9, then x2.5), so the trip speeds up as you go: about 15,000 keys to reach the skateboard in Cicero, about 50,000 to get the car in Joliet, and about 570,000 for the whole of Route 66. At 10,000 keys a day, that's under two months. On later laps, the dragon with the Rocket Engine goes 125 ft per key.
 
-| Vehicle | Price | How it moves |
+| Vehicle | Feet per key (before engine upgrades) |
+| --- | --- |
+| On Foot | 2.5 |
+| Skateboard | 4 |
+| Bicycle | 6 |
+| Little Car | 10 |
+| Sailboat | 12 |
+| Surfboard | 15 |
+| Paddle Steamer | 18 |
+| Prop Plane | 20 |
+| Hot Air Balloon | 22 |
+| Magic Carpet | 25 |
+| Airboat | 28 |
+| Snowmobile | 30 |
+| Off-Roader | 32 |
+| Flying Saucer | 35 |
+| Steam Engine | 40 |
+| Car Ferry | 44 |
+| River Tube | 46 |
+| Dragon | 50 |
+ The Garage's **Trip** tab has a road map of the route, drawn from real geography (state outlines, coast, lakes, rivers, parks, interstates, towns and summits from [Natural Earth](https://www.naturalearthdata.com)'s public-domain data). On a trip too wide to read at that size (I-90, coast to coast), the small map shows the stretch around your buddy instead, and follows them along. Click it, or **Open big map**, for a large window you can resize or maximise: the map is redrawn sharp at any size, with room for more names. On the big map, scroll (or pinch, or double-click, or use the **+** and **−** buttons) to zoom in up to 6×, drag to move around (the map slides smoothly under your mouse and fills in the edges once you let go), and **Reset** to see the whole trip again; zoomed in, more detail fades in: national parks and monuments, interstates with their number signs, every Route 66 stop's name, every river's name, named mountains with their heights, and more and smaller towns the further in you go. From 2× in, the trip's road shows the number of each road it takes, on its own kind of sign (a blue Interstate shield, a white US highway shield, a state route's oval, or a brown sign for a parkway or historic road), and from 2.5× the little towns along the road are named too, down to the smallest hamlets at 4×. Click a stop or a starred sight for a card about it (a stop's card says how far away it is and what it unlocks), and press **Follow me** to keep your buddy in the middle of the map as you travel. **Save** keeps the map as you see it, zoomed or not, as a PNG in your Pictures folder (under *Desktop Buddy*). It shows the states and their borders, the Pacific coast and Lake Michigan, the Mississippi, Missouri, Rio Grande and Colorado rivers, Great Salt Lake and Lake Mead, the Rockies and other mountains, the deserts and plains, starred sights like the Grand Canyon, Arches, Hoover Dam and Meramec Caverns, and towns and cities around the road. Zoomed out, only the sights, regions and cities near the trip you're on are named, so the other trips' don't crowd it; zoom in to see them all. Names never overlap: each finds the nearest free spot, and the less important ones are left off where there's no room (a region's name stays close to the place it names, or is left off). The road you've driven is red, with your buddy (in your look and outfit) where you are now. Below the map is a list of every stop with what it unlocks. On the desktop, a strip of road runs along the taskbar under the buddy, with roadside scenery for the part of the trip you're on: farms in Illinois and Missouri, prairie windmills in Oklahoma and Texas, cacti and mesas in the desert, and palm trees in California. It drifts past as you type. On the water (the Sailboat, Paddle Steamer and Surfboard) the scenery is the far bank of the river instead of the road.
+
+**Terrain map:** press **Terrain** on the big map (or tick it under **Settings**) to see the land from above instead of the paper map: forests, farmland and deserts in their own colours, mountains shaded so they stand up off the page, snow on the highest peaks, and the sea and lakes, with the roads, names and your buddy on top as before. It's made from public-domain data, the colours from [Natural Earth](https://www.naturalearthdata.com)'s shaded-relief picture of the world and the hills from the [AWS Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) (from SRTM, USGS and other elevation surveys), by `tools/make_terrain.py`, with a detailed picture of each trip's area and a coarser one of the whole country. After dark (by your computer's clock, as on the road) the terrain map goes night-blue and the towns light up, the bigger the brighter. It has the weather of the road where your buddy is, too: a few clouds drifting east over it on a fine day, many and grey when it rains, and in winter the mountains turn white, lower down the further north and east they are. Zoomed in, the car ferries show as dotted crossings over the water, from Puget Sound to Martha's Vineyard and Cape May.
+
+| Stop | Mile | Unlocks |
 | --- | --- | --- |
-| On Foot | free | Walks along the taskbar |
-| Little Car | 3,000 | Drives along the taskbar |
-| Sailboat | 8,000 | Sails along the bottom on its own little sea |
-| Prop Plane | 20,000 | Takes off, flies laps of the screen, does loops, lands |
-| Magic Carpet | 35,000 | Glides and swoops across the screen trailing sparkles |
-| Flying Saucer | 50,000 | Hovers anywhere, comes to visit your mouse cursor |
-| Dragon | 100,000 | Flaps around on a wavy path, breathes fire on combos |
+| Cicero, IL | 7 | Skateboard |
+| Willowbrook, IL | 19 | Bicycle |
+| Joliet, IL | 39 | Little Car |
+| Pontiac, IL | 96 | Red Cap |
+| Springfield, IL | 193 | Top Hat, Ocean Blue paint |
+| St. Louis, MO | 295 | Sailboat |
+| Rolla, MO | 410 | Racing Suit |
+| Springfield, MO | 525 | Tuned Engine, Lime Green paint |
+| Joplin, MO | 604 | Beanie |
+| Tulsa, OK | 730 | Sunglasses, Racing Stripe |
+| Oklahoma City, OK | 847 | Prop Plane |
+| Amarillo, TX | 1,111 | Taxi Yellow paint, Aviator Jacket |
+| Tucumcari, NM | 1,224 | Bubblegum paint, Aviator Goggles |
+| Albuquerque, NM | 1,399 | Magic Carpet |
+| Gallup, NM | 1,536 | Pirate Hat, Turbo Engine |
+| Holbrook, AZ | 1,632 | Wizard Hat |
+| Winslow, AZ | 1,665 | Flying Saucer (Meteor Crater!) |
+| Flagstaff, AZ | 1,724 | Tuxedo, Space Suit |
+| Williams, AZ | 1,757 | Lucky Number 7, Silver paint |
+| Kingman, AZ | 1,886 | Knight Armour, Scarf |
+| Needles, CA | 1,954 | Midnight paint, Racing Helmet |
+| Barstow, CA | 2,103 | Rocket Engine |
+| San Bernardino, CA | 2,179 | Crown |
+| Santa Monica, CA | 2,254 | Dragon, and the end of the trail |
 
-**Outfits:** 9 hats, 6 suits and 4 extras (sunglasses, scarf, goggles, cape).
-**Paint:** 9 colours that apply to every vehicle, including Gold and an animated Rainbow.
-**Car decals:** a racing stripe, a lucky number 7, and flames.
-**Engine:** 3 upgrades that speed up every vehicle, up to x2.5.
+**Road-trip journal:** the Garage's **Stats** tab writes up the last 14 days of the trip as a diary: how many miles you went each day and on what, from where to where, the towns you stopped in and what was there, what you unlocked, the weather on the road, what happened by the roadside and how many keys you typed. **Save as text** saves the whole journal (up to 60 days) as a text file, and **Save as picture** the last week on a page, both next to your postcards.
 
-Some items can't be bought: they're **achievement rewards** (Golden Helmet, Flower Crown, Cape, Royal Robe, Solid Gold and Rainbow paint, Hot Flames decal).
+**Where I've been:** the **Stats** tab draws every trip on one map of the lower 48: the roads you've driven in red, the ones still to drive dotted, a stamp at each postcard stop you've collected and a dot where you are now, with your miles, trips, states and postcards counted up. **Save image** saves it as a picture next to your postcards.
 
-## Ways to earn
+**Year in review:** the **Stats** tab also has a card for the year: keys typed, miles on the road, towns passed, trips finished (and which ones you drove for the first time), postcards collected, souvenirs picked up, your longest streak, your best day and your favourite ride (the vehicle that went furthest), a bar for each month (the busiest in gold) and your buddy in their outfit. Pick an earlier year from the menu (months are kept for two years), and **Save image** to keep it as a PNG next to your postcards. **Save as postcard** makes a version for sharing: the year written on the back of a postcard of the last big stop you reached that year, with "Greetings from the road!" and your buddy on the stamp.
 
-- **Typing:** 1 coin per key. Holding a key down counts once.
-- **Combos:** keep typing at 3+ keys/second for a few seconds for **x1.5** coins, or 6+ keys/second for **x2**. Vehicles shoot boost flames while a combo is going.
-- **Daily bonus:** +500 coins after your first 1,000 keys each day.
-- **Achievements:** 13 of them, for total keys, your best day, day streaks (500+ keys a day), combos, petting and throwing your buddy, and collecting. See the Garage's **Achievements** tab.
+**Stop cards:** when you reach a stop, a little card pops up beside your buddy for a few seconds: the stop's name and mile, its postcard at the big stops (or what there is to see), what you've just unlocked (paints with a swatch of their colour), and the sign of the road on from there with the next stop and how far it is. At the end of a trip it names the trip that's next. It never takes the keyboard, so you can keep typing; hover over it to keep it up, or click it to close it. Turn it off under **Settings**.
 
-The **Stats** tab shows keys today, best day, streak and a 14-day chart.
+**Town signs:** between the stops, your buddy holds up a green sign for the real towns the road goes through ("WISCASSET, ME · POP. 3,732"), from the 6,000-odd towns along the trips' roads; at most one every half a minute, so a busy stretch doesn't fill the screen. Turn them off under **Settings**.
+
+**Postcards:** each of the big stops gives you a pixel-art postcard, 70 in all: on Route 66, the skyline on the lake in Chicago, the Gateway Arch, a windmill and an oil pump in the wheat, Cadillac Ranch, balloons over the Sandias, snowy peaks over the pines, and the pier at sunset; up the coast, Bixby Creek Bridge, the Golden Gate in the fog, the redwoods, Haystack Rock and Seattle under Mount Rainier; down the river, stepping stones at the Mississippi's source, the Stone Arch Bridge in Minneapolis, Tom Sawyer's fence in Hannibal, Beale Street at night and the balconies of the French Quarter; on I-90, a tall ship in Boston Harbor, Niagara Falls, the Corn Palace, Mount Rushmore and a fly fisher under Montana's big sky; on the Blue Ridge and the Trace, Skyline Drive, Mabry Mill, Asheville, Nashville and Natchez; on the Gulf Coast, New Orleans, Pensacola, the Everglades, Miami and Key West; in canyon country, the Strip at night, Zion Canyon, Delicate Arch at sunset, the buttes of Monument Valley, the Grand Canyon and Hoover Dam; on the New England coast, Independence Hall and the Liberty Bell, the Statue of Liberty, a Newport mansion on the Cliff Walk, Beacon Hill in autumn, Portland Head Light and sunrise from Cadillac Mountain; in Colorado, Denver's towers under the Front Range at dusk, Trail Ridge Road above the trees, Leadville's false-fronted main street, the Great Sand Dunes under the Sangre de Cristos and sunrise above the clouds on Pikes Peak; and in the Cascades, the Seattle skyline from a ferry, the meadows below Mount Rainier, the blast zone of Mount St. Helens, Multnomah Falls, Timberline Lodge under Mount Hood and Crater Lake; and in Texas, the Alamo under the live oaks, bats pouring out from under the bridge in Austin at dusk, peach orchards and a stand by the road outside Fredericksburg, the pink granite dome of Enchanted Rock, the Marfa lights over the desert, the Window in the Chisos Mountains at sunset and the cliffs of Santa Elena Canyon above the Rio Grande; and on the Great Lakes, the Sleeping Bear Dunes above Lake Michigan, rows of cherry trees over Grand Traverse Bay, the Mackinac Bridge at sunset, a freighter in the Soo Locks, the root-beer-coloured water of Tahquamenon Falls, the painted cliffs of Pictured Rocks, Copper Harbor's lighthouse and Duluth's aerial lift bridge. They're kept in the Garage's **Collection** tab, with the day you got each one. Click one to see it twice as big, with a note from your buddy on the back, and **Save image** to keep it as a PNG in your Pictures folder (under *Desktop Buddy*). **Save as picture** at the top of the postcards saves your whole collection on one page to share: every postcard (a blank for those still to get), the souvenir shelf, and your miles, trips, states, awards and road signs.
+
+**Road signs:** below the postcards is a sticker book of every road the trips take, from Route 66 and I-90 to Utah's Scenic Byway 12 and Acadia's Park Loop Road, each on its own kind of sign: a red-and-blue interstate shield, a US highway's white shield, a state route's oval or a brown sign for parkways and named roads. Each one goes in colour the first time you drive on it; hover over one to see which trips take it.
+
+**Souvenirs:** below the road signs is a shelf of 58 knick-knacks from famous places along the road, and you pick one up each time the trip takes you past the place: a little rocket from the spaceman in Wilmington, the Blue Whale of Catoosa, a spray can at Cadillac Ranch, a ball of twine from Darwin, Minnesota (a short detour off the Great River Road), Tom Sawyer's whitewash brush in Hannibal, Mardi Gras beads in New Orleans, a jackalope in Wall, the Liberty Bell in Philadelphia, a witch hat in Salem, a crab from the docks of Portland, Maine, a marmot from Trail Ridge Road, a summit donut from the top of Pikes Peak, a lump of pumice from Mount St. Helens, a Crater Lake snow globe, a jar of Marfa lights, a roadrunner from Big Bend, a cherry pie from Traverse City, fudge from Mackinaw City, a Petoskey stone, an agate from Grand Marais, a pasty from Marquette, and more. Your buddy tells you when you get one, the journal notes it, and two awards count them. Until you've driven past a place its souvenir is a dark silhouette on the shelf; hover over it to see which trip goes there. Click a souvenir for a closer look: what it is, the day you picked it up, and the mile on each trip where the road goes by. (The list is `scripts/souvenirs.gd`, the art `tools/make_souvenirs.py`.)
+
+**The Pacific Coast Highway:** after Santa Monica, the trip carries on north up the coast for about 1,390 miles to Seattle, along Highway 1 and US 101 through Big Sur, San Francisco, the redwoods and the Oregon coast. It has its own map (the Garage switches to it, drawn with the road following the coast), its own roadside scenery (lighthouses, then fir forest and ferns) and roadside adventures (sea otters, banana slugs, whales), and its own rewards: 4 hats, 2 outfits, 3 extras, 3 car decals and 10 paint colours.
+
+| Stop | Mile | Unlocks |
+| --- | --- | --- |
+| Malibu, CA | 17 | Sunset Orange paint |
+| Santa Barbara, CA | 85 | Sun Visor |
+| San Luis Obispo, CA | 190 | Big Wave decal |
+| San Simeon, CA | 231 | Seafoam paint |
+| Big Sur, CA | 296 | Flower Lei |
+| Monterey, CA | 325 | Sailor Cap |
+| Santa Cruz, CA | 367 | Surfboard, Boardwalk Blue paint |
+| San Francisco, CA | 447 | Golden Gate paint |
+| Bodega Bay, CA | 518 | Raincoat |
+| Mendocino, CA | 616 | Harbor Fog paint |
+| Leggett, CA | 669 | Ranger Hat |
+| Eureka, CA | 759 | Redwood paint, Snowy Peaks decal |
+| Crescent City, CA | 843 | Tide Pool paint |
+| Brookings, OR | 868 | Camera |
+| Coos Bay, OR | 975 | Sand Dune paint |
+| Florence, OR | 1,024 | Rain Hat |
+| Newport, OR | 1,073 | Deep Sea paint |
+| Cannon Beach, OR | 1,182 | Binoculars |
+| Astoria, OR | 1,206 | Evergreen paint |
+| Olympia, WA | 1,326 | Starfish decal |
+| Seattle, WA | 1,387 | Flannel Shirt |
+
+**The Great River Road:** after Seattle comes the third trip, about 1,975 miles down the Mississippi from Lake Itasca in Minnesota, where you can walk across it on stepping stones, to Venice, Louisiana, the last town before the Gulf of Mexico. It has its own map, with the road following the river's own bends, scenery (birches and pines in the north woods, then bald cypress with Spanish moss and cotton fields in the delta, with fog on delta mornings), roadside adventures (loons, moose, barges, paddle steamers, crawfish boils), a green pilot's-wheel road sign, and its own rewards: a Paddle Steamer, 4 hats, 2 outfits, 2 extras, 3 car decals and 10 paint colours.
+
+| Stop | Mile | Unlocks |
+| --- | --- | --- |
+| Lake Itasca, MN | 0 | (a postcard) |
+| Bemidji, MN | 31 | Trapper Hat |
+| Grand Rapids, MN | 132 | Lake Blue paint |
+| Brainerd, MN | 242 | Fishing Rod |
+| Minneapolis, MN | 380 | Parka |
+| Red Wing, MN | 446 | Bluff Ochre paint |
+| La Crosse, WI | 538 | Brick Red paint |
+| Dubuque, IA | 666 | Paddle Wheel decal |
+| Davenport, IA | 737 | Straw Boater |
+| Burlington, IA | 815 | Muddy River paint |
+| Hannibal, MO | 915 | Paddle Steamer, Riverboat Captain hat |
+| St. Louis, MO | 1,033 | Steamboat White paint |
+| Cape Girardeau, MO | 1,148 | Mural Teal paint |
+| Cairo, IL | 1,183 | Ohio Green paint |
+| Memphis, TN | 1,397 | Blue Notes decal |
+| Clarksdale, MS | 1,474 | Fedora |
+| Greenville, MS | 1,546 | Delta Gold paint |
+| Vicksburg, MS | 1,642 | Magnolia Pink paint |
+| Natchez, MS | 1,717 | Bayou Green paint |
+| Baton Rouge, LA | 1,809 | Mardi Gras Beads |
+| New Orleans, LA | 1,896 | Bandleader Jacket |
+| Venice, LA | 1,974 | Fleur-de-lis decal |
+
+**Interstate 90:** after the Gulf comes the fourth and longest trip, about 3,100 miles coast to coast from Boston Harbor to Seattle, on the road that runs the whole way. It goes through the Berkshires and upstate New York, past Niagara Falls and along Lake Erie, back through Chicago, across Wisconsin and the prairie, through the Badlands and the Black Hills, over the Rockies and the Cascades. Its map shows the whole width of the country, with Canada to the north. It has its own scenery (autumn maples, stone walls and white churches in New England, striped buttes in the Badlands, pines and rocks in the Rockies), roadside adventures (lobster rolls, cider and donuts, prairie dogs, fossils, mountain goats, hot springs), a blue Interstate sign, and its own rewards: a Snowmobile, 4 hats, 2 outfits, 2 extras, 4 car decals and 17 paint colours.
+
+| Stop | Mile | Unlocks |
+| --- | --- | --- |
+| Boston, MA | 0 | (a postcard) |
+| Worcester, MA | 40 | Tricorn Hat, Lobster decal |
+| Lee, MA | 124 | Autumn Leaf decal |
+| Albany, NY | 167 | Maple Red paint |
+| Syracuse, NY | 307 | Earmuffs |
+| Rochester, NY | 396 | Lake Effect paint |
+| Buffalo, NY | 469 | Falls Mist paint |
+| Erie, PA | 556 | Peacoat |
+| Cleveland, OH | 656 | Rust Belt paint |
+| Toledo, OH | 764 | Sea Glass paint |
+| South Bend, IN | 907 | Golden Dome paint |
+| Chicago, IL | 999 | Windy City paint |
+| Madison, WI | 1,141 | Cheddar paint |
+| Wisconsin Dells, WI | 1,192 | Propeller Beanie |
+| Fairmont, MN | 1,453 | Prairie Sky paint |
+| Sioux Falls, SD | 1,568 | Bison decal |
+| Mitchell, SD | 1,636 | Corn Husk paint |
+| Wall, SD | 1,856 | Badlands Pink paint |
+| Rapid City, SD | 1,909 | Granite paint |
+| Sheridan, WY | 2,150 | Denim Jacket |
+| Billings, MT | 2,279 | Canteen |
+| Bozeman, MT | 2,421 | Snowmobile, Big Sky paint |
+| Butte, MT | 2,504 | Miner's Helmet, Copper paint |
+| Missoula, MT | 2,622 | Lantern |
+| Coeur d'Alene, ID | 2,786 | Huckleberry paint |
+| Spokane, WA | 2,819 | Palouse Wheat paint |
+| Snoqualmie Pass, WA | 3,046 | Cascade Snow paint |
+| Seattle, WA | 3,097 | Compass Rose decal |
+
+**Blue Ridge and Natchez Trace:** the fifth trip, about 1,300 miles from Front Royal, Virginia, to Natchez on the Mississippi. It follows Skyline Drive through Shenandoah and the Blue Ridge Parkway along the mountain tops to the Great Smoky Mountains, crosses Tennessee to Nashville, then takes the Natchez Trace Parkway, an old trail through the woods, all the way down to the river. Its map covers the South from the Atlantic to the Gulf. It has its own scenery (maples, log cabins and stone walls on the ridges, with foggy mornings; quiet woods, fields and cypress on the Trace), roadside adventures (overlooks, bluegrass jams, black bears, apple butter, wild turkeys, hot chicken), a brown wooden Parkway sign, five postcards (an overlook on Skyline Drive, the water wheel at Mabry Mill, a chateau in Asheville at sunset, neon honky-tonks in Nashville and a columned mansion under mossy oaks in Natchez), and its own rewards: a Hot Air Balloon, 3 hats, 2 outfits, 2 extras, 3 car decals and 10 paint colours.
+
+| Stop | Mile | Unlocks |
+| --- | --- | --- |
+| Front Royal, VA | 0 | (a postcard) |
+| Luray, VA | 38 | Cavern Stone paint |
+| Big Meadows, VA | 50 | Hiking Fleece, Big Meadow paint |
+| Waynesboro, VA | 104 | Blue Ridge paint |
+| Peaks of Otter, VA | 191 | Straw Hat |
+| Roanoke, VA | 224 | Newsboy Cap |
+| Mabry Mill, VA | 281 | Mill Red paint |
+| Blowing Rock, NC | 396 | Banjo |
+| Grandfather Mountain, NC | 408 | Mountain Laurel paint |
+| Linville Falls, NC | 423 | — |
+| Mount Mitchell, NC | 461 | — |
+| Asheville, NC | 493 | Hot Air Balloon, Smoky Blue paint |
+| Mount Pisgah, NC | 520 | Moonshine paint |
+| Cherokee, NC | 582 | Spanish Moss paint |
+| Gatlinburg, TN | 617 | Fireflies decal |
+| Knoxville, TN | 654 | Walking Stick |
+| Nashville, TN | 833 | Rhinestone Suit, Guitar decal |
+| Franklin, TN | 861 | Honky-Tonk Pink paint |
+| Meriwether Lewis, TN | 911 | Coonskin Cap |
+| Tupelo, MS | 1,035 | Old Natchez paint |
+| French Camp, MS | 1,117 | — |
+| Jackson, MS | 1,205 | — |
+| Port Gibson, MS | 1,259 | — |
+| Natchez, MS | 1,299 | Dogwood decal |
+
+**Gulf Coast and the Keys:** the sixth trip, about 1,155 miles from New Orleans to Key West. It runs along the beaches of Mississippi, Alabama and the Florida Panhandle, round the Big Bend and down Florida's Gulf coast past Tampa and Naples, across the Everglades to Miami, and then out over the sea on the Overseas Highway, Key to Key, to the southernmost point. Its map reaches down to Cuba. It has its own scenery, green all year (palms, live oaks and beach umbrellas on the coast; sawgrass, cypress, mangroves and flamingos in the Everglades; palms and mangroves on the Keys, with heat shimmer in summer; out on the Keys the road runs mostly on low bridges, with the sea behind a concrete wall, pelicans on old pilings and channel markers, and sandy beaches where it reaches an island), roadside adventures (pelicans, dolphins, fried shrimp, alligators, spoonbills, key lime pie, the Seven Mile Bridge), green Keys mile markers by the road, five postcards (a streetcar under the oaks in New Orleans, a lifeguard stand on Pensacola's white sand, an airboat in the Everglades, art deco hotels on Ocean Drive and the southernmost buoy at sunset), and its own rewards: an **Airboat** that skims its own little swamp with its big fan turning (double-click to spin round), 2 hats (including a Parrot that perches on your head), 2 outfits, 2 extras, 3 car decals and 10 paint colours.
+
+| Stop | Mile | Unlocks |
+| --- | --- | --- |
+| New Orleans, LA | 0 | (a postcard) |
+| Bay St. Louis, MS | 58 | Gulf Green paint |
+| Biloxi, MS | 86 | Flamingo decal |
+| Mobile, AL | 148 | Panama Hat |
+| Gulf Shores, AL | 197 | White Sand paint |
+| Pensacola, FL | 231 | Lifeguard Top |
+| Destin, FL | 278 | Emerald Coast paint |
+| Panama City Beach, FL | 324 | Gulf Sunset decal |
+| Apalachicola, FL | 393 | Duck Float |
+| Cedar Key, FL | 600 | Mangrove paint |
+| Tampa, FL | 729 | Guayabera |
+| Sarasota, FL | 787 | Coral paint |
+| Fort Myers, FL | 858 | Parrot |
+| Naples, FL | 894 | Mango paint |
+| Everglades City, FL | 925 | Airboat |
+| Miami, FL | 1,001 | Art Deco Pink paint, Palm Tree decal |
+| Homestead, FL | 1,030 | Key Lime paint |
+| Key Largo, FL | 1,059 | Snorkel |
+| Islamorada, FL | 1,076 | — |
+| Marathon, FL | 1,109 | Seven Mile Blue paint |
+| Bahia Honda, FL | 1,121 | — |
+| Key West, FL | 1,157 | Gator paint |
+
+**Canyon Country:** the seventh trip, a loop of about 1,080 miles from Las Vegas through the national parks of the Southwest and back to Hoover Dam, just outside Las Vegas. It climbs into Utah to Zion, over to Bryce Canyon and along Scenic Byway 12 through the Grand Staircase to Capitol Reef, across the desert to Arches and Moab, south past the buttes of Monument Valley and across the Navajo Nation to the Grand Canyon's South Rim, then back down to Williams and home along old Route 66 through Seligman and Kingman to the dam. It has its own scenery (red rock with arches, hoodoos and mesas among junipers and sagebrush, with heat shimmer and dust devils in summer and the odd dusting of snow in winter; pines along the canyon rim), roadside adventures (bighorn sheep, frybread, slickrock, flash floods, starry nights, condors, mule trains), white Utah beehive route signs by the road, six postcards (the Strip at night, Zion Canyon, Delicate Arch at sunset, Monument Valley, the Grand Canyon and Hoover Dam), and its own rewards: an **Off-Roader** that bounces along kicking up red dust (double-click to hop a rock), 2 hats, 2 outfits, 2 extras, 3 car decals and 14 paint colours.
+
+| Stop | Mile | Unlocks |
+| --- | --- | --- |
+| Las Vegas, NV | 0 | (a postcard) |
+| St. George, UT | 117 | Slickrock paint |
+| Zion, UT | 158 | Desert Sun Hat, Zion Red paint |
+| Bryce Canyon, UT | 240 | Hoodoo Orange paint |
+| Escalante, UT | 286 | Lizard decal |
+| Boulder, UT | 313 | Sagebrush paint |
+| Capitol Reef, UT | 359 | Fruita Orchard paint |
+| Hanksville, UT | 396 | Trail Map |
+| Green River, UT | 452 | Juniper paint |
+| Arches, UT | 500 | Delicate Arch decal |
+| Moab, UT | 505 | Off-Roader |
+| Monticello, UT | 559 | Park Ranger Shirt |
+| Bluff, UT | 605 | Turquoise paint |
+| Mexican Hat, UT | 629 | — |
+| Monument Valley, UT | 649 | Bandana, Monument Red paint |
+| Kayenta, AZ | 672 | Desert Poncho |
+| Tuba City, AZ | 745 | — |
+| Cameron, AZ | 769 | Bolo Tie |
+| Desert View, AZ | 802 | Canyon Dusk paint |
+| Grand Canyon, AZ | 824 | Rim Rock paint, Dark Sky decal |
+| Williams, AZ | 881 | Ponderosa paint |
+| Seligman, AZ | 923 | Mother Road paint |
+| Kingman, AZ | 1,010 | Diner Mint paint |
+| Hoover Dam, NV | 1,079 | Lake Mead Blue paint |
+
+**New England Coast:** the eighth trip, about 745 miles from Philadelphia up the Atlantic coast to Acadia National Park in Maine. It starts at the Liberty Bell and Independence Hall, takes I-95 and US 1 across New Jersey to New York City, then follows I-95 and US 1 along Long Island Sound to New Haven and the old seaport at Mystic, crosses the bridges of Narragansett Bay to Newport, goes up to Providence and out onto Cape Cod, round by Plymouth to Boston, along the North Shore through Salem and Gloucester, and up US 1 through Portsmouth into Maine: Ogunquit, Portland, Wiscasset, Camden and the Penobscot River at Bucksport, to Bar Harbor and up the summit road to the top of Cadillac Mountain. It has its own scenery (spruce and birch on rocky shores, lighthouses, grey-shingled lobster shacks and traps stacked by the road, with fog rolling in on summer mornings and snow in winter), roadside adventures (puffins, seals, fried clams, wild blueberries, foghorns, lobster pounds, sea breezes), US 1 shields by the road, six postcards (Independence Hall, the Statue of Liberty, a Newport mansion on the Cliff Walk, Beacon Hill in autumn, Portland Head Light and sunrise from Cadillac Mountain), and its own rewards: a **Lobster Boat** that chugs across its own little harbour (double-click to toss out a buoy), 2 hats, 2 outfits, 2 extras, 3 car decals and 11 paint colours.
+
+| Stop | Mile | Unlocks |
+| --- | --- | --- |
+| Philadelphia, PA | 0 | (a postcard) |
+| New York City, NY | 89 | Liberty Bell paint |
+| New Haven, CT | 165 | Clam Shack paint |
+| Mystic, CT | 219 | Anchor decal |
+| Newport, RI | 265 | Cable-Knit Sweater, Nantucket Red paint |
+| Providence, RI | 296 | Sea Smoke paint |
+| Hyannis, MA | 368 | Weathered Shingle paint |
+| Plymouth, MA | 398 | — |
+| Boston, MA | 438 | Cranberry paint |
+| Salem, MA | 453 | — |
+| Gloucester, MA | 469 | Fisherman's Bibs |
+| Portsmouth, NH | 525 | Buoy Yellow paint |
+| Ogunquit, ME | 541 | Lobster Buoy |
+| Portland, ME | 576 | Lobster Boat, Lighthouse decal |
+| Freeport, ME | 592 | Pine Tree State paint |
+| Wiscasset, ME | 620 | Lobster, Lobster Red paint |
+| Camden, ME | 661 | — |
+| Bucksport, ME | 697 | Puffin |
+| Bar Harbor, ME | 736 | Humpback decal, Wild Blueberry paint |
+| Acadia, ME | 745 | Cadillac Sunrise paint, Blueberry Pail |
+
+**Colorado Rockies:** the ninth trip, about 645 miles from Denver up into the mountains and down to the top of Pikes Peak. It goes up US 36 to Boulder under the Flatirons, to Estes Park, over Trail Ridge Road, the highest paved through road in the country, to Grand Lake, down US 40 over Berthoud Pass to Winter Park, along I-70 to the old mining town of Georgetown and over Vail Pass, up to Leadville at two miles high, down the Arkansas valley under the Collegiate Peaks to Buena Vista and Salida, across the San Luis Valley to the Great Sand Dunes and Alamosa, over La Veta Pass and up I-25 along the Front Range through Pueblo to Colorado Springs, and up the Pikes Peak Highway to the summit. It has its own scenery (ponderosa pines and grassland along the Front Range; aspen groves, firs and grazing elk in the mountain valleys; bare tundra, rocks and snow fences above the trees; and dunes and rabbitbrush in the San Luis Valley), with afternoon thunderstorms in summer and plenty of snow in winter, roadside adventures (bugling elk and golden aspens in the fall, bighorn sheep, marmots, gold panning, whitewater rafting, hot springs, sandboarding, green chile roasting by the road in late summer, chinook winds), US 24 shields by the road, five postcards, and its own rewards: a **Steam Engine** that lays its own track along the taskbar (double-click for the whistle), 2 hats (including a Marmot that perches on your head), 1 outfit, 2 extras, 3 car decals and 12 paint colours.
+
+| Stop | Mile | Unlocks |
+| --- | --- | --- |
+| Denver, CO | 0 | (a postcard) |
+| Boulder, CO | 29 | Flatirons paint |
+| Estes Park, CO | 66 | Ski Hat |
+| Trail Ridge Road, CO | 89 | Columbine decal, Alpine Tundra paint |
+| Grand Lake, CO | 111 | Grand Lake paint |
+| Winter Park, CO | 147 | Puffer Jacket |
+| Georgetown, CO | 178 | Steam Engine, Boiler Black paint |
+| Vail, CO | 229 | Skis, Fresh Powder paint |
+| Leadville, CO | 267 | Marmot, Cloud City paint |
+| Buena Vista, CO | 301 | Aspen Gold paint, Aspen Leaves decal |
+| Salida, CO | 325 | Bull Elk decal |
+| Great Sand Dunes, CO | 415 | Sandboard, Dune Shadow paint |
+| Alamosa, CO | 449 | Sangre de Cristo paint |
+| Walsenburg, CO | 521 | — |
+| Pueblo, CO | 571 | Green Chile paint |
+| Colorado Springs, CO | 615 | Garden of the Gods paint |
+| Pikes Peak, CO | 645 | Alpenglow paint |
+
+**Cascade Volcanoes:** the tenth trip, about 695 miles from Seattle past the volcanoes of the Cascade Range to Crater Lake. It goes down I-5 to Tacoma, up through Elbe to Paradise in the meadows below Mount Rainier's glaciers, back round by the logging town of Morton to Castle Rock, up the Spirit Lake Highway into the blast zone of Mount St. Helens, down to Portland, up the Columbia River Gorge past Multnomah Falls to Hood River, round Mount Hood to Timberline Lodge, down US 26 out of the trees into the high desert at Madras, by the orange walls of Smith Rock to Bend and the cinder cone of Lava Butte, and down US 97 and round the rim to Crater Lake. It has its own scenery (deep fir forest with ferns and mossy old stumps, and a snowy volcano showing through now and then; waterfalls down the Gorge's cliffs; wildflower meadows high on the volcanoes, snowed in all winter; and juniper, sage and black lava rock in the high desert), lots of rain west of the mountains, roadside adventures (drive-thru espresso, orcas in the sound, banana slugs, a glimpse of Bigfoot, salmon leaping up the fish ladder, the wind howling up the Gorge, marionberry pie, marmots and lupine in the meadows, obsidian and lava tubes, floating the river in Bend), US 97 shields by the road, six postcards, and its own rewards: a **Car Ferry** that crosses its own little sound with cars parked on deck and sounds its horn leaving the dock (double-click for the horn any time), a Bigfoot that perches on your head, 2 extras, 3 car decals and 12 paint colours.
+
+| Stop | Mile | Unlocks |
+| --- | --- | --- |
+| Seattle, WA | 0 | (a postcard) |
+| Tacoma, WA | 32 | Car Ferry, Puget Sound paint, Orca decal |
+| Paradise, WA | 104 | Glacier paint, Lupine paint |
+| Morton, WA | 152 | Bigfoot |
+| Castle Rock, WA | 203 | Coffee Cup |
+| Mount St. Helens, WA | 254 | Volcano decal, Volcanic Ash paint |
+| Portland, OR | 362 | Rose City paint |
+| Multnomah Falls, OR | 392 | Gorge Moss paint, Salmon decal |
+| Hood River, OR | 424 | Hood River Pear paint |
+| Timberline Lodge, OR | 472 | Ice Axe, Timberline paint |
+| Madras, OR | 539 | — |
+| Smith Rock, OR | 564 | Smith Rock paint |
+| Bend, OR | 590 | High Desert Sage paint |
+| Lava Butte, OR | 601 | Obsidian paint |
+| Crater Lake, OR | 695 | Crater Lake Blue paint |
+
+**Hill Country and Big Bend:** the eleventh trip, about 790 miles from San Antonio across the Texas Hill Country and out west to the Rio Grande in Big Bend National Park. It goes up I-35 to New Braunfels to float the Comal, through Wimberley by the springs of Jacob's Well to Austin, west on US 290 through Johnson City to the German town of Fredericksburg, up Ranch Road 965 to the pink granite dome of Enchanted Rock, round by Llano and Mason to Junction, out along I-10 across the Edwards Plateau to Fort Stockton, up into the Davis Mountains to Fort Davis and the observatory, to Marfa, Alpine and Marathon, and down US 385 into Big Bend, up to the Chisos Basin and down the Ross Maxwell Scenic Drive to Santa Elena Canyon. It has its own scenery (live oaks, junipers, limestone, longhorns and peach stands in the Hill Country, with bluebonnets in spring; grassland, windmills and yucca in the Trans-Pecos; and ocotillo, cactus and bare mesas in the Chihuahuan Desert, hot in summer, with monsoon storms), roadside adventures (kolaches, armadillos, swimming holes, brisket, a dance hall, a star party, javelinas, hot springs by the river, and a roadrunner racing you along the shoulder), US 90 shields by the road, seven postcards, and its own rewards: a **River Tube** that floats down its own little river with a cooler bobbing behind (double-click to splash), an Armadillo that perches on your head, a Peach Basket, 3 car decals and 11 paint colours.
+
+| Stop | Mile | Unlocks |
+| --- | --- | --- |
+| San Antonio, TX | 0 | (a postcard) |
+| New Braunfels, TX | 31 | River Tube, Comal River paint |
+| Wimberley, TX | 62 | Jacob's Well paint |
+| Austin, TX | 101 | Bats at Dusk decal, Capitol Granite paint |
+| Johnson City, TX | 151 | Pedernales Limestone paint |
+| Fredericksburg, TX | 181 | Peach Basket, Hill Country Peach paint |
+| Enchanted Rock, TX | 199 | Enchanted Pink paint |
+| Llano, TX | 222 | Armadillo |
+| Junction, TX | 301 | Longhorn decal |
+| Fort Stockton, TX | 498 | Roadrunner decal |
+| Fort Davis, TX | 591 | Star Party paint |
+| Marfa, TX | 612 | Marfa Lights paint |
+| Alpine, TX | 638 | — |
+| Marathon, TX | 669 | Desert Sky paint |
+| Chisos Basin, TX | 746 | Chisos Rhyolite paint |
+| Santa Elena Canyon, TX | 792 | Rio Grande paint |
+
+**Great Lakes:** the twelfth trip, about 915 miles from the Sleeping Bear Dunes on Lake Michigan to Duluth at the far end of Lake Superior. It goes from the dunes to Traverse City and the cherry orchards, up US 31 along the shore through Charlevoix and Petoskey to Mackinaw City, over the five-mile Mackinac Bridge and up I-75 to the Soo Locks at Sault Ste. Marie, out to the lighthouse at Whitefish Point, round by Tahquamenon Falls and over to Grand Marais, along the Pictured Rocks to Munising, on M-28 to Marquette, up US 41 through Houghton to Copper Harbor at the tip of the Keweenaw, back down to Lake of the Clouds in the Porcupine Mountains, along US 2 by Ironwood into Wisconsin, up to Bayfield and the Apostle Islands, and round the lake to Duluth. It has its own scenery (cherry orchards, birches, dunes and lighthouses along Lake Michigan; pines, birches, rocky shore, waterfalls and pasty shops along Lake Superior, snowy in winter), roadside adventures (cherries, the dune climb, fudge, Petoskey stones, a freighter's horn, moose, pasties, agates, the northern lights and lake-effect snow), US 2 shields by the road, eight postcards, five souvenirs (a cherry pie, a Petoskey stone, fudge, an agate and a pasty), and its own rewards: a **Lake Freighter**, a long ore boat that steams across its own little lake and blows its whistle leaving port (double-click for the whistle), Moose Antlers to wear, a Kayak Paddle, 3 car decals and 14 paint colours.
+
+| Stop | Mile | Unlocks |
+| --- | --- | --- |
+| Sleeping Bear Dunes, MI | 0 | (a postcard) |
+| Traverse City, MI | 24 | Cherries decal, Montmorency Cherry paint |
+| Charlevoix, MI | 73 | Mushroom House Stone paint |
+| Petoskey, MI | 90 | Petoskey Stone paint |
+| Mackinaw City, MI | 126 | Suspension Bridge decal, Straits Blue paint |
+| Sault Ste. Marie, MI | 182 | Lake Freighter, Soo Locks Grey paint |
+| Whitefish Point, MI | 254 | November Gale paint |
+| Tahquamenon Falls, MI | 280 | Root Beer Falls paint |
+| Grand Marais, MI | 339 | Lake Superior Agate paint |
+| Munising, MI | 400 | Kayak Paddle, Pictured Rocks paint |
+| Marquette, MI | 442 | Iron Ore paint |
+| Houghton, MI | 541 | Keweenaw Copper paint |
+| Copper Harbor, MI | 588 | Moose Antlers |
+| Porcupine Mountains, MI | 709 | Lake of the Clouds paint |
+| Ironwood, MI | 769 | Moose decal |
+| Bayfield, WI | 830 | Sea Cave Sandstone paint |
+| Duluth, MN | 913 | Superior Blue paint |
+
+**Choosing your next trip:** at the end of a trip the next one starts by itself, from its own beginning, and you keep everything. Usually that's the next one in the list (after Duluth, Route 66 again from Chicago), but the **Trip** tab's **Next trip** cards let you pick any trip to do next, including the one you're on: each shows the trip's road on a little map of the country, how long it is, how many of its rewards you've collected and how many times you've driven it. Finishing a trip sets off fireworks over your buddy, and the card at the end sums the trip up: its miles and how many days it took, and how many of its postcards and souvenirs you got. Its **Choose another trip** button opens the trip cards; for the first 25 miles of the trip you've just set off on, clicking a card swaps to that trip instead. Each finished trip is counted in **Stats**. Below the trip cards, the **Trip log** has a row for each trip you've finished; **Open** shows its page: the road on a map, each time you drove it (the dates, how many days it took, your best day, the vehicle you rode most and the postcards, souvenirs and rewards you first got on that drive), and the trip's postcards and souvenirs, the ones still to find in shadow. (Drives finished before the log began are counted, but not written up.) Miles are approximate. To change the trips or add another, edit `scripts/route.gd` (`TRIPS`).
+
+**Your own trip:** above the trip cards, **Start at** and **End at** let you drive just part of the trip you've picked, say the Colorado Rockies from Leadville to Pikes Peak, or the Great Lakes from Marquette to Houghton. You set off from the start stop (with its postcard), and at the end stop your buddy celebrates the end of your trip and goes on to the next one. The map's red line starts where you set off. **Whole trip** goes back to the trip from end to end. Only driving a whole trip counts as driving it (for awards and the trip count); trips of your own still go in the trip log, as "Your own trip, Marquette to Houghton". In the first 25 miles after setting off, changing them changes the drive you've just begun.
+
+**Vehicles:** each one moves differently. On Foot walks along the taskbar; the Skateboard rolls along it and ollies; the Bicycle pedals along and rings its bell; the Little Car drives along it; the Sailboat sails its own little sea; the Surfboard rides its own wave, throwing spray; the Paddle Steamer churns along its own little river with its wheel turning and smoke puffing from its stacks; the Prop Plane takes off, flies laps, does loops and lands; the Magic Carpet glides and swoops trailing sparkles; the Airboat skims its own little swamp, its caged fan whirring; the Off-Roader bounces along on big knobbly tyres, kicking up red dust; the Lobster Boat chugs across its own little harbour with traps stacked on deck and diesel smoke puffing, and tosses a buoy over the stern when you double-click; the Hot Air Balloon drifts slowly on the breeze, swaying gently, floats over to visit your mouse and fires its burner now and then, lighting the envelope from inside (double-click to fire it yourself); the Snowmobile zips along the taskbar throwing up snow; the Steam Engine lays its own narrow-gauge track along the taskbar, puffing smoke from its stack (double-click for the whistle); the Car Ferry crosses its own little sound with cars parked on deck and smoke drifting from its funnel (double-click for the horn); the River Tube floats lazily down its own little river with a cooler bobbing behind, turning round now and then (double-click to kick up a splash); the Flying Saucer hovers anywhere and visits your mouse cursor; the Dragon flaps around and breathes fire.
+
+**Your character:** the Garage's **Buddy** tab is where you change how your buddy looks. Your buddy stays in view on the left; on the right, pick a page (**Skin**, **Hair**, **Hair colour**, **Eyes**, **Brows**, **Mouth**, **Beard**, **Glasses**) and click a picture of your buddy's face to choose it. All of them are free: 9 skin tones, 14 hair colours, 12 hairstyles (short, buzz cut, spiky, mohawk, side part, curly, afro, bob, long, ponytail, space buns, bald), 6 kinds of eyes, 5 brows, 5 mouths, beards and mustaches, glasses and shades, and rosy cheeks. **Surprise me** rolls a new face and **Back to the start** puts the first one back. The tray icon and the map marker show your character too.
+
+**Outfits:** the **Outfits** tab works like an inventory. Hats, clothes and extras each have their own page of slots, grouped by the trip they come from (with how many of each group you've found; it turns green when you have them all). A padlock marks the ones still locked and a gold tick the ones you're wearing. Click a slot to see it on your buddy with its details on the left (what it is, and where it's picked up or which award gives it), then **Wear it**. Hover to try one on, even before you've unlocked it. A search box and a **Show** picker at the top narrow the slots: type part of a name, a description or a trip, or show only what you've unlocked, what's still locked, or one trip's things. Hats work with every hairstyle: most squash the hair down (an afro puffs out under the brim), while crowns and bows sit on top of it.
+
+39 hats, 28 sets of clothes and 27 extras. Free to start with: the Safari Hat, Hair Bow, Bow Tie, Backpack, and a Hoodie, Striped Sweater, Overalls, Dress and Varsity Jacket that come in any of 14 colours (picked on the **Clothes** page of the **Outfits** tab). The Cowboy Hat, Cowboy Vest and Hawaiian Shirt are picked up along the way. **Paint:** 143 colours for every vehicle, picked from swatches in the **Vehicles** tab (hover to see one on the car). **Car decals:** 38. **Engine:** 3 upgrades that speed up every vehicle and multiply your feet per key, up to x2.5.
+
+Some items are **achievement rewards** instead (Golden Helmet, Flower Crown, Cape, Royal Robe, Solid Gold and Rainbow paint, Hot Flames decal).
+
+## Ways to move faster
+
+- **Typing:** 1 step per key. Holding a key down counts once.
+- **Daily bonus:** +1,000 ft after your first 1,000 keys each day.
+- **Daily goal:** pick how many keys you'd like to type each day (1,000 to 20,000) in the Garage's **Stats** tab. The buddy cheers when you're halfway, and reaching it gives bonus feet worth a tenth of the goal's keys, plus 10% more for every day in a row you've met it (up to double). Met days turn green in the 14-day chart.
+- **Roadside adventures:** every few thousand keys something happens by the road: pie at a diner, a free fill-up, a hitchhiker who knows a shortcut, bison on the prairie, a roadrunner in the desert, oranges on the coast. Some give bonus feet; others (a tailwind, a long downhill) make your next few hundred keys go twice as far. They're listed in `scripts/roadside.gd`.
+- **Achievements:** 40 of them, for total keys, your best day, day streaks (500+ keys a day), daily-goal streaks, typing speed, petting and throwing your buddy, roadside adventures, collecting, finishing each trip, and **See the USA** for finishing every one (it gives the Star-Spangled Hat). Four more count the states you've passed a stop in (36 across all the trips): 5 for bonus feet, 10 for the **State Stickers** decal, 20 for the **Road Atlas** paint, and all of them for a big bonus. Six more count the **roads** you've driven (the named highways on the map: 10, 25 for the **Interstate Blue** paint, and every one) and the **towns** your route passes (100, 1,000 for the **Main Street** paint, and 5,000), and two the **souvenirs** you've picked up (10, and all of them). Some give bonus feet. See the Garage's **Awards** tab, where the ones still to earn come first, the nearest to done at the top, each with how far along you are.
+- **Typing speed:** keep up 3+ keys a second for a few seconds to start **cruising**, or 6+ for **full throttle**. The buddy speeds up and its vehicle shoots boost flames (these don't add distance).
+
+The **Stats** tab shows keys today, best day, streak, miles driven and a 14-day chart.
+
+Saves from before the road trip start you as far along the road as you've typed in total, with everything you'd bought.
 
 ## Little touches
 
 - The buddy **falls asleep** after 5 minutes without typing or clicks (flying vehicles land first) and drops to 10 FPS to save CPU. Typing or clicking wakes it up.
-- It says hello, chats now and then, and cheers when you unlock something. Pet it and it gets hearts.
+- It says hello, chats about the road ahead, and cheers when you reach a town or unlock something. Pet it and it gets hearts.
 - It remembers where it was on screen and comes back there next time.
-- Retro sound effects are generated in code (no audio files). Mute them from the menu.
+- It breathes, blinks, squashes when it lands and stretches when it jumps, and casts a soft shadow on the taskbar. Fire, sparkles and lights glow.
+- Retro sound effects are generated in code (no audio files). While you type, the vehicle you're riding hums quietly: a car's putter, a boat's put-put, a plane's buzz, a saucer's warble, a bike's ticking freewheel, a skateboard's rumble, a surfboard's rush of water, a steamer's chuff, a snowmobile's buzz; it goes up a little at full throttle and fades when you stop. Opening the big map rustles like paper, and zooming blips. Mute everything from the menu, or just the engines with **Engine sounds**.
+- The road follows your **clock**: pink at dawn, golden in the evening and blue at night, when barn lofts light up, lighthouses sweep their beams and fireflies blink over the fields. Mornings on the coast, in the redwoods and on the Blue Ridge are foggy. The trees follow the **seasons** too: blossom in April and May, red, orange and gold leaves from September to November (New England's maples blaze: in the fall, leaves drift down across the road there, thickest at the October peak, when more of the trees are maples, cider stands open by the road, red covered bridges cross the creeks, and the roadside adventures include leaf peepers, cider donuts and apple picking), and bare branches from December to March (preview with `DESKTOP_BUDDY_MONTH`, for example `10`). On **holidays** the roadside joins in: snowmen, and twinkling string lights on the firs, fences, walls and cabins from December 15 to New Year's Day; jack-o'-lanterns that glow after dark in the last two weeks of October; and flags by day and fireworks at night around the Fourth of July. Your buddy says hello for the day ("Merry Christmas!", "Happy Halloween! Boo!") and chats about it, and the Garage shows a holiday banner (preview a day with `DESKTOP_BUDDY_DAY` along with the month). After dark the Little Car, Bicycle and Snowmobile light up the road ahead with their headlights, the Paddle Steamer's windows glow, and the Prop Plane flies with a green wing light and a blinking red beacon. (To preview another time, set `DESKTOP_BUDDY_HOUR`, for example to `21.5`.)
+- The road has **weather**, picked every few hours from where you are and the time of year: rain on the Pacific Northwest coast, in the redwoods, New England and the delta (and now and then on the plains), snow from November to March up north and in the mountains, with snow lying on the verge, and heat shimmering over the desert road on summer afternoons, with the odd dust devil. In the Southwest (and over the Colorado mountains), the summer monsoon brings thunderstorms on July to September afternoons: heavy rain, lightning forking down behind the mesas and lighting up the road, and now and then a rumble of thunder. Desert wildflowers bloom by the road from March to May, and on winter mornings fog fills the Grand Canyon below the rim. Snow settles on the tops of trees, fences, barns and signs, and there are no fireflies in the rain or snow. Turn it off under **Settings**. (To preview it, set `DESKTOP_BUDDY_WEATHER` to `rain`, `storm`, `snow`, `heat` or `clear`, and `DESKTOP_BUDDY_MONTH` to a month's number.)
 - On Windows it hides from the **taskbar and Alt-Tab** and has a **tray icon** instead.
+- On a **high-DPI screen** (Windows at 150% or 200%, a Retina Mac, a 4K monitor) the Garage and the big map scale up to match, in steps of 0.5, so text stays readable. If it picks the wrong size, choose one under **Size** in the Garage's **Settings** tab (or set the `DESKTOP_BUDDY_UI_SCALE` environment variable, for example to `1.5`, before starting it).
+- The Garage's **Settings** tab has everything in one place, on three pages: mute, engine sounds, pausing the trip, roadside adventures, weather, stop cards and town signs on or off, whether the buddy chats now and then and Start with Windows; the size of the text and the colours; and updates and your save (with a button that opens the save folder).
+- **Colours:** under **Text and colours**, **High contrast** gives the Garage near-black panels, white text and bright edges, and **Colour-blind friendly** shows "done" (a finished group, a met goal, an earned award) in blue instead of green, so it can't be mixed up with the gold of "chosen" or "on the way". The Garage redraws itself straight away.
+- **Tour:** the first time you open the Garage, a card along the bottom shows you round it, a tab at a time. **Show me around** in Settings plays it again.
+- **Keyboard:** in the Garage, **Ctrl+Tab** and **Ctrl+Shift+Tab** (or **Ctrl+Page Down / Page Up**, or **Ctrl+1** to **Ctrl+8**) change tab, **Ctrl+]** and **Ctrl+[** change page within a tab, **Ctrl+F** jumps to the search box, **Tab** moves between buttons and pictures (a gold ring shows where you are, and an outfit is tried on as you land on it), **Enter** or **Space** picks, and **Esc** closes the Garage.
 
 ## How typing is counted
 
-Godot only sees keys typed while its own window is focused, so `tools/key_counter.py` listens system-wide with [pynput](https://pypi.org/project/pynput/) and sends the game **only the number** of key presses, over a localhost-only connection. Which keys you pressed is never recorded.
+Godot only sees keys typed while its own window is focused, so `tools/key_counter.py` listens system-wide and sends the game **only the number** of key presses, over a localhost-only connection. Which keys you pressed is never recorded. On Windows it uses Raw Input, which hands it a copy of each key press after the key has reached the program you're typing in, so it can't slow your typing down (a keyboard hook would make every key wait for it). On macOS and Linux it uses [pynput](https://pypi.org/project/pynput/).
 
 You can also run the counter yourself (`python tools\key_counter.py`). It keeps counting while the game is closed and hands the total over the next time the game starts.
 
@@ -90,24 +447,69 @@ You can also run the counter yourself (`python tools\key_counter.py`). It keeps 
 | --- | --- |
 | `scripts/buddy.gd` | The buddy window: dragging, sleep, speech bubbles, particles, menu, tray |
 | `scripts/vehicles/` | One script per vehicle. `vehicle.gd` is the base class with ground movement |
-| `scripts/catalog.gd` | **All unlockables, prices and achievements.** Add new items here |
-| `scripts/game_state.gd` | Coins, stats, combos, achievements, save/load (autoload) |
-| `scripts/garage.gd` | The Garage window |
+| `scripts/catalog.gd` | **All unlockables and achievements.** Add new items here |
+| `scripts/route.gd` | **The road trip:** every stop, its miles, map position and rewards |
+| `scripts/roadside.gd` | The roadside adventures that pop up while you type |
+| `scripts/scenery.gd` | The road and roadside props behind the buddy |
+| `scripts/trip_map.gd` | The route map in the Garage's Trip tab |
+| `scripts/map_geo.gd` | What goes on the map besides its shapes: names, mountains, sights, cities |
+| `scripts/map_shapes.gd` | Loads the map's state outlines, coast, lakes and rivers from `data/map_shapes.json` (made by `tools/make_map_geo.py`, with each outline packed as base64 floats, which loads much faster than a script full of numbers) |
+| `scripts/game_state.gd` | Trip progress, stats, combos, achievements, save/load (autoload) |
+| `scripts/garage.gd` | The Garage window. It's loaded the first time you open it, not at start-up, and freed again a few minutes after you close it, so the buddy stays small in memory while you work |
+| `scripts/fmt.gd` | Number formatting (feet with commas, miles) shared by the buddy and the Garage |
+| `scripts/look.gd` | Character options (skin, hair, face) and drawing the buddy in layers |
+| `scripts/ui_theme.gd` | The Garage's look: colours, buttons, tabs and font |
+| `scripts/paint.gdshader` | Recolours vehicle paint while keeping its shading |
 | `scripts/sfx.gd` | Synthesized sound effects (autoload) |
 | `scripts/key_counter.gd` | Talks to the keystroke counter (autoload) |
 | `scripts/autostart.gd` | "Start with Windows" |
 | `tools/key_counter.py` | System-wide keystroke counter; also hides the window from the taskbar on Windows |
-| `tools/make_sprites.py` | Generates all the placeholder pixel art in `art/` |
+| `tools/make_sprites.py` | Draws all the pixel art in `art/` |
+| `tools/spritekit.py` | The shape-shading toolkit `make_sprites.py` uses |
+| `tools/make_postcards.py` | Draws the postcards in `art/postcards/` (`python3 tools/make_postcards.py`) |
+| `tools/make_souvenirs.py` | Draws the souvenirs in `art/souvenirs/` |
+| `tools/make_terrain.py` | Makes the Terrain map's pictures in `art/terrain/` and `data/terrain.json` (downloads its data; set `TERRAIN_CACHE` to keep it) |
+| `tools/make_map_geo.py` | Builds `data/map_shapes.json` from Natural Earth map data (`python3 tools/make_map_geo.py`), plus hand-drawn Florida Keys, which are too small for the data |
+| `tools/road_routes/` | Routes every trip along the real roads (historic Route 66, the Great River Road, I-90, Skyline Drive, the Blue Ridge and Natchez Trace parkways, the coast highways, the Overseas Highway, canyon country's byways) using Overture Maps road data, and writes the road's points and the numbered roads each leg takes into `scripts/route.gd` (steps in `fetch.py`); `fetch_towns.py` writes the small towns along the roads to `data/route_towns.json` (read only when the big map is zoomed in), and where each trip passes them to `data/route_town_marks.json` (read at start-up for the towns achievements) |
+| `tests/run_tests.gd` | Tests for the trip maths, saves, backups and rewards |
+| `fonts/` | [Atkinson Hyperlegible](https://www.brailleinstitute.org/freefont/) by the Braille Institute, chosen so letters and numbers are easy to tell apart, under the SIL Open Font License (`fonts/OFL.txt`) |
 
-Progress is saved to Godot's user data folder as `save.json` (on Windows: `%APPDATA%\Godot\app_userdata\Desktop Buddy`). When run from the editor, the Garage has a **+1000 coins (debug)** button.
+Progress is saved to Godot's user data folder as `save.json` (on Windows: `%APPDATA%\Godot\app_userdata\Desktop Buddy`). Each save is written to `save.json.tmp` and read back first, and the previous good save is kept as `save.json.bak`, so a crash or power cut mid-save can't lose your trip. If `save.json` is ever damaged, it's set aside as `save.json.damaged-<time>` and the backup is loaded instead (the buddy tells you). When run from the editor, the Garage has a **+10 miles (debug)** button.
+
+## Art
+
+All of the art is drawn by `tools/make_sprites.py` out of shapes (ellipses, rounded boxes, polygons). Each part is shaded as if lit from the top left and outlined in a darker shade of its own colour, using a cosy palette in `tools/spritekit.py`. To change the art, edit the script and run it (it needs `pip install numpy pillow`):
+
+```bash
+python3 tools/make_sprites.py
+```
+
+Images are drawn at **2x detail**: one pixel in `art/` is 2 screen pixels, and the game draws them at half size (`Buddy.ART_RES`). The buddy is 32×44 pixels.
+
+**Paint:** vehicle parts that take the paint job are in separate `_paint.png` images, drawn in five greys (`spritekit.PAINT_GREYS`). `scripts/paint.gdshader` turns those greys into a shaded ramp of the paint colour, with cool shadows and warm highlights.
+
+**Characters:** the buddy's body (`art/pilot_*.png`) has a bald head with its skin in paint greys, tinted with the chosen skin tone. Hairstyles (`art/look/hair_*.png`, plus `_back` for hair behind the body and `_hat` for what shows under a hat) and beards are in greys too, tinted with the hair colour. Eyes, brows, mouths, glasses and blush are separate overlays in `art/look/`. Clothes marked `tint` in `Catalog.SUITS` are drawn in greys and tinted with the clothes colour; the hands (`art/look/hands.png`) are drawn over clothes in the skin tone. Hats marked `perch` (crowns) sit on the full hairstyle, raised by `Look.HAT_LIFT` for big hair; other hats use each style's `_hat` image. To add a hairstyle or face part, draw it in `make_sprites.py` and list it in `Look.PARTS`.
+
+**Hand-drawn art:** you can draw over any PNG in `art/` (e.g. in Aseprite), keeping its canvas size and position, and stop running the generator, or delete just that item's function from it. Keep paint layers to the five paint greys.
 
 ## Adding content
 
-- **Hat, suit or extra:** draw a 16×22 PNG lined up with `art/pilot_idle.png` (only the new pixels), save it in `art/`, and add an entry to `HATS`, `SUITS` or `EXTRAS` in `scripts/catalog.gd`.
+- **Hat, suit or extra:** add a function that draws it to `HATS`, `SUITS` or `EXTRAS` in `tools/make_sprites.py` (or draw a 32×44 PNG lined up with `art/pilot_idle.png`, with only the new pixels), and add an entry to `HATS`, `SUITS` or `EXTRAS` in `scripts/catalog.gd`.
+- **Make it unlockable:** add its id to a stop's `rewards` in `scripts/route.gd`, or make it an achievement's `item`. Items with `free = true` are owned from the start.
 - **Paint:** add a colour to `PAINTS`.
-- **Vehicle:** add art as `art/vehicles/<id>_front0_paint.png` / `_lines.png` (more frames: `front1`, ...; a `back` layer is drawn behind the pilot). Write `scripts/vehicles/<id>.gd` extending `Vehicle` (copy `car.gd` for something that drives, or `dragon.gd` for something that flies), and add it to `VEHICLES`. Vehicles are laid out on a 48×48 grid.
+- **Vehicle:** add art as `art/vehicles/<id>_front0_paint.png` / `_lines.png` (more frames: `front1`, ...; a `back` layer is drawn behind the pilot). Write `scripts/vehicles/<id>.gd` extending `Vehicle` (copy `car.gd` for something that drives, or `dragon.gd` for something that flies), and add it to `VEHICLES`. Vehicles are laid out on a 48×48 grid of art pixels (96×96 image pixels).
 - **Achievement:** add an entry to `ACHIEVEMENTS` with a stat, a goal and a reward.
-- **Real art:** draw over the PNGs in `art/` (e.g. in Aseprite), keeping the canvas sizes. `tools/make_sprites.py` only generates the placeholders; re-running it overwrites them.
+
+## Tests
+
+`tests/run_tests.gd` checks the trip maths (passing stops, crossing from one trip into the next, choosing the next trip, very long jumps), moving old saves to the new trip format, saving and loading, recovering from a damaged save, rewards, daily goals, roadside adventures, the weather's rules and the year in review, and that every trip's stops are in order and their rewards exist. They run without opening a window and never touch your own save:
+
+```bash
+godot --headless --path . --import
+godot --headless --path . --script res://tests/run_tests.gd
+```
+
+It prints each failure and `N checks, N failed`, and exits with 1 if anything failed. (One test damages a save on purpose, so a `Save file is damaged` error in the output is expected.) The Windows build runs them first and stops if any fail.
 
 ## Building it yourself
 

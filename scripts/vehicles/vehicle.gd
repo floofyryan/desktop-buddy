@@ -5,7 +5,8 @@ extends RefCounted
 ## A vehicle decides how the buddy moves (by changing `buddy.pos`, the OS
 ## window's position) and how it's drawn. Drawing happens in "art pixels":
 ## the window is a 48x48 grid of them, always drawn facing right; the buddy
-## mirrors it when facing left and rotates it around `pivot`.
+## mirrors it when facing left and rotates it around `pivot`. Images have
+## Buddy.ART_RES pixels per art pixel, so draw them with buddy.draw_art().
 ##
 ## This base class implements ground movement (idle, drive, fall, bounce),
 ## which the on-foot, car and boat vehicles use as is.
@@ -23,15 +24,20 @@ var info: Dictionary
 
 # Layout in art pixels, facing right. Set these in setup().
 var origin := Vector2.ZERO  ## top-left of the vehicle sprites
-var pilot_at := Vector2.ZERO  ## top-left of the 16x22 pilot canvas
+var pilot_at := Vector2.ZERO  ## top-left of the pilot canvas (16x22 art px)
 var body := Rect2()  ## visible area: keeps it on screen and is the clickable area
 var pivot := Vector2(24, 24)  ## rotation centre
 var exhaust := Vector2.ZERO  ## where smoke and boost flames come out
+var afloat := false  ## on water: the scenery shows a riverbank instead of the road
+var on_rails := false  ## a train: the scenery lays track instead of the road
+var headlight := Vector2.ZERO  ## where its headlight shines from after dark, if it has one
 var speed := 60.0  ## base speed in screen pixels per second
 
 var motion := Motion.FALL
 var motion_time := 0.0
 var motion_duration := 0.0
+## The way the trip goes: the road scrolls this way and the buddy faces it.
+const FORWARD := 1.0
 var rotation := 0.0  ## radians; negative tips the nose up
 var offset := Vector2.ZERO  ## visual-only offset such as bobbing, art px
 var frame := 0
@@ -62,8 +68,8 @@ func process(delta: float) -> void:
 		Motion.IDLE:
 			if not buddy.on_floor():
 				set_motion(Motion.FALL)
-			elif motion_time > motion_duration or buddy.heat > 0.4:
-				set_motion(Motion.MOVE)
+			elif buddy.heat > 0.4:
+				set_motion(Motion.MOVE)  # only ever moves when typed at
 		Motion.MOVE:
 			drive(delta)
 		Motion.FALL:
@@ -118,9 +124,9 @@ func draw_layer(frames: Array, at := origin) -> void:
 		return
 	var f: Dictionary = frames[frame % frames.size()]
 	if f.paint:
-		buddy.draw_texture(f.paint, at, buddy.paint)
+		buddy.draw_art(f.paint, at, buddy.paint)
 	if f.lines:
-		buddy.draw_texture(f.lines, at)
+		buddy.draw_art(f.lines, at)
 
 
 # --- Ground movement --------------------------------------------------------
@@ -134,21 +140,18 @@ func set_motion(new_motion: Motion) -> void:
 			motion_duration = randf_range(1.5, 4.0)
 		Motion.MOVE:
 			motion_duration = randf_range(3.0, 8.0)
-			buddy.facing = [-1.0, 1.0].pick_random()
+			buddy.facing = FORWARD
 
 
-func drive(delta: float) -> void:
+## Going along the road: always forward, and in place, with the road
+## scrolling past underneath, so the buddy stays where you put them.
+func drive(_delta: float) -> void:
 	if not buddy.on_floor():
 		set_motion(Motion.FALL)
 		return
-	var bounds := buddy.bounds()
-	buddy.pos.x += buddy.facing * current_speed() * delta
-	if buddy.pos.x <= bounds.position.x or buddy.pos.x >= bounds.end.x:
-		buddy.pos.x = clampf(buddy.pos.x, bounds.position.x, bounds.end.x)
-		buddy.facing = -buddy.facing
-	buddy.apply_position()
-	# Keep going while being typed at.
-	if motion_time > motion_duration and buddy.heat < 0.2:
+	buddy.facing = FORWARD
+	# Keep going while being typed at, and stop soon after.
+	if motion_time > 0.5 and buddy.heat < 0.2:
 		set_motion(Motion.IDLE)
 
 
@@ -187,6 +190,7 @@ func keep_on_screen() -> bool:
 
 func jump(sound := "jump") -> void:
 	buddy.velocity = Vector2(JUMP_VELOCITY.x * buddy.facing, JUMP_VELOCITY.y)
+	buddy.squash(-0.18)
 	set_motion(Motion.FALL)
 	Sfx.play(sound)
 
@@ -196,6 +200,7 @@ func landed(impact: float) -> void:
 	if impact < 150.0:
 		return
 	Sfx.play("land")
+	buddy.squash(clampf(impact / 3000.0, 0.08, 0.25))
 	var feet := Vector2(body.get_center().x, body.end.y - 1)
 	for dir in [-1.0, 1.0]:
 		buddy.spawn(feet + Vector2(dir * 4, 0), Vector2(dir * 14, -3), SMOKE, 0.6, 1.0, 2.0)
@@ -204,6 +209,18 @@ func landed(impact: float) -> void:
 # --- Art --------------------------------------------------------------------
 
 ## Loads art/vehicles/<name>_<layer><n>_{paint,lines}.png for n = 0, 1, ...
+## Lights that come on after dark (window lights, wing lights), drawn over
+## the vehicle in its own coordinates. `strength` is 0 at dusk to 1 at night.
+func draw_lights(_strength: float) -> void:
+	pass
+
+
+## A small light: a bright pixel with a soft glow round it.
+func draw_light(at: Vector2, color: Color, strength: float, glow := 1.6) -> void:
+	buddy.draw_circle(at, glow, Color(color, 0.3 * strength))
+	buddy.draw_rect(Rect2(at - Vector2(0.4, 0.4), Vector2(0.8, 0.8)), Color(color, strength))
+
+
 static func load_frames(vehicle_name: String, layer: String) -> Array:
 	var frames := []
 	while true:

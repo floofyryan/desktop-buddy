@@ -1,7 +1,8 @@
 extends Vehicle
 ## Walking along the taskbar.
 
-const PILOT_WALK := preload("res://art/pilot_walk.png")
+## Walk cycle: stride, pass, other stride, pass.
+const WALK := [preload("res://art/pilot_walk.png"), null, preload("res://art/pilot_walk2.png"), null]
 
 
 func setup() -> void:
@@ -18,16 +19,20 @@ func current_speed() -> float:
 
 
 func chatter() -> Array:
-	return ["My feet hurt...", "A car would be nice.", "Walking is good exercise!"]
+	return ["My feet hurt...", "A skateboard would be nice.", "Walking is good exercise!"]
 
 
 func draw() -> void:
 	var legs: Texture2D = null
 	var at := pilot_at
 	if motion == Motion.MOVE:
-		var step := int(buddy.anim_time * 8.0) % 2
-		legs = PILOT_WALK if step == 0 else null
-		at.y -= step
+		var step := int(buddy.anim_time * 10.0) % WALK.size()
+		legs = WALK[step]
+		if legs == null:
+			legs = Buddy.PILOT_IDLE
+			at.y -= 1.0 / Buddy.ART_RES  # bob up while passing
 	elif buddy.is_dragged():
-		legs = PILOT_WALK if int(buddy.anim_time * 12.0) % 2 == 0 else null  # kicking
+		legs = WALK[int(buddy.anim_time * 12.0) % WALK.size()]  # kicking
+		if legs == null:
+			legs = Buddy.PILOT_IDLE
 	buddy.draw_pilot(at, legs)

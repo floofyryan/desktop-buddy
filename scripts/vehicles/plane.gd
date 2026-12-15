@@ -35,6 +35,15 @@ func start() -> void:
 		_set_phase(Phase.CRUISE)
 
 
+## Navigation lights: green on the wing tip, and a red beacon on the tail
+## that blinks.
+func draw_lights(strength: float) -> void:
+	draw_light(Vector2(32.0, 30.75), Color(0.45, 1.0, 0.5), strength)
+	if fmod(buddy.anim_time, 1.2) < 0.18:
+		draw_light(Vector2(7.5, 21.5), Color(1.0, 0.3, 0.3), strength, 2.4)
+	draw_light(Vector2(39.5, 28.75), Color(1.0, 0.95, 0.8), strength * 0.7, 1.2)
+
+
 func chatter() -> Array:
 	return ["Wheee!", "Up, up and away!", "Nice view from up here.", "Barrel roll!"]
 
@@ -83,7 +92,7 @@ func process(delta: float) -> void:
 			if not buddy.on_floor():
 				air_speed = cruise * 0.5
 				_set_phase(Phase.CRUISE)
-			elif motion_time > motion_duration or buddy.heat > 0.4:
+			elif buddy.heat > 0.4:  # only takes off when typed at
 				_set_phase(Phase.TAKEOFF)
 
 		Phase.TAKEOFF:

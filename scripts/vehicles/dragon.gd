@@ -67,7 +67,7 @@ func process(delta: float) -> void:
 		Phase.PERCHED:
 			if not buddy.on_floor():
 				_set_phase(Phase.FLYING)
-			elif motion_time > motion_duration or buddy.heat > 0.4:
+			elif buddy.heat > 0.4:  # only takes off when typed at
 				buddy.facing = [-1.0, 1.0].pick_random()
 				_set_phase(Phase.FLYING)
 				_target_y = bounds.end.y - 150.0
@@ -105,7 +105,7 @@ func animate(delta: float) -> void:
 		_fire_timer -= delta
 		if _fire_timer <= 0.0:
 			_fire_timer = 0.04
-			buddy.spawn(MOUTH, Vector2(randf_range(25, 40), randf_range(-6, 6)), FIRE_COLORS.pick_random(), 0.4, 1.0, 2.0, -15.0)
+			buddy.spawn(MOUTH, Vector2(randf_range(25, 40), randf_range(-6, 6)), FIRE_COLORS.pick_random(), 0.4, 1.0, 2.0, -15.0, true)
 
 
 func _set_phase(new_phase: Phase) -> void:

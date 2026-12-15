@@ -1,0 +1,944 @@
+class_name Scenery
+extends RefCounted
+## The road trip's roadside: a strip of road along the taskbar and props
+## (trees, barns, cacti, palms...) that fit the part of the trip you're on.
+##
+## The road is fixed to the screen, so it stays put as the buddy drives
+## along it, and it also drifts past a little with every key typed. Only the
+## part behind the buddy's window is visible, fading out at the sides.
+##
+## It follows your clock: pink at dawn, golden in the evening and blue at
+## night, when barn lofts light up, lighthouses sweep their beams and
+## fireflies come out. Mornings in the redwoods, on the coast and on the Blue Ridge are foggy.
+## Set DESKTOP_BUDDY_HOUR (e.g. 21.5) to see another time of day.
+
+const PROPS := {
+	"barn": preload("res://art/scenery/barn.png"),
+	"barrel_cactus": preload("res://art/scenery/barrel_cactus.png"),
+	"birch": preload("res://art/scenery/birch.png"),
+	"cabin": preload("res://art/scenery/cabin.png"),
+	"flamingo": preload("res://art/scenery/flamingo.png"),
+	"mangrove": preload("res://art/scenery/mangrove.png"),
+	"umbrella": preload("res://art/scenery/umbrella.png"),
+	"sign_mm": preload("res://art/scenery/sign_mm.png"),
+	"church": preload("res://art/scenery/church.png"),
+	"bush": preload("res://art/scenery/bush.png"),
+	"corn": preload("res://art/scenery/corn.png"),
+	"cotton": preload("res://art/scenery/cotton.png"),
+	"cypress": preload("res://art/scenery/cypress.png"),
+	"fence": preload("res://art/scenery/fence.png"),
+	"fern": preload("res://art/scenery/fern.png"),
+	"fir": preload("res://art/scenery/fir.png"),
+	"grass": preload("res://art/scenery/grass.png"),
+	"hay": preload("res://art/scenery/hay.png"),
+	"lighthouse": preload("res://art/scenery/lighthouse.png"),
+	"maple": preload("res://art/scenery/maple.png"),
+	"mesa": preload("res://art/scenery/mesa.png"),
+	"palm": preload("res://art/scenery/palm.png"),
+	"pole": preload("res://art/scenery/pole.png"),
+	"pumpjack": preload("res://art/scenery/pumpjack.png"),
+	"rock": preload("res://art/scenery/rock.png"),
+	"saguaro": preload("res://art/scenery/saguaro.png"),
+	"sign66": preload("res://art/scenery/sign66.png"),
+	"sign101": preload("res://art/scenery/sign101.png"),
+	"sign_grr": preload("res://art/scenery/sign_grr.png"),
+	"sign90": preload("res://art/scenery/sign90.png"),
+	"sign_brp": preload("res://art/scenery/sign_brp.png"),
+	"stonewall": preload("res://art/scenery/stonewall.png"),
+	"silo": preload("res://art/scenery/silo.png"),
+	"tree": preload("res://art/scenery/tree.png"),
+	"tumbleweed": preload("res://art/scenery/tumbleweed.png"),
+	"windmill": preload("res://art/scenery/windmill.png"),
+	"arch": preload("res://art/scenery/arch.png"),
+	"hoodoo": preload("res://art/scenery/hoodoo.png"),
+	"juniper": preload("res://art/scenery/juniper.png"),
+	"sage": preload("res://art/scenery/sage.png"),
+	"sign12": preload("res://art/scenery/sign12.png"),
+	"shack": preload("res://art/scenery/shack.png"),
+	"traps": preload("res://art/scenery/traps.png"),
+	"sign_us1": preload("res://art/scenery/sign_us1.png"),
+	"sign_us24": preload("res://art/scenery/sign_us24.png"),
+	"stump": preload("res://art/scenery/stump.png"),
+	"volcano": preload("res://art/scenery/volcano.png"),
+	"waterfall": preload("res://art/scenery/waterfall.png"),
+	"lavarock": preload("res://art/scenery/lavarock.png"),
+	"sign_us97": preload("res://art/scenery/sign_us97.png"),
+	"longhorn": preload("res://art/scenery/longhorn.png"),
+	"peach_stand": preload("res://art/scenery/peach_stand.png"),
+	"ocotillo": preload("res://art/scenery/ocotillo.png"),
+	"yucca": preload("res://art/scenery/yucca.png"),
+	"sign_us90": preload("res://art/scenery/sign_us90.png"),
+	"cherry_tree": preload("res://art/scenery/cherry_tree.png"),
+	"pasty_shack": preload("res://art/scenery/pasty_shack.png"),
+	"sign_us2": preload("res://art/scenery/sign_us2.png"),
+	"wildflowers": preload("res://art/scenery/wildflowers.png"),
+}
+
+## The numbers on the road signs, written on in the game's font so they're
+## easy to read: sign -> [number, its centre (in the sign's image pixels),
+## font size (screen pixels), colour].
+const SIGN_NUMBERS := {
+	"sign66": ["66", Vector2(8, 8.6), 13, Color("1a1228")],
+	"sign101": ["101", Vector2(9, 6.6), 12, Color("1a1228")],
+	"sign90": ["90", Vector2(9, 8), 13, Color.WHITE],
+	"sign12": ["12", Vector2(8, 8.8), 13, Color("1a1228")],
+	"sign_us1": ["1", Vector2(9, 6.6), 13, Color("1a1228")],
+	"sign_us24": ["24", Vector2(9, 6.6), 13, Color("1a1228")],
+	"sign_us97": ["97", Vector2(9, 6.6), 13, Color("1a1228")],
+	"sign_us90": ["90", Vector2(9, 6.6), 13, Color("1a1228")],
+	"sign_us2": ["2", Vector2(9, 6.6), 13, Color("1a1228")],
+}
+
+## Which props grow where, with how often each turns up. "sign" is the road
+## sign of the trip you're on (`sign` in Route.TRIPS).
+const REGIONS := {
+	"plains": {tree = 4, fence = 3, corn = 3, hay = 2, barn = 1, silo = 1, pole = 2, sign = 1},
+	"prairie": {windmill = 2, grass = 4, pumpjack = 1, fence = 2, hay = 1, pole = 2, sign = 1},
+	"desert": {saguaro = 3, barrel_cactus = 3, rock = 3, mesa = 1, tumbleweed = 2, pole = 1, sign = 1},
+	"coast": {palm = 4, bush = 3, pole = 1, sign = 1},
+	# The Pacific Coast Highway: palms and lighthouses, then fir forest up north.
+	"pacific": {palm = 3, bush = 3, rock = 2, lighthouse = 1, pole = 1, sign = 1},
+	"forest": {fir = 6, fern = 3, rock = 1, lighthouse = 1, pole = 1, sign = 1},
+	# The Great River Road: pines and birches up north, cypress and cotton in the delta.
+	"northwoods": {fir = 4, birch = 4, fern = 2, rock = 1, pole = 1, sign = 1},
+	"delta": {cypress = 4, cotton = 3, bush = 2, tree = 1, pole = 1, sign = 1},
+	# I-90: maples and white churches in New England, the Badlands, the Rockies.
+	"newengland": {maple = 5, tree = 2, stonewall = 3, church = 1, barn = 1, pole = 1, sign = 1, covered_bridge = 1,
+			cider_stand = 1},
+	"badlands": {rock = 3, mesa = 3, grass = 4, fence = 1, pole = 1, sign = 1},
+	"rockies": {fir = 6, rock = 3, grass = 2, birch = 1, pole = 1, sign = 1},
+	# The Blue Ridge: hardwoods and log cabins on the ridges; then the Trace's
+	# quiet woods and fields, with cypress swamps down in Mississippi.
+	"blueridge": {maple = 4, tree = 2, fir = 2, birch = 1, stonewall = 2, cabin = 1, rock = 1, sign = 1},
+	"trace": {tree = 4, cypress = 2, fence = 2, grass = 2, barn = 1, cabin = 1, sign = 1},
+	# The Gulf Coast: palms, live oaks and beach umbrellas; sawgrass, cypress and
+	# flamingos in the Everglades; palms and mangroves out on the Keys.
+	"gulf": {palm = 4, tree = 2, umbrella = 2, bush = 2, lighthouse = 1, pole = 1, sign = 1},
+	"everglades": {grass = 4, cypress = 3, mangrove = 2, flamingo = 2, sign = 1},
+	# Canyon country: red rock, arches and hoodoos among junipers and sagebrush;
+	# pines along the Grand Canyon's rim.
+	"redrock": {juniper = 3, sage = 3, rock = 3, mesa = 2, hoodoo = 2, arch = 1, pole = 1, sign = 1},
+	"canyon": {fir = 4, juniper = 3, sage = 2, rock = 2, sign = 1},
+	# The New England coast: spruce and birch on rocky shores, lighthouses,
+	# grey-shingled lobster shacks and traps stacked on the docks.
+	"seacoast": {fir = 3, birch = 2, rock = 3, lighthouse = 1, shack = 1, traps = 2, stonewall = 1, pole = 1, sign = 1,
+			cider_stand = 1},
+	"keys": {palm = 4, mangrove = 3, umbrella = 1, flamingo = 1, bush = 1, sign = 2},
+	# Colorado: ponderosa and grassland along the Front Range, aspen groves and
+	# elk in the mountain valleys, bare tundra and snow fences above the trees,
+	# and the dunes piled against the Sangre de Cristos.
+	"frontrange": {ponderosa = 3, grass = 4, rabbitbrush = 2, fence = 2, rock = 1, pole = 1, sign = 1},
+	"aspens": {fir = 4, aspen = 4, ponderosa = 2, rock = 2, elk = 1, cabin = 1, pole = 1, sign = 1},
+	"alpine": {rock = 4, grass = 3, snowfence = 2, fir = 1, elk = 1, sign = 1},
+	"sanddunes": {dune = 3, rabbitbrush = 3, grass = 2, sage = 2, fence = 1, pole = 1, sign = 1},
+	# The Cascades: deep fir forest with ferns and mossy old stumps, a snowy
+	# volcano showing through now and then; waterfalls down the cliffs of the
+	# Columbia River Gorge; wildflower meadows high on the volcanoes; and
+	# juniper, sage and black lava rock out in the high desert.
+	"cascades": {fir = 6, fern = 3, stump = 2, volcano = 1, rock = 1, pole = 1, sign = 1},
+	"gorge": {fir = 4, waterfall = 2, fern = 2, rock = 2, stump = 1, pole = 1, sign = 1},
+	"meadows": {fir = 2, wildflowers = 3, rock = 3, volcano = 2, sign = 1},
+	"highdesert": {juniper = 3, sage = 4, lavarock = 2, ponderosa = 2, fence = 1, volcano = 1, pole = 1, sign = 1},
+	# Texas: live oaks, cedar and pale limestone in the Hill Country, with
+	# longhorns behind the fence and peach stands by the road; the Trans-Pecos
+	# grassland with its windmills and yuccas under a big sky; and the
+	# Chihuahuan Desert of Big Bend, all ocotillo, yucca and cactus.
+	"hillcountry": {tree = 4, juniper = 3, rock = 2, fence = 2, longhorn = 1, windmill = 1, peach_stand = 1, pole = 1, sign = 1},
+	"transpecos": {grass = 4, yucca = 2, windmill = 1, fence = 2, mesa = 2, longhorn = 1, pole = 2, sign = 1},
+	"chihuahuan": {ocotillo = 3, yucca = 3, barrel_cactus = 2, rock = 3, mesa = 2, tumbleweed = 1, pole = 1, sign = 1},
+	# The Great Lakes: Lake Michigan's shore, with cherry orchards, birches,
+	# beach grass on the dunes and lighthouses; and the rocky shore of Lake
+	# Superior, all pines and birches, waterfalls, lighthouses and the odd
+	# pasty shop (the north woods inland are the "northwoods" above).
+	"lakeshore": {cherry_tree = 4, birch = 2, tree = 2, grass = 2, dune = 1, lighthouse = 1, fence = 1, pole = 1, sign = 1},
+	"superior": {fir = 4, birch = 3, rock = 3, waterfall = 1, lighthouse = 1, pasty_shack = 1, cabin = 1, pole = 1, sign = 1},
+}
+## On the Keys the road mostly runs on low bridges between the islands, with
+## the sea on both sides: these stand in the water instead.
+const KEYS_WATER := {marker = 2, pelican = 2, mangrove = 1, sign = 1}
+const BRIDGE_SPAN := 150.0  ## art px of each bridge or island
+const BRIDGE_EMPTY_CHANCE := 0.55
+const SEA_HEIGHT := 7.0  ## art px of sea showing above the bridge
+const SHORE := 12.0  ## art px over which an island's beach slopes into the sea
+const SEA := Color("3f9fc4")
+const SEA_LIGHT := Color("7fd0e0")
+const SEA_DARK := Color("2d7aa0")
+const SEA_FOAM := Color("e8f8ff")
+const SAND := Color("e8d6a6")
+const SAND_DARK := Color("cdb680")
+const CONCRETE := Color("cfc9c0")
+const CONCRETE_DARK := Color("8f8a86")
+
+const SLOT := 11.0  ## art px between possible props
+const EMPTY_CHANCE := 0.2
+const STEP_DISTANCE := 0.35  ## art px the scenery drifts per key typed
+const FADE := 12.0  ## art px over which things fade out at the window's sides
+
+const ROAD_EDGE := Color("9a8fae")
+const ASPHALT := Color("4a4458")
+const ASPHALT_DARK := Color("2e2a40")
+const LINE := Color("f7cf4a")
+const ASPHALT_LIGHT := Color("5d5670")
+const GRAVEL := Color("b3a7bf")
+
+const NIGHT := Color(0.42, 0.46, 0.72)
+## How the scenery is tinted through the day: [hour, tint].
+const DAYLIGHT := [
+	[0.0, NIGHT], [5.0, NIGHT], [6.5, Color(1.0, 0.8, 0.82)], [8.0, Color.WHITE],
+	[17.5, Color.WHITE], [19.0, Color(1.0, 0.8, 0.6)], [20.5, Color(0.6, 0.56, 0.8)], [22.0, NIGHT], [24.0, NIGHT],
+]
+const LAMP := Color(1.0, 0.86, 0.45)
+const FIREFLY := Color(0.85, 1.0, 0.45)
+const BALLAST := Color("8a8079")
+const BALLAST_LIGHT := Color("a89e94")
+const TIE := Color("5a3a26")
+const RAIL := Color("54525e")
+const RAIL_SHINE := Color("c9cbd6")
+const FOG := Color(0.9, 0.93, 0.97)
+## Where props light up at night, in their art pixels.
+const WINDOWS := {barn = Rect2(8.75, 5.25, 2.5, 2.25), church = Rect2(3.0, 17.0, 1.5, 3.0),
+		cabin = Rect2(3.5, 7.0, 2.0, 2.0), shack = Rect2(3.0, 7.0, 2.0, 2.0)}
+const LAMPS := {lighthouse = Vector2(4.0, 4.5)}
+## How foggy each region gets, by hour.
+const FOGGY := {delta = [[0.0, 0.0], [4.0, 0.0], [6.5, 0.8], [9.0, 0.3], [10.5, 0.0], [24.0, 0.0]],
+		northwoods = [[0.0, 0.0], [5.0, 0.0], [7.0, 0.5], [9.0, 0.0], [24.0, 0.0]],
+		forest = [[0.0, 0.5], [5.0, 0.6], [7.0, 1.0], [10.0, 0.6], [12.0, 0.0], [19.0, 0.0], [22.0, 0.5], [24.0, 0.5]],
+		pacific = [[0.0, 0.0], [5.0, 0.0], [7.0, 0.8], [10.0, 0.4], [11.5, 0.0], [24.0, 0.0]],
+		canyon = [[0.0, 0.0], [5.0, 0.2], [7.0, 0.8], [9.0, 0.5], [11.0, 0.0], [24.0, 0.0]],
+		seacoast = [[0.0, 0.3], [4.0, 0.5], [6.5, 1.0], [9.0, 0.6], [11.0, 0.0], [18.0, 0.0], [21.0, 0.2], [24.0, 0.3]],
+		blueridge = [[0.0, 0.2], [5.0, 0.4], [7.0, 0.9], [9.5, 0.5], [11.5, 0.0], [18.0, 0.0], [21.0, 0.3], [24.0, 0.2]]}
+
+## Weather, picked afresh every few hours from the region, the month and the
+## time: how likely rain is in each region, how likely snow is there in the
+## depths of winter, and where it gets hot enough for the air to shimmer.
+const RAINY := {forest = 0.45, pacific = 0.25, newengland = 0.25, delta = 0.25, northwoods = 0.2, plains = 0.12,
+		prairie = 0.08, coast = 0.06, blueridge = 0.3, trace = 0.2, gulf = 0.15,
+		everglades = 0.3, keys = 0.12, redrock = 0.06, canyon = 0.12, seacoast = 0.25,
+		frontrange = 0.08, aspens = 0.12, alpine = 0.12, sanddunes = 0.04,
+		cascades = 0.5, gorge = 0.45, meadows = 0.2, highdesert = 0.05,
+		hillcountry = 0.12, transpecos = 0.05, chihuahuan = 0.03, lakeshore = 0.2, superior = 0.3}
+const SNOWY := {northwoods = 0.7, newengland = 0.55, rockies = 0.7, badlands = 0.4, plains = 0.35, prairie = 0.3,
+		forest = 0.15, blueridge = 0.35, trace = 0.08, redrock = 0.2, canyon = 0.45, seacoast = 0.5,
+		frontrange = 0.35, aspens = 0.75, alpine = 0.85, sanddunes = 0.3,
+		cascades = 0.15, gorge = 0.2, meadows = 0.9, highdesert = 0.4,
+		hillcountry = 0.04, transpecos = 0.12, chihuahuan = 0.03, lakeshore = 0.6, superior = 0.85}
+const WINTER := {12: 1.0, 1: 1.0, 2: 0.9, 11: 0.4, 3: 0.5}
+## Regions whose fog only comes in some months: the clouds that fill the
+## Grand Canyon below the rim on cold winter mornings.
+const FOG_MONTHS := {canyon = [11, 12, 1, 2, 3]}
+## The Southwest's summer monsoon: thunderstorms build on July, August and
+## September afternoons, with lightning over the mesas.
+const MONSOON := ["desert", "redrock", "canyon", "transpecos", "chihuahuan"]
+## The Colorado mountains get the same afternoon thunderstorms (without the
+## desert's spring flowers).
+const MOUNTAIN_STORMS := ["aspens", "alpine", "frontrange"]
+const MONSOON_MONTHS := [7, 8, 9]
+const MONSOON_CHANCE := 0.35
+const MONSOON_HOURS := [13.0, 19.0]
+## After the spring rains the desert flowers: some of the props by the road
+## are wildflowers from March to May.
+const BLOOM_MONTHS := [3, 4, 5]
+## Where the spring flowers come out: the desert, and the Hill Country's
+## bluebonnets along the roadsides.
+const BLOOM_REGIONS := ["desert", "redrock", "canyon", "transpecos", "chihuahuan", "hillcountry"]
+const BLOOM_CHANCE := 3  ## one ground prop in this many
+const LIGHTNING := Color(0.95, 0.95, 1.0)
+const STRIKE_EVERY := 9.0  ## seconds, give or take
+const THUNDER_EVERY := 3  ## one strike in this many is close enough to hear
+const HOT_REGIONS := ["desert", "everglades", "keys", "redrock", "chihuahuan"]
+## Trees that change with the seasons (art/scenery/<name>_<season>.png).
+const SEASONAL := ["tree", "birch", "maple"]
+## Where it's warm all year, the trees stay green.
+const EVERGREEN := ["gulf", "everglades", "keys"]
+## New England's fall: in these regions, leaves drift down across the road
+## from September to November, thickest at the October peak, when more of
+## the trees are maples; and cider stands open by the road (only in the fall).
+const FOLIAGE := ["newengland", "seacoast"]
+const FOLIAGE_MONTHS := [9, 10, 11]
+const FOLIAGE_PEAK := 10
+const PEAK_MAPLE_CHANCE := 2  ## one other tree in this many is a maple at the peak
+const AUTUMN_ONLY := ["cider_stand"]
+const LEAF_COLORS := [Color("d9452b"), Color("e8862a"), Color("f2c230"), Color("b8322a")]
+const RAIN := Color(0.72, 0.8, 0.95)
+const SNOWFLAKE := Color(0.97, 0.98, 1.0)
+const SHIMMER := Color(1.0, 0.97, 0.86)
+const DUST := Color(0.86, 0.72, 0.52)
+const BANK_GRASS := Color("5f9e4e")
+const BANK_EARTH := Color("7a5a3f")
+const BANK_STONE := Color("a39a8c")
+
+## On holidays, some props by the road are swapped for one of these.
+const HOLIDAY_PROPS := {winter = "snowman", halloween = "pumpkin", fourth = "flag"}
+const HOLIDAY_CHANCE := 4  ## one prop in this many
+## String lights in the holidays: red, green, gold and blue bulbs.
+const BULBS := [Color("ff4a4a"), Color("5ee05e"), Color("ffd54a"), Color("5ab4ff")]
+const FIREWORKS := [Color("ff5a5a"), Color("ffffff"), Color("5aa8ff"), Color("ffd54a")]
+
+var _weather := "clear"
+var _season := "summer"
+var _holiday := ""  ## see holiday()
+var _loaded := {}  ## seasonal and snow art, loaded the first time it's needed
+var _left := 0.0
+var _floor_y := 0.0
+var _drift := 0.0
+var _shown_drift := 0.0
+var _tint := Color.WHITE
+var _dark := 0.0  ## 0 in the day, 1 at night
+var _canvas: CanvasItem
+var _sign := "sign66"
+var _time := 0.0
+var _month := 1
+var _thunder_beat := -1
+
+
+## The local time in hours (14.5 is half past two in the afternoon).
+static func hour() -> float:
+	var forced := OS.get_environment("DESKTOP_BUDDY_HOUR")
+	if forced:
+		return fposmod(forced.to_float(), 24.0)
+	var now := Time.get_time_dict_from_system()
+	return now.hour + now.minute / 60.0
+
+
+## The tint for an hour of the day.
+static func daylight(at_hour: float) -> Color:
+	return _along(DAYLIGHT, at_hour)
+
+
+## How dark it is, 0 (day) to 1 (night).
+static func darkness(at_hour: float) -> float:
+	return clampf((1.0 - daylight(at_hour).g) / (1.0 - NIGHT.g), 0.0, 1.0)
+
+
+## Looks up a value in a list of [hour, value] pairs, blending between them.
+static func _along(table: Array, at_hour: float):
+	for i in range(1, table.size()):
+		if at_hour <= table[i][0]:
+			var a: Array = table[i - 1]
+			var b: Array = table[i]
+			return lerp(a[1], b[1], (at_hour - a[0]) / (b[0] - a[0]))
+	return table[-1][1]
+
+
+## Today's date, or another month if DESKTOP_BUDDY_MONTH is set (to preview
+## the seasons).
+static func date_now() -> Dictionary:
+	var date := Time.get_date_dict_from_system()
+	var forced := OS.get_environment("DESKTOP_BUDDY_MONTH")
+	if forced:
+		date.month = clampi(forced.to_int(), 1, 12)
+	var forced_day := OS.get_environment("DESKTOP_BUDDY_DAY")
+	if forced_day:
+		date.day = clampi(forced_day.to_int(), 1, 31)
+	return date
+
+
+## The holiday on a date, if any: "winter" from December 15 to New Year's Day
+## (snowmen, and string lights on the trees, fences and cabins), "halloween"
+## for the last two weeks of October (pumpkins that glow after dark) and
+## "fourth" around the Fourth of July (flags, and fireworks at night).
+static func holiday(date: Dictionary) -> String:
+	if date.month == 12 and date.day >= 15 or date.month == 1 and date.day == 1:
+		return "winter"
+	if date.month == 10 and date.day >= 18:
+		return "halloween"
+	if date.month == 7 and date.day >= 3 and date.day <= 5:
+		return "fourth"
+	return ""
+
+
+## What the buddy says on a holiday (the day itself first), or "".
+static func holiday_greeting(date: Dictionary) -> String:
+	var special := {"12-24": "Merry Christmas Eve!", "12-25": "Merry Christmas!", "12-31": "Happy New Year's Eve!",
+			"1-1": "Happy New Year!", "10-31": "Happy Halloween! Boo!", "7-4": "Happy Fourth of July!"}
+	var key := "%d-%d" % [date.month, date.day]
+	if special.has(key):
+		return special[key]
+	return {winter = "Happy holidays!", halloween = "Boo! Spooky season!", fourth = "Happy Fourth!"}.get(holiday(date), "")
+
+
+## Things the buddy says now and then during a holiday.
+const HOLIDAY_CHATTER := {
+	winter = ["Happy holidays!", "Do you want to build a snowman?", "Look at all the lights!", "Brrr! Hot cocoa time.",
+			"Jingle all the way!"],
+	halloween = ["Boo!", "Trick or treat!", "Spooky pumpkins out tonight.", "I'm not scared. Much.",
+			"Did that pumpkin just grin at me?"],
+	fourth = ["Happy Fourth!", "Wait for the fireworks!", "Red, white and blue!", "Who brought the sparklers?"],
+}
+
+
+## The Garage's banner for a holiday: [title, text], or [] on other days.
+static func holiday_banner(date: Dictionary) -> Array:
+	match holiday(date):
+		"winter":
+			return ["Happy holidays!", "Snowmen by the road and string lights on the trees until New Year's Day."]
+		"halloween":
+			return ["Spooky season!", "Pumpkins by the road until Halloween. They glow after dark."]
+		"fourth":
+			return ["Happy Fourth!", "Flags along the road, and fireworks at night."]
+	return []
+
+
+## The season for a month: blossom in April and May, leaves turning from
+## September to November, bare branches from December to March.
+static func season(month: int) -> String:
+	if month in [4, 5]:
+		return "spring"
+	if month in [9, 10, 11]:
+		return "autumn"
+	if month in [12, 1, 2, 3]:
+		return "winter"
+	return "summer"
+
+
+func _season_suffix(prop: String) -> String:
+	return "_" + _season if _season != "summer" and prop in SEASONAL else ""
+
+
+## A prop's art by name, from PROPS or loaded from art/scenery.
+func _art(name: String) -> Texture2D:
+	if PROPS.has(name):
+		return PROPS[name]
+	if not _loaded.has(name):
+		_loaded[name] = load("res://art/scenery/%s.png" % name)
+	return _loaded[name]
+
+
+## The weather in `region` now: "clear", "rain", "storm" (rain with
+## lightning), "snow" or "heat". The
+## DESKTOP_BUDDY_WEATHER environment variable forces one.
+static func weather(region: String, at_hour: float, date := date_now()) -> String:
+	var forced := OS.get_environment("DESKTOP_BUDDY_WEATHER")
+	if forced:
+		return forced
+	var winter: float = WINTER.get(date.month, 0.0)
+	var spell := "%d-%d-%d-%d" % [date.year, date.month, date.day, int(at_hour / 4.0)]
+	var roll := (_hash(date.day * 6 + int(at_hour / 4.0), spell + region) % 1000) / 1000.0
+	var snow: float = SNOWY.get(region, 0.0) * winter
+	if roll < snow:
+		return "snow"
+	var rain: float = RAINY.get(region, 0.0) * (1.0 - winter * 0.4)
+	if roll < snow + rain:
+		return "rain"
+	if (region in MONSOON or region in MOUNTAIN_STORMS) and date.month in MONSOON_MONTHS and at_hour >= MONSOON_HOURS[0] \
+			and at_hour <= MONSOON_HOURS[1] and roll < snow + rain + MONSOON_CHANCE:
+		return "storm"
+	if region in HOT_REGIONS and date.month in [5, 6, 7, 8, 9] and at_hour >= 11.0 and at_hour <= 18.0:
+		return "heat"
+	return "clear"
+
+
+## Sets the weather for the region the buddy is in (called every frame,
+## even when the scenery itself isn't drawn).
+func set_region(region: String) -> void:
+	var date := date_now()
+	_season = "summer" if region in EVERGREEN else season(date.month)
+	_holiday = holiday(date)
+	_month = date.month
+	_weather = weather(region, hour(), date) if GameState.settings.get("weather", true) else "clear"
+	GameState.note_weather(_weather)
+
+
+## Typing moves the scenery past, the opposite way to where the buddy faces.
+## `steps` is how far to drift, in walking steps (faster vehicles count for more).
+func advance(steps: float, facing: float) -> void:
+	_drift += steps * STEP_DISTANCE * facing
+
+
+func update(delta: float) -> void:
+	_shown_drift = lerpf(_shown_drift, _drift, minf(1.0, delta * 4.0))
+
+
+## Draws in window art pixels on `canvas`, a layer behind the buddy without
+## its paint shader, so the light can tint everything. floor_y is where the
+## taskbar is.
+## On water (`afloat`), a grassy riverbank takes the road's place.
+func draw(canvas: CanvasItem, buddy: Buddy, region: String, floor_y: float, sign := "sign66", afloat := false,
+		on_rails := false) -> void:
+	if floor_y - 3.0 >= Buddy.ART_SIZE.y:
+		return  # The road is below the window.
+	var width := Buddy.ART_SIZE.x
+	_canvas = canvas
+	_sign = sign
+	_time = buddy.anim_time
+	var left := buddy.pos.x / Buddy.SCALE + _shown_drift  # world x of the window's left edge
+	var now := hour()
+	_tint = daylight(now)
+	_dark = darkness(now)
+	_left = left
+	_floor_y = floor_y
+	if _weather == "rain":
+		_tint *= Color(0.8, 0.84, 0.92)  # overcast
+	elif _weather == "storm":
+		_tint *= Color(0.66, 0.68, 0.8)  # thunderheads
+		_tint = _tint.lerp(LIGHTNING, 0.55 * _lightning())  # lit up by the flash
+	elif _weather == "snow":
+		_tint *= Color(0.9, 0.93, 1.0)
+	if _weather == "storm":
+		_draw_bolt(floor_y, width)
+	if _holiday == "fourth" and _dark > 0.5 and _weather not in ["rain", "storm"]:
+		_draw_fireworks(floor_y, width)
+	var bridges := region == "keys" and not afloat
+	if bridges:
+		_draw_sea(floor_y, left, width)
+	_draw_props(buddy, region, floor_y, left, width)
+	if afloat:
+		_draw_bank(floor_y, left, width)
+	elif on_rails:
+		_draw_rails(floor_y, left, width)
+	else:
+		_draw_road(buddy, floor_y, left, width)
+	if bridges:
+		_draw_parapet(floor_y, left, width)
+	if _weather == "snow" and not afloat:
+		_draw_snow_cover(floor_y, width)
+	elif _weather == "heat" and _dark < 0.5:
+		_draw_shimmer(floor_y, left, width, region)
+	if _dark > 0.5 and _weather == "clear" and region in ["plains", "prairie", "forest", "northwoods", "delta", "newengland", "blueridge", "trace", "everglades"]:
+		_draw_fireflies(buddy, floor_y, left, width)
+	if region in FOLIAGE and _month in FOLIAGE_MONTHS and _weather != "snow":
+		_draw_leaves(floor_y, left, width, 1.0 if _month == FOLIAGE_PEAK else 0.4)
+	if FOGGY.has(region) and (not FOG_MONTHS.has(region) or _month in FOG_MONTHS[region]):
+		var fog: float = _along(FOGGY[region], now)
+		if fog > 0.0:
+			_draw_fog(buddy, floor_y, left, width, fog)
+
+
+## The prop colour `color` in the current light.
+## Writes the road number on a sign at `at` (art pixels), at the screen's own
+## resolution rather than in blocky art pixels.
+func _draw_sign_number(prop: String, at: Vector2, alpha: float) -> void:
+	var sign: Array = SIGN_NUMBERS[prop]
+	var font := UiTheme.FONT_BOLD
+	var font_size: int = sign[2]
+	var center: Vector2 = (at + sign[1] / Buddy.ART_RES) * Buddy.SCALE
+	var width := font.get_string_size(sign[0], HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+	# Digits are about 0.7 of the font size tall: centre them on the sign.
+	var baseline := Vector2(roundf(center.x - width / 2.0), roundf(center.y + font_size * 0.35))
+	_canvas.draw_set_transform_matrix(Transform2D.IDENTITY)
+	_canvas.draw_string(font, baseline, sign[0], HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, _lit(sign[3], alpha))
+	_canvas.draw_set_transform_matrix(Transform2D(0.0, Vector2(Buddy.SCALE, Buddy.SCALE), 0.0, Vector2.ZERO))
+
+
+func _lit(color: Color, alpha: float) -> Color:
+	return Color(color.r * _tint.r, color.g * _tint.g, color.b * _tint.b, alpha)
+
+
+func _draw_props(buddy: Buddy, region: String, floor_y: float, left: float, width: float) -> void:
+	for slot in range(floori((left - 30.0) / SLOT), floori((left + width) / SLOT) + 1):
+		var weights: Dictionary = REGIONS.get(region, REGIONS.plains)
+		var empty := EMPTY_CHANCE
+		if region == "keys" and is_bridge(slot * SLOT + SLOT / 2.0):
+			weights = KEYS_WATER
+			empty = BRIDGE_EMPTY_CHANCE
+		var total := 0
+		for name in weights:
+			total += weights[name]
+		var roll := _hash(slot, region)
+		if roll % 1000 < empty * 1000:
+			continue
+		var pick := (roll / 1000) % total
+		var prop := ""
+		for name in weights:
+			pick -= weights[name]
+			if pick < 0:
+				prop = _sign if name == "sign" else name
+				break
+		if _holiday != "" and name_is_ground(prop) and (roll / 31) % HOLIDAY_CHANCE == 0:
+			prop = HOLIDAY_PROPS[_holiday]
+		elif region in BLOOM_REGIONS and _month in BLOOM_MONTHS and name_is_ground(prop) and (roll / 53) % BLOOM_CHANCE == 0:
+			prop = "wildflowers"
+		elif region in FOLIAGE and _month == FOLIAGE_PEAK and prop in ["tree", "birch"] and (roll / 59) % PEAK_MAPLE_CHANCE == 0:
+			prop = "maple"
+		if prop in AUTUMN_ONLY and season(_month) != "autumn":
+			continue
+		var texture := _art(prop + _season_suffix(prop))
+		var size := texture.get_size() / Buddy.ART_RES
+		var x := slot * SLOT + float((roll / 7) % 6) - left
+		var alpha := _fade(x + size.x / 2.0, width)
+		if alpha <= 0.0:
+			continue
+		var at := Vector2(snappedf(x, 0.5), floor_y - 2.5 - size.y)
+		_canvas.draw_texture_rect(texture, Rect2(at, size), false, _lit(Color.WHITE, alpha))
+		if _weather == "snow":
+			_canvas.draw_texture_rect(_art(prop + _season_suffix(prop) + "_snow"), Rect2(at, size), false,
+					_lit(Color.WHITE, alpha))
+		if SIGN_NUMBERS.has(prop):
+			_draw_sign_number(prop, at, alpha)
+		if _holiday == "winter":
+			_draw_bulbs(prop, at, alpha, slot)
+		if prop == "pumpkin" and _dark > 0.3:
+			var flicker := 0.85 + 0.15 * sin(_time * 9.0 + slot)
+			_canvas.draw_circle(at + Vector2(3.5, 3.2), 3.5, Color(LAMP, 0.3 * alpha * _dark * flicker))
+			_canvas.draw_rect(Rect2(at + Vector2(2.2, 2.0), Vector2(3.0, 2.6)), Color(1.0, 0.6, 0.2, 0.55 * alpha * _dark * flicker))
+		if _dark > 0.3:
+			if WINDOWS.has(prop):
+				var window: Rect2 = WINDOWS[prop]
+				_canvas.draw_rect(Rect2(at + window.position, window.size), Color(LAMP, alpha * _dark))
+			if LAMPS.has(prop):
+				_draw_beam(buddy, at + LAMPS[prop], alpha * _dark, slot)
+
+
+## Whether a prop stands by the road on its own (not the trip's sign, and
+## not a building), so a holiday prop can take its place.
+static func name_is_ground(prop: String) -> bool:
+	return not prop.begins_with("sign") and prop not in ["barn", "church", "lighthouse", "silo", "cabin", "windmill",
+			"covered_bridge", "cider_stand"]
+
+
+## The holidays' string lights, on firs, fences, walls and cabins: bulbs that
+## twinkle by day and glow after dark.
+func _draw_bulbs(prop: String, at: Vector2, alpha: float, slot: int) -> void:
+	var spots := []
+	match prop:
+		"fir":
+			for i in 5:
+				var y := (12.0 + 7.5 * i) / 2.0 - 0.5
+				var half := (4.0 + 2.0 * i) / 2.0 - 0.5
+				for k in range(i + 2):
+					spots.append(Vector2(5.5 - half + 2.0 * half * k / float(i + 1), y - 0.3 * sin(k * 2.1)))
+		"fence":
+			for k in 7:
+				spots.append(Vector2(0.75 + k * 1.75, 1.6 + 0.6 * sin(k * PI / 3.0)))
+		"stonewall":
+			for k in 6:
+				spots.append(Vector2(1.5 + k * 1.9, 0.8 + 0.3 * sin(k * 1.7)))
+		"cabin":
+			for k in 7:
+				var t := k / 6.0
+				spots.append(Vector2(lerpf(0.5, 13.5, t), lerpf(6.0, 2.0, sin(t * PI / 2.0))))
+		_:
+			return
+	for k in spots.size():
+		var color: Color = BULBS[(k + slot) % BULBS.size()]
+		var twinkle := 0.6 + 0.4 * sin(_time * 2.5 + k * 1.3 + slot)
+		var spot: Vector2 = at + spots[k]
+		if _dark > 0.3:
+			_canvas.draw_circle(spot + Vector2(0.25, 0.25), 1.2, Color(color, 0.3 * alpha * _dark * twinkle))
+		_canvas.draw_rect(Rect2(spot, Vector2(0.5, 0.5)), Color(color.lightened(0.3 * _dark), alpha * lerpf(0.75, 1.0, twinkle)))
+
+
+## Fireworks over the road on the night of the Fourth: rockets climb, burst
+## into a ring of sparks and fade, a few at a time.
+func _draw_fireworks(floor_y: float, width: float) -> void:
+	for n in 3:
+		var period := 2.6 + n * 0.4
+		var cycle := floori((_time + n * 0.9) / period)
+		var t := fmod(_time + n * 0.9, period) / period
+		var x := float(_hash(cycle * 3 + n, "firework") % int(width - 12.0)) + 6.0
+		var top := 6.0 + float(_hash(cycle * 5 + n, "height") % 10)
+		var color: Color = FIREWORKS[(cycle + n) % FIREWORKS.size()]
+		if t < 0.3:
+			var y := lerpf(floor_y - 4.0, top, t / 0.3)
+			_canvas.draw_rect(Rect2(x, y, 0.5, 1.5), Color(LAMP, 0.9 * _dark))
+		else:
+			var burst := (t - 0.3) / 0.7
+			var radius := 2.0 + burst * 7.0
+			var fade := (1.0 - burst) * _dark
+			for k in 12:
+				var dir := Vector2.from_angle(TAU * k / 12.0 + cycle)
+				var spark := Vector2(x, top) + dir * radius + Vector2(0, burst * burst * 3.0)
+				_canvas.draw_rect(Rect2(spark, Vector2(0.5, 0.5)), Color(color, fade))
+				_canvas.draw_circle(spark + Vector2(0.25, 0.25), 1.0, Color(color, 0.2 * fade))
+
+
+## A lighthouse's lamp and its beam sweeping round: long when it points
+## along the road, short when it points at you or away.
+func _draw_beam(buddy: Buddy, lamp: Vector2, alpha: float, slot: int) -> void:
+	var angle := _time * 1.3 + slot
+	var reach := cos(angle) * 36.0
+	var spread := 2.0 + absf(sin(angle)) * 2.0
+	if absf(reach) > 3.0:
+		_canvas.draw_colored_polygon(PackedVector2Array([lamp + Vector2(0, -0.8), lamp + Vector2(reach, -spread),
+				lamp + Vector2(reach, spread), lamp + Vector2(0, 0.8)]), Color(LAMP, 0.28 * alpha))
+	_canvas.draw_circle(lamp, 2.2, Color(LAMP, 0.35 * alpha))
+	_canvas.draw_rect(Rect2(lamp - Vector2(1.5, 1.0), Vector2(3.0, 2.0)), Color(LAMP, alpha))
+
+
+## Fireflies blinking over the fields, fixed to the scenery like the props.
+func _draw_fireflies(buddy: Buddy, floor_y: float, left: float, width: float) -> void:
+	var t := _time
+	for slot in range(floori(left / 7.0), floori((left + width) / 7.0) + 1):
+		var roll := _hash(slot, "firefly")
+		if roll % 3:
+			continue
+		var x := slot * 7.0 + (roll / 3) % 7 - left + sin(t * 0.7 + slot) * 1.5
+		var y := floor_y - 5.0 - (roll / 21) % 12 + sin(t * 1.1 + slot * 2.0) * 1.0
+		var glow := clampf(sin(t * 2.0 + slot * 1.7) * 2.0 - 0.6, 0.0, 1.0) * _fade(x, width) * (_dark - 0.5) * 2.0
+		if glow > 0.0:
+			_canvas.draw_rect(Rect2(snappedf(x, 0.5), snappedf(y, 0.5), 0.5, 0.5), Color(FIREFLY, glow))
+			_canvas.draw_circle(Vector2(x + 0.25, y + 0.25), 1.2, Color(FIREFLY, glow * 0.25))
+
+
+## Autumn leaves fluttering down across the road, `amount` of them (1 at the
+## peak). Each falls, swaying, from the top of the window to the road and
+## starts again, so the same few make a steady fall.
+func _draw_leaves(floor_y: float, left: float, width: float, amount: float) -> void:
+	var t := _time
+	for slot in range(floori((left - 10.0) / 4.0), floori((left + width + 10.0) / 4.0) + 1):
+		var roll := _hash(slot, "leaf")
+		if roll % 100 >= int(amount * 70.0):
+			continue
+		var fall_time := 6.0 + (roll / 100) % 5
+		var phase := fposmod(t / fall_time + float((roll / 7) % 97) / 97.0, 1.0)
+		var y := phase * (floor_y - 1.0)
+		var x := slot * 4.0 + (roll / 13) % 4 - left + sin(t * 1.6 + slot) * 2.5 - phase * 8.0
+		var alpha := _fade(x, width) * clampf((1.0 - phase) * 6.0, 0.0, 1.0)
+		if alpha <= 0.0:
+			continue
+		var color: Color = LEAF_COLORS[(roll / 17) % LEAF_COLORS.size()]
+		var flip := sin(t * 3.0 + slot * 1.3) > 0.0  # tumbling: wide, then edge-on
+		_canvas.draw_rect(Rect2(snappedf(x, 0.5), snappedf(y, 0.5), 1.5 if flip else 0.5, 1.0),
+				_lit(color, alpha))
+		if flip:
+			_canvas.draw_rect(Rect2(snappedf(x, 0.5) + 0.5, snappedf(y, 0.5) + 1.0, 0.5, 0.5), _lit(color.darkened(0.3), alpha))
+
+
+## Banks of fog drifting slowly across the road, thicker near the ground.
+func _draw_fog(buddy: Buddy, floor_y: float, left: float, width: float, amount: float) -> void:
+	var t := _time
+	var color := _lit(FOG, 1.0)
+	for i in int(width):
+		var x := float(i)
+		var world := left + x + t * 1.5
+		var bank := 0.5 + 0.5 * sin(world * 0.09) * sin(world * 0.031 + 1.0)
+		var alpha := amount * bank * _fade(x, width) * 0.55
+		if alpha < 0.03:
+			continue
+		var height := 6.0 + 5.0 * bank
+		_canvas.draw_rect(Rect2(x, floor_y - height, 1.0, height - 1.0), Color(color, alpha * 0.6))
+		_canvas.draw_rect(Rect2(x, floor_y - height * 0.5, 1.0, height * 0.5 - 1.0), Color(color, alpha * 0.5))
+
+
+## The far bank of the river: grass along the top, then earth.
+func _draw_bank(floor_y: float, left: float, width: float) -> void:
+	var px := 1.0 / Buddy.ART_RES
+	var top := floor_y - 3.0
+	for i in int(width * Buddy.ART_RES):
+		var x := i * px
+		var alpha := _fade(x, width)
+		if alpha <= 0.0:
+			continue
+		var tuft := _hash(floori((left + x) * Buddy.ART_RES), "bank")
+		var grass := SNOWFLAKE if _weather == "snow" else BANK_GRASS
+		_canvas.draw_rect(Rect2(x, top - (px if tuft % 4 == 0 else 0.0), px, px * 2), _lit(grass, alpha))
+		_canvas.draw_rect(Rect2(x, top + px * 2, px, px * 3), _lit(BANK_EARTH, alpha))
+		if tuft % 7 == 0:
+			_canvas.draw_rect(Rect2(x, top + px * 3, px, px), _lit(BANK_STONE, alpha))
+		_canvas.draw_rect(Rect2(x, top + px * 5, px, px), _lit(BANK_EARTH.darkened(0.35), alpha))
+
+
+func _draw_road(buddy: Buddy, floor_y: float, left: float, width: float) -> void:
+	var px := 1.0 / Buddy.ART_RES
+	var top := floor_y - 3.0
+	var phase := fposmod(left, 6.0)
+	for i in int(width * Buddy.ART_RES):
+		var x := i * px
+		var alpha := _fade(x, width)
+		if alpha <= 0.0:
+			continue
+		_canvas.draw_rect(Rect2(x, top, px, px), _lit(ROAD_EDGE, alpha))
+		_canvas.draw_rect(Rect2(x, top + px, px, px * 4), _lit(ASPHALT, alpha))
+		if fposmod(x + phase, 6.0) < 3.0:
+			_canvas.draw_rect(Rect2(x, top + px * 2.0, px, px), _lit(LINE, alpha))
+		_canvas.draw_rect(Rect2(x, top + px * 5, px, px), _lit(ASPHALT_DARK, alpha))
+		# Grit in the asphalt and gravel on the shoulder, fixed to the road.
+		var grit := _hash(floori((left + x) * Buddy.ART_RES), "grit")
+		if grit % 5 == 0:
+			_canvas.draw_rect(Rect2(x, top + px * (3 + grit / 5 % 2), px, px), _lit(ASPHALT_LIGHT, alpha))
+		if grit % 3 == 0:
+			_canvas.draw_rect(Rect2(x, top - px, px, px), _lit(GRAVEL, alpha * 0.8))
+
+
+## Railway track for the steam engine: a bed of ballast, wooden ties going
+## by, and the two rails (seen from the side, as one) along the top.
+func _draw_rails(floor_y: float, left: float, width: float) -> void:
+	var px := 1.0 / Buddy.ART_RES
+	var top := floor_y - 3.0
+	for i in int(width * Buddy.ART_RES):
+		var x := i * px
+		var alpha := _fade(x, width)
+		if alpha <= 0.0:
+			continue
+		var world := floori((left + x) * Buddy.ART_RES)
+		var grit := _hash(world, "ballast")
+		_canvas.draw_rect(Rect2(x, top + px * 2, px, px * 4), _lit(BALLAST_LIGHT if grit % 3 == 0 else BALLAST, alpha))
+		if posmod(world, 8) < 3:
+			_canvas.draw_rect(Rect2(x, top + px * 1, px, px * 2), _lit(TIE, alpha))
+		_canvas.draw_rect(Rect2(x, top, px, px), _lit(RAIL_SHINE, alpha))
+		_canvas.draw_rect(Rect2(x, top + px, px, px), _lit(RAIL, alpha))
+
+
+## Whether the road at world x (art px) is on a bridge over the sea rather
+## than on an island, on the Keys: about three stretches in four.
+static func is_bridge(world_x: float) -> bool:
+	return _hash(floori(world_x / BRIDGE_SPAN), "bridge") % 4 != 0
+
+
+## How far world x is from the nearest island, in art px (0 on an island).
+static func _to_island(world_x: float) -> float:
+	if not is_bridge(world_x):
+		return 0.0
+	var span := floorf(world_x / BRIDGE_SPAN)
+	var into := world_x - span * BRIDGE_SPAN
+	var back := INF if is_bridge((span - 1.0) * BRIDGE_SPAN) else into
+	var ahead := INF if is_bridge((span + 1.0) * BRIDGE_SPAN) else BRIDGE_SPAN - into
+	return minf(back, ahead)
+
+
+## The sea behind the bridges, with waves and glints drifting by, and each
+## island's beach sloping down into it.
+func _draw_sea(floor_y: float, left: float, width: float) -> void:
+	var px := 1.0 / Buddy.ART_RES
+	var road_top := floor_y - 3.0
+	for i in int(width * Buddy.ART_RES):
+		var x := i * px
+		var alpha := _fade(x, width)
+		if alpha <= 0.0:
+			continue
+		var world := left + x
+		var shore := _to_island(world)
+		if shore <= 0.0:
+			continue
+		var top := road_top - SEA_HEIGHT + snappedf(sin(world * 0.45 + _time * 2.0) * 0.5, px)
+		_canvas.draw_rect(Rect2(x, top, px, px), _lit(SEA_FOAM, alpha * 0.9))
+		_canvas.draw_rect(Rect2(x, top + px, px, px * 2), _lit(SEA_LIGHT, alpha))
+		_canvas.draw_rect(Rect2(x, top + px * 3, px, road_top - top - px * 3), _lit(SEA, alpha))
+		var glint := int(world * Buddy.ART_RES + _time * 5.0) % 29
+		if glint == 0:
+			_canvas.draw_rect(Rect2(x, top + px * 6, px * 2, px), _lit(SEA_LIGHT, alpha))
+		elif glint == 13:
+			_canvas.draw_rect(Rect2(x, top + px * 9, px * 3, px), _lit(SEA_DARK, alpha))
+		# The island's beach, sloping down into the sea.
+		if shore < SHORE:
+			var sand := snappedf((SEA_HEIGHT + 0.5) * (1.0 - shore / SHORE), px)
+			if sand > 0.0:
+				_canvas.draw_rect(Rect2(x, road_top - sand, px, sand), _lit(SAND, alpha))
+				_canvas.draw_rect(Rect2(x, road_top - sand, px, px), _lit(SAND_DARK, alpha))
+
+
+## A low concrete wall along the bridges, with the odd gap for the sea to show.
+func _draw_parapet(floor_y: float, left: float, width: float) -> void:
+	var px := 1.0 / Buddy.ART_RES
+	var top := floor_y - 3.0 - px * 3
+	for i in int(width * Buddy.ART_RES):
+		var x := i * px
+		var alpha := _fade(x, width)
+		var world := left + x
+		if alpha <= 0.0 or _to_island(world) < 2.0:
+			continue
+		var post := fposmod(world, 5.0) < 0.5
+		_canvas.draw_rect(Rect2(x, top, px, px), _lit(CONCRETE_DARK if post else CONCRETE, alpha))
+		_canvas.draw_rect(Rect2(x, top + px, px, px * 2), _lit(CONCRETE_DARK if post else CONCRETE.darkened(0.12), alpha))
+
+
+static func _fade(x: float, width: float) -> float:
+	return clampf(minf(x, width - x) / FADE, 0.0, 1.0)
+
+
+## A stable pseudo-random number for a slot of road.
+static func _hash(slot: int, region: String) -> int:
+	return absi(hash(str(slot) + region))
+
+
+## Snow lying on the road's edge and the verge, with the odd drift.
+func _draw_snow_cover(floor_y: float, width: float) -> void:
+	var px := 1.0 / Buddy.ART_RES
+	var top := floor_y - 3.0
+	for i in int(width * Buddy.ART_RES):
+		var x := i * px
+		var alpha := _fade(x, width)
+		if alpha <= 0.0:
+			continue
+		var drift := _hash(floori((_left + x) * Buddy.ART_RES / 3.0), "drift") % 4
+		var height := px * (1 + (1 if drift == 0 else 0))
+		_canvas.draw_rect(Rect2(x, top - height, px, height + px), _lit(SNOWFLAKE, alpha * 0.95))
+
+
+## Hot air wavering over the road: faint light ripples drifting up.
+func _draw_shimmer(floor_y: float, left: float, width: float, region := "desert") -> void:
+	var t := _time
+	for row in 4:
+		var y := floor_y - 4.0 - row * 1.5 - fposmod(t * 1.2, 1.5)
+		for i in int(width):
+			var x := float(i)
+			var wave := sin((left + x) * 0.5 + t * 3.0 + row * 1.7)
+			var alpha := clampf(wave - 0.2, 0.0, 1.0) * 0.6 * _fade(x, width) * (1.0 - row / 4.0)
+			if alpha > 0.01:
+				_canvas.draw_rect(Rect2(x, y + snappedf(wave * 0.5, 0.5), 1.0, 0.5), Color(SHIMMER, alpha))
+	# A dust devil wandering across now and then, a thin spinning column of sand.
+	if region not in ["desert", "redrock"]:
+		return
+	var travel := fposmod(t * 4.0 + 20.0, width + 150.0) - 20.0
+	if travel < width + 20.0:
+		for k in 22:
+			var h := k * 0.75
+			var spin := t * 7.0 + k * 0.6
+			var x := travel + sin(spin) * (0.8 + k * 0.13) + sin(t * 0.8) * 3.0
+			var y := floor_y - 3.0 - h
+			var alpha := 0.85 * _fade(x, width) * (1.0 - k / 30.0) * (0.65 + 0.35 * cos(spin))
+			_canvas.draw_rect(Rect2(snappedf(x, 0.5), snappedf(y, 0.5), 1.0, 0.5), _lit(DUST, alpha))
+
+
+## Rain or snow falling in front of everything, over the whole window.
+## Drawn on the buddy (in window art pixels), after the vehicle.
+func draw_front(canvas: CanvasItem, buddy: Buddy) -> void:
+	if _weather not in ["rain", "storm", "snow"]:
+		return
+	var width := Buddy.ART_SIZE.x
+	var bottom := minf(buddy.floor_y() - 2.5, Buddy.ART_SIZE.y)
+	var t := buddy.anim_time
+	var light := daylight(hour())
+	var count := int(width * bottom / ({rain = 55.0, storm = 30.0}.get(_weather, 40.0)))
+	for k in count:
+		var seed := float(_hash(k, _weather) % 10000)
+		if _weather != "snow":
+			var fall := 85.0 + fmod(seed, 25.0)
+			var y := fposmod(seed * 0.37 + t * fall, bottom + 12.0) - 8.0
+			var x := fposmod(seed * 1.31 - t * 14.0 - _shown_drift * 0.3 + y * 0.18, width)
+			var alpha := 0.45 * _fade(x, width)
+			canvas.draw_line(Vector2(x, y), Vector2(x - 0.7, y + 3.5), Color(RAIN * light, alpha), 0.5)
+			if y > bottom - 4.0:  # a splash on the road
+				canvas.draw_rect(Rect2(snappedf(x, 0.5) - 0.5, bottom - 0.5, 1.5, 0.5), Color(RAIN * light, alpha))
+		else:
+			var fall := 9.0 + fmod(seed, 7.0)
+			var y := fposmod(seed * 0.53 + t * fall, bottom + 4.0) - 2.0
+			var x := fposmod(seed * 1.17 + sin(t * 1.3 + seed) * 2.0 - _shown_drift * 0.3, width)
+			var size := 1.0 if int(seed) % 3 else 0.5
+			canvas.draw_rect(Rect2(snappedf(x, 0.5), snappedf(y, 0.5), size, size),
+					Color(SNOWFLAKE * light, _fade(x, width)))
+
+
+## How bright the lightning is now, 0 to 1: a strike every few seconds, each
+## a quick double flash.
+func _lightning() -> float:
+	var beat := floori(_time / STRIKE_EVERY)
+	var into := _time - beat * STRIKE_EVERY - float(_hash(beat, "bolt") % 500) / 100.0
+	if into < 0.0 or into > 0.45:
+		return 0.0
+	return 1.0 if into < 0.08 or (into > 0.18 and into < 0.24) else maxf(0.0, 0.4 - into)
+
+
+## A fork of lightning far off behind the props, while it flashes. (The
+## window is see-through, so rather than flashing the whole window, the flash
+## lights up the scenery.)
+func _draw_bolt(floor_y: float, width: float) -> void:
+	var flash := _lightning()
+	if flash <= 0.0:
+		return
+	var beat := floori(_time / STRIKE_EVERY)
+	if beat != _thunder_beat:
+		_thunder_beat = beat
+		if _hash(beat, "thunder") % THUNDER_EVERY == 0:
+			Sfx.play("thunder")
+	var x := 10.0 + float(_hash(beat, "where") % maxi(1, int(width - 20.0)))
+	var y := maxf(0.0, floor_y - 60.0)
+	var points := PackedVector2Array([Vector2(x, y)])
+	var k := 0
+	while y < floor_y - 6.0:
+		k += 1
+		y += 3.0 + float(_hash(beat * 17 + k, "zig") % 4)
+		x += float(_hash(beat * 31 + k, "zag") % 5) - 2.0
+		points.append(Vector2(x, minf(y, floor_y - 6.0)))
+	_canvas.draw_polyline(points, Color(LIGHTNING, 0.9 * flash), 0.5)
+

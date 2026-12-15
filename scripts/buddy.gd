@@ -14,14 +14,16 @@ extends Node2D
 ##   Right-click    menu (also on the tray icon)
 
 enum State { ACTIVE, DRAG, ASLEEP }
-enum MenuItem { GARAGE, PAUSE, MUTE, AUTOSTART, QUIT }
+enum MenuItem { GARAGE, PAUSE, MUTE, ENGINE, AUTOSTART, QUIT }
 
 ## 1 art pixel = SCALE screen pixels. The window is ART_SIZE art pixels.
 ## Vehicles are laid out on a 48x48 grid; DESIGN_OFFSET centres that grid in
 ## the wider window, leaving room for things like the dragon's fire breath.
 const SCALE := 4.0
-const ART_SIZE := Vector2(64, 48)
-const DESIGN_OFFSET := Vector2(8, 0)
+const ART_SIZE := Vector2(96, 48)
+## Images in art/ have ART_RES pixels per art pixel (see tools/make_sprites.py).
+const ART_RES := 2.0
+const DESIGN_OFFSET := Vector2(24, 0)
 
 const MAX_THROW_SPEED := 2500.0
 const THROW_SAMPLE_WINDOW := 0.1  # seconds of drag history used to compute throw velocity
@@ -40,21 +42,48 @@ const PET_DECAY := 250.0  # px per second the rub meter drains
 const PET_COOLDOWN := 2.0
 const HEART := Color("f2557a")
 
-const POPUP_INTERVAL := 0.4
-const POPUP_LIFETIME := 1.0
+## The odometer shows how far you've walked while you type, then fades.
+const ODOMETER_SHOW := 4.0
+## A green town sign for a town along the road: how long it shows, and how
+## long after one before the next (on a fast stretch they come thick).
+const TOWN_SIGN_SHOW := 5.0
+const TOWN_SIGN_GAP := 30.0
+const TOWN_SIGN_GREEN := Color("1f6b45")
 const CHATTER_INTERVAL := Vector2(240.0, 540.0)
 
-const SKIN := Color("f2c9a0")
-const OUTLINE := Color("1b1b2f")
-const COIN_COLOR := Color(1.0, 0.85, 0.3)
+const OUTLINE := Color("2a1d36")
+const BUBBLE := Color("fff8ec")
+const SHADOW := Color(0.12, 0.06, 0.2, 0.3)
+## Squash and stretch: a spring that pulls the squash amount back to 0.
+const SQUASH_STIFFNESS := 260.0
+const SQUASH_DAMPING := 14.0
+## Breathing: the pilot's upper body dips by one pixel, this often (seconds).
+const BREATH_TIME := 2.6
+const HEART_SHAPE := [".X.X.", "XXXXX", "XXXXX", ".XXX.", "..X.."]
+const ODOMETER_TEXT := Color("fff3e0")
+const ODOMETER_ICON := Color("f7cf4a")
+## Two little footprints, one character per screen pixel pair.
+const FOOTPRINTS := [".XX....", "XXX....", "XXX.XX.", ".X.XXX.", "...XXX.", "....X.."]
 const CONFETTI := [Color("d8343b"), Color("f5c542"), Color("5cc45a"), Color("3b6fd8"), Color("f27ab8"), Color("ffffff")]
+const FIREWORKS := 7  ## bursts at the end of a trip
+const TRIP_END_HOLD_MS := 10000
+const FIREWORK_COLORS := [Color("ff5a5f"), Color("ffd23f"), Color("6ee06a"), Color("5ab0ff"), Color("ff8ad8"), Color("b48cff")]
 const FLAME := [Color("fff3a0"), Color("f5c542"), Color("f08a24")]
 
 const PILOT_IDLE := preload("res://art/pilot_idle.png")
-const TRAY_ICON := preload("res://art/tray_icon.png")
-const Garage := preload("res://scripts/garage.gd")
+const PILOT_BREATHE := preload("res://art/pilot_breathe.png")
 
-const CHATTER := ["Nice typing!", "Keep it up!", "What are we working on?", "*hums*", "Coins, coins, coins!", "Got any snacks?"]
+const PAINT_SHADER := preload("res://scripts/paint.gdshader")
+## The Garage is loaded the first time it opens, not at start-up: it brings
+## the whole map (scripts/map_shapes.gd) with it.
+const GARAGE_PATH := "res://scripts/garage.gd"
+const GARAGE_PRELOAD_AFTER := 3.0  # seconds after start-up
+const FONT := UiTheme.FONT_BOLD
+
+const CHATTER := ["Nice typing!", "Keep it up!", "What are we working on?", "*hums*", "Get your kicks on Route 66!",
+		"Got any snacks?", "Are we there yet?", "Road trip!"]
+## Says so once when the next stop is this close.
+const ALMOST_THERE_MILES := 5
 
 var state := State.ACTIVE
 var pos := Vector2.ZERO  ## sub-pixel window position; the real window position is integer
@@ -66,10 +95,7 @@ var paint := Color.WHITE
 var vehicle: Vehicle
 
 var _vehicle_id := ""
-var _hat: Texture2D
-var _suit: Texture2D
-var _extra: Texture2D
-var _extra_behind := false
+var _outfit := {}  # see Look.outfit_of()
 var _blink := 0.0
 var _next_blink := 2.0
 var _idle_time := 0.0
@@ -79,62 +105,133 @@ var _flame_timer := 0.0
 var _tray_timer := 0.0
 var _pet_rub := 0.0
 var _pet_cooldown := 0.0
+var _squash := 0.0  ## > 0 squashed flat, < 0 stretched tall
+var _squash_velocity := 0.0
+var _glow := GradientTexture2D.new()
 
 var _drag_offset := Vector2.ZERO
 var _drag_history: Array = []  # [time, mouse_position] samples
 
 ## {pos, vel, age, life, color, size, grow, gravity, text} in window art pixels.
 var _particles: Array = []
-var _popups: Array = []  # {text, age}
-var _pending_coins := 0
-var _pending_multiplier := 1.0
-var _popup_timer := 0.0
+var _trip_end_ms := 0  ## when the last trip ended (ticks)
+var _odometer_time := 0.0
+var _odometer_bump := 0.0
+var _scenery := Scenery.new()
+## The road and roadside, drawn behind the buddy without the paint shader.
+var _scenery_layer := Node2D.new()
+var _almost_there := ""  ## the stop we've said we're almost at
 var _speech := ""
 var _speech_time := 0.0
 var _bubble_style := StyleBoxFlat.new()
+var _odometer_style := StyleBoxFlat.new()
+var _town_sign := {}  ## the town on the sign (Route.town_info), shown or waiting
+var _town_sign_time := 0.0
+var _town_sign_wait := 0.0  ## how long it may still wait for a speech bubble to go
+var _town_sign_since := TOWN_SIGN_GAP
+var _town_style := StyleBoxFlat.new()
 var _last_hitbox := PackedVector2Array()
 
 var _menu := PopupMenu.new()
-var _garage := Garage.new()
+var _garage: Window
+var _stop_card: StopCard
+var _garage_idle := 0
+const GARAGE_FREE_AFTER_MINUTES := 3
 var _tray: StatusIndicator
 
 @onready var _window := get_window()
 
 
 func _ready() -> void:
+	Look.load_all()
 	get_viewport().transparent_bg = true
+	material = ShaderMaterial.new()
+	material.shader = PAINT_SHADER
+	_scenery_layer.show_behind_parent = true
+	_scenery_layer.draw.connect(_draw_scenery)
+	add_child(_scenery_layer)
+	_glow.fill = GradientTexture2D.FILL_RADIAL
+	_glow.fill_from = Vector2(0.5, 0.5)
+	_glow.fill_to = Vector2(0.5, 0.0)
+	_glow.gradient = Gradient.new()
+	_glow.gradient.set_color(0, Color.WHITE)
+	_glow.gradient.set_color(1, Color(1, 1, 1, 0))
+	_glow.width = 32
+	_glow.height = 32
 	pos = Vector2(_window.position)
 	if GameState.window_position != null and _on_any_screen(GameState.window_position):
 		pos = GameState.window_position
 		apply_position()
 	_chatter_timer = randf_range(CHATTER_INTERVAL.x, CHATTER_INTERVAL.y)
 
-	_bubble_style.bg_color = Color.WHITE
+	_town_style.set_border_width_all(2)
+	_town_style.set_corner_radius_all(4)
+	_bubble_style.bg_color = BUBBLE
 	_bubble_style.border_color = OUTLINE
 	_bubble_style.set_border_width_all(2)
 	_bubble_style.set_corner_radius_all(6)
+	_odometer_style.set_border_width_all(2)
+	_odometer_style.set_corner_radius_all(10)
 
+	_menu.theme = UiTheme.make()
 	_build_menu()
-	add_child(_garage)
+	var garage_timer := Timer.new()
+	garage_timer.wait_time = 60.0
+	garage_timer.timeout.connect(_check_garage_idle)
+	add_child(garage_timer)
+	garage_timer.start()
+	# The Garage's code takes a moment to read: read it on another thread
+	# once the buddy is up, so the Garage opens sooner the first time.
+	get_tree().create_timer(GARAGE_PRELOAD_AFTER).timeout.connect(func():
+		if _garage == null and ResourceLoader.load_threaded_get_status(GARAGE_PATH) == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
+			ResourceLoader.load_threaded_request(GARAGE_PATH))
 	if DisplayServer.has_feature(DisplayServer.FEATURE_STATUS_INDICATOR):
 		_tray = StatusIndicator.new()
-		_tray.icon = TRAY_ICON
+		_update_tray_icon()
 		_tray.tooltip = "Desktop Buddy"
 		_tray.pressed.connect(_on_tray_pressed)
 		add_child(_tray)
 
 	GameState.loadout_changed.connect(_apply_loadout)
+	GameState.loadout_changed.connect(_update_tray_icon)
+	GameState.look_changed.connect(_update_tray_icon)
 	GameState.settings_changed.connect(_refresh_menu)
 	GameState.keys_counted.connect(_on_keys_counted)
+	GameState.feet_changed.connect(_on_feet_changed)
+	GameState.stop_reached.connect(_on_stop_reached)
 	GameState.combo_changed.connect(_on_combo_changed)
 	GameState.item_unlocked.connect(func(item): _celebrate("New: %s!" % item.name, "unlock"))
 	GameState.achievement_unlocked.connect(func(ach): _celebrate("Achievement: %s!" % ach.name, "achievement"))
-	GameState.daily_bonus_awarded.connect(func(amount): _celebrate("Daily bonus +%d!" % amount, "coin"))
+	GameState.postcard_collected.connect(func(stop):
+		get_tree().create_timer(4.5).timeout.connect(func(): _celebrate("New postcard from %s!" % stop.name, "postcard")))
+	GameState.roadside_event.connect(func(event, feet):
+		var text: String = event.text + (" Double distance for %d keys!" % event.keys if event.kind == "boost"
+				else " +%s ft" % Fmt.with_commas(feet))
+		say(text, 4.0)
+		Sfx.play("coin" if event.kind == "feet" else "whee"))
+	GameState.typing_record.connect(func(wpm): _celebrate("New record: %d words a minute!" % wpm, "achievement"))
+	GameState.goal_halfway.connect(func(): say("Halfway to today's goal!", 3.0))
+	GameState.town_reached.connect(_on_town_reached)
+	GameState.souvenir_found.connect(func(souvenir):
+		get_tree().create_timer(1.5).timeout.connect(_on_souvenir_found.bind(souvenir)))
+	GameState.daily_goal_reached.connect(func(bonus, days):
+		var text := "Daily goal done! +%s ft" % Fmt.with_commas(bonus)
+		if days > 1:
+			text += " (%d days in a row!)" % days
+		_celebrate(text, "achievement"))
+	GameState.daily_bonus_awarded.connect(func(amount): _celebrate("Daily bonus: +%s ft!" % Fmt.with_commas(amount), "coin"))
 	_apply_loadout()
 	var bounds := bounds()
 	pos = pos.clamp(bounds.position, bounds.end)
 	apply_position()
 	say(_greeting())
+	Updates.found.connect(func(version, _page):
+		if GameState.update_told != version:
+			GameState.update_told = version
+			get_tree().create_timer(2.0).timeout.connect(say.bind(
+					"Desktop Buddy %s is out! The Garage's Settings has the link." % version, 6.0)))
+	if GameState.recovered_from_backup:
+		get_tree().create_timer(3.0).timeout.connect(say.bind("Our save got damaged, but I had a backup. Phew!", 5.0))
 
 
 func _process(delta: float) -> void:
@@ -142,6 +239,12 @@ func _process(delta: float) -> void:
 	heat = maxf(heat - HEAT_DECAY * delta, 0.0)
 	paint = GameState.paint_color(anim_time)
 	_update_blink(delta)
+	_squash_velocity += (-_squash * SQUASH_STIFFNESS - _squash_velocity * SQUASH_DAMPING) * delta
+	_squash += _squash_velocity * delta
+	# The engine hums while you type and the buddy is on the move.
+	var engine_on := state == State.ACTIVE and vehicle.is_moving() and heat > 0.05
+	Sfx.set_engine(vehicle.info.id, clampf(heat * 2.0, 0.0, 1.0) if engine_on else 0.0,
+			1.0 + 0.12 * GameState.combo_tier)
 
 	match state:
 		State.ACTIVE:
@@ -154,7 +257,8 @@ func _process(delta: float) -> void:
 			_chatter_timer -= delta
 			if _chatter_timer <= 0.0:
 				_chatter_timer = randf_range(CHATTER_INTERVAL.x, CHATTER_INTERVAL.y)
-				say((CHATTER + vehicle.chatter()).pick_random())
+				if GameState.settings.chatty:
+					say((CHATTER + vehicle.chatter() + _trip_chatter() + _holiday_chatter()).pick_random())
 		State.DRAG:
 			_process_drag()
 		State.ASLEEP:
@@ -168,10 +272,12 @@ func _process(delta: float) -> void:
 	GameState.window_position = pos
 
 	vehicle.animate(delta)
+	_scenery.update(delta)
 	_update_effects(delta)
 	_update_passthrough()
 	_update_tray(delta)
 	queue_redraw()
+	_scenery_layer.queue_redraw()
 
 
 func _input(event: InputEvent) -> void:
@@ -213,10 +319,7 @@ func is_asleep() -> bool:
 # --- Loadout ----------------------------------------------------------------
 
 func _apply_loadout() -> void:
-	_hat = _texture_for("hat")
-	_suit = _texture_for("suit")
-	_extra = _texture_for("extra")
-	_extra_behind = GameState.equipped("extra").get("behind", false)
+	_outfit = Look.outfit_of([GameState.equipped("hat"), GameState.equipped("suit"), GameState.equipped("extra")])
 
 	var vehicle_id: String = GameState.loadout.vehicle
 	var info := GameState.equipped("vehicle")
@@ -240,9 +343,14 @@ func _apply_loadout() -> void:
 	vehicle.start()
 
 
-func _texture_for(slot: String) -> Texture2D:
-	var path: String = GameState.equipped(slot).texture
-	return load(path) if path else null
+## The tray icon is your buddy's head, with your look and outfit.
+func _update_tray_icon() -> void:
+	if _tray:
+		_tray.icon = ImageTexture.create_from_image(Look.icon_image(GameState.look, _outfit_now()))
+
+
+func _outfit_now() -> Dictionary:
+	return Look.outfit_of([GameState.equipped("hat"), GameState.equipped("suit"), GameState.equipped("extra")])
 
 
 # --- Movement helpers (used by vehicles) --------------------------------------
@@ -312,19 +420,130 @@ func _wake_up() -> void:
 
 # --- Typing & celebrations -----------------------------------------------------
 
-func _on_keys_counted(keys: int, earned: int, multiplier: float) -> void:
+func _on_keys_counted(keys: int) -> void:
 	_idle_time = 0.0
 	if state == State.ASLEEP:
 		_wake_up()
 	heat = minf(heat + keys * HEAT_PER_KEY, MAX_HEAT)
-	_pending_coins += earned
-	_pending_multiplier = multiplier
+	_odometer_time = ODOMETER_SHOW
+	_odometer_bump = 1.0
+	_scenery.advance(keys * sqrt(GameState.stride() / 2.5), 1.0)  # the road always goes the same way
 
 
 func _on_combo_changed(tier: int) -> void:
 	if tier > 0:
-		say(["", "Combo x1.5!", "Combo x2! On fire!"][tier], 2.0)
+		say(["", "Cruising!", "Full throttle!"][tier], 2.0)
 		Sfx.play("coin")
+
+
+func _on_feet_changed() -> void:
+	var next := GameState.next_stop()
+	var miles_left := (Route.feet_at(next) - GameState.trip_at) / Route.FEET_PER_MILE
+	if miles_left < ALMOST_THERE_MILES and _almost_there != next.id and _speech_time <= 0.0:
+		_almost_there = next.id
+		say("Almost in %s!" % next.name)
+
+
+func _on_stop_reached(stop: Dictionary, drive: int, rewards: Array) -> void:
+	var text := "Welcome to %s!" % Route.label(stop)
+	var trip_end := GameState.ends_drive(stop)
+	if trip_end:
+		_trip_end_ms = Time.get_ticks_msec()
+	elif Time.get_ticks_msec() - _trip_end_ms < TRIP_END_HOLD_MS and _trip_end_ms > 0:
+		# Just carried past a stop on the new trip (by the award for the one
+		# just finished): tell of it after the end of the trip, not over it.
+		var wait := (TRIP_END_HOLD_MS - (Time.get_ticks_msec() - _trip_end_ms)) / 1000.0 + 0.1
+		get_tree().create_timer(wait).timeout.connect(_on_stop_reached.bind(stop, drive, rewards))
+		return
+	if trip_end:
+		text = "We made it to %s! End of %s!" % [stop.name, GameState.drive_name()]
+	elif drive > 1 and rewards.is_empty():
+		text = "Back in %s!" % Route.label(stop)
+	if not rewards.is_empty():
+		text += " Unlocked: %s" % ", ".join(rewards.map(func(item): return item.name))
+		if rewards.any(func(item): return item.get("id") == GameState.best_vehicle().id \
+				or str(item.get("id")).begins_with("engine_")):
+			text += ". Now %s ft per key!" % Fmt.stride_text()
+	_celebrate(text, "achievement" if trip_end else "unlock")
+	_speech_time = 6.0
+	if GameState.settings.stop_card:
+		_show_stop_card(stop, rewards)
+	if trip_end:
+		for i in FIREWORKS:
+			get_tree().create_timer(0.6 + i * 0.45 + randf() * 0.2).timeout.connect(_firework)
+		get_tree().create_timer(6.5).timeout.connect(func():
+			var next := GameState.trip()
+			var again: bool = GameState.trips_done.get(next.id, 0) > 0
+			var where: String = GameState.drive_name() if GameState.is_part_trip() \
+					else "%s, %s to %s" % [next.name, next.from, next.to]
+			say("%s %s!" % ["Off on" if not again else "Back on", where]))
+
+
+## The card by the buddy for a stop just reached (scripts/stop_card.gd).
+## Passing several stops at once shows the last of them.
+func _show_stop_card(stop: Dictionary, rewards: Array) -> void:
+	if _stop_card and _stop_card.showing_trip_end() and not GameState.ends_drive(stop):
+		return
+	_make_stop_card()
+	var trip_end := GameState.ends_drive(stop)
+	_stop_card.fill(stop, rewards, GameState.upcoming_trip() if trip_end else {},
+			GameState.trip_recap(Route.trip_of(stop)) if trip_end else {})
+	_stop_card.pop_up(Rect2i(_window.position, _window.size), _window.current_screen)
+
+
+func _make_stop_card() -> void:
+	if _stop_card != null:
+		return
+	_stop_card = StopCard.new()
+	_stop_card.choose_trip.connect(_choose_trip)
+	add_child(_stop_card)
+	_stop_card.visibility_changed.connect(func():
+		if not _stop_card.visible:
+			_stop_card.queue_free()
+			_stop_card = null)
+
+
+func _trip_chatter() -> Array:
+	var next := GameState.next_stop()
+	var miles_left := Fmt.miles_text(Route.feet_at(next) - GameState.trip_at)
+	return ["Next stop: %s!" % Route.label(next), "%s miles to %s." % [miles_left, next.name], next.sight + "!",
+			"%s feet so far!" % Fmt.with_commas(GameState.feet)]
+
+
+func _on_souvenir_found(souvenir: Dictionary) -> void:
+	say("A souvenir from %s: %s!" % [souvenir.place, souvenir.name.to_lower()], 4.0)
+	Sfx.play("coin")
+	if not GameState.settings.stop_card:
+		return
+	if _stop_card and _stop_card.visible:
+		_stop_card.add_souvenir(souvenir)  # picked up at the stop on the card
+		return
+	_make_stop_card()
+	_stop_card.fill_souvenir(souvenir)
+	_stop_card.pop_up(Rect2i(_window.position, _window.size), _window.current_screen)
+
+
+## The Garage's trip cards, from the card at the end of a trip.
+func _choose_trip() -> void:
+	open_garage()
+	_garage.open_trip_choice()
+
+
+## A firework bursting over the buddy's head, at the end of a trip: a ring of
+## glowing sparks that fall and fade, with a pop.
+func _firework() -> void:
+	var at := _head_position() + Vector2(randf_range(-30, 30), randf_range(-26, -12))
+	at = at.clamp(Vector2(20, 20), Vector2(ART_SIZE) - Vector2(20, 20))
+	var color: Color = FIREWORK_COLORS.pick_random()
+	var sparks := 22
+	for i in sparks:
+		var angle := TAU * i / sparks + randf_range(-0.1, 0.1)
+		var speed := randf_range(18, 24)
+		_particles.append({pos = at, vel = Vector2.from_angle(angle) * speed, age = 0.0, life = randf_range(0.9, 1.3),
+				color = color.lightened(randf_range(0.0, 0.3)), size = 1.8, grow = -1.0, gravity = 22.0, front = true, glow = true})
+	_particles.append({pos = at, vel = Vector2.ZERO, age = 0.0, life = 0.25, color = Color(1, 1, 0.9), size = 4.0,
+			grow = -12.0, gravity = 0.0, front = true, glow = true})
+	Sfx.play("firework")
 
 
 func _celebrate(text: String, sound: String) -> void:
@@ -367,6 +586,9 @@ func say(text: String, seconds := 3.5) -> void:
 
 
 func _greeting() -> String:
+	var holiday := Scenery.holiday_greeting(Scenery.date_now())
+	if holiday:
+		return holiday
 	var hour: int = Time.get_time_dict_from_system().hour
 	if hour < 5:
 		return "Up late, huh?"
@@ -375,6 +597,12 @@ func _greeting() -> String:
 	if hour < 18:
 		return "Good afternoon!"
 	return "Good evening!"
+
+
+## A holiday's chatter, said twice as often as anything else.
+func _holiday_chatter() -> Array:
+	var lines: Array = Scenery.HOLIDAY_CHATTER.get(Scenery.holiday(Scenery.date_now()), [])
+	return lines + lines
 
 
 # --- Particles ----------------------------------------------------------------
@@ -393,10 +621,19 @@ func art_transform(rotation_angle := vehicle.rotation, offset := vehicle.offset,
 
 
 ## Spawns a square particle at a point on the vehicle (art px, facing right).
-func spawn(at: Vector2, vel: Vector2, color: Color, life: float, size: float, grow: float, gravity := 0.0) -> void:
+## Glowing particles get a soft halo, for fire, sparkles and lights.
+func spawn(at: Vector2, vel: Vector2, color: Color, life: float, size: float, grow: float, gravity := 0.0,
+		glow := false) -> void:
 	var t := art_transform(vehicle.rotation, vehicle.offset, false)
 	_particles.append({pos = t * at, vel = t.basis_xform(vel), age = 0.0, life = life, color = color,
-			size = size, grow = grow, gravity = gravity, front = false})
+			size = size, grow = grow, gravity = gravity, front = false, glow = glow})
+
+
+## Squashes the buddy flat (amount > 0, e.g. on landing) or stretches it tall
+## (amount < 0, e.g. when jumping); it springs back by itself.
+func squash(amount: float) -> void:
+	_squash = clampf(amount, -0.3, 0.3)
+	_squash_velocity = 0.0
 
 
 func spawn_text(text: String, at: Vector2, vel: Vector2, life: float) -> void:
@@ -413,7 +650,8 @@ func _update_effects(delta: float) -> void:
 		_flame_timer -= delta
 		if _flame_timer <= 0.0:
 			_flame_timer = 0.05
-			spawn(vehicle.exhaust, Vector2(randf_range(-40, -25), randf_range(-4, 4)), FLAME.pick_random(), 0.3, 1.5, -2.0)
+			spawn(vehicle.exhaust, Vector2(randf_range(-40, -25), randf_range(-4, 4)), FLAME.pick_random(), 0.3, 1.5, -2.0,
+					0.0, true)
 
 	for p in _particles:
 		p.age += delta
@@ -421,19 +659,68 @@ func _update_effects(delta: float) -> void:
 		p.pos += p.vel * delta
 	_particles = _particles.filter(func(p): return p.age < p.life)
 
-	_popup_timer -= delta
-	if _pending_coins > 0 and _popup_timer <= 0.0:
-		var text := "+%d" % _pending_coins
-		if _pending_multiplier > 1.0:
-			text += " x%s" % str(_pending_multiplier).trim_suffix(".0")
-		_popups.append({text = text, age = 0.0})
-		_pending_coins = 0
-		_popup_timer = POPUP_INTERVAL
-	for popup in _popups:
-		popup.age += delta
-	_popups = _popups.filter(func(p): return p.age < POPUP_LIFETIME)
+	_odometer_time = maxf(_odometer_time - delta, 0.0)
+	_odometer_bump = maxf(_odometer_bump - delta * 6.0, 0.0)
 
 	_speech_time -= delta
+	_update_town_sign(delta)
+
+
+func _on_town_reached(town: Dictionary) -> void:
+	if not GameState.settings.town_signs or _town_sign_since < TOWN_SIGN_GAP or _town_sign_time > 0.0:
+		return
+	_town_sign = town
+	_town_sign_wait = 8.0
+	_town_sign_since = 0.0
+
+
+## A sign waits for any speech bubble to finish, as they'd cover each other.
+func _update_town_sign(delta: float) -> void:
+	_town_sign_since += delta
+	if _town_sign_time > 0.0:
+		_town_sign_time = maxf(_town_sign_time - delta, 0.0)
+	elif _town_sign_wait > 0.0:
+		_town_sign_wait -= delta
+		if _speech_time <= 0.0 and state != State.ASLEEP:
+			_town_sign_wait = 0.0
+			_town_sign_time = TOWN_SIGN_SHOW
+
+
+## The town's name and population on a green sign, like the ones at the
+## edge of every town.
+func _draw_town_sign() -> void:
+	if _town_sign_time <= 0.0 or _town_sign.is_empty():
+		return
+	# Slides down into place, and fades at the end.
+	var shown := TOWN_SIGN_SHOW - _town_sign_time
+	var alpha := clampf(_town_sign_time * 2.0, 0.0, 1.0) * clampf(shown * 4.0, 0.0, 1.0)
+	var font: Font = FONT
+	var name := town_sign_text(_town_sign)
+	var population := "POP. %s" % Fmt.with_commas(_town_sign.population) if _town_sign.population > 0 else ""
+	var name_width := font.get_string_size(name, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
+	var pop_width := font.get_string_size(population, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x
+	var size := Vector2(maxf(name_width, pop_width) + 16.0, 34.0 if population != "" else 22.0)
+	var window_width := ART_SIZE.x * SCALE
+	size.x = minf(size.x, window_width - 4.0)
+	var head := _head_position() * SCALE
+	var box := Rect2(Vector2(clampf(head.x - size.x / 2.0, 2.0, window_width - size.x - 2.0),
+			maxf(head.y - size.y - 30.0 - (1.0 - clampf(shown * 4.0, 0.0, 1.0)) * 8.0, 2.0)), size)
+	_town_style.bg_color = Color(TOWN_SIGN_GREEN, 0.95 * alpha)
+	_town_style.border_color = Color(1, 1, 1, alpha)
+	draw_style_box(_town_style, box)
+	draw_string(font, box.position + Vector2(0, 16.0), name, HORIZONTAL_ALIGNMENT_CENTER, box.size.x, 13,
+			Color(1, 1, 1, alpha))
+	if population != "":
+		draw_string(font, box.position + Vector2(0, 29.0), population, HORIZONTAL_ALIGNMENT_CENTER, box.size.x, 10,
+				Color(1, 1, 1, 0.85 * alpha))
+
+
+## What a town's sign says: its name, and its state if known.
+static func town_sign_text(town: Dictionary) -> String:
+	var text: String = town.name.to_upper()
+	if town.state != "":
+		text += ", " + town.state
+	return text
 
 
 func _update_blink(delta: float) -> void:
@@ -462,8 +749,9 @@ func _update_passthrough() -> void:
 func _build_menu() -> void:
 	_menu.add_item("Garage…", MenuItem.GARAGE)
 	_menu.add_separator()
-	_menu.add_check_item("Pause typing coins", MenuItem.PAUSE)
+	_menu.add_check_item("Pause the trip", MenuItem.PAUSE)
 	_menu.add_check_item("Mute sounds", MenuItem.MUTE)
+	_menu.add_check_item("Engine sounds", MenuItem.ENGINE)
 	if Autostart.is_supported():
 		_menu.add_check_item("Start with Windows", MenuItem.AUTOSTART)
 	_menu.add_separator()
@@ -476,19 +764,73 @@ func _build_menu() -> void:
 func _refresh_menu() -> void:
 	_menu.set_item_checked(_menu.get_item_index(MenuItem.PAUSE), GameState.settings.paused)
 	_menu.set_item_checked(_menu.get_item_index(MenuItem.MUTE), GameState.settings.muted)
+	_menu.set_item_checked(_menu.get_item_index(MenuItem.ENGINE), GameState.settings.engine_sounds)
 	if Autostart.is_supported():
 		_menu.set_item_checked(_menu.get_item_index(MenuItem.AUTOSTART), GameState.settings.autostart)
+
+
+func open_garage() -> void:
+	_garage_idle = 0
+	if _garage == null:
+		_garage = _garage_script().new()
+		add_child(_garage)
+	_garage.open()
+
+
+## The Garage's script: the one read ahead on another thread if it was.
+func _garage_script() -> GDScript:
+	if ResourceLoader.load_threaded_get_status(GARAGE_PATH) != ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
+		var script := ResourceLoader.load_threaded_get(GARAGE_PATH) as GDScript
+		if script:
+			return script
+	return load(GARAGE_PATH)
+
+
+## Builds the Garage again (in new colours), in the same place, on the same
+## tab and page.
+func rebuild_garage() -> void:
+	if _garage == null:
+		return
+	var old := _garage
+	var place: Array = old.where()
+	var rect := Rect2i(old.position, old.size)
+	var was_open := old.visible
+	_garage = _garage_script().new()
+	add_child(_garage)
+	old.queue_free()
+	if was_open:
+		_garage.open()
+		_garage.size = rect.size
+		_garage.position = rect.position
+	_garage.go_to(place)
+
+
+## Called every minute: once the Garage and its windows (big map, postcards)
+## have been closed for a few minutes, free it, so the buddy goes back to its
+## small idle footprint. It's built again the next time it opens.
+func _check_garage_idle() -> void:
+	if _garage == null:
+		return
+	var in_use := _garage.visible
+	for window in _garage.find_children("*", "Window", true, false):
+		in_use = in_use or window.visible
+	_garage_idle = 0 if in_use else _garage_idle + 1
+	if _garage_idle >= GARAGE_FREE_AFTER_MINUTES:
+		_garage.queue_free()
+		_garage = null
 
 
 func _on_menu_item(id: int) -> void:
 	match id:
 		MenuItem.GARAGE:
-			_garage.open()
+			open_garage()
 		MenuItem.PAUSE:
 			GameState.set_setting("paused", not GameState.settings.paused)
-			say("Coins paused." if GameState.settings.paused else "Coins are back on!")
+			say("Taking a break." if GameState.settings.paused else "Back on the road!")
 		MenuItem.MUTE:
 			GameState.set_setting("muted", not GameState.settings.muted)
+		MenuItem.ENGINE:
+			GameState.set_setting("engine_sounds", not GameState.settings.engine_sounds)
 		MenuItem.AUTOSTART:
 			var enable: bool = not GameState.settings.autostart
 			if Autostart.set_enabled(enable):
@@ -502,7 +844,7 @@ func _on_menu_item(id: int) -> void:
 
 func _on_tray_pressed(button: int, at: Vector2i) -> void:
 	if button == MOUSE_BUTTON_LEFT:
-		_garage.open()
+		open_garage()
 	else:
 		_menu.popup(Rect2i(at, Vector2i.ZERO))
 
@@ -511,7 +853,9 @@ func _update_tray(delta: float) -> void:
 	_tray_timer -= delta
 	if _tray and _tray_timer <= 0.0:
 		_tray_timer = 2.0
-		_tray.tooltip = "Desktop Buddy: %s coins" % Garage.with_commas(GameState.coins)
+		var next := GameState.next_stop()
+		_tray.tooltip = "Desktop Buddy: %s ft travelled on %s. Next stop: %s" % [Fmt.with_commas(GameState.feet),
+				GameState.trip().name, Route.label(next)]
 
 
 # --- Drawing ----------------------------------------------------------------
@@ -519,37 +863,103 @@ func _update_tray(delta: float) -> void:
 func _draw() -> void:
 	var to_window := Transform2D(0.0, Vector2(SCALE, SCALE), 0.0, Vector2.ZERO)
 	draw_set_transform_matrix(to_window)
+	_draw_shadow()
 	_draw_particles(false)
 
-	draw_set_transform_matrix(art_transform())
+	draw_set_transform_matrix(art_transform() * _squash_transform())
 	vehicle.draw()
+	var dark := Scenery.darkness(Scenery.hour())
+	if dark > 0.25:
+		vehicle.draw_lights((dark - 0.25) / 0.75)
 
 	draw_set_transform_matrix(to_window)
 	_draw_particles(true)
+	_scenery.draw_front(self, self)
 	draw_set_transform_matrix(Transform2D.IDENTITY)
 	_draw_text_particles()
-	_draw_popups()
+	if _town_sign_time > 0.0:
+		_draw_town_sign()  # in the odometer's place
+	else:
+		_draw_odometer()
 	_draw_speech()
 
 
-## Draws the pilot and outfit with its 16x22 canvas at `at` (art px).
+func _draw_scenery() -> void:
+	_scenery.set_region(GameState.current_stop().region)
+	_scenery_layer.draw_set_transform_matrix(Transform2D(0.0, Vector2(SCALE, SCALE), 0.0, Vector2.ZERO))
+	_scenery.draw(_scenery_layer, self, GameState.current_stop().region, floor_y(), GameState.trip().sign,
+			vehicle.afloat, vehicle.on_rails)
+	_draw_headlight()
+
+
+## After dark, a vehicle with a headlight lights up the road ahead: a beam
+## and a glow, behind the vehicle so its lamp sits at the beam's point.
+func _draw_headlight() -> void:
+	var dark := Scenery.darkness(Scenery.hour())
+	if vehicle.headlight == Vector2.ZERO or dark < 0.25 or vehicle.motion == Vehicle.Motion.FALL:
+		return
+	var strength := (dark - 0.25) / 0.75
+	var lamp := vehicle.headlight
+	_scenery_layer.draw_set_transform_matrix(art_transform())
+	_scenery_layer.draw_colored_polygon(PackedVector2Array([lamp + Vector2(0, -1), lamp + Vector2(36, -6),
+			lamp + Vector2(36, 7), lamp + Vector2(0, 1)]), Color(Scenery.LAMP, 0.28 * strength))
+	_scenery_layer.draw_colored_polygon(PackedVector2Array([lamp + Vector2(0, -0.5), lamp + Vector2(22, -2.5),
+			lamp + Vector2(22, 3.5), lamp + Vector2(0, 0.5)]), Color(Scenery.LAMP, 0.22 * strength))
+	_scenery_layer.draw_circle(lamp, 3.0, Color(Scenery.LAMP, 0.35 * strength))
+
+
+## Draws an image from art/ at `at` (art px), at the art pixel scale.
+func draw_art(texture: Texture2D, at: Vector2, color := Color.WHITE) -> void:
+	draw_texture_rect(texture, Rect2(at, texture.get_size() / ART_RES), false, color)
+
+
+## Draws the pilot and outfit with its canvas (16x22 art px) at `at`.
+## `body` replaces the standing pose (e.g. a walking frame).
 func draw_pilot(at: Vector2, body: Texture2D = null) -> void:
-	if _extra and _extra_behind:
-		draw_texture(_extra, at)
-	draw_texture(body if body else PILOT_IDLE, at)
-	if _suit:
-		draw_texture(_suit, at)
-	if _blink > 0.0 or state != State.ACTIVE:
-		draw_rect(Rect2(at + Vector2(8, 10), Vector2(1, 2)), SKIN)
-		draw_rect(Rect2(at + Vector2(10, 10), Vector2(1, 2)), SKIN)
-		draw_rect(Rect2(at + Vector2(8, 11), Vector2(1, 1)), OUTLINE)
-		draw_rect(Rect2(at + Vector2(10, 11), Vector2(1, 1)), OUTLINE)
-	if _extra and not _extra_behind:
-		draw_texture(_extra, at)
-	if _hat:
-		draw_texture(_hat, at)
+	# Breathe: the upper body (and everything worn on it) dips by one image pixel.
+	var breath_time := BREATH_TIME * (1.6 if state == State.ASLEEP else 1.0)
+	var breathe := body == null and state != State.DRAG and fmod(anim_time, breath_time) > breath_time * 0.5
+	var worn := at + Vector2(0, 1.0 / ART_RES) if breathe else at
+	var frame: Texture2D = body if body else (PILOT_BREATHE if breathe else PILOT_IDLE)
+	Look.draw_pilot(draw_art, GameState.look, frame, at, worn, _blink > 0.0 or state != State.ACTIVE,
+			_outfit)
 
 
+## Scales the vehicle around the bottom middle of its body.
+func _squash_transform() -> Transform2D:
+	if absf(_squash) < 0.01:
+		return Transform2D.IDENTITY
+	var anchor := Vector2(vehicle.body.get_center().x, vehicle.body.end.y)
+	var stretch := Vector2(1.0 + _squash, 1.0 - _squash)
+	return Transform2D(0.0, anchor) * Transform2D(0.0, stretch, 0.0, Vector2.ZERO) * Transform2D(0.0, -anchor)
+
+
+## Where the floor (the top of the taskbar) is, in window art px. It may be
+## below the window when the buddy is up in the air.
+func floor_y() -> float:
+	var height := (bounds().end.y - pos.y) / SCALE
+	return snappedf(vehicle.body.end.y + DESIGN_OFFSET.y + height, 1.0 / ART_RES)
+
+
+## A soft shadow on the ground, fading as the buddy gets further above it.
+func _draw_shadow() -> void:
+	var height := (bounds().end.y - pos.y) / SCALE  # art px above the floor
+	if height > 40.0 or state == State.DRAG and height > 20.0:
+		return
+	var fade := 1.0 - clampf(height / 40.0, 0.0, 1.0)
+	var t := art_transform(0.0, Vector2.ZERO, false)
+	var center := t * Vector2(vehicle.body.get_center().x, vehicle.body.end.y)
+	center.y = floor_y() - 1.25
+	if center.y > ART_SIZE.y:
+		return
+	var half_width := snappedf(vehicle.body.size.x * 0.55 * (0.6 + 0.4 * fade), 0.5)
+	var color := Color(SHADOW, SHADOW.a * fade)
+	for row in 3:  # three rows of half-pixels, widest in the middle
+		var w := half_width - (1.0 if row != 1 else 0.0)
+		draw_rect(Rect2(Vector2(snappedf(center.x - w, 0.5), center.y - 0.75 + row * 0.5), Vector2(w * 2.0, 0.5)), color)
+
+
+## Particles are drawn on the same half-art-pixel grid as the art.
 func _draw_particles(front: bool) -> void:
 	for p in _particles:
 		if p.front != front or p.has("text"):
@@ -557,21 +967,30 @@ func _draw_particles(front: bool) -> void:
 		var t: float = p.age / p.life
 		var color: Color = p.color
 		color.a *= 1.0 - t * t
+		var at: Vector2 = (p.pos * ART_RES).round() / ART_RES
 		if p.has("heart"):
-			# A 3x3 pixel heart.
-			var at: Vector2 = p.pos.round()
-			draw_rect(Rect2(at + Vector2(-1, -1), Vector2(1, 1)), color)
-			draw_rect(Rect2(at + Vector2(1, -1), Vector2(1, 1)), color)
-			draw_rect(Rect2(at + Vector2(-1, 0), Vector2(3, 1)), color)
-			draw_rect(Rect2(at + Vector2(0, 1), Vector2(1, 1)), color)
+			_draw_heart(at, color)
 			continue
-		var s: float = maxf(0.5, p.size + p.grow * t)
-		draw_rect(Rect2(p.pos - Vector2(s, s) / 2.0, Vector2(s, s)), color)
+		var s: float = maxf(0.5, snappedf((p.size + p.grow * t) * 0.75, 0.5))
+		if p.get("glow", false):
+			var r := s * 2.5 + 1.0
+			draw_texture_rect(_glow, Rect2(at - Vector2(r, r), Vector2(r, r) * 2.0), false, Color(color, color.a * 0.35))
+		draw_rect(Rect2(at - Vector2(s, s) / 2.0, Vector2(s, s)), color)
+
+
+func _draw_heart(at: Vector2, color: Color) -> void:
+	var px := 1.0 / ART_RES
+	var top_left := at - Vector2(2.5, 2.5) * px
+	for y in HEART_SHAPE.size():
+		for x in HEART_SHAPE[y].length():
+			if HEART_SHAPE[y][x] == "X":
+				var c := Color(1, 0.85, 0.9, color.a) if x == 1 and y == 1 else color
+				draw_rect(Rect2(top_left + Vector2(x, y) * px, Vector2(px, px)), c)
 
 
 ## Text is drawn at screen resolution so it stays crisp.
 func _draw_text_particles() -> void:
-	var font := ThemeDB.fallback_font
+	var font: Font = FONT
 	for p in _particles:
 		if p.has("text"):
 			var t: float = p.age / p.life
@@ -580,22 +999,43 @@ func _draw_text_particles() -> void:
 			draw_string(font, at, p.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(OUTLINE, 1.0 - t))
 
 
-func _draw_popups() -> void:
-	var font := ThemeDB.fallback_font
-	var width := ART_SIZE.x * SCALE
-	var head_y := _head_position().y * SCALE
-	for popup in _popups:
-		var t: float = popup.age / POPUP_LIFETIME
-		var at := Vector2(0.0, head_y - 8.0 - t * 24.0)
-		var alpha := 1.0 - t * t
-		draw_string_outline(font, at, popup.text, HORIZONTAL_ALIGNMENT_CENTER, width, 16, 4, Color(OUTLINE, alpha))
-		draw_string(font, at, popup.text, HORIZONTAL_ALIGNMENT_CENTER, width, 16, Color(COIN_COLOR, alpha))
+## A little badge above the buddy's head: footprints, the feet travelled so
+## far and how far it is to the next stop.
+func _draw_odometer() -> void:
+	if _odometer_time <= 0.0:
+		return
+	var alpha := clampf(_odometer_time * 2.0, 0.0, 1.0)
+	var font: Font = FONT
+	var font_size := 13
+	var text := "%s ft" % Fmt.with_commas(GameState.feet)
+	var next := GameState.next_stop()
+	var to_go := Route.feet_at(next) - GameState.trip_at
+	if to_go > 0:
+		var with_next := "%s · %s mi to %s" % [text, Fmt.miles_text(to_go), next.name]
+		if font.get_string_size(with_next, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x < ART_SIZE.x * SCALE - 40.0:
+			text = with_next
+	var text_width := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+	var icon_width := FOOTPRINTS[0].length() * 2.0
+	var size := Vector2(icon_width + text_width + 18.0, 20.0)
+	var head := _head_position() * SCALE
+	var box := Rect2(Vector2(clampf(head.x - size.x / 2.0, 2.0, ART_SIZE.x * SCALE - size.x - 2.0),
+			maxf(head.y - 32.0 - _odometer_bump * 2.0, 2.0)), size)
+	_odometer_style.bg_color = Color(OUTLINE, 0.9 * alpha)
+	_odometer_style.border_color = Color(ODOMETER_ICON, alpha)
+	draw_style_box(_odometer_style, box)
+	var icon_at := box.position + Vector2(6.0, 4.0)
+	for y in FOOTPRINTS.size():
+		for x in FOOTPRINTS[y].length():
+			if FOOTPRINTS[y][x] == "X":
+				draw_rect(Rect2(icon_at + Vector2(x, y) * 2.0, Vector2(2, 2)), Color(ODOMETER_ICON, alpha))
+	draw_string(font, box.position + Vector2(icon_width + 12.0, 15.0), text, HORIZONTAL_ALIGNMENT_LEFT, -1,
+			font_size, Color(ODOMETER_TEXT, alpha))
 
 
 func _draw_speech() -> void:
 	if _speech_time <= 0.0 or _speech.is_empty():
 		return
-	var font := ThemeDB.fallback_font
+	var font: Font = FONT
 	var font_size := 12
 	var line_height := 14.0
 	var lines := _wrap(_speech, font, font_size, ART_SIZE.x * SCALE - 24.0)
@@ -607,7 +1047,7 @@ func _draw_speech() -> void:
 	var head := _head_position() * SCALE
 	var window_width := ART_SIZE.x * SCALE
 	var box := Rect2(Vector2(clampf(head.x - size.x / 2.0, 2.0, window_width - size.x - 2.0),
-			maxf(head.y - size.y - 30.0, 2.0)), size)
+			maxf(head.y - size.y - (56.0 if _odometer_time > 0.0 else 30.0), 2.0)), size)
 	var tail_x := clampf(head.x, box.position.x + 8.0, box.end.x - 8.0)
 	var alpha := clampf(_speech_time * 3.0, 0.0, 1.0)
 

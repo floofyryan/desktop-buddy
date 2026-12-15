@@ -46,6 +46,15 @@ jobs:
         run: |
           godot=~/godot/Godot_v${GODOT_VERSION}-stable_linux.x86_64
           $godot --headless --path . --import
+          # The trip, save and reward tests; a failure stops the build.
+          set -o pipefail
+          $godot --headless --path . --script res://tests/run_tests.gd 2>&1 | tee tests.log
+          echo "### Tests: $(grep -E '^[0-9]+ checks' tests.log | tail -1)" >> "$GITHUB_STEP_SUMMARY"
+          # A release build is the tag's version (v1.2 -> 1.2), so it knows
+          # which release it is when it checks for updates.
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            sed -i "s|^config/version=.*|config/version=\"${GITHUB_REF_NAME#v}\"|" project.godot
+          fi
           mkdir -p build/windows
           $godot --headless --path . --export-release "Windows Desktop" build/windows/DesktopBuddy.exe
           test -s build/windows/DesktopBuddy.exe
@@ -66,6 +75,8 @@ jobs:
       - name: Build with PyInstaller
         run: |
           python -m pip install pyinstaller -r tools/requirements.txt
+          # Raw Input must register on a real Windows machine.
+          python tools/key_counter.py --check
           pyinstaller --onefile --noconsole --name key_counter tools/key_counter.py
       - uses: actions/upload-artifact@v4
         with:
@@ -91,22 +102,32 @@ jobs:
           Desktop Buddy
           =============
 
-          Double-click DesktopBuddy.exe. Type anywhere to earn coins; right-click
-          the buddy (or its tray icon) for the Garage and settings.
+          Double-click DesktopBuddy.exe. Type anywhere and your buddy drives
+          along the road trip; right-click the buddy (or its tray icon) for the
+          Garage and settings.
 
           key_counter.exe counts your keystrokes (only how many, never which
-          keys) so typing earns coins. Keep it in the same folder as the game.
+          keys) so typing moves you along. Keep it in the same folder as the game.
 
           If Windows or your antivirus blocks key_counter.exe, delete it and
-          install Python 3 plus `python -m pip install pynput` instead: the game
-          then runs key_counter.py with Python.
+          install Python 3 instead: the game then runs key_counter.py with
+          Python (on Windows it needs nothing else).
           EOF
           (cd DesktopBuddy && zip -qr ../DesktopBuddy-windows.zip .)
 
       - uses: actions/upload-artifact@v4
+        id: upload
         with:
           name: DesktopBuddy-windows
           path: DesktopBuddy
+
+      - name: Say where to download it
+        run: |
+          {
+            echo "### Windows build ready"
+            echo "Download **[DesktopBuddy-windows](${{ steps.upload.outputs.artifact-url }})** (a zip; you need to be signed in to GitHub),"
+            echo "unzip it anywhere and run \`DesktopBuddy.exe\`."
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Publish release
         if: startsWith(github.ref, 'refs/tags/v')

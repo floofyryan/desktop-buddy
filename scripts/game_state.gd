@@ -1,56 +1,182 @@
 extends Node
-## Autoload: coins, unlocks, loadout, typing stats and achievements.
-## Everything is saved to user://save.json.
+## Autoload: the road trip, unlocks, loadout, typing stats and achievements.
+## Every key typed moves you along the trip (scripts/route.gd) by your stride:
+## the feet per key of the best vehicle you've unlocked.
+## Everything is saved to user://save.json. Each save is written to a
+## temporary file first and the last good save is kept as save.json.bak, so a
+## crash mid-save or a damaged file doesn't lose the trip: loading falls back
+## to the backup, and a damaged file is kept aside rather than saved over.
 
-signal coins_changed
+signal feet_changed
 signal loadout_changed
+## The character's skin, hair or face changed (see scripts/look.gd).
+signal look_changed
 signal settings_changed
-## After each batch of keystrokes: how many keys, coins earned, combo multiplier used.
-signal keys_counted(keys: int, earned: int, multiplier: float)
+## After each batch of keystrokes.
+signal keys_counted(keys: int)
 signal combo_changed(tier: int)
+## An item unlocked by an achievement (trip rewards come with stop_reached).
 signal item_unlocked(item: Dictionary)
+## Arrived at a stop on the trip; `rewards` are the items it just unlocked.
+## `drive` counts the times you've driven this trip, 1 the first time.
+signal stop_reached(stop: Dictionary, drive: int, rewards: Array)
+## Finished one trip and set off on the next (see Route.TRIPS).
+signal trip_started(trip: Dictionary)
 signal achievement_unlocked(achievement: Dictionary)
 signal daily_bonus_awarded(amount: int)
+## Typed half of today's goal (settings.daily_goal keys).
+signal goal_halfway
+## Typed today's goal: `bonus` feet, and `streak` days in a row now.
+signal daily_goal_reached(bonus: int, streak: int)
+## Got the postcard of one of the trip's big (major) stops.
+signal postcard_collected(stop: Dictionary)
+## Something happened by the road (see scripts/roadside.gd); `feet` is its bonus.
+signal roadside_event(event: Dictionary, feet: int)
+## A town along the road just passed: {name, state, population} (Route.town_info).
+signal town_reached(town: Dictionary)
+## A souvenir picked up from a place the road went past (Souvenirs.LIST).
+signal souvenir_found(souvenir: Dictionary)
+## A minute of typing faster than ever before (in the days kept).
+signal typing_record(wpm: int)
 
 const SAVE_PATH := "user://save.json"
 const AUTOSAVE_INTERVAL := 10.0
 const HISTORY_DAYS := 60
+const MONTHS_KEPT := 24
 
 const DAILY_BONUS_KEYS := 1000
-const DAILY_BONUS_COINS := 500
+const DAILY_BONUS_FEET := 1000
 const STREAK_MIN_KEYS := 500
+## The daily goals you can pick in the Stats tab, in keys.
+## Typing speed: a word is 5 keys; a pause longer than this many seconds
+## doesn't count as time spent typing.
+const KEYS_PER_WORD := 5.0
+const TYPING_PAUSE := 2.0
+## A day's average needs this much typing time to count.
+const WPM_MIN_SECONDS := 30.0
+## A record is only cheered from this speed up.
+const WPM_RECORD_MIN := 20
 
-## Typing combos: keep up COMBO_KPS keys/second for COMBO_WARMUP seconds for x1.5,
-## and COMBO_KPS_2 for x2.
+const DAILY_GOALS := [1000, 2500, 5000, 10000, 20000]
+## Reaching the goal is worth this share of its keys in feet, plus 10% more
+## for each day in a row (up to double).
+const GOAL_BONUS_SHARE := 0.1
+
+## Typing combos: keep up COMBO_KPS keys/second for COMBO_WARMUP seconds to
+## start cruising (tier 1), and COMBO_KPS_2 for full throttle (tier 2).
+## They don't add distance; they make the buddy go faster and shoot flames.
 const COMBO_WINDOW := 3.0
 const COMBO_WARMUP := 4.0
 const COMBO_KPS := 3.0
 const COMBO_KPS_2 := 6.0
-const COMBO_MULTIPLIERS := [1.0, 1.5, 2.0]
+const COMBO_NAMES := ["", "Cruising", "Full throttle"]
 
-var coins := 0
+## Feet travelled on all the trips: your stride per key typed, plus bonuses.
+var feet := 0
+## The trip you're on (an id in Route.TRIPS) and how far into it, in feet.
+var trip_id: String = Route.TRIPS[0].id
+var trip_at := 0
+## The trip to take after this one ("" for the next in the usual order).
+var next_trip_id := ""
+## A trip of your own: the stops the drive you're on starts and ends at
+## ("" for the trip's own start and end), and those for the next drive.
+## Starting part-way along, you set off from that stop; ending early, the
+## drive is over there. Only the whole trip counts in `trips_done`.
+var drive_from := ""
+var drive_to := ""
+var next_from := ""
+var next_to := ""
+## The stop the drive just finished at, while its stop is told of.
+var drive_ended_at := ""
+## The day the trip you're on began ("" if not known, in saves from before).
+var trip_began := ""
+const CHANGE_TRIP_MILES := 25
+## How many times each trip has been driven to the end: trip id -> count.
+var trips_done := {}
+## Feet travelled today, for the Garage.
+var feet_today := 0
+var feet_today_day := ""
 var total_keys := 0
 var owned := {}  # item id -> true (only items that aren't free)
 var loadout := Catalog.DEFAULT_LOADOUT.duplicate()
+var look := Look.DEFAULT.duplicate()
 var engine_level := 0
 var history := {}  # "YYYY-MM-DD" -> keys typed that day
 var achievements := {}  # achievement id -> true
-var stats := {throws = 0, max_combo = 0, pets = 0}
-var settings := {muted = false, paused = false, autostart = false}
+var stats := {throws = 0, max_combo = 0, pets = 0, roadside = 0}
+## ui_scale 0 means "match the screen" (see UiTheme.ui_scale).
+var settings := {muted = false, paused = false, autostart = false, daily_goal = 2500, engine_sounds = true,
+		chatty = true, roadside = true, weather = true, stop_card = true, town_signs = true, terrain_map = false,
+		ui_scale = 0.0, check_updates = true, high_contrast = false, colour_blind = false, tour_done = false}
 var last_bonus_day := ""
+## Postcards from the big stops: stop id -> the day it was collected ("" if unknown).
+var postcards := {}
+## The trip day by day: "YYYY-MM-DD" -> {start, end (feet), stops (ids passed)}.
+var trip_log := {}
+## Each finished drive of a trip, oldest first, for the trip log:
+## {trip, drive, began, ended, days, best_day, best_miles, ride, postcards,
+## souvenirs, unlocked} (the postcards, souvenirs and rewards first got on it).
+var trip_runs := []
+## The drive you're on, for its trip_runs entry when it's done: {days (day ->
+## feet), rides (vehicle -> feet), postcards, souvenirs, unlocked}.
+var trip_run := _new_run()
+const RUNS_KEPT := 300
+## Souvenirs the drive just finished already counted, so the next doesn't.
+var _run_claimed := {}
+## Typing time each day, for words per minute: "YYYY-MM-DD" -> {keys, secs
+## (seconds spent typing), best (the fastest minute's words per minute)}.
+var typing := {}
+## Days the daily goal was met: "YYYY-MM-DD" -> true.
+var goal_days := {}
+## Totals for each month, for the year in review: "YYYY-MM" -> {keys, feet,
+## stops, trips, best_day, best_keys}. Kept for MONTHS_KEPT months.
+var months := {}
+## Keys left that go twice as far, from a roadside boost.
+var boost_keys := 0
+## The update check (see Updates): the day it last asked GitHub, the newest
+## version it heard of, and the one the buddy last mentioned.
+var update_checked := ""
+var update_latest := ""
+var update_told := ""
 ## Where the buddy window was, so it comes back to the same spot. null = never saved.
 var window_position = null
 var combo_tier := 0
+## Where the game is saved (tests use another file).
+var save_path := SAVE_PATH
+## Loaded from the backup because the save was damaged.
+var recovered_from_backup := false
+## Set once another save has been put in place (import_save): nothing is saved
+## over it before the restart that loads it.
+var _save_locked := false
 
-var _coin_fraction := 0.0
 var _combo_samples: Array = []  # [seconds, count]
 var _combo_time := 0.0
 var _dirty := false
 var _autosave_timer := 0.0
+## The part of a foot left over when the stride isn't a whole number.
+var _feet_fraction := 0.0
+## While typing is counted, add_feet leaves the achievements to add_keys.
+var _checks_held := false
+var _keys_to_event := Roadside.next_gap()
+## For typing speed: when keys last came in, when the current spell of typing
+## began, the last minute's [seconds, keys], and the record when it began.
+var _last_key_time := -100.0
+var _spell_began := 0.0
+var _minute: Array = []
+var _record_to_beat := 0
 
 
 func _ready() -> void:
+	if get_tree().get_script() != null:
+		# Started by a script such as tests/run_tests.gd, not as the game:
+		# keep away from the real save.
+		save_path = "user://script_run_save.json"
 	load_game()
+	UiTheme.apply_palette(settings.high_contrast, settings.colour_blind)
+	# The first postcard comes with the start of the trip.
+	var start: Dictionary = Route.TRIPS[0].stops[0]
+	if not postcards.has(start.id):
+		postcards[start.id] = today()
 	KeyCounter.keys_typed.connect(add_keys)
 	_check_achievements()
 
@@ -73,26 +199,102 @@ func _notification(what: int) -> void:
 func add_keys(count: int) -> void:
 	if settings.paused or count <= 0:
 		return
+	# Achievements are checked once, at the end, rather than after each step.
+	_checks_held = true
 	total_keys += count
 	var day := today()
 	history[day] = history.get(day, 0) + count
+	var month := _month(day)
+	month.keys += count
+	if history[day] > month.best_keys:
+		month.best_keys = history[day]
+		month.best_day = day
+	if history[day] >= STREAK_MIN_KEYS and history[day] - count < STREAK_MIN_KEYS:
+		month.streak = maxi(month.streak, streak())
 	_combo_samples.append([_now(), count])
+	_time_typing(day, count, _now())
+	_dirty = true
+	keys_counted.emit(count)
+	var boosted := mini(count, boost_keys)
+	boost_keys -= boosted
+	_feet_fraction += (count + boosted) * stride()
+	var gained := int(_feet_fraction)
+	_feet_fraction -= gained
+	add_feet(gained)
 
-	var multiplier: float = COMBO_MULTIPLIERS[combo_tier]
-	var exact := count * multiplier + _coin_fraction
-	var earned := int(exact)
-	_coin_fraction = exact - earned
-	coins += earned
+	_keys_to_event -= count
+	if _keys_to_event <= 0:
+		_keys_to_event = Roadside.next_gap()
+		if settings.roadside:
+			_roadside_event()
+
+	_check_goal(day, history[day] - count, history[day])
 
 	if last_bonus_day != day and history[day] >= DAILY_BONUS_KEYS:
 		last_bonus_day = day
-		coins += DAILY_BONUS_COINS
-		daily_bonus_awarded.emit(DAILY_BONUS_COINS)
-
-	_dirty = true
-	keys_counted.emit(count, earned, multiplier)
-	coins_changed.emit()
+		daily_bonus_awarded.emit(DAILY_BONUS_FEET)
+		add_feet(DAILY_BONUS_FEET)
+	_checks_held = false
 	_check_achievements()
+
+
+## Counts the time spent typing and the fastest minute of it. `now` is in
+## seconds (the tests pass their own).
+func _time_typing(day: String, count: int, now: float) -> void:
+	if not typing.has(day):
+		typing[day] = {keys = 0, secs = 0.0, best = 0}
+	var entry: Dictionary = typing[day]
+	var gap := now - _last_key_time
+	if gap > TYPING_PAUSE:
+		_spell_began = now
+		_minute.clear()
+		_record_to_beat = best_wpm_ever()
+	else:
+		entry.secs += gap
+	entry.keys += count
+	_last_key_time = now
+	_minute.append([now, count])
+	while _minute[0][0] <= now - 60.0:
+		_minute.pop_front()
+	if now - _spell_began < 60.0:
+		return  # not a whole minute yet
+	var keys := 0
+	for sample in _minute:
+		keys += sample[1]
+	var wpm := int(keys / KEYS_PER_WORD)
+	if wpm > entry.best:
+		entry.best = wpm
+	if wpm > _record_to_beat and wpm >= WPM_RECORD_MIN and _record_to_beat > 0:
+		_record_to_beat = 9999  # once a spell
+		typing_record.emit(wpm)
+
+
+## Average words per minute on `day`, over the time spent typing; 0 if there
+## wasn't enough of it.
+func wpm_on(day: String) -> int:
+	var entry: Dictionary = typing.get(day, {})
+	if entry.get("secs", 0.0) < WPM_MIN_SECONDS:
+		return 0
+	return int(round(entry.keys / KEYS_PER_WORD / (entry.secs / 60.0)))
+
+
+## Average words per minute over the last `days` days (today included).
+func wpm_over(days: int) -> int:
+	var keys := 0
+	var secs := 0.0
+	for i in days:
+		var entry: Dictionary = typing.get(shift_day(today(), -i), {})
+		keys += entry.get("keys", 0)
+		secs += entry.get("secs", 0.0)
+	return int(round(keys / KEYS_PER_WORD / (secs / 60.0))) if secs >= WPM_MIN_SECONDS else 0
+
+
+## The fastest minute in the days kept.
+func best_wpm_ever() -> int:
+	var best := 0
+	for day in typing:
+		best = maxi(best, typing[day].best)
+	return best
 
 
 func _update_combo(delta: float) -> void:
@@ -115,6 +317,30 @@ func _update_combo(delta: float) -> void:
 			stats.max_combo = tier
 			_dirty = true
 			_check_achievements()
+
+
+func _check_goal(day: String, before: int, now: int) -> void:
+	var goal: int = settings.daily_goal
+	if before < goal / 2 and now >= goal / 2 and now < goal:
+		goal_halfway.emit()
+	if now >= goal and not goal_days.has(day):
+		goal_days[day] = true
+		var days := goal_streak()
+		var bonus := int(goal * GOAL_BONUS_SHARE * stride() * minf(1.0 + 0.1 * (days - 1), 2.0))
+		daily_goal_reached.emit(bonus, days)
+		add_feet(bonus)
+
+
+## Days in a row the daily goal was met, counting today once it's met.
+func goal_streak() -> int:
+	var day := today()
+	if not goal_days.has(day):
+		day = shift_day(day, -1)
+	var n := 0
+	while goal_days.has(day):
+		n += 1
+		day = shift_day(day, -1)
+	return n
 
 
 func keys_today() -> int:
@@ -155,32 +381,533 @@ static func _now() -> float:
 	return Time.get_ticks_msec() / 1000.0
 
 
-# --- Shop -------------------------------------------------------------------
+# --- The trip -----------------------------------------------------------------
 
-func add_coins(amount: int) -> void:
-	coins += amount
+## Feet per key: the stride of the best vehicle you've unlocked, times the
+## engine upgrade.
+func stride() -> float:
+	return best_vehicle().feet * speed_multiplier()
+
+
+func best_vehicle() -> Dictionary:
+	var best: Dictionary = Catalog.VEHICLES[0]
+	for vehicle in Catalog.VEHICLES:
+		if owns(vehicle.id) and vehicle.feet > best.feet:
+			best = vehicle
+	return best
+
+
+## The trip you're on.
+func trip() -> Dictionary:
+	return Route.find_trip(trip_id)
+
+
+## The trip you'll take after this one.
+func upcoming_trip() -> Dictionary:
+	if next_trip_id != "" and Route.find_trip(next_trip_id).id == next_trip_id:
+		return Route.find_trip(next_trip_id)
+	return Route.after(trip_id)
+
+
+func choose_next_trip(id: String) -> void:
+	if id != upcoming_trip().id:
+		next_from = ""
+		next_to = ""
+	next_trip_id = "" if id == Route.after(trip_id).id else id
 	_dirty = true
-	coins_changed.emit()
+	feet_changed.emit()
+
+
+## Where the drive you're on starts and ends, in feet into its trip.
+func drive_start_feet() -> int:
+	var stop := _stop_on(trip(), drive_from)
+	return 0 if stop.is_empty() else Route.feet_at(stop)
+
+
+func drive_end_feet() -> int:
+	var stop := _stop_on(trip(), drive_to)
+	return Route.trip_feet(trip()) if stop.is_empty() else Route.feet_at(stop)
+
+
+## Whether the drive you're on is only part of its trip.
+func is_part_trip() -> bool:
+	return drive_start_feet() > 0 or drive_end_feet() < Route.trip_feet(trip())
+
+
+## The stop the drive you're on ends at.
+func drive_end_stop() -> Dictionary:
+	var stop := _stop_on(trip(), drive_to)
+	return trip().stops[-1] if stop.is_empty() else stop
+
+
+## The drive's name: the trip's, or "Great Lakes, Marquette to Duluth".
+func drive_name() -> String:
+	if not is_part_trip():
+		return trip().name
+	return "%s, %s to %s" % [trip().name, Route.current_stop(trip(), drive_start_feet()).name, drive_end_stop().name]
+
+
+## The next drive, e.g. "Great Lakes, from Marquette to Duluth".
+func next_drive_text() -> String:
+	var trip := upcoming_trip()
+	var a := _stop_on(trip, next_from)
+	var b := _stop_on(trip, next_to)
+	return "%s, from %s to %s" % [trip.name, trip.from if a.is_empty() else a.name, trip.to if b.is_empty() else b.name]
+
+
+## Whether reaching `stop` just finished a drive (the end of a trip, or of a
+## trip of your own), for the welcome and the card at the stop.
+func ends_drive(stop: Dictionary) -> bool:
+	return stop.get("id", "") == drive_ended_at
+
+
+## A stop on `trip` by id, or {}.
+static func _stop_on(trip: Dictionary, id: String) -> Dictionary:
+	if id == "":
+		return {}
+	for stop in trip.stops:
+		if stop.id == id:
+			return stop
+	return {}
+
+
+## Plans the next drive: `id`'s trip from stop `from` to stop `to` ("" for
+## its start or end). A start at or after the end is put right: the whole trip.
+## Just after setting off, it changes the drive you've begun instead.
+func plan_trip(id: String, from: String, to: String) -> void:
+	var trip := Route.find_trip(id)
+	if trip.id != id:
+		return
+	var a := _stop_on(trip, from)
+	var b := _stop_on(trip, to)
+	if a == trip.stops[0]:
+		from = ""
+	if b == trip.stops[-1]:
+		to = ""
+	if a.is_empty():
+		from = ""
+	if b.is_empty():
+		to = ""
+	if from != "" and to != "" and Route.feet_at(a) >= Route.feet_at(b):
+		from = ""
+		to = ""
+	if can_change_trip():
+		_set_off(trip, from, to)
+		return
+	next_trip_id = "" if id == Route.after(trip_id).id else id
+	next_from = from
+	next_to = to
+	_dirty = true
+	feet_changed.emit()
+
+
+func current_stop() -> Dictionary:
+	return Route.current_stop(trip(), trip_at)
+
+
+func next_stop() -> Dictionary:
+	return Route.next_stop(trip(), trip_at)
+
+
+## Moves along the trip, stopping off at every stop passed on the way, and
+## on to the next trip at the end of one.
+func add_feet(amount: int) -> void:
+	if amount <= 0:
+		return
+	feet += amount
+	var day := today()
+	if feet_today_day != day:
+		feet_today_day = day
+		feet_today = 0
+	feet_today += amount
+	_dirty = true
+	var entry := _log_day(day, feet - amount)
+	entry.vehicles[loadout.vehicle] = entry.vehicles.get(loadout.vehicle, 0) + amount
+	var month := _month(day)
+	month.feet += amount
+	month.vehicles[loadout.vehicle] = month.vehicles.get(loadout.vehicle, 0) + amount
+	var left := amount
+	var passed_town := -1
+	var had_souvenirs := souvenirs_found()
+	drive_ended_at = ""
+	while left > 0:
+		var length := drive_end_feet()
+		var step := mini(left, length - trip_at)
+		var from := trip_at
+		trip_at += step
+		left -= step
+		trip_run.days[day] = trip_run.days.get(day, 0) + step
+		trip_run.rides[loadout.vehicle] = trip_run.rides.get(loadout.vehicle, 0) + step
+		var town := _last_town_between(from, trip_at)
+		if town >= 0:
+			passed_town = town
+		for stop in Route.stops_between(trip(), from, trip_at):
+			trip_log[day].stops.append(stop.id)
+			_month(day).stops += 1
+			if Route.feet_at(stop) >= length:
+				drive_ended_at = stop.id
+			var rewards := []
+			for id in stop.rewards:
+				if not owns(id):
+					_unlock(id, false)
+					rewards.append(Catalog.find_any(id))
+					trip_run.unlocked.append(id)
+			stop_reached.emit(stop, trips_done.get(trip_id, 0) + 1, rewards)
+			_collect_postcard(stop)
+		if trip_at >= length:
+			_finish_run(had_souvenirs)
+			_start_next_trip()
+	trip_log[day].end = feet
+	trip_log[day].to_stop = current_stop().id
+	trip_log[day].to_at = trip_at
+	trip_log[day].to_trip = trip_id
+	feet_changed.emit()
+	if passed_town >= 0:
+		town_reached.emit(Route.town_info(passed_town))
+	var souvenirs := souvenirs_found()
+	if souvenirs.size() > had_souvenirs.size():
+		for id in souvenirs:
+			if not had_souvenirs.has(id):
+				_log_day(day).get_or_add("souvenirs", []).append(id)
+				if not _run_claimed.has(id):
+					trip_run.souvenirs.append(id)
+				_month(day).souvenirs += 1
+				souvenir_found.emit(Souvenirs.find(id))
+	_run_claimed.clear()
+	if not _checks_held:
+		_check_achievements()
+
+
+## The last town along the road (its index in MapShapes.route_towns()) that's
+## after `from` and up to `to` on this trip, or -1. Towns that share a name
+## with one of the trip's stops are left to the stop.
+func _last_town_between(from: int, to: int) -> int:
+	var marks: Array = Route.town_marks().get(trip_id, [])
+	var first := marks.bsearch_custom([from, null], func(x, y): return x[0] <= y[0])
+	var last := marks.bsearch_custom([to, null], func(x, y): return x[0] <= y[0])
+	if first >= last:
+		return -1
+	var stops := {}
+	for stop in trip().stops:
+		stops[stop.name] = true
+	for i in range(last - 1, first - 1, -1):
+		if not stops.has(MapShapes.route_towns()[marks[i][1]][0]):
+			return marks[i][1]
+	return -1
+
+
+func _roadside_event() -> void:
+	var event := Roadside.pick(current_stop().region)
+	stats.roadside += 1
+	_log_day(today()).events.append(event.id)
+	var bonus := 0
+	if event.kind == "boost":
+		boost_keys += event.keys
+	else:
+		bonus = int(event.keys * stride())
+	roadside_event.emit(event, bonus)
+	add_feet(bonus)
+
+
+static func _strings(from: Dictionary, key: String) -> Array:
+	var list = from.get(key, [])
+	return Array(list).map(func(item): return str(item)) if list is Array else []
+
+
+## A trip log entry as saved, with JSON's floats made whole again.
+static func _load_run(run: Dictionary) -> Dictionary:
+	return {trip = str(run.trip), drive = int(run.get("drive", 1)), began = str(run.get("began", "")),
+			ended = str(run.get("ended", "")), days = int(run.get("days", 0)), best_day = str(run.get("best_day", "")),
+			best_miles = int(run.get("best_miles", 0)), ride = str(run.get("ride", "")),
+			postcards = _strings(run, "postcards"), souvenirs = _strings(run, "souvenirs"), unlocked = _strings(run, "unlocked"),
+			part = _strings(run, "part")}
+
+
+static func _new_run() -> Dictionary:
+	return {days = {}, rides = {}, postcards = [], souvenirs = [], unlocked = []}
+
+
+## Puts the drive just finished in the trip log: when, how long, its best
+## day and favourite ride, and what you first got on it (`had_souvenirs`:
+## those you had before the keys that finished it).
+func _finish_run(had_souvenirs: Dictionary) -> void:
+	for id in souvenirs_found():
+		if not had_souvenirs.has(id) and not id in trip_run.souvenirs:
+			trip_run.souvenirs.append(id)
+	for id in trip_run.souvenirs:
+		_run_claimed[id] = true
+	var best_day := ""
+	for each in trip_run.days:
+		if best_day == "" or trip_run.days[each] > trip_run.days[best_day]:
+			best_day = each
+	var ride := ""
+	for each in trip_run.rides:
+		if ride == "" or trip_run.rides[each] > trip_run.rides[ride]:
+			ride = each
+	trip_runs.append({trip = trip_id, drive = trips_done.get(trip_id, 0) + 1, began = trip_began, ended = today(),
+			part = [Route.current_stop(trip(), drive_start_feet()).id, drive_end_stop().id] if is_part_trip() else [],
+			days = trip_recap(trip()).days, best_day = best_day,
+			best_miles = int(trip_run.days.get(best_day, 0) / Route.FEET_PER_MILE), ride = ride,
+			postcards = trip_run.postcards.duplicate(), souvenirs = trip_run.souvenirs.duplicate(),
+			unlocked = trip_run.unlocked.duplicate()})
+	if trip_runs.size() > RUNS_KEPT:
+		trip_runs = trip_runs.slice(trip_runs.size() - RUNS_KEPT)
+	trip_run = _new_run()
+
+
+## The trip log's drives of one trip, oldest first.
+func runs_of(id: String) -> Array:
+	return trip_runs.filter(func(run): return run.trip == id)
+
+
+func _start_next_trip() -> void:
+	if not is_part_trip():
+		trips_done[trip_id] = trips_done.get(trip_id, 0) + 1
+	_month().trips += 1
+	trip_id = upcoming_trip().id
+	next_trip_id = ""
+	drive_from = next_from
+	drive_to = next_to
+	next_from = ""
+	next_to = ""
+	trip_at = drive_start_feet()
+	trip_began = today()
+	_collect_postcard(Route.current_stop(trip(), trip_at))
+	trip_started.emit(trip())
+
+
+## Whether you can still swap the trip you're on for another: just after
+## finishing one, in the first few miles of the next (the award for the
+## finished trip can carry you a little way along).
+func can_change_trip() -> bool:
+	var finished := 0
+	for id in trips_done:
+		finished += trips_done[id]
+	return finished > 0 and trip_at - drive_start_feet() < CHANGE_TRIP_MILES * Route.FEET_PER_MILE
+
+
+## Sets off on another trip instead of the one just begun.
+func change_trip(id: String) -> void:
+	var trip := Route.find_trip(id)
+	if trip.id != id or id == trip_id or not can_change_trip():
+		return
+	_set_off(trip, "", "")
+
+
+## Sets off on `trip`, from stop `from` to stop `to`, instead of the drive just begun.
+func _set_off(trip: Dictionary, from: String, to: String) -> void:
+	# The postcard from the start of the drive you didn't take, if it was
+	# only just given for setting off.
+	var start: String = Route.current_stop(trip(), drive_start_feet()).id
+	if trips_done.get(trip_id, 0) == 0 and postcards.get(start, "") == trip_began:
+		postcards.erase(start)
+	trip_id = trip.id
+	next_trip_id = ""
+	drive_from = from
+	drive_to = to
+	next_from = ""
+	next_to = ""
+	trip_at = drive_start_feet()
+	trip_run = _new_run()
+	_collect_postcard(Route.current_stop(trip, trip_at))
+	_dirty = true
+	trip_started.emit(trip)
+	feet_changed.emit()
+
+
+## How a trip went, for the card at its end: its miles, the days it took
+## (0 if not known), and the postcards and souvenirs you have from it.
+func trip_recap(trip: Dictionary) -> Dictionary:
+	var days := 0
+	if trip_began != "":
+		days = int((Time.get_unix_time_from_datetime_string(today()) - Time.get_unix_time_from_datetime_string(trip_began)) / 86400) + 1
+	# A trip of your own counts only its own part of the road.
+	var from := 0
+	var to := Route.trip_feet(trip)
+	if trip.id == trip_id:
+		from = drive_start_feet()
+		to = drive_end_feet()
+	var majors: Array = trip.stops.filter(func(stop): return stop.get("major", false) \
+			and Route.feet_at(stop) >= from and Route.feet_at(stop) <= to)
+	var ids := {}
+	for mark in Souvenirs.marks(trip):
+		if mark[0] >= from and mark[0] <= to:
+			ids[mark[1]] = true
+	var found := souvenirs_found()
+	return {miles = (to - from) / Route.FEET_PER_MILE, days = days, postcards = [majors.filter(func(stop): return postcards.has(stop.id)).size(), majors.size()],
+			souvenirs = [ids.keys().filter(func(id): return found.has(id)).size(), ids.size()]}
+
+
+## The trip log's entry for `day` (see trip_log), started if it's new:
+## where the day's drive began, what was ridden, unlocked, met by the road
+## and what the weather did, for the day's line in the road-trip journal.
+func _log_day(day: String, start := feet) -> Dictionary:
+	if not trip_log.has(day):
+		trip_log[day] = {start = start, end = start, stops = [], from_stop = current_stop().id, from_at = trip_at,
+				to_stop = current_stop().id, to_at = trip_at, to_trip = trip_id, vehicles = {}, unlocked = [],
+				events = [], weather = [], souvenirs = []}
+	return trip_log[day]
+
+
+## The day you picked up a souvenir ("" if the log doesn't say).
+func souvenir_day(id: String) -> String:
+	var days := trip_log.keys()
+	days.sort()
+	for day in days:
+		if id in trip_log[day].get("souvenirs", []):
+			return day
+	return ""
+
+
+## Notes the weather on the road today (once each kind), for the journal.
+func note_weather(kind: String) -> void:
+	if kind == "clear" or not trip_log.has(today()):
+		return
+	var seen: Array = trip_log[today()].weather
+	if kind not in seen:
+		seen.append(kind)
+		_dirty = true
+
+
+## This month's totals (or `day`'s month), made if it's new.
+func _month(day := today()) -> Dictionary:
+	var key := day.left(7)
+	if not months.has(key):
+		months[key] = {keys = 0, feet = 0, stops = 0, trips = 0, best_day = "", best_keys = 0, streak = 0, vehicles = {},
+				souvenirs = 0}
+	return months[key]
+
+
+## A year's trip in numbers, for the Stats tab's year in review.
+func year_review(year: int) -> Dictionary:
+	var prefix := str(year)
+	var review := {year = year, keys = 0, feet = 0, stops = 0, trips = 0, best_day = "", best_keys = 0,
+			month_keys = [], busiest_month = 0, postcards = 0, streak = 0, vehicles = {}, favourite = "",
+			favourite_feet = 0, souvenirs = 0, new_trips = []}
+	for m in 12:
+		var month: Dictionary = months.get("%s-%02d" % [prefix, m + 1], {})
+		var keys: int = month.get("keys", 0)
+		review.month_keys.append(keys)
+		review.keys += keys
+		review.feet += month.get("feet", 0)
+		review.stops += month.get("stops", 0)
+		review.trips += month.get("trips", 0)
+		review.souvenirs += month.get("souvenirs", 0)
+		if month.get("best_keys", 0) > review.best_keys:
+			review.best_keys = month.best_keys
+			review.best_day = month.best_day
+		if keys > review.month_keys[review.busiest_month]:
+			review.busiest_month = m
+		review.streak = maxi(review.streak, month.get("streak", 0))
+		var rides: Dictionary = month.get("vehicles", {})
+		for id in rides:
+			review.vehicles[id] = review.vehicles.get(id, 0) + rides[id]
+	for id in review.vehicles:
+		if review.vehicles[id] > review.favourite_feet:
+			review.favourite = id
+			review.favourite_feet = review.vehicles[id]
+	for id in postcards:
+		if str(postcards[id]).begins_with(prefix):
+			review.postcards += 1
+	# Trips finished for the first time this year, in the order you did them.
+	for run in trip_runs:
+		if run.drive == 1 and run.ended.begins_with(prefix):
+			review.new_trips.append(run.trip)
+	return review
+
+
+func _collect_postcard(stop: Dictionary) -> void:
+	if stop.get("major", false) and not postcards.has(stop.id):
+		postcards[stop.id] = today()
+		trip_run.postcards.append(stop.id)
+		postcard_collected.emit(stop)
+
+
+## The states you've been through: those with a stop you've passed, on a
+## trip you've finished or the one you're on.
+func states_seen() -> Dictionary:
+	var states := {}
+	for each in Route.TRIPS:
+		var done: bool = trips_done.get(each.id, 0) > 0
+		for stop in each.stops:
+			if done or (each.id == trip_id and Route.feet_at(stop) <= trip_at):
+				states[stop.state] = true
+	return states
+
+
+## How many different numbered (or named) roads you've driven on: every road
+## of the trips you've finished, and the ones you've reached on this one.
+func roads_driven() -> int:
+	return roads_driven_set().size()
+
+
+## The roads you've driven on, as road name -> true.
+func roads_driven_set() -> Dictionary:
+	return _passed("roads", func(trip): return Route.road_marks(trip))
+
+
+## How many of the towns along the roads (data/route_town_marks.json) you've
+## passed, on the trips you've finished and so far on this one.
+func towns_passed() -> int:
+	return _passed("towns", func(trip): return Route.town_marks().get(trip.id, [])).size()
+
+
+## The souvenirs (Souvenirs.LIST) you've picked up, as id -> true: from the
+## places passed on the trips you've finished and so far on this one.
+func souvenirs_found() -> Dictionary:
+	return _passed("souvenirs", func(trip): return Souvenirs.marks(trip))
+
+
+var _passed_cache := {}
+
+
+## The different things in `marks_of` (a trip -> [[feet, thing], ...] in
+## order) passed so far, as thing -> true. Remembered until you pass another
+## one, as it's asked after every key.
+func _passed(kind: String, marks_of: Callable) -> Dictionary:
+	var done := Route.TRIPS.filter(func(each): return trips_done.get(each.id, 0) > 0 and each.id != trip_id)
+	var marks: Array = marks_of.call(trip())
+	var reached := marks.bsearch_custom([trip_at, null], func(x, y): return x[0] <= y[0])
+	var key := "%s|%s|%d" % [",".join(done.map(func(each): return each.id)), trip_id, reached]
+	var cached: Array = _passed_cache.get(kind, [])
+	if not cached.is_empty() and cached[0] == key:
+		return cached[1]
+	var seen := {}
+	for each in done:
+		for mark in marks_of.call(each):
+			seen[mark[1]] = true
+	# The trip you're on counts in full once you've finished it before.
+	var upto: int = marks.size() if trips_done.get(trip_id, 0) > 0 else reached
+	for i in upto:
+		seen[marks[i][1]] = true
+	_passed_cache[kind] = [key, seen]
+	return seen
+
+
+func trips_completed() -> int:
+	var total := 0
+	for id in trips_done:
+		total += trips_done[id]
+	return total
+
+
+func today_feet() -> int:
+	return feet_today if feet_today_day == today() else 0
 
 
 func owns(id: String) -> bool:
-	return owned.has(id) or Catalog.find_any(id).get("price", -1) == 0
+	return owned.has(id) or Catalog.find_any(id).get("free", false)
 
 
-func can_afford(price: int) -> bool:
-	return price >= 0 and coins >= price
-
-
-func buy(slot: String, id: String) -> bool:
-	var item := Catalog.find(slot, id)
-	if item.is_empty() or owns(id) or not can_afford(item.price):
-		return false
-	coins -= item.price
-	_unlock(id)
-	coins_changed.emit()
-	equip(slot, id)
-	_check_achievements()
-	return true
+## What it takes to unlock an item, e.g. "Reach Tulsa, OK" or "Achievement: Legend".
+func unlock_hint(id: String) -> String:
+	var stop := Route.stop_for(id)
+	if not stop.is_empty():
+		return "Unlocks in %s" % Route.label(stop)
+	var ach := Catalog.achievement_for(id)
+	if not ach.is_empty():
+		return "Achievement: %s" % ach.name
+	return ""
 
 
 func equip(slot: String, id: String) -> void:
@@ -191,30 +918,22 @@ func equip(slot: String, id: String) -> void:
 	loadout_changed.emit()
 
 
+## Changes one part of the character's look, e.g. set_look("hair", "afro").
+func set_look(part: String, value) -> void:
+	look[part] = value
+	look = Look.cleaned(look)
+	_dirty = true
+	look_changed.emit()
+
+
+func replace_look(new_look: Dictionary) -> void:
+	look = Look.cleaned(new_look)
+	_dirty = true
+	look_changed.emit()
+
+
 func equipped(slot: String) -> Dictionary:
 	return Catalog.find(slot, loadout[slot])
-
-
-func has_vehicle() -> bool:
-	for vehicle in Catalog.VEHICLES:
-		if vehicle.price != 0 and owns(vehicle.id):
-			return true
-	return false
-
-
-func buy_engine_upgrade() -> bool:
-	var next := engine_level + 1
-	if not has_vehicle() or next >= Catalog.ENGINE_LEVELS.size():
-		return false
-	var price: int = Catalog.ENGINE_LEVELS[next].price
-	if not can_afford(price):
-		return false
-	coins -= price
-	engine_level = next
-	_dirty = true
-	coins_changed.emit()
-	loadout_changed.emit()
-	return true
 
 
 func speed_multiplier() -> float:
@@ -229,10 +948,19 @@ func paint_color(time: float) -> Color:
 	return Color(color)
 
 
-func _unlock(id: String) -> void:
+func _unlock(id: String, announce := true) -> void:
 	owned[id] = true
 	_dirty = true
-	item_unlocked.emit(Catalog.find_any(id))
+	var unlocked: Array = _log_day(today()).unlocked
+	if id not in unlocked:
+		unlocked.append(id)
+	# Engines install themselves.
+	for level in Catalog.ENGINE_LEVELS.size():
+		if Catalog.ENGINE_LEVELS[level].id == id:
+			engine_level = maxi(engine_level, level)
+			loadout_changed.emit()
+	if announce:
+		item_unlocked.emit(Catalog.find_any(id))
 
 
 # --- Achievements -------------------------------------------------------------
@@ -263,8 +991,26 @@ func stat_value(stat: String) -> int:
 			return stats.throws
 		"pets":
 			return stats.pets
+		"roadside":
+			return stats.roadside
+		"goal_streak":
+			return goal_streak()
 		"items_owned":
-			return owned.size()
+			return owned.keys().filter(func(id): return not id.begins_with("engine_")).size()
+		"trips":
+			return trips_completed()
+		"states":
+			return states_seen().size()
+		"roads":
+			return roads_driven()
+		"towns":
+			return towns_passed()
+		"souvenirs":
+			return souvenirs_found().size()
+		"trips_seen":
+			return Route.TRIPS.filter(func(t): return trips_done.get(t.id, 0) > 0).size()
+		var other when other.begins_with("drove_"):
+			return trips_done.get(other.trim_prefix("drove_"), 0)
 		"vehicles_owned":
 			return Catalog.VEHICLES.filter(func(v): return owns(v.id)).size()
 	return 0
@@ -275,66 +1021,254 @@ func _check_achievements() -> void:
 	var changed := true
 	while changed:
 		changed = false
+		# Some stats are asked by several achievements: work each out once.
+		var values := {}
 		for ach in Catalog.ACHIEVEMENTS:
-			if achievements.has(ach.id) or stat_value(ach.stat) < Catalog.goal_of(ach):
+			if achievements.has(ach.id):
+				continue
+			if not values.has(ach.stat):
+				values[ach.stat] = stat_value(ach.stat)
+			if values[ach.stat] < Catalog.goal_of(ach):
 				continue
 			achievements[ach.id] = true
 			_dirty = true
 			changed = true
-			if ach.has("coins"):
-				add_coins(ach.coins)
 			if ach.has("item"):
 				_unlock(ach.item)
 			achievement_unlocked.emit(ach)
+			if ach.has("feet"):
+				add_feet(ach.feet)
 
 
 # --- Settings & saving ----------------------------------------------------------
 
+## What the update check heard: `version` is the latest release.
+func note_update(version: String) -> void:
+	update_checked = today()
+	update_latest = version
+	_dirty = true
+
+
 func set_setting(key: String, value) -> void:
 	settings[key] = value
+	if key in ["high_contrast", "colour_blind"]:
+		UiTheme.apply_palette(settings.high_contrast, settings.colour_blind)
 	_dirty = true
 	settings_changed.emit()
 
 
 func save_game() -> void:
+	if _save_locked:
+		return
 	var data := {
-		coins = coins,
+		feet = feet,
+		trip_id = trip_id,
+		trip_at = trip_at,
+		trip_miles = trip().stops.map(func(stop): return stop.miles),
+		next_trip_id = next_trip_id,
+		drive_from = drive_from,
+		drive_to = drive_to,
+		next_from = next_from,
+		next_to = next_to,
+		trip_began = trip_began,
+		trips_done = trips_done,
+		feet_today = feet_today,
+		feet_today_day = feet_today_day,
 		total_keys = total_keys,
 		owned = owned.keys(),
 		loadout = loadout,
+		look = look,
 		engine_level = engine_level,
 		history = history,
 		achievements = achievements.keys(),
 		stats = stats,
 		settings = settings,
 		last_bonus_day = last_bonus_day,
+		boost_keys = boost_keys,
+		goal_days = goal_days.keys(),
+		postcards = postcards,
+		trip_log = trip_log,
+		trip_runs = trip_runs,
+		trip_run = trip_run,
+		months = months,
+		typing = typing,
+		update_checked = update_checked,
+		update_latest = update_latest,
+		update_told = update_told,
 		window_position = [window_position.x, window_position.y] if window_position != null else null,
 	}
-	var file := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
-	if file == null:
-		push_error("Could not save game: %s" % error_string(FileAccess.get_open_error()))
-		return
-	file.store_string(JSON.stringify(data, "\t"))
-	_dirty = false
+	if _write_safely(JSON.stringify(data, "\t")):
+		_dirty = false
 	_autosave_timer = 0.0
 
 
-func load_game() -> void:
-	if not FileAccess.file_exists(SAVE_PATH):
+## Copies the game, saved just now, to `path`: to keep or to take to another
+## computer. False if it couldn't be written.
+func export_save(path: String) -> bool:
+	save_game()
+	var text := FileAccess.get_file_as_string(save_path)
+	if text.is_empty():
+		return false
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	if file == null:
+		return false
+	file.store_string(text)
+	file.close()
+	return not _read_save(path).is_empty()
+
+
+## What the save at `path` holds, to show before loading it: {trip, miles,
+## keys, day (the last day typed)}, or {} if it isn't a Desktop Buddy save.
+func describe_save(path: String) -> Dictionary:
+	var data := _read_save(path)
+	if not data.has("total_keys"):
+		return {}
+	var days: Array = (data.get("history", {}) as Dictionary).keys() if data.get("history") is Dictionary else []
+	days.sort()
+	return {trip = Route.find_trip(str(data.get("trip_id", Route.TRIPS[0].id))).name,
+			miles = int(data.get("feet", 0)) / Route.FEET_PER_MILE, keys = int(data.get("total_keys", 0)),
+			day = str(days[-1]) if not days.is_empty() else ""}
+
+
+## Puts the save at `path` in place of this one, which is kept as
+## save.json.before-import. From then on nothing is saved, so the game must be
+## restarted to load it. Returns "" if it worked, or why it didn't.
+func import_save(path: String) -> String:
+	if describe_save(path).is_empty():
+		return "That file isn't a Desktop Buddy save."
+	if ProjectSettings.globalize_path(path) == ProjectSettings.globalize_path(save_path):
+		return "That's the save you're already using."
+	save_game()
+	if FileAccess.file_exists(save_path):
+		DirAccess.open(save_path.get_base_dir()).copy(save_path, save_path + ".before-import")
+	if not _write_safely(FileAccess.get_file_as_string(path)):
+		return "Couldn't copy the save into place."
+	_save_locked = true
+	_dirty = false
+	return ""
+
+
+## Writes the save to a temporary file, keeps the current save (if it's good)
+## as the backup, then puts the new one in its place.
+func _write_safely(text: String) -> bool:
+	var temp := save_path + ".tmp"
+	var file := FileAccess.open(temp, FileAccess.WRITE)
+	if file == null:
+		push_error("Could not save game: %s" % error_string(FileAccess.get_open_error()))
+		return false
+	file.store_string(text)
+	file.close()
+	if _read_save(temp).is_empty():
+		push_error("Could not save game: the new save didn't read back.")
+		return false
+	var dir := DirAccess.open(save_path.get_base_dir())
+	if not _read_save(save_path).is_empty():
+		dir.copy(save_path, save_path + ".bak")
+	if FileAccess.file_exists(save_path):
+		dir.remove(save_path)
+	var error := dir.rename(temp, save_path)
+	if error != OK:
+		push_error("Could not save game: %s" % error_string(error))
+		return false
+	return true
+
+
+## The save at `path` as a dictionary, or {} if it's missing or damaged.
+func _read_save(path: String) -> Dictionary:
+	if not FileAccess.file_exists(path):
+		return {}
+	var data = JSON.parse_string(FileAccess.get_file_as_string(path))
+	return data if data is Dictionary else {}
+
+
+## Where you are on which trip. Saves from before trips were kept had only
+## the total distance, over Route 66 then the Pacific Coast Highway, again
+## and again: work out the same place from that.
+func _load_trip(data: Dictionary) -> void:
+	if data.has("trip_id"):
+		trip_id = Route.find_trip(str(data.trip_id)).id
+		# Put you at the same place between the same two stops if their
+		# miles have changed since the save was made.
+		var old_miles = data.get("trip_miles", Route.MILES_BEFORE_ROADS.get(trip_id, []))
+		var current: Array = trip().stops.map(func(stop): return stop.miles)
+		if old_miles is Array:
+			old_miles = old_miles.map(func(miles): return int(miles))
+		if old_miles is Array and not old_miles.is_empty() and old_miles != current:
+			trip_at = Route.remap_feet(trip(), int(data.get("trip_at", 0)), old_miles)
+		else:
+			trip_at = clampi(int(data.get("trip_at", 0)), 0, Route.trip_feet(trip()) - 1)
+		next_trip_id = str(data.get("next_trip_id", ""))
+		drive_from = str(data.get("drive_from", ""))
+		drive_to = str(data.get("drive_to", ""))
+		if _stop_on(trip(), drive_from).is_empty():
+			drive_from = ""
+		if _stop_on(trip(), drive_to).is_empty() or drive_end_feet() <= drive_start_feet():
+			drive_to = ""
+		trip_at = clampi(trip_at, 0, drive_end_feet() - 1)
+		next_from = str(data.get("next_from", ""))
+		next_to = str(data.get("next_to", ""))
+		trip_began = str(data.get("trip_began", ""))
+		var done = data.get("trips_done", {})
+		if done is Dictionary:
+			for id in done:
+				trips_done[str(id)] = int(done[id])
 		return
-	var data = JSON.parse_string(FileAccess.get_file_as_string(SAVE_PATH))
-	if not data is Dictionary:
-		push_error("Save file is corrupt; starting fresh.")
+	var order := ["route66", "pacific"]
+	var cycle := 0
+	for id in order:
+		cycle += Route.trip_feet(Route.find_trip(id))
+	var rounds := feet / cycle
+	var left := feet % cycle
+	for id in order:
+		trips_done[id] = rounds
+	for id in order:
+		var length := Route.trip_feet(Route.find_trip(id))
+		if left < length:
+			trip_id = id
+			trip_at = left
+			break
+		left -= length
+		trips_done[id] += 1
+	for id in trips_done.keys():
+		if trips_done[id] == 0:
+			trips_done.erase(id)
+
+
+func load_game() -> void:
+	var data := _read_save(save_path)
+	if data.is_empty() and FileAccess.file_exists(save_path):
+		# Damaged: keep it aside so it isn't saved over, then try the backups.
+		var aside := "%s.damaged-%d" % [save_path, int(Time.get_unix_time_from_system())]
+		DirAccess.open(save_path.get_base_dir()).copy(save_path, aside)
+		push_error("Save file is damaged (kept as %s); loading the backup." % aside)
+	if data.is_empty():
+		# A save that was written but not yet moved into place, then the backup.
+		for spare in [save_path + ".tmp", save_path + ".bak"]:
+			data = _read_save(spare)
+			if not data.is_empty():
+				recovered_from_backup = FileAccess.file_exists(save_path)
+				break
+	if data.is_empty():
 		return
 
-	coins = int(data.get("coins", 0))
 	total_keys = int(data.get("total_keys", 0))
 	for id in data.get("owned", []):
 		owned[id] = true
+	feet = int(data.get("feet", 0))
+	feet_today = int(data.get("feet_today", 0))
+	feet_today_day = str(data.get("feet_today_day", ""))
 	for id in data.get("achievements", []):
 		achievements[id] = true
 	engine_level = clampi(int(data.get("engine_level", 0)), 0, Catalog.ENGINE_LEVELS.size() - 1)
 	last_bonus_day = str(data.get("last_bonus_day", ""))
+	boost_keys = maxi(0, int(data.get("boost_keys", 0)))
+	update_checked = str(data.get("update_checked", ""))
+	update_latest = str(data.get("update_latest", ""))
+	update_told = str(data.get("update_told", ""))
+	var saved_postcards = data.get("postcards", {})
+	if saved_postcards is Dictionary:
+		for id in saved_postcards:
+			postcards[str(id)] = str(saved_postcards[id])
 	var saved_position = data.get("window_position")
 	if saved_position is Array and saved_position.size() == 2:
 		window_position = Vector2(saved_position[0], saved_position[1])
@@ -346,12 +1280,96 @@ func load_game() -> void:
 		if day >= oldest:
 			history[day] = int(saved_history[day])
 
+	var saved_typing = data.get("typing", {})
+	if saved_typing is Dictionary:
+		for day in saved_typing:
+			var entry = saved_typing[day]
+			if str(day) >= oldest and entry is Dictionary:
+				typing[str(day)] = {keys = int(entry.get("keys", 0)), secs = float(entry.get("secs", 0.0)),
+						best = int(entry.get("best", 0))}
+
+	var saved_log = data.get("trip_log", {})
+	if saved_log is Dictionary:
+		for day in saved_log:
+			var entry = saved_log[day]
+			if day >= oldest and entry is Dictionary:
+				var strings := func(key: String) -> Array:
+					var list = entry.get(key, [])
+					return Array(list).map(func(item): return str(item)) if list is Array else []
+				var rides := {}
+				var saved_rides = entry.get("vehicles", {})
+				if saved_rides is Dictionary:
+					for id in saved_rides:
+						rides[str(id)] = int(saved_rides[id])
+				trip_log[day] = {start = int(entry.get("start", 0)), end = int(entry.get("end", 0)),
+						stops = strings.call("stops"), from_stop = str(entry.get("from_stop", "")),
+						from_at = int(entry.get("from_at", 0)), to_stop = str(entry.get("to_stop", "")),
+						to_at = int(entry.get("to_at", 0)), to_trip = str(entry.get("to_trip", "")), vehicles = rides,
+						unlocked = strings.call("unlocked"), events = strings.call("events"), weather = strings.call("weather"),
+						souvenirs = strings.call("souvenirs")}
+
+	var saved_runs = data.get("trip_runs", [])
+	if saved_runs is Array:
+		for run in saved_runs:
+			if run is Dictionary and Route.find_trip(str(run.get("trip", ""))).id == str(run.get("trip", "")):
+				trip_runs.append(_load_run(run))
+	var saved_run = data.get("trip_run", {})
+	if saved_run is Dictionary:
+		var counts := func(key: String) -> Dictionary:
+			var out := {}
+			var saved = saved_run.get(key, {})
+			if saved is Dictionary:
+				for each in saved:
+					out[str(each)] = int(saved[each])
+			return out
+		trip_run = {days = counts.call("days"), rides = counts.call("rides"), postcards = _strings(saved_run, "postcards"),
+				souvenirs = _strings(saved_run, "souvenirs"), unlocked = _strings(saved_run, "unlocked")}
+
+	var oldest_month := shift_day(today(), -MONTHS_KEPT * 31).left(7)
+	var saved_months = data.get("months", {})
+	if saved_months is Dictionary:
+		for key in saved_months:
+			var entry = saved_months[key]
+			if str(key) >= oldest_month and entry is Dictionary:
+				months[str(key)] = {keys = int(entry.get("keys", 0)), feet = int(entry.get("feet", 0)),
+						stops = int(entry.get("stops", 0)), trips = int(entry.get("trips", 0)),
+						best_day = str(entry.get("best_day", "")), best_keys = int(entry.get("best_keys", 0)),
+						streak = int(entry.get("streak", 0)), vehicles = {}, souvenirs = int(entry.get("souvenirs", 0))}
+				var rides = entry.get("vehicles", {})
+				if rides is Dictionary:
+					for id in rides:
+						months[str(key)].vehicles[str(id)] = int(rides[id])
+	if months.is_empty():
+		# A save from before months were kept: start from the days it remembers.
+		for day in history:
+			var month := _month(day)
+			month.keys += history[day]
+			if history[day] > month.best_keys:
+				month.best_keys = history[day]
+				month.best_day = day
+		for day in trip_log:
+			_month(day).feet += maxi(0, trip_log[day].end - trip_log[day].start)
+			_month(day).stops += trip_log[day].stops.size()
+
 	var saved_stats: Dictionary = data.get("stats", {})
 	for key in stats:
 		stats[key] = int(saved_stats.get(key, stats[key]))
 	var saved_settings: Dictionary = data.get("settings", {})
 	for key in settings:
-		settings[key] = bool(saved_settings.get(key, settings[key]))
+		var value = saved_settings.get(key, settings[key])
+		if settings[key] is int:
+			settings[key] = int(value)
+		elif settings[key] is float:
+			settings[key] = float(value)
+		else:
+			settings[key] = bool(value)
+	if not settings.daily_goal in DAILY_GOALS:
+		settings.daily_goal = 2500
+	for day in data.get("goal_days", []):
+		if str(day) >= oldest:
+			goal_days[str(day)] = true
+
+	look = Look.cleaned(data.get("look"))
 
 	# Ignore anything in the save that no longer exists in the catalog.
 	var saved_loadout: Dictionary = data.get("loadout", {})
@@ -359,3 +1377,26 @@ func load_game() -> void:
 		var id = saved_loadout.get(slot, "")
 		if id is String and not Catalog.find(slot, id).is_empty() and owns(id):
 			loadout[slot] = id
+
+	# Older saves counted steps of 2.5 ft; before the road trip they had coins
+	# instead, so start those off as far along the road as they've typed.
+	if not data.has("feet"):
+		add_feet(int(float(data.get("steps", total_keys)) * 2.5))
+		feet_today = 0
+	_load_trip(data)
+	# Collect rewards from stops already passed that weren't there when they
+	# went by (e.g. stops added in an update).
+	for each in Route.TRIPS:
+		for stop in each.stops:
+			var passed: bool = trips_done.get(each.id, 0) > 0 or (each.id == trip_id and Route.feet_at(stop) <= trip_at)
+			if not passed:
+				continue
+			for id in stop.rewards:
+				owned[id] = true
+			if stop.get("major", false) and not postcards.has(stop.id):
+				postcards[stop.id] = ""
+	for level in Catalog.ENGINE_LEVELS.size():
+		if level <= engine_level:
+			owned[Catalog.ENGINE_LEVELS[level].id] = true  # bought before the road trip
+		elif owns(Catalog.ENGINE_LEVELS[level].id):
+			engine_level = level

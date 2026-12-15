@@ -23,7 +23,7 @@ func _initialize() -> void:
 		"test_choose_next_trip", "test_long_jump_over_trips", "test_migrate_old_save", "test_remap_after_miles_change", "test_save_round_trip",
 		"test_backup_recovery", "test_rewards_from_earlier_stops", "test_daily_goal_once_a_day",
 		"test_roadside_event", "test_every_trip_is_sound", "test_weather", "test_holidays", "test_year_review",
-		"test_see_the_usa_needs_every_trip", "test_garage_filter", "test_travel_map", "test_states", "test_road_signs", "test_stop_card", "test_change_trip", "test_journal", "test_roads_and_towns", "test_town_signs", "test_award_order", "test_souvenirs", "test_terrain", "test_catalog_unique", "test_trip_runs",
+		"test_see_the_usa_needs_every_trip", "test_garage_filter", "test_travel_map", "test_states", "test_road_signs", "test_stop_card", "test_change_trip", "test_journal", "test_roads_and_towns", "test_town_signs", "test_award_order", "test_souvenirs", "test_terrain", "test_catalog_unique", "test_trip_runs", "test_export_import", "test_versions",
 	]:
 		_test = test
 		call(test)
@@ -252,6 +252,53 @@ func test_backup_recovery() -> void:
 	check(kept.any(func(name): return name.begins_with("test_save.json.damaged-")), "the damaged save is kept aside")
 	state.free()
 	loaded.free()
+
+
+func test_export_import() -> void:
+	_cleanup()
+	var state := fresh()
+	state.add_feet(40 * MILE)
+	state.total_keys = 1234
+	var copy := "user://test_export.json"
+	check(state.export_save(copy), "exported")
+	var about: Dictionary = state.describe_save(copy)
+	check(about.get("miles") == 40 and about.get("keys") == 1234 and about.get("trip") == state.trip().name,
+			"describes the export: %s" % [about])
+	check(state.describe_save(TEST_SAVE + ".nothing").is_empty(), "no file isn't a save")
+	var other := FileAccess.open("user://test_other.json", FileAccess.WRITE)
+	other.store_string("{\"hello\": 1}")
+	other.close()
+	check(state.import_save("user://test_other.json") != "", "won't import a file that isn't a save")
+	check(state.import_save(TEST_SAVE) != "", "won't import the save over itself")
+
+	var elsewhere := fresh()  # another computer, further along
+	elsewhere.save_path = "user://test_elsewhere.json"
+	elsewhere.add_feet(90 * MILE)
+	elsewhere.total_keys = 9999
+	check(elsewhere.export_save(copy), "exported from elsewhere")
+	check(state.import_save(copy) == "", "imported")
+	check(FileAccess.file_exists(TEST_SAVE + ".before-import"), "the old save is kept")
+	state.add_feet(MILE)
+	state.save_game()  # locked: must not overwrite the imported save
+	var loaded := fresh()
+	loaded.load_game()
+	check(loaded.feet == 90 * MILE and loaded.total_keys == 9999, "the import is what loads, got %d ft" % loaded.feet)
+	for path in [copy, "user://test_other.json", "user://test_elsewhere.json", "user://test_elsewhere.json.bak", TEST_SAVE + ".before-import"]:
+		DirAccess.remove_absolute(path)
+	state.free()
+	elsewhere.free()
+	loaded.free()
+
+
+func test_versions() -> void:
+	var updates: GDScript = load("res://scripts/updates.gd")
+	check(updates.is_newer("v1.1", "1.0"), "1.1 > 1.0")
+	check(updates.is_newer("1.10", "1.9"), "1.10 > 1.9")
+	check(updates.is_newer("1.2", "1.1.9"), "1.2 > 1.1.9")
+	check(not updates.is_newer("1.1", "1.1"), "not newer than itself")
+	check(not updates.is_newer("v1.0", "1.1"), "older isn't newer")
+	check(not updates.is_newer("1.1", "1.1.0"), "1.1 is 1.1.0")
+	check(updates.current() != "0", "the game has a version")
 
 
 func test_rewards_from_earlier_stops() -> void:

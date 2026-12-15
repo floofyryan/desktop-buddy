@@ -86,7 +86,7 @@ var stats := {throws = 0, max_combo = 0, pets = 0, roadside = 0}
 ## ui_scale 0 means "match the screen" (see UiTheme.ui_scale).
 var settings := {muted = false, paused = false, autostart = false, daily_goal = 2500, engine_sounds = true,
 		chatty = true, roadside = true, weather = true, stop_card = true, town_signs = true, terrain_map = false,
-		ui_scale = 0.0}
+		ui_scale = 0.0, check_updates = true}
 var last_bonus_day := ""
 ## Postcards from the big stops: stop id -> the day it was collected ("" if unknown).
 var postcards := {}
@@ -109,6 +109,11 @@ var goal_days := {}
 var months := {}
 ## Keys left that go twice as far, from a roadside boost.
 var boost_keys := 0
+## The update check (see Updates): the day it last asked GitHub, the newest
+## version it heard of, and the one the buddy last mentioned.
+var update_checked := ""
+var update_latest := ""
+var update_told := ""
 ## Where the buddy window was, so it comes back to the same spot. null = never saved.
 var window_position = null
 var combo_tier := 0
@@ -116,6 +121,9 @@ var combo_tier := 0
 var save_path := SAVE_PATH
 ## Loaded from the backup because the save was damaged.
 var recovered_from_backup := false
+## Set once another save has been put in place (import_save): nothing is saved
+## over it before the restart that loads it.
+var _save_locked := false
 
 var _combo_samples: Array = []  # [seconds, count]
 var _combo_time := 0.0
@@ -830,6 +838,13 @@ func _check_achievements() -> void:
 
 # --- Settings & saving ----------------------------------------------------------
 
+## What the update check heard: `version` is the latest release.
+func note_update(version: String) -> void:
+	update_checked = today()
+	update_latest = version
+	_dirty = true
+
+
 func set_setting(key: String, value) -> void:
 	settings[key] = value
 	_dirty = true
@@ -837,6 +852,8 @@ func set_setting(key: String, value) -> void:
 
 
 func save_game() -> void:
+	if _save_locked:
+		return
 	var data := {
 		feet = feet,
 		trip_id = trip_id,
@@ -864,11 +881,60 @@ func save_game() -> void:
 		trip_runs = trip_runs,
 		trip_run = trip_run,
 		months = months,
+		update_checked = update_checked,
+		update_latest = update_latest,
+		update_told = update_told,
 		window_position = [window_position.x, window_position.y] if window_position != null else null,
 	}
 	if _write_safely(JSON.stringify(data, "\t")):
 		_dirty = false
 	_autosave_timer = 0.0
+
+
+## Copies the game, saved just now, to `path`: to keep or to take to another
+## computer. False if it couldn't be written.
+func export_save(path: String) -> bool:
+	save_game()
+	var text := FileAccess.get_file_as_string(save_path)
+	if text.is_empty():
+		return false
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	if file == null:
+		return false
+	file.store_string(text)
+	file.close()
+	return not _read_save(path).is_empty()
+
+
+## What the save at `path` holds, to show before loading it: {trip, miles,
+## keys, day (the last day typed)}, or {} if it isn't a Desktop Buddy save.
+func describe_save(path: String) -> Dictionary:
+	var data := _read_save(path)
+	if not data.has("total_keys"):
+		return {}
+	var days: Array = (data.get("history", {}) as Dictionary).keys() if data.get("history") is Dictionary else []
+	days.sort()
+	return {trip = Route.find_trip(str(data.get("trip_id", Route.TRIPS[0].id))).name,
+			miles = int(data.get("feet", 0)) / Route.FEET_PER_MILE, keys = int(data.get("total_keys", 0)),
+			day = str(days[-1]) if not days.is_empty() else ""}
+
+
+## Puts the save at `path` in place of this one, which is kept as
+## save.json.before-import. From then on nothing is saved, so the game must be
+## restarted to load it. Returns "" if it worked, or why it didn't.
+func import_save(path: String) -> String:
+	if describe_save(path).is_empty():
+		return "That file isn't a Desktop Buddy save."
+	if ProjectSettings.globalize_path(path) == ProjectSettings.globalize_path(save_path):
+		return "That's the save you're already using."
+	save_game()
+	if FileAccess.file_exists(save_path):
+		DirAccess.open(save_path.get_base_dir()).copy(save_path, save_path + ".before-import")
+	if not _write_safely(FileAccess.get_file_as_string(path)):
+		return "Couldn't copy the save into place."
+	_save_locked = true
+	_dirty = false
+	return ""
 
 
 ## Writes the save to a temporary file, keeps the current save (if it's good)
@@ -976,6 +1042,9 @@ func load_game() -> void:
 	engine_level = clampi(int(data.get("engine_level", 0)), 0, Catalog.ENGINE_LEVELS.size() - 1)
 	last_bonus_day = str(data.get("last_bonus_day", ""))
 	boost_keys = maxi(0, int(data.get("boost_keys", 0)))
+	update_checked = str(data.get("update_checked", ""))
+	update_latest = str(data.get("update_latest", ""))
+	update_told = str(data.get("update_told", ""))
 	var saved_postcards = data.get("postcards", {})
 	if saved_postcards is Dictionary:
 		for id in saved_postcards:

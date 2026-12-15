@@ -218,6 +218,11 @@ func _ready() -> void:
 	pos = pos.clamp(bounds.position, bounds.end)
 	apply_position()
 	say(_greeting())
+	Updates.found.connect(func(version, _page):
+		if GameState.update_told != version:
+			GameState.update_told = version
+			get_tree().create_timer(2.0).timeout.connect(say.bind(
+					"Desktop Buddy %s is out! The Garage's Settings has the link." % version, 6.0)))
 	if GameState.recovered_from_backup:
 		get_tree().create_timer(3.0).timeout.connect(say.bind("Our save got damaged, but I had a backup. Phew!", 5.0))
 

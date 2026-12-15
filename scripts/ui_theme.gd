@@ -58,6 +58,10 @@ static func make() -> Theme:
 	theme.set_stylebox("grabber_highlight", "VScrollBar", _box(Color("8270b0"), 0, 4))
 	theme.set_stylebox("grabber_pressed", "VScrollBar", _box(GOLD, 0, 4))
 
+	# Dialogs (asking before importing a save, the file picker).
+	theme.set_stylebox("panel", "AcceptDialog", _box(PANEL, 0, 0, 12))
+	theme.set_stylebox("panel", "Tree", _box(BACKGROUND, 2, 6, 4))
+
 	# The right-click menu.
 	theme.set_stylebox("panel", "PopupMenu", _box(PANEL, 2, 6, 6))
 	theme.set_stylebox("hover", "PopupMenu", _box(CARD_HOVER, 0, 4))

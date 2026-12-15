@@ -102,6 +102,9 @@ var _goal_picker: OptionButton
 ## Settings tab: setting key -> its CheckBox.
 var _setting_boxes := {}
 var _size_picker: OptionButton
+var _save_note: Label
+var _update_label: Label
+var _update_get: Button
 var _shown_scale := 0.0
 var _goal_bar: ProgressBar
 var _goal_label: Label
@@ -1845,6 +1848,27 @@ func _build_settings_tab(list: VBoxContainer) -> void:
 	size_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	size_note.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	size_row.add_child(size_note)
+	_add_heading(list, "Updates")
+	_setting_box(list, "check_updates", "Check GitHub once a day for a new version (it only asks for the version number)")
+	var update_row := HBoxContainer.new()
+	update_row.add_theme_constant_override("separation", 12)
+	list.add_child(update_row)
+	var check_now := Button.new()
+	check_now.text = "Check now"
+	check_now.pressed.connect(func():
+		Updates.check(true)
+		_refresh_updates())
+	update_row.add_child(check_now)
+	_update_get = Button.new()
+	_update_get.text = "Get it"
+	_update_get.tooltip_text = "Open the download page"
+	_update_get.pressed.connect(func(): OS.shell_open(Updates.RELEASES_PAGE))
+	update_row.add_child(_update_get)
+	_update_label = _dim_label("")
+	_update_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_update_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	update_row.add_child(_update_label)
+	Updates.checked.connect(_refresh_updates)
 	_add_heading(list, "Save")
 	var save_row := HBoxContainer.new()
 	save_row.add_theme_constant_override("separation", 12)
@@ -1853,10 +1877,108 @@ func _build_settings_tab(list: VBoxContainer) -> void:
 	folder.text = "Open save folder"
 	folder.pressed.connect(func(): OS.shell_open(ProjectSettings.globalize_path("user://")))
 	save_row.add_child(folder)
-	var save_note := _dim_label("save.json is your trip; save.json.bak is the save before it, kept in case.")
+	var export := Button.new()
+	export.text = "Export save…"
+	export.tooltip_text = "Save a copy of your trip as a file, to keep or to take to another computer"
+	export.pressed.connect(_export_save)
+	save_row.add_child(export)
+	var import := Button.new()
+	import.text = "Import save…"
+	import.tooltip_text = "Carry on from a save exported on another computer"
+	import.pressed.connect(_pick_import)
+	save_row.add_child(import)
+	var save_note := _dim_label("save.json is your trip; save.json.bak is the save before it, kept in case. "
+			+ "To move to another computer, export here, then import it there.")
 	save_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	save_note.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	save_row.add_child(save_note)
+	list.add_child(save_note)
+	_save_note = _dim_label("")
+	_save_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_save_note.visible = false
+	list.add_child(_save_note)
+
+
+## A file picker for exporting and importing saves, starting in Documents.
+func _save_dialog(mode: FileDialog.FileMode, title_text: String) -> FileDialog:
+	var dialog := FileDialog.new()
+	dialog.title = title_text
+	dialog.file_mode = mode
+	dialog.access = FileDialog.ACCESS_FILESYSTEM
+	dialog.use_native_dialog = true
+	dialog.filters = PackedStringArray(["*.json ; Desktop Buddy saves"])
+	var documents := OS.get_system_dir(OS.SYSTEM_DIR_DOCUMENTS)
+	dialog.current_dir = documents if documents else ProjectSettings.globalize_path("user://")
+	dialog.size = Vector2i(Vector2(720, 480) * content_scale_factor)
+	dialog.content_scale_factor = content_scale_factor
+	dialog.canceled.connect(dialog.queue_free)
+	add_child(dialog)
+	return dialog
+
+
+func _export_save() -> void:
+	var dialog := _save_dialog(FileDialog.FILE_MODE_SAVE_FILE, "Export your save")
+	dialog.current_file = "Desktop Buddy save %s.json" % GameState.today()
+	dialog.file_selected.connect(func(path: String):
+		dialog.queue_free()
+		_show_save_note("Saved a copy as %s" % path if GameState.export_save(path) else "Couldn't save to %s, sorry." % path))
+	dialog.popup_centered()
+
+
+func _pick_import() -> void:
+	var dialog := _save_dialog(FileDialog.FILE_MODE_OPEN_FILE, "Import a save")
+	dialog.file_selected.connect(func(path: String):
+		dialog.queue_free()
+		_confirm_import(path))
+	dialog.popup_centered()
+
+
+## Says what's in the save before swapping to it, then restarts to load it.
+func _confirm_import(path: String) -> void:
+	var about := GameState.describe_save(path)
+	if about.is_empty():
+		_show_save_note("%s isn't a Desktop Buddy save." % path.get_file())
+		return
+	var confirm := ConfirmationDialog.new()
+	confirm.title = "Import this save?"
+	confirm.dialog_text = ("%s\n\nOn %s · %s mi travelled · %s keys%s\n\nIt replaces the trip you're on now, which is kept as "
+			+ "save.json.before-import in the save folder. Desktop Buddy restarts to load it.") % [
+			path.get_file(), about.trip, Fmt.with_commas(about.miles), Fmt.with_commas(about.keys),
+			" · last typed %s" % _date_text(about.day) if about.day else ""]
+	confirm.dialog_autowrap = true
+	confirm.ok_button_text = "Import and restart"
+	confirm.content_scale_factor = content_scale_factor
+	confirm.size = Vector2i(Vector2(440, 0) * content_scale_factor)
+	confirm.canceled.connect(confirm.queue_free)
+	confirm.confirmed.connect(func():
+		confirm.queue_free()
+		var problem := GameState.import_save(path)
+		if problem:
+			_show_save_note(problem)
+			return
+		OS.set_restart_on_exit(true, OS.get_cmdline_args())
+		get_tree().quit())
+	add_child(confirm)
+	confirm.popup_centered()
+
+
+func _show_save_note(text: String) -> void:
+	_save_note.text = text
+	_save_note.visible = true
+	Sfx.play("paper")
+
+
+func _refresh_updates() -> void:
+	var newer := Updates.newer_version()
+	_update_get.visible = newer != ""
+	if Updates.checking:
+		_update_label.text = "Checking…"
+	elif newer:
+		_update_label.text = "Version %s is out! You have %s." % [newer, Updates.current()]
+	elif Updates.problem:
+		_update_label.text = Updates.problem
+	elif GameState.update_checked:
+		_update_label.text = "You have version %s, the latest." % Updates.current()
+	else:
+		_update_label.text = "You have version %s." % Updates.current()
 
 
 func _setting_box(list: VBoxContainer, key: String, text: String) -> void:
@@ -1878,6 +2000,7 @@ func _refresh_settings() -> void:
 	for key in _setting_boxes:
 		_setting_boxes[key].set_pressed_no_signal(GameState.settings[key])
 	_size_picker.select(maxi(0, UI_SIZES.find(GameState.settings.ui_scale)))
+	_refresh_updates()
 	# A new size takes effect straight away.
 	var scale := UiTheme.ui_scale(current_screen)
 	if visible and _shown_scale > 0.0 and scale != _shown_scale:

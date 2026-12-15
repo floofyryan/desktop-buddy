@@ -97,7 +97,7 @@ var stats := {throws = 0, max_combo = 0, pets = 0, roadside = 0}
 ## ui_scale 0 means "match the screen" (see UiTheme.ui_scale).
 var settings := {muted = false, paused = false, autostart = false, daily_goal = 2500, engine_sounds = true,
 		chatty = true, roadside = true, weather = true, stop_card = true, town_signs = true, terrain_map = false,
-		ui_scale = 0.0, check_updates = true}
+		ui_scale = 0.0, check_updates = true, high_contrast = false, colour_blind = false, tour_done = false}
 var last_bonus_day := ""
 ## Postcards from the big stops: stop id -> the day it was collected ("" if unknown).
 var postcards := {}
@@ -162,6 +162,7 @@ func _ready() -> void:
 		# keep away from the real save.
 		save_path = "user://script_run_save.json"
 	load_game()
+	UiTheme.apply_palette(settings.high_contrast, settings.colour_blind)
 	# The first postcard comes with the start of the trip.
 	var start: Dictionary = Route.TRIPS[0].stops[0]
 	if not postcards.has(start.id):
@@ -927,6 +928,8 @@ func note_update(version: String) -> void:
 
 func set_setting(key: String, value) -> void:
 	settings[key] = value
+	if key in ["high_contrast", "colour_blind"]:
+		UiTheme.apply_palette(settings.high_contrast, settings.colour_blind)
 	_dirty = true
 	settings_changed.emit()
 

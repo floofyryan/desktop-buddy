@@ -12,7 +12,6 @@ const PREVIEW_SIZE := Vector2(160, 96)
 ## The dressing-room preview in the Style tab: 5x.
 const OUTFIT_SLOTS := ["hat", "suit", "extra"]
 const PAINT_SHADER := preload("res://scripts/paint.gdshader")
-const DONE_COLOR := UiTheme.GREEN
 ## The window's size at 1x; it's scaled up on high-DPI screens.
 const BASE_SIZE := Vector2i(740, 720)
 const BASE_MIN_SIZE := Vector2i(420, 420)
@@ -114,6 +113,15 @@ var _save_note: Label
 var _update_label: Label
 var _update_get: Button
 var _shown_scale := 0.0
+var _tour: PanelContainer
+var _tour_step := 0
+var _tour_title: Label
+var _tour_text: Label
+var _tour_count: Label
+var _tour_back: Button
+var _tour_next: Button
+var _built_palette := _palette_key()  # the colours the Garage was built in
+var _page_sets_all: Array = []  # every row of pages made by _sub_pages
 var _goal_bar: ProgressBar
 var _goal_label: Label
 var _goal_note: Label
@@ -134,6 +142,7 @@ func _init() -> void:
 
 
 func _ready() -> void:
+	add_child(KeyShortcuts.new())
 	_build_ui()
 	_refresh_holiday()
 	_refresh_look()
@@ -160,6 +169,8 @@ func open() -> void:
 	show()
 	move_to_center()
 	grab_focus()
+	if not GameState.settings.tour_done:
+		start_tour()
 
 
 ## Never lets the window get narrower than its widest page (the tiles two
@@ -172,11 +183,194 @@ func _keep_wide_enough() -> void:
 		size.x = needed
 
 
+## The Garage's keys (see KeyShortcuts). Returns true if it used the key.
+func shortcut(event: InputEventKey) -> bool:
+	var ctrl := event.ctrl_pressed or event.meta_pressed
+	if event.keycode == KEY_ESCAPE and not ctrl:
+		if _tour and _tour.visible:
+			end_tour()
+		else:
+			hide()
+		return true
+	if not ctrl:
+		return false
+	match event.keycode:
+		KEY_TAB:
+			_step_tab(-1 if event.shift_pressed else 1)
+		KEY_PAGEDOWN:
+			_step_tab(1)
+		KEY_PAGEUP:
+			_step_tab(-1)
+		KEY_BRACKETRIGHT:
+			_step_page(1)
+		KEY_BRACKETLEFT:
+			_step_page(-1)
+		KEY_F:
+			var search := _tabs.get_current_tab_control().find_child("Search", true, false) as LineEdit
+			if search == null:
+				return false
+			search.grab_focus()
+		_:
+			if event.keycode >= KEY_1 and event.keycode < KEY_1 + _tabs.get_tab_count():
+				_tabs.current_tab = event.keycode - KEY_1
+				_focus_tabs()
+			else:
+				return false
+	return true
+
+
+func _step_tab(step: int) -> void:
+	_tabs.current_tab = posmod(_tabs.current_tab + step, _tabs.get_tab_count())
+	_focus_tabs()
+
+
+## Puts the keyboard on the tab row, so Tab goes on into the page.
+func _focus_tabs() -> void:
+	_tabs.get_tab_bar().grab_focus()
+
+
+func _step_page(step: int) -> void:
+	var pages := _current_pages()
+	if pages.is_empty():
+		return
+	var place: Array = where()
+	var button: Button = pages[posmod(place[1] + step, pages.size())].get_meta("button")
+	button.button_pressed = true
+	button.grab_focus()
+
+
+## Which tab and page are showing, for go_to.
+func where() -> Array:
+	var pages := _current_pages()
+	var page := 0
+	for i in pages.size():
+		if pages[i].visible:
+			page = i
+	return [_tabs.current_tab, page]
+
+
+func go_to(place: Array) -> void:
+	_tabs.current_tab = place[0]
+	var pages := _current_pages()
+	if place[1] < pages.size():
+		_show_page(pages[place[1]])
+
+
+## The row of pages on the tab that's showing (empty if it has none).
+func _current_pages() -> Array:
+	var tab := _tabs.get_current_tab_control()
+	for pages in _page_sets_all:
+		if tab.is_ancestor_of(pages[0]):
+			return pages
+	return []
+
+
 ## Opens the Garage at the trip cards, to choose where to go next.
 func open_trip_choice() -> void:
 	open()
 	_tabs.current_tab = 0
 	_show_page(_next_trip_page)
+
+
+# --- Tour ---------------------------------------------------------------------
+
+## The first time the Garage opens, a card along the bottom shows you round
+## it, a tab at a time: [tab, title, text].
+const TOUR := [
+	[0, "Welcome to the Garage!", "Everything about your road trip is here, one tab each along the top. "
+			+ "This quick tour shows you what's where. You can see it again any time from Settings."],
+	[0, "Trip", "The map of the trip you're on, with your buddy where you are now. Click it for a big map. "
+			+ "The buttons above the map switch to the stops ahead, the next trip and your trip log."],
+	[1, "Buddy", "Change how your buddy looks: skin, hair, eyes, brows, mouth, beard and glasses. "
+			+ "Pick a page at the top, then click a face. It's all free."],
+	[2, "Outfits", "Hats, clothes and extras, like an inventory. Click a slot to see it on your buddy, "
+			+ "with where it comes from, and Wear it. A padlock means you haven't got it yet."],
+	[3, "Vehicles", "Faster rides take you further for every key. Paint and decals are here too."],
+	[4, "Collection", "The postcards, road signs and souvenirs you pick up along the way."],
+	[5, "Awards", "Awards to earn, the nearest to done first. Some give bonus miles or new things to wear."],
+	[6, "Stats", "How much you've typed and how fast, a chart of the last two weeks, your daily goal, "
+			+ "where you've been and a journal of the trip."],
+	[7, "Settings", "Sounds, the trip, text size and colours (high contrast or colour-blind friendly), "
+			+ "updates and your save. Keyboard: Ctrl+Tab changes tab, Ctrl+[ and ] change page, Tab and Enter pick."],
+]
+
+
+func start_tour() -> void:
+	if _tour == null:
+		_build_tour()
+	_tour.visible = true
+	_show_tour_step(0)
+
+
+func end_tour() -> void:
+	if _tour:
+		_tour.visible = false
+	if not GameState.settings.tour_done:
+		GameState.set_setting("tour_done", true)
+	_tabs.current_tab = 0
+
+
+func _build_tour() -> void:
+	_tour = PanelContainer.new()
+	var box := UiTheme._box(UiTheme.CARD, 3, 10, 12)
+	box.border_color = UiTheme.GOLD
+	box.shadow_color = Color(0, 0, 0, 0.5)
+	box.shadow_size = 8
+	_tour.add_theme_stylebox_override("panel", box)
+	_tour.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	_tour.offset_left = 24
+	_tour.offset_right = -24
+	_tour.offset_bottom = -56
+	_tour.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_root.add_sibling(_tour)
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 6)
+	_tour.add_child(column)
+	_tour_title = Label.new()
+	_tour_title.add_theme_font_override("font", UiTheme.FONT_BOLD)
+	_tour_title.add_theme_font_size_override("font_size", 20)
+	_tour_title.add_theme_color_override("font_color", UiTheme.GOLD)
+	column.add_child(_tour_title)
+	_tour_text = Label.new()
+	_tour_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_tour_text.custom_minimum_size.x = 300
+	column.add_child(_tour_text)
+	var buttons := HBoxContainer.new()
+	buttons.add_theme_constant_override("separation", 8)
+	column.add_child(buttons)
+	_tour_count = _dim_label("")
+	_tour_count.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	buttons.add_child(_tour_count)
+	var skip := Button.new()
+	skip.text = "Skip the tour"
+	skip.pressed.connect(end_tour)
+	buttons.add_child(skip)
+	_tour_back = Button.new()
+	_tour_back.text = "Back"
+	_tour_back.pressed.connect(func(): _show_tour_step(_tour_step - 1))
+	buttons.add_child(_tour_back)
+	_tour_next = Button.new()
+	_tour_next.pressed.connect(func():
+		if _tour_step == TOUR.size() - 1:
+			end_tour()
+		else:
+			_show_tour_step(_tour_step + 1))
+	buttons.add_child(_tour_next)
+
+
+func _show_tour_step(step: int) -> void:
+	_tour_step = clampi(step, 0, TOUR.size() - 1)
+	var stop: Array = TOUR[_tour_step]
+	_tabs.current_tab = stop[0]
+	var pages := _current_pages()
+	if not pages.is_empty():
+		_show_page(pages[0])
+	_tour_title.text = stop[1]
+	_tour_text.text = stop[2]
+	_tour_count.text = "%d of %d" % [_tour_step + 1, TOUR.size()]
+	_tour_back.disabled = _tour_step == 0
+	_tour_next.text = "Done" if _tour_step == TOUR.size() - 1 else "Next"
+	_tour_next.grab_focus()
 
 
 # --- Layout -------------------------------------------------------------------
@@ -324,6 +518,7 @@ func _build_trip_tab(list: VBoxContainer) -> void:
 	map.gui_input.connect(func(event: InputEvent):
 		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 			_open_big_map())
+	_keyboard_clickable(map)
 	map_page.add_child(map)
 	var map_row := HBoxContainer.new()
 	map_row.add_theme_constant_override("separation", 10)
@@ -356,6 +551,7 @@ func _build_trip_tab(list: VBoxContainer) -> void:
 		card.trip = trip
 		card.tooltip_text = "Take %s next" % trip.name
 		card.picked.connect(_on_trip_card_picked.bind(trip))
+		_keyboard_clickable(card)
 		cards.add_child(card)
 		_trip_cards.append(card)
 
@@ -442,6 +638,7 @@ func _open_trip_log(trip: Dictionary) -> void:
 	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_trip_log_window.add_child(background)
 	var scroll := ScrollContainer.new()
+	scroll.follow_focus = true
 	scroll.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_trip_log_window.add_child(scroll)
@@ -639,6 +836,7 @@ func _build_buddy_tab(tabs: TabContainer) -> void:
 	left.add_child(reset)
 
 	var scroll := ScrollContainer.new()
+	scroll.follow_focus = true
 	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	root.add_child(scroll)
@@ -706,6 +904,7 @@ func _look_tile(part: String, value, title: String) -> PanelContainer:
 		row.hover = false
 		_style_look_tile(row))
 	_look_tiles.append(row)
+	_keyboard_clickable(tile)
 	return tile
 
 
@@ -754,6 +953,7 @@ func _build_style_tab(tabs: TabContainer) -> void:
 	root.add_child(right)
 	right.add_child(_filter_bar("style", "Search outfits"))
 	var scroll := ScrollContainer.new()
+	scroll.follow_focus = true
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	right.add_child(scroll)
@@ -806,7 +1006,7 @@ func _refresh_groups() -> void:
 	for group in _group_labels:
 		var owned: int = group.items.filter(func(item): return GameState.owns(item.id)).size()
 		group.label.text = "%s · %d of %d" % [group.title, owned, group.items.size()]
-		group.label.add_theme_color_override("font_color", DONE_COLOR if owned == group.items.size() else UiTheme.TEXT)
+		group.label.add_theme_color_override("font_color", UiTheme.GREEN if owned == group.items.size() else UiTheme.TEXT)
 
 
 func _add_outfit_groups(list: VBoxContainer, slot: String, items: Array) -> void:
@@ -858,6 +1058,7 @@ func _slot(slot: String, item: Dictionary) -> PanelContainer:
 		_try_on(slot, {}))
 	_tiles.append(row)
 	_filter_items.append({node = tile, item = item, scope = "style"})
+	_keyboard_clickable(tile)
 	return tile
 
 
@@ -911,6 +1112,7 @@ func _tile(slot: String, item: Dictionary, art: Control, detail := "") -> PanelC
 		_try_on(slot, {}))
 	_tiles.append(row)
 	_filter_items.append({node = tile, item = item, scope = "vehicles" if slot == "vehicle" else "style"})
+	_keyboard_clickable(tile)
 	return tile
 
 
@@ -940,7 +1142,8 @@ func _choose(slot: String, item: Dictionary) -> void:
 		elif not award.is_empty():
 			why = "Not yet: the %s comes with the %s award." % [item.name, award.name]
 		if slot in OUTFIT_SLOTS and _try_label:
-			_try_label.text = why + "\n" + _try_label.text
+			# The panel already says where it comes from.
+			_try_label.text = "Not yet unlocked. " + _try_label.text
 		elif _choice_label:
 			_choice_label.text = why
 
@@ -957,9 +1160,9 @@ func _status_text(item: Dictionary) -> String:
 func _style_tile(row: Dictionary) -> void:
 	var equipped: bool = GameState.loadout[row.slot] == row.item.id
 	var owned := GameState.owns(row.item.id)
-	var color := UiTheme.CARD if owned else Color("2f2546")
+	var color := UiTheme.CARD if owned else UiTheme.CARD_DARK
 	if row.hover:
-		color = UiTheme.CARD_HOVER if owned else Color("3a2f55")
+		color = UiTheme.CARD_HOVER if owned else UiTheme.CARD_DARK.lerp(UiTheme.CARD, 0.4)
 	var box := UiTheme._box(color, 3 if equipped else 2, 8, 6)
 	box.border_color = UiTheme.GOLD if equipped else UiTheme.OUTLINE
 	row.tile.add_theme_stylebox_override("panel", box)
@@ -1146,6 +1349,7 @@ func _filter_bar(scope: String, hint: String) -> HBoxContainer:
 	var bar := HBoxContainer.new()
 	bar.add_theme_constant_override("separation", 8)
 	var search := LineEdit.new()
+	search.name = "Search"
 	search.placeholder_text = hint
 	search.clear_button_enabled = true
 	search.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1338,6 +1542,7 @@ func _build_postcards_tab(tab: VBoxContainer) -> void:
 		var view := Postcard.new()
 		view.stop = stop
 		view.opened.connect(_open_postcard.bind(stop))
+		_keyboard_clickable(view)
 		holder.add_child(view)
 		var note := _dim_label("")
 		note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -1421,6 +1626,7 @@ func _build_souvenirs(list: VBoxContainer) -> void:
 		holder.mouse_filter = Control.MOUSE_FILTER_STOP
 		holder.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		holder.gui_input.connect(_on_souvenir_input.bind(souvenir))
+		_keyboard_clickable(holder)
 		_souvenirs.append({souvenir = souvenir, holder = holder, art = art, name = name})
 
 
@@ -1796,8 +2002,8 @@ func _refresh_awards() -> void:
 		row.progress.text = "%s / %s" % [Fmt.with_commas(value), Fmt.with_commas(goal)]
 		row.status.text = "Done!" if done else "%d%%" % int(100.0 * value / goal)
 		row.bar.value = 100.0 * value / goal
-		row.bar.add_theme_stylebox_override("fill", UiTheme._box(DONE_COLOR if done else UiTheme.GOLD, 0, 4))
-		row.status.add_theme_color_override("font_color", DONE_COLOR if done else UiTheme.DIM_TEXT)
+		row.bar.add_theme_stylebox_override("fill", UiTheme._box(UiTheme.GREEN if done else UiTheme.GOLD, 0, 4))
+		row.status.add_theme_color_override("font_color", UiTheme.GREEN if done else UiTheme.DIM_TEXT)
 		rows.append({done = done, share = float(value) / goal})
 	_awards_count.text = "%d of %d awards earned." % [earned, _achievement_rows.size()]
 	if earned < _achievement_rows.size():
@@ -2006,7 +2212,7 @@ const UI_SIZES := [0.0, 1.0, 1.5, 2.0, 2.5, 3.0]
 
 
 func _build_settings_tab(tab: VBoxContainer) -> void:
-	var pages := _sub_pages(tab, ["Buddy and trip", "Text size", "Updates and save"])
+	var pages := _sub_pages(tab, ["Buddy and trip", "Text and colours", "Updates and save"])
 	var list: VBoxContainer = pages[0]
 	_add_heading(list, "Sound")
 	_setting_box(list, "muted", "Mute all sounds")
@@ -2037,6 +2243,24 @@ func _build_settings_tab(tab: VBoxContainer) -> void:
 	size_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	size_note.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	size_row.add_child(size_note)
+	_add_heading(list, "Colours")
+	_setting_box(list, "high_contrast", "High contrast: near-black panels, white text and bright edges")
+	_setting_box(list, "colour_blind",
+			"Colour-blind friendly: \"done\" is shown in blue instead of green, so it can't be mixed up with gold")
+	list.add_child(_dim_label("The Garage redraws itself straight away in the new colours."))
+	_add_heading(list, "Help")
+	var tour_row := HBoxContainer.new()
+	tour_row.add_theme_constant_override("separation", 12)
+	list.add_child(tour_row)
+	var tour := Button.new()
+	tour.text = "Show me around"
+	tour.pressed.connect(start_tour)
+	tour_row.add_child(tour)
+	var keys_note := _dim_label("A quick tour of the Garage's tabs. Keyboard: Ctrl+Tab and Ctrl+Shift+Tab change tab, "
+			+ "Ctrl+[ and Ctrl+] change page, Tab moves between buttons, Enter or Space picks, Esc closes.")
+	keys_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	keys_note.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	tour_row.add_child(keys_note)
 	list = pages[2]
 	_add_heading(list, "Updates")
 	_setting_box(list, "check_updates", "Check GitHub once a day for a new version (it only asks for the version number)")
@@ -2187,6 +2411,11 @@ func _setting_box(list: VBoxContainer, key: String, text: String) -> void:
 
 
 func _refresh_settings() -> void:
+	# New colours: build the Garage again in them (the buddy swaps it for a new one).
+	if _built_palette != _palette_key():
+		_built_palette = _palette_key()
+		if is_inside_tree() and get_parent().has_method("rebuild_garage"):
+			get_parent().rebuild_garage.call_deferred()
 	for key in _setting_boxes:
 		_setting_boxes[key].set_pressed_no_signal(GameState.settings[key])
 	_size_picker.select(maxi(0, UI_SIZES.find(GameState.settings.ui_scale)))
@@ -2204,6 +2433,7 @@ func _refresh_settings() -> void:
 
 func _add_tab(tabs: TabContainer, tab_name: String) -> VBoxContainer:
 	var scroll := ScrollContainer.new()
+	scroll.follow_focus = true
 	scroll.name = tab_name
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	tabs.add_child(scroll)
@@ -2246,7 +2476,51 @@ func _sub_pages(list: VBoxContainer, names: Array) -> Array:
 				if scroll:
 					scroll.scroll_vertical = 0)
 	pages[0].get_meta("button").set_pressed_no_signal(true)
+	_page_sets_all.append(pages)
 	return pages
+
+
+static func _palette_key() -> String:
+	return "%s %s" % [UiTheme.high_contrast, UiTheme.colour_blind]
+
+
+## Lets the keyboard use a clickable picture as well as the mouse: Tab moves
+## onto it (with a gold ring, and it's tried on as if hovered) and Enter or
+## Space clicks it.
+func _keyboard_clickable(control: Control) -> void:
+	control.focus_mode = Control.FOCUS_ALL
+	var ring := FocusRing.new()
+	control.add_child(ring)
+	# Tried on as if hovered, unless the mouse is on it already.
+	var state := {mouse = false, faking = false}
+	control.mouse_entered.connect(func():
+		if not state.faking:
+			state.mouse = true)
+	control.mouse_exited.connect(func():
+		if not state.faking:
+			state.mouse = false)
+	var fake_hover := func(entered: bool):
+		ring.queue_redraw()
+		if state.mouse:
+			return
+		state.faking = true
+		if entered:
+			control.mouse_entered.emit()
+		else:
+			control.mouse_exited.emit()
+		state.faking = false
+	control.focus_entered.connect(fake_hover.bind(true))
+	control.focus_exited.connect(fake_hover.bind(false))
+	control.gui_input.connect(func(event: InputEvent):
+		if event is InputEventKey and event.is_action_pressed("ui_accept", false, true):
+			control.accept_event()
+			var click := InputEventMouseButton.new()
+			click.button_index = MOUSE_BUTTON_LEFT
+			click.pressed = true
+			click.position = control.size / 2.0
+			if control.has_method("_gui_input"):
+				control._gui_input(click)
+			control.gui_input.emit(click))
 
 
 ## Shows one of the pages made by _sub_pages.
@@ -2413,7 +2687,7 @@ func _refresh() -> void:
 		row.bar.value = 100.0 * (feet - from) / maxf(1.0, at - from)
 		if visited:
 			row.status.text = "Visited" if index > 0 or GameState.feet > 0 else "Start"
-			row.status.add_theme_color_override("font_color", DONE_COLOR)
+			row.status.add_theme_color_override("font_color", UiTheme.GREEN)
 		else:
 			row.status.text = "%s mi to go" % Fmt.miles_text(at - feet)
 			row.status.add_theme_color_override("font_color", UiTheme.GOLD if row.stop.id == next.id else UiTheme.DIM_TEXT)
@@ -2444,9 +2718,9 @@ func _refresh_goal() -> void:
 	var done := GameState.goal_days.has(GameState.today())
 	_goal_picker.select(GameState.DAILY_GOALS.find(goal))
 	_goal_label.text = "Today: %s / %s keys%s" % [Fmt.with_commas(keys), Fmt.with_commas(goal), " · Done!" if done else ""]
-	_goal_label.add_theme_color_override("font_color", DONE_COLOR if done else UiTheme.TEXT)
+	_goal_label.add_theme_color_override("font_color", UiTheme.GREEN if done else UiTheme.TEXT)
 	_goal_bar.value = 100.0 * mini(keys, goal) / goal
-	_goal_bar.add_theme_stylebox_override("fill", UiTheme._box(DONE_COLOR if done else UiTheme.GOLD, 0, 4))
+	_goal_bar.add_theme_stylebox_override("fill", UiTheme._box(UiTheme.GREEN if done else UiTheme.GOLD, 0, 4))
 	var days := GameState.goal_streak()
 	var bonus := int(goal * GameState.GOAL_BONUS_SHARE * GameState.stride() * minf(1.0 + 0.1 * days, 2.0))
 	var note := "Goal streak: %s. " % _days(days)
@@ -2559,8 +2833,6 @@ class Postcard extends Control:
 ## Bar chart of keys typed per day, or of the typing speed each day.
 class DayChart extends Control:
 	const DAYS := 14
-	const BAR_COLOR := Color("8270b0")
-	const TODAY_COLOR := UiTheme.GOLD
 	## Words per minute instead of keys.
 	var show_speed := false
 
@@ -2612,7 +2884,7 @@ class DayChart extends Control:
 			var h := chart_height * value / most
 			var x := i * slot + slot * 0.15
 			var bar := Rect2(x, label_height + chart_height - h, slot * 0.7, h)
-			var color := TODAY_COLOR if i == DAYS - 1 else BAR_COLOR
+			var color := UiTheme.GOLD if i == DAYS - 1 else UiTheme.LIP.lightened(0.15)
 			if not show_speed and GameState.goal_days.has(days[i]):
 				color = UiTheme.GREEN
 			draw_rect(bar, color)
@@ -3191,3 +3463,34 @@ class SlotBadge extends Control:
 			draw_circle(at + Vector2(7, 7), 6.5, UiTheme.GOLD)
 			draw_polyline(PackedVector2Array([at + Vector2(3.5, 7), at + Vector2(6, 9.5), at + Vector2(10.5, 4.5)]),
 					UiTheme.OUTLINE, 2.0)
+
+
+## The gold ring round a picture the keyboard is on (see _keyboard_clickable).
+class FocusRing extends Control:
+	func _ready() -> void:
+		set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		use_parent_material = false
+		z_index = 1
+
+	func _draw() -> void:
+		if get_parent().has_focus():
+			draw_rect(Rect2(Vector2.ZERO, size).grow(-1), UiTheme.GOLD, false, 3.0)
+
+
+## Catches the Garage's keys before the buttons do (Ctrl+Tab would otherwise
+## just move between buttons), and lets go of the keyboard's place after a
+## mouse click, so the gold ring only shows while you use the keyboard.
+class KeyShortcuts extends Node:
+	func _input(event: InputEvent) -> void:
+		var garage := get_parent()
+		if event is InputEventKey and event.pressed and not event.echo:
+			if garage.shortcut(event):
+				get_viewport().set_input_as_handled()
+		elif event is InputEventMouseButton and event.pressed:
+			_let_go.call_deferred()
+
+	func _let_go() -> void:
+		var owner_control := get_viewport().gui_get_focus_owner()
+		if owner_control and not (owner_control is LineEdit or owner_control is SpinBox):
+			get_viewport().gui_release_focus()

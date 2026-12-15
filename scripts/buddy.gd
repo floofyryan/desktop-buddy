@@ -769,6 +769,25 @@ func open_garage() -> void:
 	_garage.open()
 
 
+## Builds the Garage again (in new colours), in the same place, on the same
+## tab and page.
+func rebuild_garage() -> void:
+	if _garage == null:
+		return
+	var old := _garage
+	var place: Array = old.where()
+	var rect := Rect2i(old.position, old.size)
+	var was_open := old.visible
+	_garage = load(GARAGE_PATH).new()
+	add_child(_garage)
+	old.queue_free()
+	if was_open:
+		_garage.open()
+		_garage.size = rect.size
+		_garage.position = rect.position
+	_garage.go_to(place)
+
+
 ## Called every minute: once the Garage and its windows (big map, postcards)
 ## have been closed for a few minutes, free it, so the buddy goes back to its
 ## small idle footprint. It's built again the next time it opens.

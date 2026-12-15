@@ -23,7 +23,7 @@ func _initialize() -> void:
 		"test_choose_next_trip", "test_long_jump_over_trips", "test_migrate_old_save", "test_remap_after_miles_change", "test_save_round_trip",
 		"test_backup_recovery", "test_rewards_from_earlier_stops", "test_daily_goal_once_a_day",
 		"test_roadside_event", "test_every_trip_is_sound", "test_weather", "test_holidays", "test_year_review",
-		"test_see_the_usa_needs_every_trip", "test_garage_filter", "test_travel_map", "test_states", "test_road_signs", "test_stop_card", "test_change_trip", "test_journal", "test_roads_and_towns", "test_town_signs", "test_award_order", "test_souvenirs", "test_terrain", "test_catalog_unique", "test_trip_runs", "test_export_import", "test_versions", "test_typing_speed",
+		"test_see_the_usa_needs_every_trip", "test_garage_filter", "test_travel_map", "test_states", "test_road_signs", "test_stop_card", "test_change_trip", "test_journal", "test_roads_and_towns", "test_town_signs", "test_award_order", "test_souvenirs", "test_terrain", "test_catalog_unique", "test_trip_runs", "test_export_import", "test_versions", "test_typing_speed", "test_palette",
 	]:
 		_test = test
 		call(test)
@@ -331,6 +331,24 @@ func test_versions() -> void:
 	check(not updates.is_newer("v1.0", "1.1"), "older isn't newer")
 	check(not updates.is_newer("1.1", "1.1.0"), "1.1 is 1.1.0")
 	check(updates.current() != "0", "the game has a version")
+
+
+func test_palette() -> void:
+	var normal_green := UiTheme.GREEN
+	UiTheme.apply_palette(false, true)
+	check(UiTheme.GREEN != normal_green, "colour-blind swaps the done colour")
+	check(UiTheme.GREEN.b > UiTheme.GREEN.g, "done is blue for colour-blind")
+	UiTheme.apply_palette(true, false)
+	check(UiTheme.TEXT == Color.WHITE, "high contrast has white text")
+	check(UiTheme.BACKGROUND.get_luminance() < 0.05, "high contrast has a near-black background")
+	check(UiTheme.make().get_icon("checked", "CheckBox") != null, "tick boxes have icons")
+	UiTheme.apply_palette(false, false)
+	check(UiTheme.GREEN == normal_green, "the normal colours come back")
+	var garage: GDScript = load("res://scripts/garage.gd")
+	var tabs := {}
+	for stop in garage.TOUR:
+		tabs[stop[0]] = true
+	check(tabs.size() == 8, "the tour visits all 8 tabs")
 
 
 func test_rewards_from_earlier_stops() -> void:

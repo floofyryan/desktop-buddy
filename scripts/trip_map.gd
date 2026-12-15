@@ -67,6 +67,8 @@ var _base_cache := {}
 
 ## Whether the map can be zoomed and dragged around (the big map window).
 @export var zoomable := false
+## The buttons' text size on a map about 600 wide (see _fit_buttons).
+const BUTTON_FONT := 16
 ## For the small map: on a trip too big to show at a readable size (I-90
 ## coast to coast), zoom in to about Route 66's scale and keep your buddy in
 ## the middle.
@@ -218,6 +220,7 @@ func _ready() -> void:
 				else:
 					zoom_by(factor, _area / 2.0))
 			_zoom_buttons.add_child(b)
+		_zoom_buttons.resized.connect(queue_redraw)
 		add_child(_zoom_buttons)
 
 
@@ -242,7 +245,7 @@ func save_image() -> void:
 	var path := folder.path_join("%s map.png" % _trip.get("name", "Trip"))
 	var note := Label.new()
 	note.add_theme_color_override("font_color", INK)
-	note.add_theme_font_size_override("font_size", 13)
+	note.add_theme_font_size_override("font_size", roundi(13 * _k))
 	var box := StyleBoxFlat.new()
 	box.bg_color = PAPER
 	box.border_color = PAPER_EDGE
@@ -486,6 +489,7 @@ func _draw() -> void:
 	_c = self
 	_c.draw_set_transform(Vector2.ZERO, 0.0, Vector2(_k, _k))
 	if _zoom_buttons:
+		_fit_buttons()
 		_zoom_buttons.position = Vector2(size.x - _zoom_buttons.size.x - 14 * _k, 14 * _k)
 	if _terrain_button:
 		_terrain_button.set_pressed_no_signal(terrain_on())
@@ -527,7 +531,7 @@ func _draw_sheet() -> void:
 	_taken.append(Rect2(_area.x - 46, _area.y - 52, 40, 46))  # the compass
 	if zoomable:
 		_taken.append(Rect2(10, _area.y - 24, 280, 18))  # the hint
-		_taken.append(Rect2(_area.x - (_zoom_buttons.size.x / _k) - 20, 8, _zoom_buttons.size.x / _k + 12, 34))  # the zoom buttons
+		_taken.append(Rect2(_area.x - _buttons_width() - 20, 8, _buttons_width() + 12, 6 + _zoom_buttons.size.y / _k))  # the buttons
 	_draw_geography(font)
 
 	var feet := GameState.trip_at
@@ -845,13 +849,31 @@ func _title(font: Font) -> String:
 	var drive: int = GameState.trips_done.get(_trip.id, 0) + 1
 	var tail := " · drive %d" % drive if drive > 1 else ""
 	var title: String = "%s · %s to %s" % [_trip.name, _trip.from, _trip.to] + tail
-	if zoomable and _title_width(font, title) > _area.x - TITLE_ROOM:
+	if zoomable and _title_width(font, title) > _area.x - _buttons_width() - 34.0:
 		title = _trip.name + tail
 	return title
 
 
-## Room the Garage keeps at the top right of the big map for its buttons.
-const TITLE_ROOM := 430.0
+## How wide the buttons at the top right are, in map units (they grow
+## with the map, so this hardly changes as the window does).
+func _buttons_width() -> float:
+	return _zoom_buttons.size.x / _k if _zoom_buttons else 0.0
+
+
+## The buttons' text and size grow with the map, like its names do, so a
+## big window doesn't have tiny buttons and a small one isn't crowded.
+func _fit_buttons() -> void:
+	if is_equal_approx(_zoom_buttons.get_meta("k", 0.0), _k):
+		return
+	_zoom_buttons.set_meta("k", _k)
+	var font_size := roundi(BUTTON_FONT * _k)
+	_zoom_buttons.add_theme_constant_override("separation", roundi(4 * _k))
+	for button in _zoom_buttons.get_children():
+		var base: Vector2 = button.get_meta("base_min", button.custom_minimum_size)
+		button.set_meta("base_min", base)
+		button.custom_minimum_size = base * _k
+		button.add_theme_font_size_override("font_size", font_size)
+	_zoom_buttons.reset_size()
 
 
 func _title_width(font: Font, title: String) -> float:

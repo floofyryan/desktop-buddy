@@ -85,6 +85,7 @@ var _souvenir_window: Window
 var _trip_log_list: VBoxContainer
 var _trip_log_key := ""
 var _trip_log_window: Window
+var _root: Control
 var _souvenir_art: TextureRect
 var _souvenir_title: Label
 var _souvenir_note: Label
@@ -144,9 +145,20 @@ func open() -> void:
 	_refresh()
 	if not visible:
 		UiTheme.fit_window(self, BASE_SIZE, BASE_MIN_SIZE)
+	_keep_wide_enough()
 	show()
 	move_to_center()
 	grab_focus()
+
+
+## Never lets the window get narrower than its widest page (the tiles two
+## across), so nothing is cut off at the right; it can be as short as you like.
+func _keep_wide_enough() -> void:
+	var needed := int(ceil(_root.get_combined_minimum_size().x * content_scale_factor))
+	if min_size.x < needed:
+		min_size.x = needed
+	if size.x < needed:
+		size.x = needed
 
 
 ## Opens the Garage at the trip cards, to choose where to go next.
@@ -173,6 +185,7 @@ func _build_ui() -> void:
 	for side in ["left", "right", "top", "bottom"]:
 		margin.add_theme_constant_override("margin_" + side, 12)
 	add_child(margin)
+	_root = margin
 
 	var layout := VBoxContainer.new()
 	layout.add_theme_constant_override("separation", 6)
@@ -196,6 +209,7 @@ func _build_ui() -> void:
 	var tabs := TabContainer.new()
 	_tabs = tabs
 	tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	tabs.use_hidden_tabs_for_min_size = true  # as wide as the widest page, whichever is shown
 	layout.add_child(tabs)
 	_build_trip_tab(_add_tab(tabs, "Trip"))
 	_build_style_tab(tabs)
@@ -309,6 +323,7 @@ func _build_trip_tab(list: VBoxContainer) -> void:
 	list.add_child(bigger)
 	_add_heading(list, "Next trip")
 	_next_trip_label = _dim_label("")
+	_next_trip_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	list.add_child(_next_trip_label)
 	var cards := HFlowContainer.new()
 	cards.add_theme_constant_override("h_separation", 10)
@@ -554,6 +569,7 @@ func _build_stop_rows() -> void:
 		row.add_child(text)
 		var name_label := Label.new()
 		name_label.text = "%s · mile %s" % [Route.label(stop), Fmt.with_commas(stop.miles)]
+		name_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		text.add_child(name_label)
 		var details: String = stop.sight
 		if not stop.rewards.is_empty():
@@ -771,6 +787,18 @@ func _choose(slot: String, item: Dictionary) -> void:
 			Sfx.play("pick")
 	else:
 		Sfx.play("nope")
+		# Say why nothing happened, where the click was.
+		var why := "Not yet: the %s isn't unlocked." % item.name
+		var stop := Route.stop_for(item.id)
+		var award := Catalog.achievement_for(item.id)
+		if not stop.is_empty():
+			why = "Not yet: the %s unlocks in %s." % [item.name, Route.label(stop)]
+		elif not award.is_empty():
+			why = "Not yet: the %s comes with the %s award." % [item.name, award.name]
+		if slot in OUTFIT_SLOTS and _try_label:
+			_try_label.text = why
+		elif _choice_label:
+			_choice_label.text = why
 
 
 ## "Free", "Unlocked", "Unlocks in Tulsa, OK"...
@@ -1023,6 +1051,7 @@ static func filter_match(item: Dictionary, text: String, show_index: int) -> boo
 
 func _add_empty_note(list: VBoxContainer, scope: String) -> void:
 	var note := _dim_label("Nothing matches. Try another word, or show everything.")
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	note.visible = false
 	list.add_child(note)
 	_filter_empty[scope] = note
@@ -1559,7 +1588,9 @@ func _build_achievements_tab(list: VBoxContainer) -> void:
 		var name_label := Label.new()
 		name_label.text = ach.name
 		text.add_child(name_label)
-		text.add_child(_dim_label("%s · Reward: %s" % [ach.desc, reward]))
+		var about := _dim_label("%s · Reward: %s" % [ach.desc, reward])
+		about.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		text.add_child(about)
 		var progress := _dim_label("")
 		text.add_child(progress)
 		var bar := _progress_bar()
@@ -1746,6 +1777,7 @@ func _build_stats_tab(list: VBoxContainer) -> void:
 	_journal_saved.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	list.add_child(_journal_saved)
 	_log_empty = _dim_label("Type to get going: each day's drive is written up here.")
+	_log_empty.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	list.add_child(_log_empty)
 	for i in LOG_DAYS:
 		var box := VBoxContainer.new()
@@ -1800,7 +1832,7 @@ func _build_settings_tab(list: VBoxContainer) -> void:
 	_setting_box(list, "chatty", "Chat now and then (it still talks about stops and rewards)")
 	if Autostart.is_supported():
 		_setting_box(list, "autostart", "Start with Windows")
-	_add_heading(list, "Size")
+	_add_heading(list, "Text size")
 	var size_row := HBoxContainer.new()
 	size_row.add_theme_constant_override("separation", 12)
 	list.add_child(size_row)
@@ -1809,7 +1841,7 @@ func _build_settings_tab(list: VBoxContainer) -> void:
 		_size_picker.add_item("Match the screen" if size == 0.0 else "%d%%" % int(size * 100))
 	_size_picker.item_selected.connect(func(index): GameState.set_setting("ui_scale", UI_SIZES[index]))
 	size_row.add_child(_size_picker)
-	var size_note := _dim_label("How big the Garage and the big map are drawn. Bigger suits a high-DPI screen.")
+	var size_note := _dim_label("How big the text and buttons are in the Garage and the big map. Pick a bigger size if the words are hard to read.")
 	size_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	size_note.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	size_row.add_child(size_note)
@@ -1830,6 +1862,7 @@ func _build_settings_tab(list: VBoxContainer) -> void:
 func _setting_box(list: VBoxContainer, key: String, text: String) -> void:
 	var box := CheckBox.new()
 	box.text = text
+	box.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.toggled.connect(func(on: bool):
 		if on == GameState.settings[key]:
 			return
@@ -1849,6 +1882,7 @@ func _refresh_settings() -> void:
 	var scale := UiTheme.ui_scale(current_screen)
 	if visible and _shown_scale > 0.0 and scale != _shown_scale:
 		UiTheme.fit_window(self, BASE_SIZE, BASE_MIN_SIZE)
+		_keep_wide_enough()
 		move_to_center()
 		if _big_map and _big_map.visible:
 			_open_big_map()
@@ -1872,6 +1906,7 @@ func _add_heading(list: VBoxContainer, text: String) -> Label:
 	label.add_theme_font_override("font", UiTheme.FONT_BOLD)
 	label.add_theme_font_size_override("font_size", 20)
 	label.add_theme_color_override("font_color", UiTheme.GOLD)
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	list.add_child(label)
 	return label
 

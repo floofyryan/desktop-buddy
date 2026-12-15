@@ -2,13 +2,13 @@
 
 importer="font_data_dynamic"
 type="FontFile"
-uid="uid://cmodxo8k0llsm"
-path="res://.godot/imported/PixelifySans-SemiBold.ttf-3e0fb882e86eb6204f40557f72717ede.fontdata"
+uid="uid://drhmtgoxa0vl2"
+path="res://.godot/imported/AtkinsonHyperlegible-Bold.ttf-5f207ef77263b1c88724e7d91019652c.fontdata"
 
 [deps]
 
-source_file="res://fonts/PixelifySans-SemiBold.ttf"
-dest_files=["res://.godot/imported/PixelifySans-SemiBold.ttf-3e0fb882e86eb6204f40557f72717ede.fontdata"]
+source_file="res://fonts/AtkinsonHyperlegible-Bold.ttf"
+dest_files=["res://.godot/imported/AtkinsonHyperlegible-Bold.ttf-5f207ef77263b1c88724e7d91019652c.fontdata"]
 
 [params]
 

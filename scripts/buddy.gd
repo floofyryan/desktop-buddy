@@ -77,7 +77,7 @@ const PAINT_SHADER := preload("res://scripts/paint.gdshader")
 ## The Garage is loaded the first time it opens, not at start-up: it brings
 ## the whole map (scripts/map_shapes.gd) with it.
 const GARAGE_PATH := "res://scripts/garage.gd"
-const FONT := preload("res://fonts/PixelifySans-SemiBold.ttf")
+const FONT := UiTheme.FONT_BOLD
 
 const CHATTER := ["Nice typing!", "Keep it up!", "What are we working on?", "*hums*", "Get your kicks on Route 66!",
 		"Got any snacks?", "Are we there yet?", "Road trip!"]

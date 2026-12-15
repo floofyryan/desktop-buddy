@@ -2,8 +2,8 @@ class_name UiTheme
 ## The cosy look of the Garage (and other windows): warm purple panels,
 ## cream text, gold headings and chunky rounded buttons in a pixel font.
 
-const FONT := preload("res://fonts/PixelifySans-Regular.ttf")
-const FONT_BOLD := preload("res://fonts/PixelifySans-SemiBold.ttf")
+const FONT := preload("res://fonts/AtkinsonHyperlegible-Regular.ttf")
+const FONT_BOLD := preload("res://fonts/AtkinsonHyperlegible-Bold.ttf")
 
 const BACKGROUND := Color("2b2140")
 const PANEL := Color("3a2d55")

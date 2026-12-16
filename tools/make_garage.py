@@ -2199,9 +2199,6 @@ def wear():
     for cx, cy, r, fx, fy in ((4, 24, 18, 1, 1), (316, 24, 18, -1, 1), (86, 24, 9, 1, 1), (234, 24, 9, -1, 1),
                               (4, 146, 10, 1, -1), (316, 146, 10, -1, -1), (86, 125, 7, 1, -1), (234, 125, 7, -1, -1)):
         web(cx, cy, r, fx, fy)
-    # A spider.
-    P(sp, [(14, 34), (15, 34)], "1a1424")
-    sp.put(s.line([(14, 24), (14, 33)]), "e8e4f0", alpha=0.6)
     # Rust and water stains running down from the beam.
     drips = streaks(W, H, 1.2, 30, 291)
     sp.put((drips > 0.3) & (s.ys > 24) & (s.ys < 40 + 60 * (drips + 0.5)) & (s.ys < 150), RUST[2], alpha=0.35)

@@ -143,6 +143,12 @@ func _ready() -> void:
 	clock.autostart = true
 	clock.timeout.connect(_redraw)
 	add_child(clock)
+	# And little things move: dust in the sunbeams, the arcade, the lantern.
+	var life := Timer.new()
+	life.wait_time = LIFE_STEP
+	life.autostart = true
+	life.timeout.connect(_redraw)
+	add_child(life)
 	set_process(false)
 	mouse_exited.connect(func():
 		_hover = {}
@@ -845,13 +851,16 @@ func _draw() -> void:
 	_draw_top()
 	if _pixel:
 		_blit("front", Vector2.ZERO)
+	_draw_life()
 	_draw_light(hour)
 	_draw_night(hour)
 	# The windows and lights aren't dimmed at night.
 	for window in WINDOWS:
 		_draw_window(window, hour, holiday)
 	_draw_lamps(hour)
+	_draw_glow(hour)
 	_draw_holiday(holiday, hour)
+	_draw_labels()
 	_draw_picker()
 	_draw_caption()
 	draw_set_transform(Vector2.ZERO)
@@ -1324,7 +1333,11 @@ func _draw_hotspots() -> void:
 			draw_rect(rect.grow(4), UiTheme.GOLD, false, 2.5)
 	if _hover.get("kind") == "shelves":
 		draw_rect(_hover.side.grow(2), UiTheme.GOLD, false, 2.5)
-	# Names under the wall's things (the bench's are on the tooltips).
+
+
+## Names under the wall's things (the bench's are on the tooltips), drawn
+## over the night so they can always be read.
+func _draw_labels() -> void:
 	for each in [[CALENDAR, "Stats"], [TROPHIES, "Awards"], [MIRROR, "Look"], [HOOKS, "Outfits"],
 			[PHOTOS, "Photos"]]:
 		_text(Vector2(each[0].get_center().x, each[0].end.y + 13), each[1], 12, LABEL)
@@ -1944,7 +1957,7 @@ func _draw_light(hour: float) -> void:
 					window.end - Vector2(30, 0), window.end + Vector2(slant, 330), window.position + Vector2(slant, 380)])
 			draw_colored_polygon(inner, Color(1, 0.94, 0.72, 0.08 * day))
 			for k in 18:
-				var t := _h(k, int(window.position.x))
+				var t := fposmod(_h(k, int(window.position.x)) + _now() * 0.012 * (0.6 + _h(k, 9)), 1.0)
 				var at: Vector2 = window.position + Vector2(window.size.x * _h(k, 3), window.size.y) + Vector2(slant * t, 360 * t)
 				draw_rect(Rect2(at, Vector2(2, 2)), Color(1, 0.97, 0.85, 0.5 * day * (1.0 - t)))
 	for lamp in LAMPS.slice(0, 1) if GameState.decor.lamps == "bare" else LAMPS:
@@ -1984,6 +1997,8 @@ func _draw_night(hour: float) -> void:
 
 ## How dark the garage gets at midnight, where no lamp reaches (0..1).
 const NIGHT := 0.74
+## How often the room's little moving things move on, in seconds.
+const LIFE_STEP := 0.15
 ## Size of one cell of the night's light map, in room units, before it's
 ## smoothed up to the art's pixels.
 const NIGHT_CELL := 12.0
@@ -2026,6 +2041,86 @@ func night_lights() -> Array:
 	for window in WINDOWS:
 		lights.append([window.get_center() + Vector2(0, 60), 160.0, 140.0, 0.25])
 	return lights
+
+
+## Seconds, for what moves.
+static func _now() -> float:
+	return Time.get_ticks_msec() / 1000.0
+
+
+## Little things that move in the room (dimmed at night like the rest):
+## the spider in a new garage's cobwebs, and drips landing in the puddle
+## and the bucket.
+func _draw_life() -> void:
+	var t := _now()
+	var grime := Decor.grime(GameState.trips_completed()) if _pixel else 0.0
+	if grime > 0.15:
+		# The spider, letting itself down on its thread and climbing back up.
+		var drop := 20.0 + 14.0 * sin(t * 0.6)
+		var top := Vector2(42, 72)
+		draw_line(top, top + Vector2(0, drop), Color(0.92, 0.9, 0.95, 0.6 * grime), 1.0)
+		var body := _snap(Rect2(top + Vector2(-3, drop), Vector2(6, 6)))
+		draw_rect(body, Color(0.1, 0.08, 0.14, grime))
+		for side: float in [-1.0, 1.0]:
+			for leg in 2:
+				var at := body.get_center() + Vector2(side * 3, -1 + leg * 3)
+				draw_line(at, at + Vector2(side * 4, 2 - leg), Color(0.1, 0.08, 0.14, grime), 1.5)
+	if not _pixel:
+		return
+	var drips := []
+	if GameState.decor.floor == "cracked" and GameState.loadout.vehicle == "feet":  # the puddle's in the spot
+		drips.append([Vector2(510, 594), 24.0, 0.0])
+	if GameState.decor.get("right", "") == "boxes":
+		drips.append([Vector2(712, 694), 9.0, 1.3])
+	for each in drips:
+		var at: Vector2 = each[0]
+		var phase := fposmod(t + each[2], 2.6) / 2.6
+		if phase > 0.85:
+			# The drop, just before it lands.
+			var fall := (phase - 0.85) / 0.15
+			draw_rect(_snap(Rect2(at + Vector2(-1.5, -60 + 60 * fall), Vector2(3, 6))), Color(0.75, 0.88, 0.95, 0.8))
+		elif phase < 0.6:
+			var ring := phase / 0.6
+			draw_arc(at, 3.0 + each[1] * ring, 0.0, TAU, 20, Color(0.85, 0.95, 1.0, 0.55 * (1.0 - ring)), 1.5)
+
+
+## What gives off its own light, drawn over the night: the arcade's screens,
+## the campsite lantern's flame, and notes rising from the radio.
+func _draw_glow(hour: float) -> void:
+	if not _pixel:
+		return
+	var t := _now()
+	var dark := Scenery.darkness(hour)
+	if GameState.decor.get("right", "") == "arcade":
+		var screens := [Rect2(720, 540, 36, 30), Rect2(798, 540, 36, 30)]
+		# Left: a little muncher going along a row of dots. Right: blocks falling.
+		var step := int(t * 4.0)
+		var muncher: Rect2 = screens[0]
+		for k in 6:
+			var dot := muncher.position + Vector2(3 + k * 6, 15)
+			if k > step % 7:
+				draw_rect(_snap(Rect2(dot, Vector2(3, 3))), Color("f7cf4a"))
+		draw_rect(_snap(Rect2(muncher.position + Vector2((step % 7) * 6, 12), Vector2(6, 6))), Color("fff06a"))
+		var blocks: Rect2 = screens[1]
+		for k in 3:
+			var y := fposmod(t * 18.0 + k * 11.0, blocks.size.y - 6)
+			draw_rect(_snap(Rect2(blocks.position + Vector2(6 + k * 9, y), Vector2(6, 6))),
+					[Color("f06a5d"), Color("6cc0e6"), Color("4ba65a")][k])
+		for screen: Rect2 in screens:
+			draw_rect(screen.grow(6), Color(0.45, 0.75, 1.0, 0.06 + 0.1 * dark))
+	if GameState.decor.get("left", "") == "camping" and dark > 0.05:
+		var flicker := 0.8 + 0.2 * sin(t * 11.0) * sin(t * 7.3)
+		draw_circle(Vector2(213, 666), 26.0 * flicker, Color(1, 0.75, 0.35, 0.18 * dark))
+		draw_rect(_snap(Rect2(210, 660, 6, 9)), Color(1, 0.9, 0.5).lerp(Color.WHITE, flicker - 0.8))
+	if not radio.playing().is_empty():
+		for k in 3:
+			var life := fposmod(t * 0.45 + k / 3.0, 1.0)
+			var at := RADIO.get_center() + Vector2(-6 + k * 8 + sin(t * 2.0 + k) * 6, -14 - life * 70)
+			var c := Color(1, 0.95, 0.75, 0.9 * (1.0 - life))
+			draw_rect(_snap(Rect2(at, Vector2(6, 6))), c)
+			draw_rect(_snap(Rect2(at + Vector2(3, -12), Vector2(3, 12))), c)
+			if k % 2 == 0:
+				draw_rect(_snap(Rect2(at + Vector2(3, -12), Vector2(6, 3))), c)
 
 
 ## How much lamplight reaches `at` at night (0..1).
@@ -2074,7 +2169,8 @@ func _draw_lamps(hour: float) -> void:
 			# Bare bulbs on flexes hanging from the beam; the right one has blown.
 			for i in LAMPS.size():
 				var bulb: Vector2 = LAMPS[i] + Vector2(0, 12)
-				var lit := on and i == 0
+				# Now and then the blown one flickers back to life for a moment.
+				var lit := on and (i == 0 or fmod(_now(), 9.0) < 0.12 or absf(fmod(_now(), 9.0) - 0.3) < 0.05)
 				if lit:
 					for k in 3:
 						draw_circle(bulb, 10.0 + k * 8.0, Color(1, 0.85, 0.5, 0.16 - k * 0.04))
@@ -2133,8 +2229,9 @@ func _draw_holiday(holiday: String, hour: float) -> void:
 			var k := 0
 			for at in _garland(TOP + 2.0, 20.0):
 				var c: Color = colours[k % colours.size()]
-				draw_circle(at, 5.0 + 3.0 * dark, Color(c, 0.2 + 0.3 * dark))
-				draw_circle(at + Vector2(0, 1), 2.6, c.lightened(0.2 * dark))
+				var twinkle := 0.7 + 0.3 * sin(_now() * 2.3 + k * 1.7)
+				draw_circle(at, 5.0 + 3.0 * dark, Color(c, (0.2 + 0.3 * dark) * twinkle))
+				draw_circle(at + Vector2(0, 1), 2.6, c.lightened(0.2 * dark).darkened(0.3 * (1.0 - twinkle)))
 				k += 1
 			for window in WINDOWS:
 				draw_rect(Rect2(window.position.x - 7, window.end.y + 1, window.size.x + 14, 3), Color("f4f8fb"))

@@ -553,6 +553,10 @@ func tip(thing: Dictionary) -> String:
 			if trip.id == GameState.upcoming_trip().id:
 				return text + "\nYour next trip."
 			return text + "\nClick to make it your next trip."
+		"calendar":
+			var week := GameState.weekly()
+			return "Calendar: your stats, daily goal, journal and year in review.\nThis week: %s (%s%s)\nClick for your stats." \
+					% [week.text, Weekly.progress_text(week, week.progress), ", done!" if week.done else ""]
 		"trophies":
 			var finished := Route.TRIPS.filter(func(t): return GameState.trips_done.get(t.id, 0) > 0).size()
 			return "Trophy board: a ribbon for each trip you've finished (%d of %d) and your awards (%d of %d).\n" \

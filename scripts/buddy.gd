@@ -221,6 +221,9 @@ func _ready() -> void:
 		if days > 1:
 			text += " (%d days in a row!)" % days
 		_celebrate(text, "achievement"))
+	GameState.weekly_done.connect(func(bonus, _weeks):
+		get_tree().create_timer(2.0).timeout.connect(
+				_celebrate.bind("Weekly challenge done! +%s ft" % Fmt.with_commas(bonus), "achievement")))
 	GameState.daily_bonus_awarded.connect(func(amount): _celebrate("Daily bonus: +%s ft!" % Fmt.with_commas(amount), "coin"))
 	_apply_loadout()
 	var bounds := bounds()

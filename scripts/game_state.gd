@@ -28,6 +28,8 @@ signal daily_bonus_awarded(amount: int)
 signal goal_halfway
 ## Typed today's goal: `bonus` feet, and `streak` days in a row now.
 signal daily_goal_reached(bonus: int, streak: int)
+## Did this week's challenge (see Weekly): `bonus` feet, `weeks` done in all.
+signal weekly_done(bonus: int, weeks: int)
 ## Got the postcard of one of the trip's big (major) stops.
 signal postcard_collected(stop: Dictionary)
 ## Something happened by the road (see scripts/roadside.gd); `feet` is its bonus.
@@ -138,6 +140,8 @@ var _run_claimed := {}
 var typing := {}
 ## Days the daily goal was met: "YYYY-MM-DD" -> true.
 var goal_days := {}
+## Weeks the weekly challenge was done: the Monday "YYYY-MM-DD" -> true.
+var weeks_done := {}
 ## Totals for each month, for the year in review: "YYYY-MM" -> {keys, feet,
 ## stops, trips, best_day, best_keys}. Kept for MONTHS_KEPT months.
 var months := {}
@@ -239,6 +243,7 @@ func add_keys(count: int) -> void:
 			_roadside_event()
 
 	_check_goal(day, history[day] - count, history[day])
+	_check_weekly(day)
 
 	if last_bonus_day != day and history[day] >= DAILY_BONUS_KEYS:
 		last_bonus_day = day
@@ -339,6 +344,31 @@ func _check_goal(day: String, before: int, now: int) -> void:
 		var bonus := int(goal * GOAL_BONUS_SHARE * stride() * minf(1.0 + 0.1 * (days - 1), 2.0))
 		daily_goal_reached.emit(bonus, days)
 		add_feet(bonus)
+
+
+## This week's challenge: Weekly.pick's {kind, target, text}, plus week,
+## progress (in the target's units), done and bonus (feet it's worth).
+func weekly() -> Dictionary:
+	var week := Weekly.week_of(today())
+	var challenge := Weekly.pick(week, settings.daily_goal)
+	challenge.week = week
+	challenge.progress = Weekly.progress(challenge, week, history, goal_days)
+	challenge.done = weeks_done.has(week)
+	challenge.bonus = int(settings.daily_goal * GOAL_BONUS_SHARE * Weekly.BONUS_DAYS * stride())
+	return challenge
+
+
+func _check_weekly(day: String) -> void:
+	var week := Weekly.week_of(day)
+	if weeks_done.has(week):
+		return
+	var challenge := weekly()
+	if challenge.progress < challenge.target:
+		return
+	weeks_done[week] = true
+	_dirty = true
+	weekly_done.emit(challenge.bonus, weeks_done.size())
+	add_feet(challenge.bonus)
 
 
 ## Days in a row the daily goal was met, counting today once it's met.
@@ -1107,6 +1137,8 @@ func stat_value(stat: String) -> int:
 			return stats.roadside
 		"goal_streak":
 			return goal_streak()
+		"weeks":
+			return weeks_done.size()
 		"items_owned":
 			return owned.keys().filter(func(id): return not id.begins_with("engine_")).size()
 		"trips":
@@ -1200,6 +1232,7 @@ func save_game() -> void:
 		last_bonus_day = last_bonus_day,
 		boost_keys = boost_keys,
 		goal_days = goal_days.keys(),
+		weeks_done = weeks_done.keys(),
 		postcards = postcards,
 		trip_log = trip_log,
 		trip_runs = trip_runs,
@@ -1494,6 +1527,9 @@ func load_game() -> void:
 	for day in data.get("goal_days", []):
 		if str(day) >= oldest:
 			goal_days[str(day)] = true
+	for week in data.get("weeks_done", []):
+		if str(week).length() == 10:
+			weeks_done[str(week)] = true
 
 	look = Look.cleaned(data.get("look"))
 

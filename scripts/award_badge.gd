@@ -25,6 +25,7 @@ const KINDS := {
 	pets = [Color("d65c8c"), "heart"],
 	throws = [Color("3f9ea6"), "arrow"],
 	goal_streak = [Color("6b9a3c"), "target"],
+	weeks = [Color("4f9a8c"), "calendar"],
 	roadside = [Color("c98a2e"), "sign"],
 	items_owned = [Color("8a5cc2"), "gift"],
 	trips_seen = [Color("c49a2a"), "star"],
@@ -141,6 +142,14 @@ func _icon(look: Array, u: float, ink: Color) -> void:
 			for k in [0.7, 0.42]:
 				draw_arc(up, u * k, 0, TAU, 24, ink, w, true)
 			draw_circle(up, u * 0.15, ink, true, -1.0, true)
+		"calendar":
+			var page := Rect2(up + Vector2(-u * 0.6, -u * 0.55), Vector2(u * 1.2, u * 1.15))
+			draw_rect(page, ink, false, w, true)
+			draw_rect(Rect2(page.position, Vector2(page.size.x, u * 0.3)), ink, true)
+			for ring in [-0.3, 0.3]:
+				draw_line(up + Vector2(u * ring, -u * 0.75), up + Vector2(u * ring, -u * 0.45), ink, w, true)
+			draw_line(up + Vector2(-u * 0.3, u * 0.2), up + Vector2(-u * 0.05, u * 0.42), ink, w, true)
+			draw_line(up + Vector2(-u * 0.05, u * 0.42), up + Vector2(u * 0.35, -u * 0.05), ink, w, true)
 		"sign":
 			draw_colored_polygon(_shape([[0, -0.75], [0.6, -0.15], [0, 0.45], [-0.6, -0.15]], u, up), ink)
 			draw_line(up + Vector2(0, u * 0.45), up + Vector2(0, u * 0.8), ink, w, true)

@@ -23,7 +23,7 @@ func _initialize() -> void:
 		"test_choose_next_trip", "test_long_jump_over_trips", "test_migrate_old_save", "test_remap_after_miles_change", "test_save_round_trip",
 		"test_backup_recovery", "test_rewards_from_earlier_stops", "test_daily_goal_once_a_day",
 		"test_roadside_event", "test_every_trip_is_sound", "test_weather", "test_holidays", "test_year_review",
-		"test_see_the_usa_needs_every_trip", "test_garage_filter", "test_travel_map", "test_states", "test_road_signs", "test_stop_card", "test_change_trip", "test_journal", "test_roads_and_towns", "test_town_signs", "test_award_order", "test_souvenirs", "test_terrain", "test_catalog_unique", "test_trip_runs", "test_export_import", "test_versions", "test_typing_speed", "test_palette", "test_own_trip", "test_backwards", "test_award_badges", "test_card_maps", "test_garage_room", "test_autostart_files", "test_volume_setting", "test_photos",
+		"test_see_the_usa_needs_every_trip", "test_garage_filter", "test_travel_map", "test_states", "test_road_signs", "test_stop_card", "test_change_trip", "test_journal", "test_roads_and_towns", "test_town_signs", "test_award_order", "test_souvenirs", "test_terrain", "test_catalog_unique", "test_trip_runs", "test_export_import", "test_versions", "test_typing_speed", "test_palette", "test_own_trip", "test_backwards", "test_award_badges", "test_card_maps", "test_garage_room", "test_autostart_files", "test_volume_setting", "test_photos", "test_weekly",
 	]:
 		_test = test
 		call(test)
@@ -1148,3 +1148,74 @@ func test_photos() -> void:
 	check(loaded.photos == state.photos, "photos are saved")
 	state.free()
 	loaded.free()
+
+
+func test_weekly() -> void:
+	var Weekly: GDScript = load("res://scripts/weekly.gd")
+	var GarageRoom: GDScript = load("res://scripts/garage_room.gd")
+	check(Weekly.week_of("2026-12-16") == "2026-12-14", "a Wednesday's week starts on the Monday before")
+	check(Weekly.week_of("2026-12-14") == "2026-12-14", "a Monday starts its own week")
+	check(Weekly.week_of("2026-12-20") == "2026-12-14", "a Sunday ends the week")
+	check(Weekly.week_of("2027-01-01") == "2026-12-28", "weeks run over the new year")
+	var days: Array = Weekly.days_of("2026-12-14")
+	check(days.size() == 7 and days[0] == "2026-12-14" and days[6] == "2026-12-20", "seven days: %s" % [days])
+	check(Weekly.days_left("2026-12-14") == 7 and Weekly.days_left("2026-12-20") == 1, "days left in the week")
+	# The same challenge all week, and every kind comes up some week.
+	var kinds := {}
+	var week := "2026-01-05"
+	for i in 60:
+		var challenge: Dictionary = Weekly.pick(week, 2500)
+		check(challenge == Weekly.pick(week, 2500), "the challenge stays put all week")
+		check(challenge.target > 0 and challenge.text != "", "a challenge to do: %s" % [challenge])
+		kinds[challenge.kind] = true
+		week = _game_state.shift_day(week, 7)
+	check(kinds.size() == Weekly.KINDS.size(), "every kind of challenge comes up: %s" % [kinds.keys()])
+	# Progress counts only the days of the week.
+	var history := {"2026-12-13": 9000, "2026-12-14": 3000, "2026-12-15": 400, "2026-12-16": 6000, "2026-12-21": 9000}
+	var goals := {"2026-12-13": true, "2026-12-14": true, "2026-12-16": true}
+	var w := "2026-12-14"
+	check(Weekly.progress({kind = "keys"}, w, history, goals) == 9400, "keys this week")
+	check(Weekly.progress({kind = "goal_days"}, w, history, goals) == 2, "goal days this week")
+	check(Weekly.progress({kind = "busy_days"}, w, history, goals) == 2, "days of 500 keys or more")
+	check(Weekly.progress({kind = "big_day"}, w, history, goals) == 6000, "the week's best day")
+	check(Weekly.progress_text({kind = "goal_days", target = 4}, 2) == "2 of 4 days", "progress text")
+
+	# Doing it: a bonus once a week, an award, and it's saved.
+	_cleanup()
+	var state := fresh()
+	state.achievements.erase("weeks_1")
+	state.settings.daily_goal = 1000
+	var challenge: Dictionary = state.weekly()
+	var bonuses := []
+	state.weekly_done.connect(func(bonus, weeks): bonuses.append([bonus, weeks]))
+	var this_week: Array = Weekly.days_of(challenge.week)
+	for day in this_week:
+		if day < _game_state.today():
+			state.history[day] = 2000
+			state.goal_days[day] = true
+	var needed := {"keys": 5000, "goal_days": 1000, "busy_days": 500, "big_day": 2000}
+	state.add_keys(needed[challenge.kind])
+	if state.weekly().progress >= challenge.target:
+		check(bonuses.size() == 1 and bonuses[0][0] == challenge.bonus and bonuses[0][1] == 1,
+				"the challenge pays out once done: %s %s" % [challenge.kind, bonuses])
+		check(state.achievements.has("weeks_1"), "and wins Challenge Accepted")
+		state.add_keys(5000)
+		check(bonuses.size() == 1, "only once a week")
+		check(state.weekly().done, "marked done")
+	else:
+		# Early in the week a days challenge can't be done in one day.
+		check(bonuses.is_empty() and challenge.kind in ["goal_days", "busy_days"],
+				"not done yet: %s %s" % [challenge.kind, state.weekly().progress])
+		state.weeks_done[challenge.week] = true
+	state.save_game()
+	var loaded := fresh()
+	loaded.load_game()
+	check(loaded.weeks_done.has(challenge.week), "weeks done are saved: %s" % [loaded.weeks_done])
+	check(loaded.stat_value("weeks") == 1, "and counted")
+	state.free()
+	loaded.free()
+	_cleanup()
+	# The share picture is the whole room, with your buddy.
+	var room: Control = load("res://scripts/garage.gd").garage_picture()
+	check(room.size == GarageRoom.DESIGN and room.get_child_count() == 2, "the garage picture has the room and your buddy")
+	room.free()

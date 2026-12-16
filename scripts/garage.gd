@@ -135,6 +135,9 @@ var _page_sets_all: Array = []  # every row of pages made by _sub_pages
 var _goal_bar: ProgressBar
 var _goal_label: Label
 var _goal_note: Label
+var _week_label: Label
+var _week_bar: ProgressBar
+var _week_note: Label
 var _holiday_banner: PanelContainer
 var _holiday_title: Label
 var _holiday_text: Label
@@ -499,6 +502,35 @@ func _build_room(holder: VBoxContainer) -> void:
 	_room.souvenir_picked.connect(_open_souvenir)
 	_room.postcard_picked.connect(_open_postcard)
 	_room.go.connect(go_to_place)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	holder.add_child(row)
+	var saved := _dim_label("Hover over anything in the garage to see what it is; click to open it.")
+	saved.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	saved.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(saved)
+	var show := Button.new()
+	show.text = "Show in folder"
+	show.visible = false
+	row.add_child(show)
+	var share := Button.new()
+	share.text = "Share my garage"
+	share.tooltip_text = "Save a picture of your garage (the map, your vehicles and souvenirs) to share"
+	row.add_child(share)
+	share.pressed.connect(func(): _save_image(garage_picture(), GarageRoom.DESIGN, "My garage.png", saved, show))
+
+
+## A copy of the garage room, with your buddy in it, for a picture.
+static func garage_picture() -> GarageRoom:
+	var room := GarageRoom.new()
+	room.size = GarageRoom.DESIGN
+	var reflection := PilotPreview.new()
+	reflection.follow_loadout = true
+	room.set_reflection(reflection)
+	var walker := PilotPreview.new()
+	walker.follow_loadout = true
+	room.set_walker(walker)
+	return room
 
 
 ## Shows one of the Garage's pages by name (the garage room's hotspots).
@@ -2397,6 +2429,17 @@ func _build_stats_tab(tab: VBoxContainer) -> void:
 	_goal_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	list.add_child(_goal_note)
 
+	_add_heading(list, "This week's challenge")
+	_week_label = Label.new()
+	_week_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	list.add_child(_week_label)
+	_week_bar = _progress_bar()
+	_week_bar.custom_minimum_size.y = 12
+	list.add_child(_week_bar)
+	_week_note = _dim_label("")
+	_week_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	list.add_child(_week_note)
+
 	_add_heading(list, "Totals")
 	var grid := GridContainer.new()
 	grid.columns = 2
@@ -3160,6 +3203,22 @@ func _refresh_goal() -> void:
 	var note := "Goal streak: %s. " % _days(days)
 	note += "Tomorrow's goal is worth +%s ft." % Fmt.with_commas(bonus) if done else "Reaching it today is worth +%s ft." % Fmt.with_commas(bonus)
 	_goal_note.text = note + " Every day in a row adds 10% more, up to double."
+	_refresh_weekly()
+
+
+func _refresh_weekly() -> void:
+	var week := GameState.weekly()
+	_week_label.text = "%s%s" % [week.text, " · Done!" if week.done else ""]
+	_week_label.add_theme_color_override("font_color", UiTheme.GREEN if week.done else UiTheme.TEXT)
+	_week_bar.value = 100.0 * mini(week.progress, week.target) / week.target
+	_week_bar.add_theme_stylebox_override("fill", UiTheme._box(UiTheme.GREEN if week.done else UiTheme.GOLD, 0, 4))
+	var left := Weekly.days_left(GameState.today())
+	var note := "So far: %s. " % Weekly.progress_text(week, week.progress)
+	if week.done:
+		note += "Done this week, for +%s ft. " % Fmt.with_commas(week.bonus)
+	else:
+		note += "%s left, worth +%s ft. " % [_days(left), Fmt.with_commas(week.bonus)]
+	_week_note.text = note + "A new challenge every Monday. Weekly challenges done: %d." % GameState.weeks_done.size()
 
 
 func _refresh_stats() -> void:

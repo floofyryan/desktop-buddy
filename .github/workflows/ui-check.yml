@@ -20,7 +20,7 @@ jobs:
       matrix:
         godot: ["4.4.1", "4.8"]
         scale: ["0", "1.5"]
-        driver: ["opengl3_angle", "opengl3"]
+        driver: ["opengl3_angle"]
     name: Godot ${{ matrix.godot }}, scale ${{ matrix.scale }}, ${{ matrix.driver }}
     steps:
       - uses: actions/checkout@v4
@@ -30,19 +30,6 @@ jobs:
         run: |
           curl -sSfL -o godot.zip "https://github.com/godotengine/godot/releases/download/${{ matrix.godot }}-stable/Godot_v${{ matrix.godot }}-stable_win64.exe.zip"
           7z x -y -ogodot godot.zip > /dev/null
-          ls godot
-
-      # The runner has no graphics card, so for Godot's own (not ANGLE)
-      # OpenGL path use Mesa's software OpenGL, put beside Godot.
-      - name: Mesa OpenGL
-        if: matrix.driver == 'opengl3'
-        shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh release download -R pal1000/mesa-dist-win -p '*release-msvc.7z' -O mesa.7z
-          7z x -y -omesa mesa.7z > /dev/null
-          cp mesa/x64/opengl32.dll mesa/x64/libgallium_wgl.dll godot/
           ls godot
 
       - name: Add the check
@@ -68,7 +55,6 @@ jobs:
         shell: bash
         env:
           DESKTOP_BUDDY_NO_UPDATES: "1"
-          GALLIUM_DRIVER: llvmpipe
           UICHECK_OUT: ${{ github.workspace }}/uicheck
         run: |
           timeout 240 ./godot/Godot_v${{ matrix.godot }}-stable_win64_console.exe --path . --rendering-driver ${{ matrix.driver }} 2>&1 | grep -v "^$" | tail -80

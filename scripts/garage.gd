@@ -103,6 +103,7 @@ var _trip_log_list: VBoxContainer
 var _trip_log_key := ""
 var _trip_log_window: Window
 var _root: Control
+var _header: VBoxContainer
 var _souvenir_art: TextureRect
 var _souvenir_title: Label
 var _souvenir_note: Label
@@ -203,6 +204,8 @@ func open() -> void:
 	if _stale:
 		_refresh()
 	if not visible:
+		if _header:
+			_header.custom_minimum_size.y = 0  # fits what it says now (see _hold_header_height)
 		UiTheme.fit_window(self, BASE_SIZE, BASE_MIN_SIZE)
 	_keep_wide_enough()
 	show()
@@ -211,6 +214,13 @@ func open() -> void:
 	grab_focus()
 	if not GameState.settings.tour_done:
 		start_tour()
+
+
+## Keeps the lines above the tabs at the tallest they've been since the
+## Garage opened, so the tabs and buttons below don't jump up and down.
+func _hold_header_height() -> void:
+	if _header:
+		_header.custom_minimum_size.y = maxf(_header.custom_minimum_size.y, _header.get_combined_minimum_size().y)
 
 
 ## Moves the Garage up off the buddy's road along the bottom of the screen
@@ -460,9 +470,25 @@ func _build_ui() -> void:
 	add_child(margin)
 	_root = margin
 
+	# If the window is shorter than everything in it (a short screen, or
+	# big text), the whole Garage scrolls rather than losing its bottom.
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.follow_focus = true
+	margin.add_child(scroll)
 	var layout := VBoxContainer.new()
 	layout.add_theme_constant_override("separation", 6)
-	margin.add_child(layout)
+	layout.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	layout.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.add_child(layout)
+
+	# The lines above the tabs. Their text changes as you drive (and wraps
+	# onto more or fewer lines), so they keep their tallest height while the
+	# Garage is open: nothing below them jumps away from the mouse.
+	_header = VBoxContainer.new()
+	_header.add_theme_constant_override("separation", 6)
+	layout.add_child(_header)
+	var header := _header
 
 	_trip_label = Label.new()
 	_trip_label.add_theme_font_override("font", UiTheme.FONT_BOLD)
@@ -470,14 +496,14 @@ func _build_ui() -> void:
 	_trip_label.add_theme_color_override("font_color", UiTheme.GOLD)
 	_trip_label.add_theme_color_override("font_outline_color", UiTheme.OUTLINE)
 	_trip_label.add_theme_constant_override("outline_size", 6)
-	layout.add_child(_trip_label)
+	header.add_child(_trip_label)
 	_summary_label = Label.new()
 	_summary_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	layout.add_child(_summary_label)
+	header.add_child(_summary_label)
 	_status_label = _dim_label("")
 	_status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	layout.add_child(_status_label)
-	_build_holiday_banner(layout)
+	header.add_child(_status_label)
+	_build_holiday_banner(header)
 
 	var tabs := TabContainer.new()
 	_tabs = tabs
@@ -3343,6 +3369,7 @@ func _refresh() -> void:
 		_status_label.text = "The trip is paused (right-click the buddy to set off again)."
 	elif not KeyCounter.connected:
 		_status_label.text = "Key counter isn't connected, so typing won't move you along. See README.md."
+	_hold_header_height.call_deferred()
 
 	_refresh_trip_cards()
 

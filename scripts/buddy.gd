@@ -324,6 +324,9 @@ func _process(delta: float) -> void:
 
 
 func _input(event: InputEvent) -> void:
+	if OS.is_debug_build() and event is InputEventMouseButton and event.pressed:
+		print("[click] buddy's window at %s (screen %s)%s" % [event.position, DisplayServer.mouse_get_position(),
+				"" if not _clips_to_hitbox or _mouse_on_body() else ", not on the buddy: ignored"])
 	# On Windows the whole window takes the mouse (see _update_passthrough):
 	# only what's on the buddy counts.
 	if _clips_to_hitbox and event is InputEventMouse and state != State.DRAG and not _mouse_on_body():
@@ -529,6 +532,8 @@ func _on_stop_reached(stop: Dictionary, drive: int, rewards: Array) -> void:
 ## The card by the buddy for a stop just reached (scripts/stop_card.gd).
 ## Passing several stops at once shows the last of them.
 func _show_stop_card(stop: Dictionary, rewards: Array) -> void:
+	if _garage_is_open():
+		return  # it would sit over the Garage's buttons; the Garage shows it all
 	if _stop_card and _stop_card.showing_trip_end() and not GameState.ends_drive(stop):
 		return
 	_make_stop_card()
@@ -564,6 +569,8 @@ func _on_souvenir_found(souvenir: Dictionary) -> void:
 		return
 	if _stop_card and _stop_card.visible:
 		_stop_card.add_souvenir(souvenir)  # picked up at the stop on the card
+		return
+	if _garage_is_open():
 		return
 	_make_stop_card()
 	_stop_card.fill_souvenir(souvenir)
@@ -941,7 +948,56 @@ func open_garage() -> void:
 	if _garage == null:
 		_garage = _garage_script().new()
 		add_child(_garage)
+		if OS.is_debug_build():
+			_garage.window_input.connect(_log_click.bind(_garage))
+			_log_setup.call_deferred()
+	# The stop card stays on top of other windows, so it would cover the
+	# Garage's buttons.
+	if _stop_card and _stop_card.visible:
+		_stop_card.hide()
 	_garage.open()
+
+
+## Whether the Garage is open on screen. The stop card isn't shown then: it
+## stays on top, beside the buddy, which is where the Garage's bottom is.
+func _garage_is_open() -> bool:
+	return _garage != null and _garage.visible and _garage.mode != Window.MODE_MINIMIZED
+
+
+## In a debug run (from the Godot editor) every click is noted in the
+## Output panel: which window got it and what was under the pointer. It
+## shows at once whether clicks reach the Garage, land on the buddy's
+## window, or hit something unseen. Nothing is logged in exported games.
+func _log_click(event: InputEvent, window: Window) -> void:
+	var mb := event as InputEventMouseButton
+	if mb == null or not mb.pressed:
+		return
+	var hovered := window.gui_get_hovered_control()
+	print("[click] %s at %s (screen %s) -> %s" % [window.title if window.title != "" else window.name,
+			mb.position, DisplayServer.mouse_get_position(),
+			_describe_control(hovered)])
+
+
+static func _describe_control(control: Control) -> String:
+	if control == null:
+		return "nothing"
+	var text := str(control.get("text")) if control.get("text") else ""
+	return "%s%s (%s)" % [control.get_class(), " \"%s\"" % text.left(30) if text != "" else "",
+			str(control.get_path()).get_slice("/", 3) + "/.../" + control.name]
+
+
+func _log_setup() -> void:
+	await get_tree().create_timer(1.0).timeout
+	if _garage == null:
+		return
+	print("[setup] Godot %s, %s on %s; embedded in editor: %s" % [Engine.get_version_info().string,
+			RenderingServer.get_current_rendering_driver_name(), RenderingServer.get_video_adapter_name(),
+			running_in_editor_tab()])
+	print("[setup] screen %s usable %s scale %s dpi %s; text size %s" % [DisplayServer.screen_get_size(),
+			DisplayServer.screen_get_usable_rect(), DisplayServer.screen_get_scale(), DisplayServer.screen_get_dpi(),
+			_garage.content_scale_factor])
+	print("[setup] Garage window %s, buddy window %s" % [Rect2i(_garage.position, _garage.size),
+			Rect2i(_window.position, _window.size)])
 
 
 ## The Garage's script: the one read ahead on another thread if it was.

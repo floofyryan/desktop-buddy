@@ -130,10 +130,10 @@ static func make() -> Theme:
 	theme.set_stylebox("separator", "HSeparator", line)
 
 	# Scroll bars: a slim rounded thumb.
-	theme.set_stylebox("scroll", "VScrollBar", _box(Color(OUTLINE, 0.4), 0, 4))
-	theme.set_stylebox("grabber", "VScrollBar", _box(LIP, 0, 4))
-	theme.set_stylebox("grabber_highlight", "VScrollBar", _box(LIP.lightened(0.15), 0, 4))
-	theme.set_stylebox("grabber_pressed", "VScrollBar", _box(GOLD, 0, 4))
+	theme.set_stylebox("scroll", "VScrollBar", _box(Color(OUTLINE, 0.4), 0, 4, 4))
+	theme.set_stylebox("grabber", "VScrollBar", _box(LIP, 0, 4, 4))
+	theme.set_stylebox("grabber_highlight", "VScrollBar", _box(LIP.lightened(0.15), 0, 4, 4))
+	theme.set_stylebox("grabber_pressed", "VScrollBar", _box(GOLD, 0, 4, 4))
 
 	# Dialogs (asking before importing a save, the file picker).
 	theme.set_stylebox("panel", "AcceptDialog", _box(PANEL, 0, 0, 12))

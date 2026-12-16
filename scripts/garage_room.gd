@@ -46,6 +46,7 @@ const CLIPBOARD := Rect2(338, 376, 34, 38)
 const PAINT := Rect2(636, 386, 60, 28)
 ## A picture frame standing on the bench (Decor's "frame").
 const PICTURE := Rect2(380, 362, 58, 52)
+const RADIO := Rect2(594, 380, 38, 34)
 ## Shelves either side of the map: the top of each plank.
 const SHELF_YS := [218.0, 262.0, 306.0, 350.0, 394.0, 438.0]
 const SHELF_SIDES := [Vector2(14, 250), Vector2(710, 946)]
@@ -79,6 +80,8 @@ static var _souvenir_places: Array = []
 static var _places_for := -1  # the hash of the decor spots _souvenir_places was made for
 
 var _hover := {}  # what the mouse is over (see _hit)
+## The radio on the bench: plays while the Garage is open (see listen).
+var radio := Radio.new()
 var _photo_textures := {}  # file -> texture, the newest few photos
 var _reflection: Control
 var _vehicle_frames := {}  # vehicle id -> _layers
@@ -96,6 +99,11 @@ const WALK_SPEED := 260.0
 var _rolling := ""  # the vehicle rolling out of its bay, just picked
 var _rolling_ms := 0
 const ROLL_MS := 1200
+
+
+func _init() -> void:
+	radio.station = GameState.settings.radio
+	add_child(radio)
 
 
 func _ready() -> void:
@@ -265,7 +273,7 @@ static func souvenir_spots() -> Array:
 				spots.append(Rect2(side.x + step * i + (step - SOUVENIR_SIZE) / 2.0, y - SOUVENIR_SIZE,
 						SOUVENIR_SIZE, SOUVENIR_SIZE))
 	var bench_from := PICTURE.end.x + 8
-	var bench_to := PAINT.position.x - 4
+	var bench_to := RADIO.position.x - 4
 	var x := bench_from
 	while x + SOUVENIR_SIZE <= bench_to:
 		spots.append(Rect2(x, BENCH.position.y - SOUVENIR_SIZE, SOUVENIR_SIZE, SOUVENIR_SIZE))
@@ -358,6 +366,7 @@ static func hotspots() -> Array:
 		["clipboard", CLIPBOARD, "plan", "Trip planner: pick your next trip, where to start and end, or drive it backwards"],
 		["paint", PAINT, "paint", "Paint cans: paint colours, decals and engine upgrades"],
 		["picture", PICTURE, "picture", "A picture frame: put a postcard or a photo in it with Decorate"],
+		["radio", RADIO, "radio", "Radio: tunes for the road while you're in the Garage"],
 	]
 
 
@@ -544,6 +553,11 @@ func click(at: Vector2) -> void:
 	match thing.get("kind", ""):
 		"spot":
 			_arrange_click(thing)
+		"radio":
+			var next := RadioSongs.next_setting(radio.station)
+			GameState.set_setting("radio", next)
+			radio.set_station(next)
+			Sfx.play("pick")
 		"picture":
 			var frame: String = GameState.decor.frame
 			if frame.begins_with("postcard:") and not Route.find(frame.trim_prefix("postcard:")).is_empty():
@@ -663,6 +677,15 @@ func tip(thing: Dictionary) -> String:
 			if picked != "":
 				return "Put it here" + (", swapping with %s" % name if name != "" else "")
 			return "Click to pick up %s and move it" % name if name != "" else "An empty spot"
+		"radio":
+			var on := radio.playing()
+			if on.is_empty():
+				return "The radio's off.\nClick to turn it on: it plays the station for where you are."
+			var text := "%s, %s%s" % [on.name, on.dial, " (your local station)" if radio.station == "local" else ""]
+			if radio.tuning():
+				text += "\nTuning in..."
+			var next := RadioSongs.next_setting(radio.station)
+			return text + "\nClick for " + ("off." if next == "" else RadioSongs.find(next).name + ".")
 		"picture":
 			var frame: String = GameState.decor.frame
 			if frame.begins_with("postcard:"):
@@ -947,6 +970,7 @@ func _draw_hotspots() -> void:
 	_draw_clipboard()
 	_draw_paint()
 	_draw_picture()
+	_draw_radio()
 	for spot in hotspots():
 		var rect: Rect2 = spot[1]
 		if _hover.get("kind") == spot[0]:
@@ -958,6 +982,41 @@ func _draw_hotspots() -> void:
 	_text(Vector2(TOOLBOX.get_center().x, BENCH.end.y + 14), "Settings", 11, LABEL)
 	_text(Vector2(CLIPBOARD.get_center().x + 6, BENCH.end.y + 14), "Plan", 11, LABEL)
 	_text(Vector2(PAINT.get_center().x, BENCH.end.y + 14), "Paint", 11, LABEL)
+	_text(Vector2(RADIO.get_center().x, BENCH.end.y + 14), "Radio", 11, LABEL)
+
+
+## A little tabletop radio: speaker, dial and knobs, lit when it's on.
+func _draw_radio() -> void:
+	var r := RADIO
+	var on := radio.station != ""
+	draw_line(r.position + Vector2(r.size.x - 8, 2), r.position + Vector2(r.size.x + 4, -18), Color("9a9a9a"), 1.5)
+	draw_circle(r.position + Vector2(r.size.x + 4, -18), 1.8, Color("9a9a9a"))
+	draw_rect(r.grow(1), UiTheme.OUTLINE)
+	draw_rect(r, Color("c2593b"))
+	draw_rect(Rect2(r.position.x, r.end.y - 4, r.size.x, 4), Color("8f3a26"))
+	# The speaker.
+	var grille := Rect2(r.position + Vector2(4, 5), Vector2(14, 21))
+	draw_rect(grille, Color("e8dcc0"))
+	for y in range(int(grille.position.y) + 2, int(grille.end.y) - 1, 3):
+		draw_line(Vector2(grille.position.x + 2, y), Vector2(grille.end.x - 2, y), Color("8f7a5a"), 1.0)
+	# The dial, with its needle on the station.
+	var dial := Rect2(r.position + Vector2(21, 5), Vector2(13, 10))
+	draw_rect(dial, Color("ffd98a") if on else Color("d8cfb4"))
+	var playing := radio.playing()
+	var at := 0.5
+	if not playing.is_empty():
+		at = (RadioSongs.STATIONS.find(playing) + 0.5) / RadioSongs.STATIONS.size()
+	var needle_x := dial.position.x + 1 + at * (dial.size.x - 2)
+	draw_line(Vector2(needle_x, dial.position.y + 1), Vector2(needle_x, dial.end.y - 1), ROAD, 1.0)
+	for k in [Vector2(24, 22), Vector2(31, 22)]:
+		draw_circle(r.position + k, 3.0, Color("2b2140"))
+		draw_circle(r.position + k, 1.2, Color("c9c2b0"))
+	if on:
+		# Notes drifting up from the speaker.
+		for note in [[Vector2(-6, -6), 1.0], [Vector2(-14, -16), 0.7]]:
+			var p: Vector2 = r.position + note[0]
+			draw_circle(p, 2.2 * note[1] + 0.6, Color(LABEL, 0.85))
+			draw_line(p + Vector2(2.2 * note[1], 0), p + Vector2(2.2 * note[1], -7 * note[1]), Color(LABEL, 0.85), 1.2)
 
 
 func _draw_calendar() -> void:

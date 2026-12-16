@@ -23,7 +23,7 @@ func _initialize() -> void:
 		"test_choose_next_trip", "test_long_jump_over_trips", "test_migrate_old_save", "test_remap_after_miles_change", "test_save_round_trip",
 		"test_backup_recovery", "test_rewards_from_earlier_stops", "test_daily_goal_once_a_day",
 		"test_roadside_event", "test_every_trip_is_sound", "test_weather", "test_holidays", "test_year_review",
-		"test_see_the_usa_needs_every_trip", "test_garage_filter", "test_travel_map", "test_states", "test_road_signs", "test_stop_card", "test_change_trip", "test_journal", "test_roads_and_towns", "test_town_signs", "test_award_order", "test_souvenirs", "test_terrain", "test_catalog_unique", "test_trip_runs", "test_export_import", "test_versions", "test_typing_speed", "test_palette", "test_own_trip", "test_backwards", "test_award_badges", "test_card_maps", "test_garage_room", "test_autostart_files", "test_volume_setting", "test_photos", "test_weekly", "test_decor", "test_companions",
+		"test_see_the_usa_needs_every_trip", "test_garage_filter", "test_travel_map", "test_states", "test_road_signs", "test_stop_card", "test_change_trip", "test_journal", "test_roads_and_towns", "test_town_signs", "test_award_order", "test_souvenirs", "test_terrain", "test_catalog_unique", "test_trip_runs", "test_export_import", "test_versions", "test_typing_speed", "test_palette", "test_own_trip", "test_backwards", "test_award_badges", "test_card_maps", "test_garage_room", "test_autostart_files", "test_volume_setting", "test_photos", "test_weekly", "test_decor", "test_companions", "test_radio",
 	]:
 		_test = test
 		call(test)
@@ -1217,7 +1217,7 @@ func test_weekly() -> void:
 	_cleanup()
 	# The share picture is the whole room, with your buddy.
 	var room: Control = load("res://scripts/garage.gd").garage_picture()
-	check(room.size == GarageRoom.DESIGN and room.get_child_count() == 2, "the garage picture has the room and your buddy")
+	check(room.size == GarageRoom.DESIGN and room.get_children().filter(func(c): return c is Control).size() == 2, "the garage picture has the room and your buddy")
 	room.free()
 
 
@@ -1288,3 +1288,57 @@ func test_companions() -> void:
 	state.free()
 	loaded.free()
 	_cleanup()
+
+
+func test_radio() -> void:
+	var songs = load("res://scripts/radio_songs.gd")
+	# Every scenery region has a station, and only one.
+	var regions := {}
+	for trip in Route.TRIPS:
+		for stop in trip.stops:
+			regions[stop.region] = true
+	for region in regions:
+		var count := 0
+		for station in songs.STATIONS:
+			count += 1 if region in station.regions else 0
+		check(count == 1, "%s is on one station" % region)
+	# Round the dial: off, local, each station, off again.
+	var setting := ""
+	var seen := []
+	for i in songs.STATIONS.size() + 2:
+		setting = songs.next_setting(setting)
+		seen.append(setting)
+	check(seen[0] == "local" and seen.back() == "" and seen.size() == songs.STATIONS.size() + 2, "the dial goes round")
+	# Songs: the same seed gives the same song, another seed another, and each
+	# is a sensible length and never silent.
+	for station in songs.STATIONS:
+		var song: PackedByteArray = songs.song(station, 7)
+		var seconds: float = song.size() / 2.0 / songs.RATE
+		check(seconds > 20.0 and seconds < 70.0, "%s plays for %.0f s" % [station.id, seconds])
+		var loud := 0
+		for i in range(0, song.size(), 2000):
+			loud = maxi(loud, absi(song.decode_s16(i)))
+		check(loud > 5000, "%s isn't silent" % station.id)
+		if station.id == "waltz":
+			check(songs.song(station, 7) == song, "the same seed, the same song")
+			check(songs.song(station, 8) != song, "another seed, another song")
+	# The setting is saved, and a station that's gone is switched off.
+	_cleanup()
+	var state := fresh()
+	state.settings.radio = "bayou"
+	state.save_game()
+	var loaded := fresh()
+	loaded.load_game()
+	check(loaded.settings.radio == "bayou", "the radio station is saved")
+	loaded.settings.radio = "no_such_station"
+	loaded.save_game()
+	var again := fresh()
+	again.load_game()
+	check(again.settings.radio == "", "an unknown station is switched off")
+	for each in [state, loaded, again]:
+		each.free()
+	_cleanup()
+	# The radio sits on the bench clear of the souvenir spots.
+	var room_script = load("res://scripts/garage_room.gd")
+	for spot in room_script.souvenir_spots():
+		check(not spot.intersects(room_script.RADIO), "a souvenir spot is clear of the radio")

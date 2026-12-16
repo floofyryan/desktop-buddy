@@ -495,6 +495,9 @@ func _build_room(holder: VBoxContainer) -> void:
 	_room.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_room.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	middle.add_child(_room)
+	# The radio plays only while the Garage is open.
+	_room.radio.listen(visible)
+	visibility_changed.connect(func(): _room.radio.listen(visible))
 	_decor_panel = ScrollContainer.new()
 	_decor_panel.custom_minimum_size.x = 230
 	_decor_panel.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED

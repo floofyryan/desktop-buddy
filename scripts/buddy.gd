@@ -146,6 +146,8 @@ var _town_style := StyleBoxFlat.new()
 var _companion_art := {}
 var _companion_hop := 0.0
 var _last_hitbox := PackedVector2Array()
+## Windows draws only inside the click-through shape (see _update_passthrough).
+var _clips_to_hitbox := OS.get_name() == "Windows"
 
 var _menu := PopupMenu.new()
 var _taking_photo := false
@@ -777,6 +779,12 @@ func _update_blink(delta: float) -> void:
 		_next_blink = randf_range(2.0, 5.0)
 
 
+## Whether the mouse is over the buddy's window, or close to it.
+func _mouse_near_window() -> bool:
+	var rect := Rect2(Vector2(_window.position), Vector2(_window.size)).grow(16.0)
+	return rect.has_point(Vector2(DisplayServer.mouse_get_position()))
+
+
 ## Only the vehicle's body catches the mouse; the rest of the window is click-through.
 ## Rotation is rounded so we don't reshape the window on every frame.
 func _update_passthrough() -> void:
@@ -785,6 +793,12 @@ func _update_passthrough() -> void:
 	var polygon := PackedVector2Array()
 	for corner in [b.position, Vector2(b.end.x, b.position.y), b.end, Vector2(b.position.x, b.end.y)]:
 		polygon.append((t * corner).round())
+	# On Windows the click-through shape also clips what's drawn: only the
+	# body would show, without the road, the scenery or the speech bubbles.
+	# So the shape is only set while the mouse is over the window (and not
+	# dragging the buddy); the rest of the time the whole window shows.
+	if _clips_to_hitbox and (state == State.DRAG or not _mouse_near_window()):
+		polygon = PackedVector2Array()
 	if polygon != _last_hitbox:
 		_last_hitbox = polygon
 		_window.mouse_passthrough_polygon = polygon

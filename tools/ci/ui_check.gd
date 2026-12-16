@@ -51,7 +51,7 @@ func _ps_run(args: Array) -> void:
 ## person moves to a button), then clicks.
 func _move_and_click(at: Vector2) -> void:
 	_ps_run(["-x", str(int(at.x)), "-y", str(int(at.y)), "-mode", "move"])
-	await get_tree().create_timer(0.3).timeout
+	await get_tree().create_timer(1.0).timeout
 	_ps_run(["-x", str(int(at.x)), "-y", str(int(at.y)), "-mode", "click"])
 
 
@@ -63,6 +63,12 @@ func _click(garage: Window, control: Control) -> void:
 	var hovered := garage.gui_get_hovered_control()
 	_note("clicked %s at %s: hovered after = %s" % [control.get("text") if control.get("text") else control.name, at,
 			hovered.get_path() if hovered else "nothing"])
+	var shown := []
+	for w in get_tree().root.find_children("*", "Window", true, false):
+		if w.visible and w != garage:
+			shown.append("%s %s" % [w.get_class(), Rect2i(w.position, w.size)])
+	if not shown.is_empty():
+		_note("  other windows shown: %s" % ", ".join(shown))
 
 
 func _shot(name: String) -> void:
@@ -95,6 +101,7 @@ func _run() -> void:
 	_note("garage %s visible %s focused %s content scale %s; buddy window %s hitbox %s" % [Rect2i(g.position, g.size),
 			g.visible, g.has_focus(), g.content_scale_factor, Rect2i(buddy._window.position, buddy._window.size),
 			buddy._window.mouse_passthrough_polygon])
+	_note("driver %s, %s" % [OS.get_current_rendering_driver_name(), RenderingServer.get_video_adapter_name()])
 	_note("tour visible %s step %s tab %s" % [g._tour.visible if g._tour else null, g._tour_step, g._tabs.current_tab])
 	await _shot("1_start")
 	await _click(g, g._tour_next)

@@ -362,7 +362,7 @@ func _build_tour() -> void:
 	_tour.offset_right = -24
 	_tour.offset_bottom = -56
 	_tour.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	_root.add_sibling(_tour)
+	add_child(_tour)
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 6)
 	_tour.add_child(column)
@@ -420,11 +420,20 @@ func _build_ui() -> void:
 	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(background)
 
+	# Everything fills the window; only when the window is shorter than it
+	# all (a small window, or big text on a small screen) does it scroll, so
+	# the bottom of the page and the buttons under it can still be reached.
+	var scroll := ScrollContainer.new()
+	scroll.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.follow_focus = true
+	add_child(scroll)
 	var margin := MarginContainer.new()
-	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	margin.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	for side in ["left", "right", "top", "bottom"]:
 		margin.add_theme_constant_override("margin_" + side, 12)
-	add_child(margin)
+	scroll.add_child(margin)
 	_root = margin
 
 	var layout := VBoxContainer.new()
@@ -1292,6 +1301,12 @@ func _build_style_tab(tabs: Container) -> void:
 	scroll.add_child(list)
 	_add_empty_note(list, "style")
 	var pages := _sub_pages(list, ["Hats", "Clothes", "Extras", "Companions"])
+	# The panel by the preview is about what you're wearing from the page shown.
+	for i in OUTFIT_SLOTS.size():
+		var slot: String = OUTFIT_SLOTS[i]
+		pages[i].get_meta("button").toggled.connect(func(on: bool):
+			if on and _detail_slot != slot:
+				_show_details(slot, GameState.equipped(slot)))
 	_add_outfit_groups(pages[0], "hat", Catalog.HATS)
 	var hint := _dim_label("\"Any colour\" clothes come in the colour picked here:")
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -1344,8 +1359,10 @@ func _add_companions(list: Container) -> void:
 			var with_you: bool = GameState.loadout.pet == row.item.id
 			row.button.text = "With you" if with_you else ("Bring along" if owned else "Locked")
 			row.button.disabled = with_you or not owned
-			if not owned:
-				row.about.text = "%s. %s" % [row.item.get("desc", ""), GameState.unlock_hint(row.item.id)]
+			# Says where a locked one is found, and stops saying so once it's yours.
+			var about: String = row.item.get("desc", "Ride on your own.")
+			var hint := "" if owned else GameState.unlock_hint(row.item.id)
+			row.about.text = about + (" %s." % hint if hint else "")
 	refresh.call()
 	GameState.loadout_changed.connect(refresh)
 	GameState.item_unlocked.connect(func(_i): refresh.call())
@@ -3533,7 +3550,9 @@ class DayChart extends Control:
 			if h >= 2.0:
 				draw_rect(Rect2(bar.position, Vector2(bar.size.x, 2)), color.lightened(0.35))
 			if value > 0:
-				var text := str(value) if value < 1000 else "%dk" % (value / 1000)
+				# 1985 -> "2k", 2761 -> "2.8k", 12400 -> "12k": rounded, not cut short.
+				var text := str(value) if value < 1000 else ("%sk" % Fmt.number(snappedf(value / 1000.0, 0.1))
+						if value < 9950 else "%dk" % roundi(value / 1000.0))
 				draw_string(font, Vector2(i * slot, bar.position.y - 4), text, HORIZONTAL_ALIGNMENT_CENTER, slot, 11)
 			draw_string(font, Vector2(i * slot, size.y - 4), days[i].right(2), HORIZONTAL_ALIGNMENT_CENTER, slot, 11,
 					UiTheme.DIM_TEXT)
@@ -3579,9 +3598,9 @@ class CollectionCard extends Control:
 		draw_style_box(page, Rect2(Vector2.ZERO, size))
 		draw_string(bold, Vector2(MARGIN, 46), "My road-trip collection", HORIZONTAL_ALIGNMENT_LEFT, -1, 26, INK)
 		var trips: int = Route.TRIPS.filter(func(t): return GameState.trips_done.get(t.id, 0) > 0).size()
-		var line := "Desktop Buddy · %s miles · %d of %d trips · %d states · %d roads" % [
-				Fmt.with_commas(GameState.feet / Route.FEET_PER_MILE), trips, Route.TRIPS.size(),
-				GameState.states_seen().size(), GameState.roads_driven()]
+		var line := "Desktop Buddy · %s · %d of %d trips · %s · %s" % [
+				Fmt.count(GameState.feet / Route.FEET_PER_MILE, "mile"), trips, Route.TRIPS.size(),
+				Fmt.count(GameState.states_seen().size(), "state"), Fmt.count(GameState.roads_driven(), "road")]
 		draw_string(font, Vector2(MARGIN + 1, 70), line, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(INK, 0.65))
 
 		var y := 104.0
@@ -3849,10 +3868,10 @@ class YearPostcard extends Control:
 		draw_string(font, Vector2(back_x, 72), "road trip", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, INK.lightened(0.3))
 		var miles: int = review.feet / Route.FEET_PER_MILE
 		var lines := [
-			["%s miles" % Fmt.with_commas(miles), "on the road"],
-			["%s keys" % Fmt.with_commas(review.keys), "typed"],
-			["%s towns" % Fmt.with_commas(review.stops), "%d trips finished" % review.trips],
-			["%s postcards" % Fmt.with_commas(review.postcards), ("1 souvenir" if review.souvenirs == 1 else "%s souvenirs" % Fmt.with_commas(review.souvenirs)) + " picked up"],
+			[Fmt.count(miles, "mile"), "on the road"],
+			[Fmt.count(review.keys, "key"), "typed"],
+			[Fmt.count(review.stops, "town"), Fmt.count(review.trips, "trip") + " finished"],
+			[Fmt.count(review.postcards, "postcard"), Fmt.count(review.souvenirs, "souvenir") + " picked up"],
 			[YearCard._ride(review), "favourite ride"],
 		]
 		for i in lines.size():
@@ -4035,9 +4054,10 @@ class TravelMap extends Control:
 		draw_style_box(card, Rect2(Vector2.ZERO, CARD_SIZE))
 		draw_string(bold, Vector2(16, 32), "My road trips", HORIZONTAL_ALIGNMENT_LEFT, -1, 22, UiTheme.GOLD)
 		var seen: int = Route.TRIPS.filter(func(t): return GameState.trips_done.get(t.id, 0) > 0).size()
-		var summary := "%s miles · %d of %d trips · %d states · %d roads · %s towns · %d postcards" % [
-				Fmt.with_commas(GameState.feet / Route.FEET_PER_MILE), seen, Route.TRIPS.size(), GameState.states_seen().size(),
-				GameState.roads_driven(), Fmt.with_commas(GameState.towns_passed()), GameState.postcards.size()]
+		var summary := "%s · %d of %d trips · %s · %s · %s · %s" % [
+				Fmt.count(GameState.feet / Route.FEET_PER_MILE, "mile"), seen, Route.TRIPS.size(),
+				Fmt.count(GameState.states_seen().size(), "state"), Fmt.count(GameState.roads_driven(), "road"),
+				Fmt.count(GameState.towns_passed(), "town"), Fmt.count(GameState.postcards.size(), "postcard")]
 		draw_string(font, Vector2(17, 52), summary, HORIZONTAL_ALIGNMENT_LEFT, CARD_SIZE.x - 30, 13, UiTheme.DIM_TEXT)
 
 		draw_rect(MAP, SEA)

@@ -1073,8 +1073,8 @@ func _draw_trophies() -> void:
 		draw_circle(at, 7.5, UiTheme.OUTLINE)
 		draw_circle(at, 6.5, c)
 		draw_circle(at, 3.0, c.lightened(0.4))
-	draw_string(_font(), r.position + Vector2(0, r.size.y - 6), "%d trips · %d awards" % [finished,
-			GameState.achievements.size()], HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 12, Color("2b2140"))
+	draw_string(_font(), r.position + Vector2(0, r.size.y - 6), "%s · %s" % [Fmt.count(finished, "trip"),
+			Fmt.count(GameState.achievements.size(), "award")], HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 12, Color("2b2140"))
 
 
 func _draw_mirror() -> void:

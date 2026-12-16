@@ -664,8 +664,9 @@ func add_feet(amount: int) -> void:
 					_unlock(id, false)
 					rewards.append(Catalog.find_any(id))
 					trip_run.unlocked.append(id)
-			stop_reached.emit(stop, trips_done.get(trip_id, 0) + 1, rewards)
+			# Collected first, so the stop's card counts its own postcard.
 			_collect_postcard(stop)
+			stop_reached.emit(stop, trips_done.get(trip_id, 0) + 1, rewards)
 		if trip_at == length:
 			_finish_run(had_souvenirs)
 			_start_next_trip()

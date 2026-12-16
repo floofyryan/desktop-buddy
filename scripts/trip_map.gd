@@ -168,8 +168,9 @@ func _ready() -> void:
 	_settle.wait_time = SETTLE_AFTER
 	_settle.timeout.connect(queue_redraw)
 	add_child(_settle, false, Node.INTERNAL_MODE_FRONT)
-	for changed in [GameState.feet_changed, GameState.trip_started, GameState.settings_changed]:
+	for changed in [GameState.feet_changed, GameState.settings_changed]:
 		changed.connect(queue_redraw)
+	GameState.trip_started.connect(func(_trip): queue_redraw())
 	clip_contents = true
 	if zoomable:
 		mouse_default_cursor_shape = Control.CURSOR_DRAG

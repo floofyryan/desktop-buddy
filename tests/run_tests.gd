@@ -94,10 +94,14 @@ func test_trip_end_starts_next() -> void:
 	state.trip_at = Route.trip_feet(state.trip()) - 100
 	var started := []
 	var reached := []
+	var had_postcard := []
 	state.trip_started.connect(func(trip): started.append(trip.id))
-	state.stop_reached.connect(func(stop, _drive, _rewards): reached.append(stop.id))
+	state.stop_reached.connect(func(stop, _drive, _rewards):
+		reached.append(stop.id)
+		had_postcard.append(state.postcards.has(stop.id)))
 	state.add_feet(1000)
 	check(reached == ["santa_monica"], "Santa Monica reached: %s" % [reached])
+	check(had_postcard == [true], "its postcard is collected by the time its card is shown")
 	check(started == ["pacific"], "then on to the Pacific Coast Highway: %s" % [started])
 	check(state.trip_id == "pacific" and state.trip_at == 900, "900 ft up the coast, at %d" % state.trip_at)
 	check(state.trips_done == {"route66": 1}, "Route 66 counted as driven: %s" % [state.trips_done])

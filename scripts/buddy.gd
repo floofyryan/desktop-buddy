@@ -324,6 +324,10 @@ func _process(delta: float) -> void:
 
 
 func _input(event: InputEvent) -> void:
+	# On Windows the whole window takes the mouse (see _update_passthrough):
+	# only what's on the buddy counts.
+	if _clips_to_hitbox and event is InputEventMouse and state != State.DRAG and not _mouse_on_body():
+		return
 	var motion := event as InputEventMouseMotion
 	if motion and state != State.DRAG:
 		_pet_rub += motion.relative.length()
@@ -795,25 +799,64 @@ func _update_blink(delta: float) -> void:
 		_next_blink = randf_range(2.0, 5.0)
 
 
-## Whether the mouse is over the buddy's window, or close to it.
-func _mouse_near_window() -> bool:
-	var rect := Rect2(Vector2(_window.position), Vector2(_window.size)).grow(16.0)
-	return rect.has_point(Vector2(DisplayServer.mouse_get_position()))
+## Whether the mouse is over another of the game's windows (the Garage, the
+## big map...) where it overlaps the buddy's. The list of windows is looked
+## up now and then, not every frame.
+func _mouse_over_other_window() -> bool:
+	var now := Time.get_ticks_msec()
+	if now - _windows_checked_ms > 1000:
+		_windows_checked_ms = now
+		_other_windows = get_tree().root.find_children("*", "Window", true, false)
+	var mouse := Vector2(DisplayServer.mouse_get_position())
+	var mine := Rect2(Vector2(_window.position), Vector2(_window.size))
+	if not mine.has_point(mouse):
+		return false
+	for window in _other_windows:
+		if is_instance_valid(window) and window.visible and window != _window \
+				and Rect2(Vector2(window.position), Vector2(window.size)).has_point(mouse):
+			return true
+	return false
 
 
-## Only the vehicle's body catches the mouse; the rest of the window is click-through.
-## Rotation is rounded so we don't reshape the window on every frame.
-func _update_passthrough() -> void:
+var _other_windows: Array = []
+var _windows_checked_ms := -100000
+
+
+## The vehicle's body, as a shape in the window (screen pixels).
+func _body_shape() -> PackedVector2Array:
 	var t := art_transform(snappedf(vehicle.rotation, PI / 12.0), Vector2.ZERO)
 	var b := vehicle.body
 	var polygon := PackedVector2Array()
 	for corner in [b.position, Vector2(b.end.x, b.position.y), b.end, Vector2(b.position.x, b.end.y)]:
 		polygon.append((t * corner).round())
+	return polygon
+
+
+## Whether the mouse is on the buddy (its vehicle's body, and a little round it).
+func _mouse_on_body() -> bool:
+	var mouse := Vector2(DisplayServer.mouse_get_position() - _window.position)
+	var shape := _body_shape()
+	if Geometry2D.is_point_in_polygon(mouse, shape):
+		return true
+	for i in shape.size():
+		var a := shape[i]
+		var b := shape[(i + 1) % shape.size()]
+		if mouse.distance_to(Geometry2D.get_closest_point_to_segment(mouse, a, b)) < 6.0:
+			return true
+	return false
+
+
+## Only the vehicle's body catches the mouse; the rest of the window is click-through.
+## Rotation is rounded so we don't reshape the window on every frame.
+func _update_passthrough() -> void:
+	var polygon := _body_shape()
 	# On Windows the click-through shape also clips what's drawn: only the
 	# body would show, without the road, the scenery or the speech bubbles.
-	# So the shape is only set while the mouse is over the window (and not
-	# dragging the buddy); the rest of the time the whole window shows.
-	if _clips_to_hitbox and (state == State.DRAG or not _mouse_near_window()):
+	# So there the whole window shows and takes the clicks (those off the
+	# buddy are ignored), except while the mouse is over the Garage or
+	# another of the game's windows where it overlaps: then only the body
+	# does, so the clicks get through to that window.
+	if _clips_to_hitbox and (state == State.DRAG or not _mouse_over_other_window()):
 		polygon = PackedVector2Array()
 	if polygon != _last_hitbox:
 		_last_hitbox = polygon

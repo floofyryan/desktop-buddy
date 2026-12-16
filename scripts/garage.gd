@@ -207,9 +207,33 @@ func open() -> void:
 	_keep_wide_enough()
 	show()
 	move_to_center()
+	_keep_clear_of_buddy()
 	grab_focus()
 	if not GameState.settings.tour_done:
 		start_tour()
+
+
+## Moves the Garage up off the buddy's road along the bottom of the screen
+## (and makes it shorter if it has to), so the buddy's window, which stays
+## on top, doesn't sit over the Garage's buttons.
+func _keep_clear_of_buddy() -> void:
+	var buddy := get_parent()
+	if buddy == null or not "_window" in buddy:
+		return
+	# Where the buddy's window sits when it's down on the road (it may still
+	# be dropping onto it as the game starts).
+	var road := Rect2i(buddy._window.position, buddy._window.size)
+	if buddy.has_method("bounds"):
+		road.position.y = maxi(road.position.y, int(buddy.bounds().end.y))
+	var usable := DisplayServer.screen_get_usable_rect(current_screen)
+	var me := Rect2i(position, size)
+	if not me.intersects(road) or road.position.y < usable.position.y + usable.size.y / 2:
+		return  # clear of it already, or it's up the screen
+	var room_above := road.position.y - usable.position.y - 8
+	if room_above < min_size.y:
+		return  # no room: leave it be
+	size.y = mini(size.y, room_above)
+	position = Vector2i(position.x, usable.position.y + (room_above - size.y) / 2)
 
 
 ## Never lets the window get narrower than its widest page (the tiles two

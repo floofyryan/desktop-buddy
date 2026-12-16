@@ -2199,17 +2199,17 @@ def wear():
     for cx, cy, r, fx, fy in ((4, 24, 18, 1, 1), (316, 24, 18, -1, 1), (86, 24, 9, 1, 1), (234, 24, 9, -1, 1),
                               (4, 146, 10, 1, -1), (316, 146, 10, -1, -1), (86, 125, 7, 1, -1), (234, 125, 7, -1, -1)):
         web(cx, cy, r, fx, fy)
-    # Rust and water stains running down from the beam.
+    # Short rust stains under the beam's bolts.
     drips = streaks(W, H, 1.2, 30, 291)
-    sp.put((drips > 0.3) & (s.ys > 24) & (s.ys < 40 + 60 * (drips + 0.5)) & (s.ys < 150), RUST[2], alpha=0.35)
+    sp.put((drips > 0.38) & (s.ys > 24) & (s.ys < 30 + 14 * (drips + 0.5)), RUST[2], alpha=0.3)
     stain = s.ellipse(160, 26, 20, 5)
     sp.put(stain, "3a2a20", alpha=0.25)
-    # Dust everywhere.
+    # Dust and grit on the floor (only on the floor: in the air it looked like snow).
     rng = np.random.RandomState(292)
-    for _ in range(500):
-        x, y = rng.randint(0, W), rng.randint(0, H)
-        P(sp, [(x, y)], "c8bca8")
-    sp.put(noise(W, H, 8, 293) > 0.3, "6a5a48", alpha=0.12)
+    for _ in range(260):
+        x, y = rng.randint(0, W), rng.randint(FLOOR + 4, H)
+        P(sp, [(x, y)], "6a5e50")
+    sp.put((noise(W, H, 8, 293) > 0.3) & s.below(FLOOR), "6a5a48", alpha=0.14)
     # Papers and a crumpled can on the floor.
     for px, py in ((120, 160), (200, 236), (60, 240)):
         sheet = s.poly([(px, py), (px + 6, py - 1), (px + 7, py + 3), (px + 1, py + 4)])

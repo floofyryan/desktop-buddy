@@ -620,12 +620,14 @@ func _build_room(holder: VBoxContainer) -> void:
 	var decorate := Button.new()
 	decorate.text = "Decorate"
 	decorate.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	decorate.tooltip_text = "Change the walls, floor, lamps and curtains, frame a picture and arrange your souvenirs"
+	decorate.tooltip_text = "Change the walls, floor, rug, corners, lamps and curtains, frame a picture and arrange your souvenirs"
 	decorate.toggle_mode = true
 	row.add_child(decorate)
 	_decorate_button = decorate
 	decorate.toggled.connect(_show_decor)
-	_room.decorate_requested.connect(func(): decorate.button_pressed = true)
+	_room.decorate_requested.connect(func(part: String):
+		decorate.button_pressed = true
+		_scroll_decor_to(part))
 	var share := Button.new()
 	share.text = "Share my garage"
 	share.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -635,6 +637,7 @@ func _build_room(holder: VBoxContainer) -> void:
 
 
 var _decor_panel: ScrollContainer
+var _decor_headings := {}  # kind -> its heading in the Decorate panel
 var _room_note: Label
 
 
@@ -647,6 +650,15 @@ func say_where_buddy_is() -> void:
 var _decorate_button: Button
 
 
+## Scrolls the Decorate panel to the looks for `part` (a Decor kind), once
+## it's laid out; to the top for anything else.
+func _scroll_decor_to(part: String) -> void:
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var heading: Control = _decor_headings.get(part)
+	_decor_panel.scroll_vertical = int(heading.position.y) if is_instance_valid(heading) else 0
+
+
 ## Shows or hides the Decorate panel beside the room (built fresh each time,
 ## so what's unlocked is up to date).
 func _show_decor(on: bool) -> void:
@@ -654,6 +666,7 @@ func _show_decor(on: bool) -> void:
 	for child in _decor_panel.get_children():
 		child.queue_free()
 	_decor_panel.visible = on
+	_decor_headings = {}
 	if not on:
 		return
 	var list := VBoxContainer.new()
@@ -671,7 +684,7 @@ func _show_decor(on: bool) -> void:
 	list.add_child(progress)
 	for kind in [["wall", "Walls"], ["floor", "Floor"], ["rug", "Rug"], ["left", "Left of the spot"],
 			["right", "Right of the spot"], ["lamps", "Lamps"], ["curtains", "Curtains"]]:
-		_add_heading(list, kind[1])
+		_decor_headings[kind[0]] = _add_heading(list, kind[1])
 		var group := ButtonGroup.new()
 		for look in Decor.KINDS[kind[0]]:
 			var button := Button.new()
@@ -687,7 +700,7 @@ func _show_decor(on: bool) -> void:
 			button.pressed.connect(GameState.set_decor.bind(kind[0], look.id))
 			list.add_child(button)
 
-	_add_heading(list, "Picture frame")
+	_decor_headings.frame = _add_heading(list, "Picture frame")
 	var frame := OptionButton.new()
 	frame.fit_to_longest_item = false
 	frame.clip_text = true

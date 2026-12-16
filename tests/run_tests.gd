@@ -1106,6 +1106,12 @@ func test_garage_room() -> void:
 			cells_apart = cells_apart and not cell.intersects(room.picker_cell(j))
 	check(cells_apart, "the picker's spots fit inside it, apart, clear of its close button")
 	check(whole.encloses(room.PICKER.grow(9)) and room.PICKER.encloses(room.picker_more()), "the picker fits in the garage")
+	for part in room.DECOR_AREAS:
+		var area: Rect2 = room.DECOR_AREAS[part]
+		check(whole.encloses(area) and not area.intersects(room.SPOT), "the %s is in the garage, off the spot" % part)
+		for spot in room.hotspots():
+			check(not area.intersects(spot[1]), "the %s is clear of the %s" % [part, spot[0]])
+		check(Decor.KINDS.has(part) and room.decor_thing(part).rect == area, "clicking the %s does it up" % part)
 	var shelves: Array = room.shelves()
 	check(shelves.all(func(r): return not room.hotspots().any(func(h): return h[1].intersects(r)) and not r.intersects(room.FRAME)),
 			"the shelves (a way to the Collection) are clear of the other things on the wall")

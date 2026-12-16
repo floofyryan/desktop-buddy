@@ -21,7 +21,7 @@ signal trip_picked(trip: Dictionary)
 signal souvenir_picked(souvenir: Dictionary)
 signal postcard_picked(stop: Dictionary)
 ## The framed picture on the bench was clicked with nothing in it.
-signal decorate_requested
+signal decorate_requested(part: String)
 
 const DESIGN := Vector2(960, 744)
 const FLOOR_Y := 456.0
@@ -471,11 +471,34 @@ func hit(at: Vector2) -> Dictionary:
 			return {kind = "souvenir", souvenir = place[0], found = found.has(place[0].id)}
 	if SPOT.has_point(at):
 		return {kind = "parking"}
+	for part in DECOR_AREAS:
+		if DECOR_AREAS[part].has_point(at):
+			return decor_thing(part)
 	for side in shelves():
 		if side.has_point(at):
 			return {kind = "shelves", place = "collection", side = side,
 					tip = "Shelves: your souvenirs. Click for your whole Collection (postcards, road signs, photos)"}
 	return {}
+
+
+## What you can do up by clicking it: the rug and what stands either side of
+## the parking spot.
+const DECOR_AREAS := {left = Rect2(12, 560, 262, 176), right = Rect2(686, 560, 262, 176),
+		rug = Rect2(264, 456, 432, 36)}
+
+
+## The rug or a corner, as hit gives it, with a tip saying what's next.
+static func decor_thing(part: String) -> Dictionary:
+	var looks: Array = Decor.KINDS[part]
+	var now := Decor.find(looks, GameState.decor.get(part, ""))
+	var trips := GameState.trips_completed()
+	var weeks := GameState.weeks_done.size()
+	var tip := "%s.\nClick to do up the garage." % now.name
+	for look in looks:
+		if not Decor.unlocked(look, trips, weeks):
+			tip += "\nNext to earn: %s (%s)." % [look.name, Decor.hint(look).to_lower()]
+			break
+	return {kind = "decor", part = part, rect = DECOR_AREAS[part], tip = tip}
 
 
 func _gui_input(event: InputEvent) -> void:
@@ -532,6 +555,8 @@ func targets() -> Array:
 		list.append({thing = {kind = "souvenir", souvenir = place[0], found = found.has(place[0].id)},
 				at = place[1].get_center(), rect = place[1]})
 	list.append({thing = {kind = "parking"}, at = SPOT.get_center(), rect = SPOT})
+	for part in DECOR_AREAS:
+		list.append({thing = decor_thing(part), at = DECOR_AREAS[part].get_center(), rect = DECOR_AREAS[part]})
 	list.append({thing = {kind = "shelves", place = "collection", side = shelves()[0],
 			tip = "Shelves: your souvenirs. Click for your whole Collection (postcards, road signs, photos)"},
 			at = shelves()[0].get_center() + Vector2(0, 60), rect = shelves()[0]})
@@ -596,6 +621,8 @@ static func _same(a: Dictionary, b: Dictionary) -> bool:
 	if a.get("kind") != b.get("kind"):
 		return false
 	match a.get("kind"):
+		"decor":
+			return a.part == b.part
 		"trip":
 			return a.trip.id == b.trip.id
 		"souvenir":
@@ -642,7 +669,7 @@ func click(at: Vector2) -> void:
 			elif frame.begins_with("photo:"):
 				go.emit("photos")
 			else:
-				decorate_requested.emit()
+				decorate_requested.emit("frame")
 		"trip":
 			if thing.trip.id == GameState.trip_id:
 				go.emit("trip")
@@ -660,6 +687,9 @@ func click(at: Vector2) -> void:
 		"parking":
 			Sfx.play("pick")
 			set_picking(true)
+		"decor":
+			Sfx.play("pick")
+			decorate_requested.emit(thing.part)
 		"close", "outside":
 			set_picking(false)
 		"more":
@@ -1338,6 +1368,8 @@ func _draw_hotspots() -> void:
 ## Names under the wall's things (the bench's are on the tooltips), drawn
 ## over the night so they can always be read.
 func _draw_labels() -> void:
+	if _hover.get("kind") == "decor":
+		draw_rect(_snap(_hover.rect), UiTheme.GOLD, false, 2.5)
 	for each in [[CALENDAR, "Stats"], [TROPHIES, "Awards"], [MIRROR, "Look"], [HOOKS, "Outfits"],
 			[PHOTOS, "Photos"]]:
 		_text(Vector2(each[0].get_center().x, each[0].end.y + 13), each[1], 12, LABEL)
@@ -1956,10 +1988,14 @@ func _draw_light(hour: float) -> void:
 			var inner: PackedVector2Array = PackedVector2Array([window.position + Vector2(30, window.size.y),
 					window.end - Vector2(30, 0), window.end + Vector2(slant, 330), window.position + Vector2(slant, 380)])
 			draw_colored_polygon(inner, Color(1, 0.94, 0.72, 0.08 * day))
-			for k in 18:
-				var t := fposmod(_h(k, int(window.position.x)) + _now() * 0.012 * (0.6 + _h(k, 9)), 1.0)
+			for k in 10:
+				# Dust hanging in the light, wandering a little, never falling.
+				var t := _h(k, int(window.position.x))
 				var at: Vector2 = window.position + Vector2(window.size.x * _h(k, 3), window.size.y) + Vector2(slant * t, 360 * t)
-				draw_rect(Rect2(at, Vector2(2, 2)), Color(1, 0.97, 0.85, 0.5 * day * (1.0 - t)))
+				at += Vector2(sin(_now() * 0.4 + k) * 5.0, cos(_now() * 0.33 + k * 2.0) * 4.0)
+				draw_rect(Rect2(at, Vector2(2, 2)), Color(1, 0.97, 0.85, 0.35 * day * (1.0 - t)))
+	if day > 0.05:
+		_draw_sun_patch(hour, day)
 	for lamp in LAMPS.slice(0, 1) if GameState.decor.lamps == "bare" else LAMPS:
 		for k in 5:
 			draw_circle(lamp + Vector2(0, 26 + k * 10), 30.0 + k * 22.0, Color(1, 0.82, 0.5, 0.025))
@@ -1970,6 +2006,27 @@ func _draw_light(hour: float) -> void:
 		var inset := k * 14.0
 		draw_rect(Rect2(inset, inset, DESIGN.x - inset * 2, DESIGN.y - inset * 2), Color(0.08, 0.04, 0.06, 0.05), false,
 				14.0)
+
+
+## The sun coming in through the window it's in (the left one in the
+## morning, the right one after noon) and landing on the floor in a patch
+## the shape of its panes, which slides across as the day goes on.
+func _draw_sun_patch(hour: float, day: float) -> void:
+	var t := clampf((hour - 6.0) / 12.0, 0.0, 1.0)
+	var window: Rect2 = WINDOWS[0] if hour < 13.0 else WINDOWS[1]
+	var lean := (0.5 - t) * 2.0  # +1 early (light falls to the right), -1 late
+	var top := FLOOR_Y + 70.0 + 70.0 * absf(lean)
+	var depth := 90.0 - 40.0 * absf(lean)
+	var x0 := window.position.x + lean * 380.0 + (60.0 if hour < 13.0 else -60.0)
+	var skew := lean * 70.0
+	var warm := Color(1, 0.9, 0.62, 0.13 * day)
+	var pane := (window.size.x - 12.0) / 2.0
+	for k in 2:
+		var x := x0 + k * (pane + 12.0)
+		draw_colored_polygon(PackedVector2Array([Vector2(x, top), Vector2(x + pane, top),
+				Vector2(x + pane + skew, top + depth), Vector2(x + skew, top + depth)]), warm)
+		draw_colored_polygon(PackedVector2Array([Vector2(x + 6, top + 4), Vector2(x + pane - 6, top + 4),
+				Vector2(x + pane - 6 + skew, top + depth - 4), Vector2(x + 6 + skew, top + depth - 4)]), Color(warm, warm.a * 0.6))
 
 
 ## A repeatable "random" number in 0..1 for the room's scattered details.
@@ -2055,8 +2112,7 @@ static func _now() -> float:
 
 
 ## Little things that move in the room (dimmed at night like the rest):
-## the spider in a new garage's cobwebs, and drips landing in the puddle
-## and the bucket.
+## the spider in a new garage's cobwebs.
 func _draw_life() -> void:
 	var t := _now()
 	var grime := Decor.grime(GameState.trips_completed()) if _pixel else 0.0
@@ -2071,23 +2127,6 @@ func _draw_life() -> void:
 			for leg in 2:
 				var at := body.get_center() + Vector2(side * 3, -1 + leg * 3)
 				draw_line(at, at + Vector2(side * 4, 2 - leg), Color(0.1, 0.08, 0.14, grime), 1.5)
-	if not _pixel:
-		return
-	var drips := []
-	if GameState.decor.floor == "cracked" and GameState.loadout.vehicle == "feet":  # the puddle's in the spot
-		drips.append([Vector2(510, 594), 24.0, 0.0])
-	if GameState.decor.get("right", "") == "boxes":
-		drips.append([Vector2(712, 694), 9.0, 1.3])
-	for each in drips:
-		var at: Vector2 = each[0]
-		var phase := fposmod(t + each[2], 2.6) / 2.6
-		if phase > 0.85:
-			# The drop, just before it lands.
-			var fall := (phase - 0.85) / 0.15
-			draw_rect(_snap(Rect2(at + Vector2(-1.5, -60 + 60 * fall), Vector2(3, 6))), Color(0.75, 0.88, 0.95, 0.8))
-		elif phase < 0.6:
-			var ring := phase / 0.6
-			draw_arc(at, 3.0 + each[1] * ring, 0.0, TAU, 20, Color(0.85, 0.95, 1.0, 0.55 * (1.0 - ring)), 1.5)
 
 
 ## What gives off its own light, drawn over the night: the arcade's screens,

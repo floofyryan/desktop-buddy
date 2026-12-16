@@ -316,7 +316,8 @@ func open_trip_choice() -> void:
 ## The first time the Garage opens, a card along the bottom shows you round
 ## it, a tab at a time: [tab, title, text].
 const TOUR := [
-	[TAB_ROOM, "Welcome to the Garage!", "This is your garage. Plan the next trip on the map on the wall (click a road to drive it next), "
+	[TAB_ROOM, "Welcome to the Garage!", "Your buddy drives along the bottom of your screen, just above the taskbar "
+			+ "(Where's my buddy? makes it wave). This is your garage. Plan the next trip on the map on the wall (click a road to drive it next), "
 			+ "click a vehicle in its bay to ride it, and your souvenirs end up on the shelves. The mirror, coat hooks, "
 			+ "trophy board, calendar, photos, toolbox and paint cans take you to the rest. You can see this tour again from Settings."],
 	[TAB_TRIP, "Trip", "The map of the trip you're on, with your buddy where you are now. Click it for a big map. "
@@ -522,12 +523,22 @@ func _build_room(holder: VBoxContainer) -> void:
 	saved.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	saved.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(saved)
+	_room_note = saved
+	var find := Button.new()
+	find.text = "Where's my buddy?"
+	find.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	find.tooltip_text = "Your buddy drives along the bottom of your screen; this makes it wave"
+	find.pressed.connect(func():
+		if get_parent().has_method("wave"):
+			get_parent().wave())
+	row.add_child(find)
 	var show := Button.new()
 	show.text = "Show in folder"
 	show.visible = false
 	row.add_child(show)
 	var decorate := Button.new()
 	decorate.text = "Decorate"
+	decorate.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	decorate.tooltip_text = "Change the walls, floor, lamps and curtains, frame a picture and arrange your souvenirs"
 	decorate.toggle_mode = true
 	row.add_child(decorate)
@@ -536,12 +547,22 @@ func _build_room(holder: VBoxContainer) -> void:
 	_room.decorate_requested.connect(func(): decorate.button_pressed = true)
 	var share := Button.new()
 	share.text = "Share my garage"
+	share.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	share.tooltip_text = "Save a picture of your garage (the map, your vehicles and souvenirs) to share"
 	row.add_child(share)
 	share.pressed.connect(func(): _save_image(garage_picture(), GarageRoom.DESIGN, "My garage.png", saved, show))
 
 
 var _decor_panel: ScrollContainer
+var _room_note: Label
+
+
+## Says, under the garage, where your buddy is (when the Garage opens with
+## the game).
+func say_where_buddy_is() -> void:
+	if _room_note:
+		_room_note.text = "Your buddy is driving along the bottom of your screen, just above the taskbar. " \
+				+ "Type anywhere to drive; right-click the buddy for its menu."
 var _decorate_button: Button
 
 
@@ -2788,6 +2809,7 @@ func _build_settings_tab(tab: VBoxContainer) -> void:
 	list.add_child(_dim_label("Your daily goal is in the Stats tab."))
 	_add_heading(list, "Buddy")
 	_setting_box(list, "chatty", "Chat now and then (it still talks about stops and rewards)")
+	_setting_box(list, "garage_at_start", "Open the Garage when Desktop Buddy starts")
 	if Autostart.is_supported():
 		_setting_box(list, "autostart", Autostart.label())
 	list = pages[1]

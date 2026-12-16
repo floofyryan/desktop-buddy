@@ -20,10 +20,21 @@ enum MenuItem { GARAGE, PAUSE, MUTE, ENGINE, AUTOSTART, QUIT, PHOTO }
 ## Vehicles are laid out on a 48x48 grid; DESIGN_OFFSET centres that grid in
 ## the wider window, leaving room for things like the dragon's fire breath.
 const SCALE := 4.0
-const ART_SIZE := Vector2(96, 48)
+const ART_SIZE := Vector2(160, 48)
 ## Images in art/ have ART_RES pixels per art pixel (see tools/make_sprites.py).
 const ART_RES := 2.0
-const DESIGN_OFFSET := Vector2(24, 0)
+const DESIGN_OFFSET := Vector2(56, 0)
+## How far in from each side (screen pixels) the scenery fades in.
+const EDGE_FADE := 72.0
+const EDGE_FADE_SHADER := """
+shader_type canvas_item;
+uniform float width = 640.0;
+uniform float fade = 72.0;
+void fragment() {
+	float x = FRAGCOORD.x;
+	COLOR.a *= smoothstep(0.0, fade, x) * smoothstep(0.0, fade, width - x);
+}
+"""
 
 const MAX_THROW_SPEED := 2500.0
 const THROW_SAMPLE_WINDOW := 0.1  # seconds of drag history used to compute throw velocity
@@ -154,6 +165,13 @@ func _ready() -> void:
 	material = ShaderMaterial.new()
 	material.shader = PAINT_SHADER
 	_scenery_layer.show_behind_parent = true
+	# The road and scenery fade out at the window's sides instead of
+	# stopping at a hard edge.
+	var fade := ShaderMaterial.new()
+	fade.shader = Shader.new()
+	fade.shader.code = EDGE_FADE_SHADER
+	fade.set_shader_parameter("width", ART_SIZE.x * SCALE)
+	_scenery_layer.material = fade
 	_scenery_layer.draw.connect(_draw_scenery)
 	add_child(_scenery_layer)
 	_glow.fill = GradientTexture2D.FILL_RADIAL
@@ -239,6 +257,12 @@ func _ready() -> void:
 			GameState.update_told = version
 			get_tree().create_timer(2.0).timeout.connect(say.bind(
 					"Desktop Buddy %s is out! The Garage's Settings has the link." % version, 6.0)))
+	# The Garage opens with the game, so there's always a window to find
+	# (the buddy itself is small, down by the taskbar).
+	if GameState.settings.garage_at_start and DisplayServer.get_name() != "headless":
+		get_tree().create_timer(0.2).timeout.connect(func():
+			open_garage()
+			_garage.say_where_buddy_is())
 	if GameState.recovered_from_backup:
 		get_tree().create_timer(3.0).timeout.connect(say.bind("Our save got damaged, but I had a backup. Phew!", 5.0))
 
@@ -251,8 +275,7 @@ func _process(delta: float) -> void:
 	heat = maxf(heat - HEAT_DECAY * delta, 0.0)
 	paint = GameState.paint_color(anim_time)
 	_update_blink(delta)
-	_squash_velocity += (-_squash * SQUASH_STIFFNESS - _squash_velocity * SQUASH_DAMPING) * delta
-	_squash += _squash_velocity * delta
+	_update_squash(delta)
 	# The engine hums while you type and the buddy is on the move.
 	var engine_on := state == State.ACTIVE and vehicle.is_moving() and heat > 0.05
 	Sfx.set_engine(vehicle.info.id, clampf(heat * 2.0, 0.0, 1.0) if engine_on else 0.0,
@@ -592,6 +615,15 @@ func _on_any_screen(point: Vector2) -> bool:
 		if rect.grow(64).has_point(point + ART_SIZE * SCALE / 2.0):
 			return true
 	return false
+
+
+## Waves from the road (the Garage's "Where's my buddy?"): a flash, a honk
+## and a hello, so it's easy to spot.
+func wave() -> void:
+	_flash = 1.0
+	queue_redraw()
+	say("Here I am!", 3.0)
+	Sfx.play("honk")
 
 
 func say(text: String, seconds := 3.5) -> void:
@@ -1038,6 +1070,18 @@ func companion_texture(kind: String, pose: String) -> Texture2D:
 
 
 ## Scales the vehicle around the bottom middle of its body.
+## The squash springs back in small steps: one big step (a slow frame, like
+## the one the Garage opens in) would make the spring fly apart and stretch
+## the buddy right out of its window.
+func _update_squash(delta: float) -> void:
+	var left := minf(delta, 0.25)
+	while left > 0.0:
+		var step := minf(left, 1.0 / 120.0)
+		_squash_velocity += (-_squash * SQUASH_STIFFNESS - _squash_velocity * SQUASH_DAMPING) * step
+		_squash = clampf(_squash + _squash_velocity * step, -0.3, 0.3)
+		left -= step
+
+
 func _squash_transform() -> Transform2D:
 	if absf(_squash) < 0.01:
 		return Transform2D.IDENTITY

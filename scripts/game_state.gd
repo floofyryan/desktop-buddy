@@ -359,16 +359,25 @@ func weekly() -> Dictionary:
 
 
 func _check_weekly(day: String) -> void:
-	var week := Weekly.week_of(day)
+	# The week and its challenge are worked out once a day (and when the
+	# daily goal changes), so each batch of keys only adds up seven days.
+	if _week_cache.get("day") != day or _week_cache.get("goal") != settings.daily_goal:
+		var week := Weekly.week_of(day)
+		_week_cache = {day = day, goal = settings.daily_goal, week = week, days = Weekly.days_of(week),
+				challenge = Weekly.pick(week, settings.daily_goal)}
+	var week: String = _week_cache.week
 	if weeks_done.has(week):
 		return
-	var challenge := weekly()
-	if challenge.progress < challenge.target:
+	if Weekly.progress(_week_cache.challenge, week, history, goal_days, _week_cache.days) < _week_cache.challenge.target:
 		return
+	var challenge := weekly()
 	weeks_done[week] = true
 	_dirty = true
 	weekly_done.emit(challenge.bonus, weeks_done.size())
 	add_feet(challenge.bonus)
+
+
+var _week_cache := {}
 
 
 ## Days in a row the daily goal was met, counting today once it's met.
@@ -963,13 +972,22 @@ func _collect_postcard(stop: Dictionary) -> void:
 ## The states you've been through: those with a stop you've passed, on a
 ## trip you've finished or the one you're on.
 func states_seen() -> Dictionary:
+	# Only changes when a stop is passed or a trip changes: worked out once
+	# for each, as it's asked after every batch of keys typed.
+	var key := [trip_id, last_stop().id, drive_from, drive_to, drive_back, trips_done.hash()]
+	if _states_cache.size() == 2 and _states_cache[0] == key:
+		return _states_cache[1]
 	var states := {}
 	for each in Route.TRIPS:
 		var done: bool = trips_done.get(each.id, 0) > 0
 		for stop in each.stops:
 			if done or (each.id == trip_id and driven_over(Route.feet_at(stop))):
 				states[stop.state] = true
+	_states_cache = [key, states]
 	return states
+
+
+var _states_cache := []
 
 
 ## How many different numbered (or named) roads you've driven on: every road
@@ -1156,8 +1174,14 @@ func stat_value(stat: String) -> int:
 		var other when other.begins_with("drove_"):
 			return trips_done.get(other.trim_prefix("drove_"), 0)
 		"vehicles_owned":
-			return Catalog.VEHICLES.filter(func(v): return owns(v.id)).size()
+			if _vehicles_cache.x != owned.size():
+				_vehicles_cache = Vector2i(owned.size(), Catalog.VEHICLES.filter(func(v): return owns(v.id)).size())
+			return _vehicles_cache.y
 	return 0
+
+
+## [owned.size(), vehicles owned then] for the Full Garage award.
+var _vehicles_cache := Vector2i(-1, 0)
 
 
 func _check_achievements() -> void:

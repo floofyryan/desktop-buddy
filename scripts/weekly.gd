@@ -51,9 +51,11 @@ static func pick(week: String, goal: int) -> Dictionary:
 
 
 ## How far along `challenge` is in `week`, in the same units as its target.
-static func progress(challenge: Dictionary, week: String, history: Dictionary, goal_days: Dictionary) -> int:
+## `days` can be given (days_of(week)) to save working them out again.
+static func progress(challenge: Dictionary, week: String, history: Dictionary, goal_days: Dictionary,
+		days: Array = []) -> int:
 	var total := 0
-	for day in days_of(week):
+	for day in (days if days else days_of(week)):
 		var keys: int = history.get(day, 0)
 		match challenge.kind:
 			"keys":

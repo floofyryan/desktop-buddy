@@ -877,6 +877,26 @@ func _draw_beyond() -> void:
 		var far := DESIGN.x * (reach + 1) - 8 * w
 		draw_rect(Rect2(-DESIGN.x * (reach + 1) if side < 0.0 else DESIGN.x + 8 * w, 0, far, DESIGN.y),
 				Color(0.06, 0.03, 0.08, 0.85))
+	# Above the room the wall goes up into the dark under the roof, and below
+	# it the floor carries on, both darker the further they are.
+	var up := ceilf(_offset().y / _zoom())
+	if up > 0.0:
+		var across := Rect2(-DESIGN.x * (reach + 1), 0, DESIGN.x * (2 * reach + 3), 0)
+		var wall_color := Color(Decor.find(Decor.WALLS, GameState.decor.wall).line).darkened(0.35)
+		var floor_color := Color(Decor.find(Decor.FLOORS, GameState.decor.floor).base).darkened(0.25)
+		draw_rect(Rect2(across.position.x, -up - 1, across.size.x, up + 1), wall_color)
+		draw_rect(Rect2(across.position.x, DESIGN.y, across.size.x, up + 1), floor_color)
+		var w := 12.0
+		for k in 8:
+			var shade := Color(0.06, 0.03, 0.08, 0.12 + k * 0.1)
+			draw_rect(Rect2(across.position.x, -w * (k + 1), across.size.x, w), shade)
+			draw_rect(Rect2(across.position.x, DESIGN.y + w * k, across.size.x, w), shade)
+		draw_rect(Rect2(across.position.x, -up - 1, across.size.x, up + 1 - 8 * w), Color(0.06, 0.03, 0.08, 0.85))
+		draw_rect(Rect2(across.position.x, DESIGN.y + 8 * w, across.size.x, up + 1), Color(0.06, 0.03, 0.08, 0.85))
+		# A roof beam along the top, and the floor's edge along the bottom.
+		draw_rect(Rect2(across.position.x, -9, across.size.x, 9), Color("2e1a1e"))
+		draw_rect(Rect2(across.position.x, -9, across.size.x, 3), Color("5a2f26"))
+		draw_rect(Rect2(across.position.x, DESIGN.y, across.size.x, 3), Color(0.06, 0.03, 0.08, 0.5))
 	# A post at each edge of the room.
 	for x: float in [-6.0, DESIGN.x]:
 		draw_rect(Rect2(x, 0, 6, DESIGN.y), Color("2e1a1e"))
@@ -1921,7 +1941,7 @@ func _draw_light(hour: float) -> void:
 				var t := _h(k, int(window.position.x))
 				var at: Vector2 = window.position + Vector2(window.size.x * _h(k, 3), window.size.y) + Vector2(slant * t, 360 * t)
 				draw_rect(Rect2(at, Vector2(2, 2)), Color(1, 0.97, 0.85, 0.5 * day * (1.0 - t)))
-	for lamp in LAMPS:
+	for lamp in LAMPS.slice(0, 1) if GameState.decor.lamps == "bare" else LAMPS:
 		for k in 5:
 			draw_circle(lamp + Vector2(0, 26 + k * 10), 30.0 + k * 22.0, Color(1, 0.82, 0.5, 0.025))
 	# Everything a little warmer, like the reference of a cosy workshop.
@@ -1947,7 +1967,7 @@ func _draw_night(hour: float) -> void:
 		return
 	draw_rect(Rect2(Vector2.ZERO, DESIGN), Color(0.03, 0.03, 0.14, 0.45 * dark))
 	if dark > 0.25:
-		for lamp in LAMPS:
+		for lamp in LAMPS.slice(0, 1) if GameState.decor.lamps == "bare" else LAMPS:
 			for k in 8:
 				draw_circle(lamp + Vector2(0, 40 + k * 12), 40.0 + k * 34.0, Color(1, 0.8, 0.45, 0.022 * dark))
 
@@ -1956,17 +1976,17 @@ func _draw_lamps(hour: float) -> void:
 	var on := Scenery.darkness(hour) > 0.25
 	match GameState.decor.lamps:
 		"bare":
-			# A bare bulb on a flex, a bit crooked; one has blown.
+			# Bare bulbs on flexes hanging from the beam; the right one has blown.
 			for i in LAMPS.size():
-				var lamp: Vector2 = LAMPS[i] + Vector2(0, -4)
+				var bulb: Vector2 = LAMPS[i] + Vector2(0, 12)
 				var lit := on and i == 0
-				draw_line(Vector2(lamp.x, 0), lamp - Vector2(-2 if i == 0 else 3, 8), Color("2a2a2a"), 1.5)
-				var bulb := lamp + Vector2(2 if i == 0 else -3, 0)
 				if lit:
-					draw_circle(bulb, 12.0, Color(1, 0.85, 0.5, 0.25))
-				draw_rect(_snap(Rect2(bulb - Vector2(3, 12), Vector2(6, 6))), Color("6a6a6a"))
-				draw_circle(bulb, 6.0, Color("fff2b0") if lit else Color("bcb8a8"))
-				draw_circle(bulb - Vector2(2, 2), 1.5, Color(1, 1, 1, 0.8))
+					for k in 3:
+						draw_circle(bulb, 10.0 + k * 8.0, Color(1, 0.85, 0.5, 0.16 - k * 0.04))
+				var state := "on" if lit else ("off" if i == 0 else "dead")
+				if not (_pixel and _blit("bulb_" + state, ((bulb - Vector2(13, 52)) / ART).round())):
+					draw_line(Vector2(bulb.x, 0), bulb, Color("2a2a2a"), 1.5)
+					draw_circle(bulb, 6.0, Color("fff2b0") if lit else Color("bcb8a8"))
 		"lanterns":
 			for lamp in LAMPS:
 				draw_line(Vector2(lamp.x, 0), lamp - Vector2(0, 12), Color("2a2a2a"), 1.5)

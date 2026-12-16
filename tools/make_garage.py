@@ -15,8 +15,9 @@ the souvenirs, the calendar's date, the photos, the vehicles) goes on top.
   left_<id>.png    320 x 96   each look for the floor left of the parking spot
   right_<id>.png   320 x 96   and right of it (a junk pile, a workshop, a camp...)
   wear.png         320 x 248  cobwebs, rust and dust, which fade as you travel
-  window.png, window_broken.png, lamp_on.png, lamp_off.png
-                              a window's frame (whole, or cracked), a shop lamp
+  window.png, window_broken.png, lamp_on.png, lamp_off.png, bulb_<on|off|dead>.png
+                              a window's frame (whole, or cracked), a shop lamp,
+                              a bare bulb on a flex
 
 A new garage starts shabby (rusty tin, cracked concrete, a frayed mat, junk)
 and the nicer looks unlock as you finish trips and weekly challenges.
@@ -1186,6 +1187,34 @@ def lamp(on):
     return sp
 
 
+def bare_bulb(state):
+    """A bare bulb on a flex, for a garage that's not been done up: "on",
+    "off", or "dead" (blown, the glass sooty)."""
+    w, h = 9, 22
+    sp = Sprite(w, h)
+    s = sp.s
+    R(sp, 4, 0, 5, 11, "2a2430")
+    P(sp, [(4, 3), (4, 7)], "4a4250")
+    socket = s.rect(2.5, 10, 6.5, 14)
+    thing(sp, socket, ["2a2430", "4a4250", "6a6270", "8a8290", "aaa2b0"], mode="vcyl")
+    R(sp, 3, 12, 6, 13, "2a2430")
+    glass = s.ellipse(4.5, 17.5, 3.6, 4.2) & s.below(13.5)
+    if state == "on":
+        thing(sp, glass, ["c8a050", "f4d070", "fff2b0", "fffad8", "ffffff"], mode="dome", outline=False)
+        sp.put(edge(glass), "e0b860")
+        sp.put(s.line([(3, 15), (4, 18), (5, 15)]), "ff9a3a")
+        P(sp, [(3, 15)], "ffffff")
+    else:
+        glass_ramp = ["4a4458", "7a7488", "a8a2b4", "cac4d4", "eae6f0"]
+        thing(sp, glass, glass_ramp, mode="dome")
+        sp.put(s.line([(3, 15), (4, 18), (5, 15)]), "5a5060")
+        P(sp, [(3, 15)], "ffffff")
+        if state == "dead":
+            sp.put(glass & s.above(17), "3a3440", alpha=0.6)
+            sp.put(s.line([(5, 16), (6, 18)]), "eae6f0")
+    return sp
+
+
 def tool_chest(sp, x, base):
     s = sp.s
     # Its right side, in shade, going back.
@@ -1231,15 +1260,29 @@ def drum(sp, x, base, ramp, label):
     P(sp, [(x + 10, base - 20)], ramp[0])
 
 
-def tyre_stack(sp, x, base, n=4):
+def flat_tyre(sp, cx, base, rx=10, worn=False):
+    """A tyre lying flat, seen from a little above: its tread round the side,
+    and the top with the hole in the middle."""
     s = sp.s
+    rub = RAMPS["rubber"]
+    ry = max(2.0, rx * 0.3)
+    side = s.rect(cx - rx, base - 4 - ry, cx + rx, base - ry) | s.ellipse(cx, base - ry, rx, ry)
+    thing(sp, side, rub, mode="hcyl")
+    if not worn:
+        for tx in range(int(cx - rx) + 2, int(cx + rx) - 1, 3):
+            P(sp, [(tx, base - ry - 2), (tx + 1, base - ry - 1)], rub[0])
+    top = s.ellipse(cx, base - 4 - ry, rx, ry)
+    sp.put(top, rub[3])
+    sp.put(top & ~s.ellipse(cx, base - 4 - ry + 0.6, rx - 1.4, ry - 0.6), rub[4])
+    hole = s.ellipse(cx, base - 4 - ry + 0.3, rx * 0.45, ry * 0.45)
+    sp.put(hole, rub[0])
+    sp.put(hole & s.below(base - 4 - ry + 0.5), "0a0810")
+    sp.put(edge(top | side), OUTLINE)
+
+
+def tyre_stack(sp, x, base, n=4):
     for k in range(n):
-        y = base - k * 5
-        t = s.rect(x, y - 5, x + 20, y, r=2)
-        thing(sp, t, "rubber", mode="hcyl")
-        R(sp, x + 6, y - 5, x + 14, y - 4, "6a6688")
-        for tx in range(x + 2, x + 19, 3):
-            P(sp, [(tx, y - 2)], "0f0d1a")
+        flat_tyre(sp, x + 10 + (k % 2) * 0.6, base - k * 5)
 
 
 def armchair(sp, x, base):
@@ -1322,9 +1365,14 @@ def wall_tin(look, rusty=True):
         for x in range(3, W, 8):
             P(sp, [(x, y)], paint[0])
             P(sp, [(x, y - 1)], paint[4])
+    # Rust creeps up from the damp floor and spreads out from the seams.
     amount = 0.62 if rusty else 0.2
     n = noise(W, FLOOR, 10, 201) + noise(W, FLOOR, 3, 202) * 0.5
-    rust = n > 0.5 - amount
+    seam = np.zeros_like(n)
+    for x in range(0, W + 64, 64):
+        seam = np.maximum(seam, np.clip(1 - np.abs(s.xs - x) / 10, 0, 1))
+    damp = (s.ys / FLOOR) ** 2
+    rust = n + damp * 0.9 + seam * 0.5 > 1.05 - amount
     rr = np.where(ridge == 1, 3, np.where(ridge == 4, 1, 2))
     for k in (1, 2, 3):
         sp.put(rust & (rr == k), RUST[k])
@@ -1731,10 +1779,8 @@ def junk_corner():
     old_barrel(sp, 6, 56)
     old_barrel(sp, 22, 58)
     # Bald tyres, one leaning.
-    for k, (tx, ty) in enumerate(((40, 58), (42, 54))):
-        t = s.rect(tx, ty - 5, tx + 18, ty, r=2)
-        thing(sp, t, "rubber", mode="hcyl")
-        R(sp, tx + 5, ty - 5, tx + 13, ty - 4, "4a4560")
+    flat_tyre(sp, 49, 59, rx=9, worn=True)
+    flat_tyre(sp, 50, 54, rx=9, worn=True)
     wheel = s.circle(70, 48, 8) & ~s.circle(70, 48, 4)
     thing(sp, wheel, "rubber")
     sp.put(s.circle(70, 48, 4) & ~s.circle(70, 48, 2), RUST[2])
@@ -1760,6 +1806,13 @@ def couch_corner():
     thing(sp, back, fabric, texture=0.25)
     seat = s.rect(246, 46, 300, 58, r=2)
     thing(sp, seat, fabric, mode="hcyl", texture=0.25)
+    # Three sagging cushions, and the back's buttons.
+    for cx in (264, 282):
+        R(sp, cx, 47, cx + 1, 57, fabric[0])
+        R(sp, cx + 1, 47, cx + 2, 57, fabric[3])
+    for cx in (255, 273, 291):
+        sp.put(s.ellipse(cx, 49, 7, 1.2), fabric[1])
+        P(sp, [(cx, 38), (cx, 39)], fabric[1])
     for ax in (240, 296):
         arm = s.rect(ax, 38, ax + 10, 60, r=3)
         thing(sp, arm, fabric, texture=0.25)
@@ -1858,11 +1911,15 @@ def garden_corner():
         leaf(sp, 66 + dx, 62 + dy, 4.2, 3, ang, ramp=LEAF if k % 2 else LEAF_DARK)
     pot(sp, 60, 56, 72, 64)
     # A hose reel, a stack of pots, a watering can and a pot of red flowers.
+    sp.put(s.line([(11, 92), (20, 80), (29, 92)], width=1.5), "2a2940")
     reel = s.circle(20, 82, 8)
     thing(sp, reel, "green")
     for r_ in (6, 4.5, 3):
         sp.put(edge(s.circle(20, 82, r_)), RAMPS["green"][1])
     sp.put(s.circle(20, 82, 1.5), "eef0fa")
+    sp.put(s.line([(20, 82), (27, 77)]), "c1c4d8")
+    sp.put(s.circle(27.5, 76.5, 1.2), "d8343b")
+    sp.put(s.line([(12, 84), (8, 90), (14, 92), (30, 92)]), RAMPS["green"][2])
     for k in range(3):
         pot(sp, 40 + k, 84 - k * 3, 52 - k, 88 - k * 3)
     pot(sp, 38, 88, 54, 92)
@@ -2014,7 +2071,7 @@ def arcade_corner():
     for k in range(5):
         R(sp, 288 + k * 3, 73, 290 + k * 3, 80, ["d8343b", "4466cc", "f7cf4a", "4ba65a", "7d48a8"][k])
     crate(sp, 285, 76, 306, 92)
-    snake_plant(sp, 312, 92)
+    monstera(sp, 312, 92, size=0.8)
     return sp
 
 
@@ -2022,6 +2079,11 @@ def kitchen_corner():
     sp = Sprite(W, FH)
     s = sp.s
     mint = ["1f3a35", "4a8a78", "7ac0a8", "a0dcc4", "d0f4e4"]
+    side = s.poly([(274, 46), (279, 41), (279, 61), (274, 66)])
+    sp.put(side, mint[1])
+    sp.put(edge(side), OUTLINE)
+    back = s.poly([(228, 42), (233, 37), (281, 37), (276, 42)])
+    thing(sp, back, "cream", mode="flat")
     counter = s.rect(230, 46, 274, 66)
     thing(sp, counter, mint, mode="flat")
     for dx in (232, 252):
@@ -2053,7 +2115,7 @@ def kitchen_corner():
         thing(sp, seat, "red")
         R(sp, sx - 1, 81, sx + 1, 90, "c1c4d8")
         R(sp, sx - 4, 90, sx + 4, 91, "9496b0")
-    snake_plant(sp, 306, 92)
+    fern(sp, 308, 92)
     return sp
 
 
@@ -2091,16 +2153,25 @@ def music_corner():
     for kx in range(293, 310, 3):
         P(sp, [(kx, 49)], "c1c4d8")
     R(sp, 292, 47, 300, 48, "e5a530")
-    gbody = s.circle(240, 82, 6.5) | s.circle(240, 73, 4.8)
-    thing(sp, gbody, "orange")
-    sp.put(s.circle(240, 76, 1.8), "2e1a1e")
-    R(sp, 237, 83, 244, 85, "2e1a1e")
-    sp.put(s.line([(240, 70), (240, 52)], width=1.5), "6e3a2c")
-    for fy in range(54, 70, 3):
-        P(sp, [(240, fy)], "e0c890")
-    R(sp, 238, 48, 243, 53, "2e1a1e")
-    P(sp, [(237, 49), (244, 49), (237, 51), (244, 51)], "c1c4d8")
-    sp.put(s.line([(234, 92), (240, 86), (246, 92)]), "2a2940")
+    # An acoustic guitar on its stand: a waisted body, a sound hole, a long neck.
+    sp.put(s.line([(233, 93), (240, 86), (247, 93)]), "2a2940")
+    sp.put(s.line([(240, 86), (240, 62)]), "2a2940")
+    sunburst = ["4a1e10", "8a3a14", "c86a20", "e8a040", "f8d080"]
+    gbody = s.ellipse(240, 81, 7, 6) | s.ellipse(240, 71, 5.2, 4.6) | s.rect(236, 71, 244, 81)
+    gbody &= ~(s.ellipse(232.4, 76, 2.2, 2.2) | s.ellipse(247.6, 76, 2.2, 2.2))
+    thing(sp, gbody, sunburst, mode="dome")
+    sp.put(s.circle(240, 74.5, 1.9), "1a0c08")
+    sp.put(edge(s.circle(240, 74.5, 2.5)) & ~s.circle(240, 74.5, 1.9), "f8e0b0")
+    R(sp, 237, 81, 244, 82, "2e1a1e")
+    neck = s.rect(239, 50, 241.5, 67)
+    thing(sp, neck, "brown", mode="vcyl", outline=False)
+    for fy in range(52, 67, 3):
+        R(sp, 239, fy, 241, fy + 1, "c9b48f")
+    head = s.rect(238, 45, 242.5, 50.5, r=1)
+    thing(sp, head, "brown", mode="flat")
+    P(sp, [(237, 46), (243, 46), (237, 48), (243, 48)], "c1c4d8")
+    for k in range(3):
+        sp.put(s.line([(239.2 + k * 0.8, 51), (239.2 + k * 0.8, 81)]), "eef0fa", alpha=0.5)
     # A crate of records.
     for k in range(6):
         R(sp, 272 + k * 3, 74, 274 + k * 3, 81, ["d8343b", "2e2a3a", "f7cf4a", "4466cc", "e8739a", "4ba65a"][k])
@@ -2196,6 +2267,8 @@ def main():
     save(wear(), "wear")
     save(window(), "window")
     save(broken_window(), "window_broken")
+    for state in ("on", "off", "dead"):
+        save(bare_bulb(state), "bulb_" + state)
     save(lamp(True), "lamp_on")
     save(lamp(False), "lamp_off")
 

@@ -10,20 +10,24 @@ on:
     branches: [claude/upbeat-sagan-mec7ap]
     paths: ["scripts/**", "tools/ci/**", ".github/workflows/ui-check.yml", "project.godot"]
 
-env:
-  GODOT_VERSION: "4.4.1"
 
 jobs:
   ui-check:
     runs-on: windows-latest
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        godot: ["4.4.1", "4.6.2", "4.7.2", "4.8"]
+        scale: ["0", "1.5"]
+    name: Godot ${{ matrix.godot }}, scale ${{ matrix.scale }}
     steps:
       - uses: actions/checkout@v4
 
       - name: Download Godot
         shell: bash
         run: |
-          curl -sSfL -o godot.zip "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_win64.exe.zip"
+          curl -sSfL -o godot.zip "https://github.com/godotengine/godot/releases/download/${{ matrix.godot }}-stable/Godot_v${{ matrix.godot }}-stable_win64.exe.zip"
           7z x -y -ogodot godot.zip > /dev/null
           ls godot
 
@@ -34,9 +38,17 @@ jobs:
           sed -i 's|^Updates=.*|&\nUiCheck="*res://ui_check.gd"|' project.godot
           grep -n UiCheck project.godot
 
+      - name: A save with the text size
+        if: matrix.scale != '0'
+        shell: bash
+        run: |
+          dir="$APPDATA/Godot/app_userdata/Desktop Buddy"
+          mkdir -p "$dir"
+          echo '{"settings": {"ui_scale": ${{ matrix.scale }}}}' > "$dir/save.json"
+
       - name: Import
         shell: bash
-        run: ./godot/Godot_v${GODOT_VERSION}-stable_win64_console.exe --headless --path . --import || true
+        run: ./godot/Godot_v${{ matrix.godot }}-stable_win64_console.exe --headless --path . --import || true
 
       - name: Run and click
         shell: bash
@@ -44,10 +56,10 @@ jobs:
           DESKTOP_BUDDY_NO_UPDATES: "1"
           UICHECK_OUT: ${{ github.workspace }}/uicheck
         run: |
-          timeout 240 ./godot/Godot_v${GODOT_VERSION}-stable_win64_console.exe --path . --rendering-driver opengl3_angle 2>&1 | grep -v "^$" | tail -80
+          timeout 240 ./godot/Godot_v${{ matrix.godot }}-stable_win64_console.exe --path . --rendering-driver opengl3_angle 2>&1 | grep -v "^$" | tail -80
 
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ui-check
+          name: ui-check-${{ matrix.godot }}-${{ matrix.scale }}
           path: uicheck

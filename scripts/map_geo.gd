@@ -100,6 +100,7 @@ const PLACES := [
 	["Flint Hills", [38.8, -96.5]],
 	["Teton Range", [43.75, -110.95]], ["Absaroka Range", [44.95, -110.0]], ["Paradise Valley", [45.38, -110.72]],
 	["Gallatin Valley", [45.75, -111.3]], ["Mission Mts.", [47.45, -113.85]], ["Flathead Lake", [47.9, -114.15]],
+	["Outer Banks", [35.55, -75.42]], ["Pamlico Sound", [35.3, -75.95]], ["Grand Strand", [33.75, -78.75]], ["Sea Islands", [31.6, -81.2]],
 	["Wet Mountains", [38.1, -105.1]], ["Big Bend", [29.85, -83.75]], ["Cumberland Plateau", [35.6, -85.3]], ["Piedmont", [36.2, -79.8]],
 ]
 ## Sights near the road, marked with a star: name, [lat, lon], what it is.
@@ -179,6 +180,12 @@ const LANDMARKS := [
 	["Roosevelt Arch", [45.03, -110.705], "The stone arch at Yellowstone's north gate: For the benefit and enjoyment of the people."],
 	["Lewis and Clark Caverns", [45.82, -111.85], "Limestone caves full of stalactites, high above the Jefferson River."],
 	["Bison Range", [47.37, -114.26], "Prairie hills set aside in 1908 for some of the last wild bison."],
+	["Cape Hatteras N.S.", [35.45, -75.5], "Seventy miles of wild beach and dunes on the Outer Banks, with three lighthouses."],
+	["Wright Brothers N.M.", [36.014, -75.668], "The sand hill where the first airplane flew, on December 17, 1903."],
+	["Jockey's Ridge", [35.96, -75.63], "The tallest sand dune on the East Coast, where people fly kites and hang gliders."],
+	["Fort Sumter", [32.75, -79.87], "The island fort in Charleston harbour where the Civil War began."],
+	["Cumberland Island", [30.85, -81.45], "A wild barrier island of live oaks, salt marsh and wild horses."],
+	["Castillo de San Marcos", [29.898, -81.311], "A star-shaped fort of coquina stone, built in the 1690s and never taken."],
 	["Monterey Bay Aquarium", [36.62, -121.9], "A huge aquarium on Cannery Row, with a kelp forest you can watch through glass."],
 	["Effigy Mounds", [43.09, -91.19], "Ancient earth mounds shaped like bears and birds, on the bluffs above the river."],
 	["Cahokia Mounds", [38.66, -90.06], "The biggest earthwork in North America, built by a city here a thousand years ago."],

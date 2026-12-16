@@ -161,6 +161,19 @@ const LIST := [
 		desc = "A paper sack of dark sweet cherries from the orchards along Flathead Lake."},
 	{id = "glacier_pebbles", name = "Rainbow Pebbles", place = "Lake McDonald, MT", lat = 48.52, lon = -113.99,
 		desc = "A photo of the red, green and blue pebbles of Lake McDonald. You leave the real ones there."},
+	# The Atlantic coast.
+	{id = "lighthouse_model", name = "Striped Lighthouse", place = "Cape Hatteras, NC", lat = 35.25, lon = -75.53,
+		desc = "A little black-and-white lighthouse for the windowsill. The real one was moved half a mile inland to save it from the sea."},
+	{id = "first_flight", name = "First Flight Model", place = "Kitty Hawk, NC", lat = 36.01, lon = -75.67,
+		desc = "A balsa-wood model of the first airplane, which flew 120 feet here on a cold December morning."},
+	{id = "pirate_flag", name = "Pirate Flag", place = "Beaufort, NC", lat = 34.72, lon = -76.66,
+		desc = "A little skull-and-crossbones flag. Pirates really did sail into this harbour, three hundred years ago."},
+	{id = "sweetgrass_rose", name = "Sweetgrass Rose", place = "Charleston, SC", lat = 32.78, lon = -79.93,
+		desc = "A rose folded from sweetgrass by a basket weaver in the market, a craft handed down for generations."},
+	{id = "pralines", name = "Pralines", place = "Savannah, GA", lat = 32.08, lon = -81.09,
+		desc = "A box of pecan pralines, still warm from the candy shop on River Street."},
+	{id = "fort_cannon", name = "Fort Cannon", place = "St. Augustine, FL", lat = 29.9, lon = -81.31,
+		desc = "A tiny brass cannon like the ones on the walls of the old stone fort by the bay."},
 ]
 
 static var _marks := {}

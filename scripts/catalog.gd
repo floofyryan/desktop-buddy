@@ -48,6 +48,8 @@ const VEHICLES := [
 		desc = "A long Great Lakes ore boat, pilothouse up front and engines at the back, on its own little lake. Double-click for the whistle."},
 	{id = "horse", name = "Horse", feet = 47.0, script = "res://scripts/vehicles/horse.gd",
 		desc = "A trusty bay horse in a western saddle, trotting the trail through Big Sky Country. Double-click to rear up and whinny."},
+	{id = "glider", name = "Glider", feet = 48.0, script = "res://scripts/vehicles/glider.gd",
+		desc = "A biplane glider of spruce and cloth, like the first ones off the dunes at Kitty Hawk. No engine: it rides the sea breeze."},
 	{id = "wagon", name = "Covered Wagon", feet = 49.0, script = "res://scripts/vehicles/wagon.gd",
 		desc = "A prairie schooner with a white canvas top, pulled by a patient ox along the old trail. Double-click to crack on."},
 	{id = "balloon", name = "Hot Air Balloon", feet = 22.0, script = "res://scripts/vehicles/balloon.gd",
@@ -99,6 +101,7 @@ const HATS := [
 	{id = "hat_moose", name = "Moose Antlers", texture = "res://art/hat_moose.png", perch = true},
 	{id = "hat_bonnet", name = "Sunbonnet", texture = "res://art/hat_bonnet.png"},
 	{id = "hat_bison", name = "Bison Cap", texture = "res://art/hat_bison.png"},
+	{id = "hat_shrimp", name = "Shrimp Cap", texture = "res://art/hat_shrimp.png"},
 ]
 
 ## The default jumpsuit is part of the pilot sprite; the others are drawn over it.
@@ -168,6 +171,7 @@ const EXTRAS := [
 	{id = "extra_paddle", name = "Kayak Paddle", texture = "res://art/extra_paddle.png", behind = true},
 	{id = "extra_fiddle", name = "Fiddle", texture = "res://art/extra_fiddle.png"},
 	{id = "extra_lasso", name = "Lasso", texture = "res://art/extra_lasso.png"},
+	{id = "extra_basket", name = "Sweetgrass Basket", texture = "res://art/extra_basket.png"},
 ]
 
 ## Paint applies to whichever vehicle you're using. "rainbow" cycles colours.
@@ -358,6 +362,22 @@ const PAINTS := [
 	{id = "paint_mcdonald", name = "Lake McDonald Pebble", color = "a8553f"},
 	{id = "paint_sunroad", name = "Going-to-the-Sun", color = "e9a23b"},
 	{id = "paint_stmary", name = "St. Mary Blue", color = "2a5f8c"},
+	{id = "paint_peaisland", name = "Pea Island Marsh", color = "8fa06a"},
+	{id = "paint_bodie", name = "Bodie Stripe", color = "2f2f36"},
+	{id = "paint_kittyhawk", name = "Kitty Hawk Sand", color = "e3cfa0"},
+	{id = "paint_roanoke", name = "Roanoke Sound", color = "4a8fa3"},
+	{id = "paint_neuse", name = "Neuse River", color = "3f6b7a"},
+	{id = "paint_shackleford", name = "Shackleford Bay", color = "9a6a44"},
+	{id = "paint_capefear", name = "Cape Fear", color = "34506b"},
+	{id = "paint_grandstrand", name = "Grand Strand", color = "f2b880"},
+	{id = "paint_ricefield", name = "Rice Field Gold", color = "c9a44a"},
+	{id = "paint_rainbowrow", name = "Rainbow Row Pink", color = "f0a7b0"},
+	{id = "paint_marsh", name = "Salt Marsh", color = "9aa58a"},
+	{id = "paint_savannah", name = "Savannah Square", color = "3f7a4a"},
+	{id = "paint_shrimpboat", name = "Shrimp Boat White", color = "eef0ec"},
+	{id = "paint_driftwood", name = "Driftwood", color = "b9aa98"},
+	{id = "paint_amelia", name = "Amelia Teal", color = "3a9a9a"},
+	{id = "paint_coquina", name = "Coquina", color = "d8c3a0"},
 	{id = "paint_rainbow", name = "Rainbow", color = "rainbow"},
 ]
 
@@ -408,6 +428,9 @@ const DECALS := [
 	{id = "decal_teton", name = "Teton Peaks", texture = "res://art/vehicles/decal_teton.png"},
 	{id = "decal_geyser", name = "Geyser", texture = "res://art/vehicles/decal_geyser.png"},
 	{id = "decal_goat", name = "Mountain Goat", texture = "res://art/vehicles/decal_goat.png"},
+	{id = "decal_kite", name = "Dune Kite", texture = "res://art/vehicles/decal_kite.png"},
+	{id = "decal_liveoak", name = "Live Oak", texture = "res://art/vehicles/decal_liveoak.png"},
+	{id = "decal_turtle", name = "Sea Turtle", texture = "res://art/vehicles/decal_turtle.png"},
 ]
 
 ## Speeds up every vehicle and multiplies your feet per key, installed as soon
@@ -453,6 +476,7 @@ const ACHIEVEMENTS := [
 	{id = "trip_12", name = "Inland Seas", desc = "Drive the Great Lakes, the Sleeping Bear Dunes to Duluth", stat = "drove_greatlakes", goal = 1, feet = 50000},
 	{id = "trip_13", name = "Go West", desc = "Drive the Pioneer Trail, Independence to Oregon City", stat = "drove_pioneer", goal = 1, feet = 50000},
 	{id = "trip_14", name = "Big Sky", desc = "Drive Big Sky Country, Jackson to St. Mary", stat = "drove_bigsky", goal = 1, feet = 50000},
+	{id = "trip_15", name = "Atlantic Coast", desc = "Drive the Atlantic Coast, Cape Hatteras to St. Augustine", stat = "drove_atlantic", goal = 1, feet = 50000},
 	{id = "all_trips", name = "See the USA", desc = "Finish every trip at least once", stat = "trips_seen", goal = -1, item = "hat_stars"},
 	{id = "states_5", name = "State Line", desc = "Pass a stop in 5 different states", stat = "states", goal = 5, feet = 5000},
 	{id = "states_10", name = "State Hopper", desc = "Pass a stop in 10 different states", stat = "states", goal = 10, item = "decal_stickers"},

@@ -47,8 +47,8 @@ const SHELF_YS := [224.0, 274.0, 324.0, 374.0, 424.0]
 const SHELF_SIDES := [Vector2(14, 250), Vector2(710, 946)]
 const PER_SHELF := 7
 const SOUVENIR_SIZE := 32.0
-## The parking bays: three rows of seven.
-const BAY_COLUMNS := 7
+## The parking bays: three rows of eight.
+const BAY_COLUMNS := 8
 const BAY_ROWS := [460.0, 556.0, 652.0]
 const BAY_HEIGHT := 92.0
 const VIEW := [-125.0, -66.5, 49.6, 24.0]  ## the map's [west, east, north, south]

@@ -71,6 +71,7 @@ const LABEL := Color("f3e6c8")
 
 static var _outlines: Array = []
 static var _trip_lines := {}  # trip id -> the whole road, in room coordinates
+static var _souvenir_places: Array = []
 
 var _hover := {}  # what the mouse is over (see _hit)
 var _photo_textures := {}  # file -> texture, the newest few photos
@@ -200,6 +201,8 @@ static func souvenir_spots() -> Array:
 ## The souvenirs and where each sits: [[souvenir, Rect2], ...]. They're
 ## scattered (the same way every time) rather than in the order of the list.
 static func souvenir_places() -> Array:
+	if not _souvenir_places.is_empty():
+		return _souvenir_places
 	var spots := souvenir_spots()
 	var order := range(spots.size())
 	var dice := RandomNumberGenerator.new()
@@ -213,6 +216,7 @@ static func souvenir_places() -> Array:
 	var list := Souvenirs.reachable()
 	for i in mini(list.size(), spots.size()):
 		places.append([list[i], spots[order[i]]])
+	_souvenir_places = places
 	return places
 
 
@@ -422,6 +426,9 @@ func _draw() -> void:
 	draw_set_transform(_offset(), 0.0, Vector2.ONE * _zoom())
 	var hour := Scenery.hour()
 	var holiday := Scenery.holiday(Scenery.date_now())
+	if _reflection:
+		# The buddy in the mirror dims at night like the rest of the room.
+		_reflection.modulate = Color.WHITE.lerp(Color(0.55, 0.55, 0.75), Scenery.darkness(hour))
 	_draw_wall()
 	_draw_floor()
 	_draw_map()

@@ -1778,7 +1778,7 @@ func _build_postcards_tab(tab: VBoxContainer) -> void:
 ## The photos you've taken on the road, newest first.
 var _photo_grid: GridContainer
 var _photo_note: Label
-var _photo_shown := -1  ## how many photos the grid was built for
+var _photo_shown := ""  ## the photos the grid was built for: "<count> <newest file>"
 const PHOTOS_SHOWN := 24
 
 
@@ -1817,9 +1817,11 @@ func _build_photos(list: VBoxContainer) -> void:
 
 
 func _refresh_photos() -> void:
-	if _photo_grid == null or _photo_shown == GameState.photos.size():
+	# Kept to the newest few hundred, so the count can stay the same: go by the newest file.
+	var newest: String = GameState.photos[-1].file if not GameState.photos.is_empty() else ""
+	if _photo_grid == null or _photo_shown == "%d %s" % [GameState.photos.size(), newest]:
 		return
-	_photo_shown = GameState.photos.size()
+	_photo_shown = "%d %s" % [GameState.photos.size(), newest]
 	for child in _photo_grid.get_children():
 		child.queue_free()
 	var shown := 0

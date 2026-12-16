@@ -824,7 +824,6 @@ func _log_day(day: String, start := feet) -> Dictionary:
 	return trip_log[day]
 
 
-## The day you picked up a souvenir ("" if the log doesn't say).
 ## Where the buddy is now, for a photo: "Near <town>, <ST>" for the closest
 ## town or stop on the road, or the trip's name if there's none close.
 func place_now() -> String:
@@ -857,6 +856,7 @@ func add_photo(photo: Dictionary) -> void:
 	photo_taken.emit(photo)
 
 
+## The day you picked up a souvenir ("" if the log doesn't say).
 func souvenir_day(id: String) -> String:
 	var days := trip_log.keys()
 	days.sort()

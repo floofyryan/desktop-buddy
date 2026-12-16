@@ -1996,7 +1996,9 @@ func _draw_night(hour: float) -> void:
 
 
 ## How dark the garage gets at midnight, where no lamp reaches (0..1).
-const NIGHT := 0.74
+const NIGHT := 0.66
+## The least light on the floor at night, from what bounces off the lamps.
+const FLOOR_GLOW := 0.3
 ## How often the room's little moving things move on, in seconds.
 const LIFE_STEP := 0.15
 ## Size of one cell of the night's light map, in room units, before it's
@@ -2013,19 +2015,23 @@ func night_lights() -> Array:
 		"bare":
 			lights.append([LAMPS[0] + Vector2(0, 120), 190.0, 250.0, 0.75])
 			lights.append([LAMPS[0] + Vector2(0, 14), 50.0, 50.0, 0.5])
+			lights.append([Vector2(LAMPS[0].x + 60, 620), 300.0, 200.0, 0.45])
 		"lanterns":
 			for lamp in LAMPS:
 				lights.append([lamp + Vector2(0, 90), 250.0, 290.0, 0.85])
 				lights.append([lamp, 60.0, 60.0, 0.5])
+				lights.append([Vector2(lamp.x, 620), 300.0, 210.0, 0.6])
 		"bulbs":
 			var x := 228.0
 			while x <= 732.0:
 				lights.append([Vector2(x, 150), 170.0, 260.0, 0.4])
+				lights.append([Vector2(x, 600), 180.0, 220.0, 0.3])
 				x += 84.0
 		_:
 			for lamp in LAMPS:
 				lights.append([lamp + Vector2(0, 200), 280.0, 340.0, 1.0])
 				lights.append([lamp + Vector2(0, 20), 70.0, 70.0, 0.6])
+				lights.append([Vector2(lamp.x, 630), 320.0, 220.0, 0.75])
 	match GameState.decor.get("left", ""):
 		"camping":
 			lights.append([Vector2(213, 660), 130.0, 80.0, 0.8])
@@ -2125,7 +2131,9 @@ func _draw_glow(hour: float) -> void:
 
 ## How much lamplight reaches `at` at night (0..1).
 func light_at(at: Vector2, lights: Array = []) -> float:
-	var lit := 0.0
+	# A little light bounces about the floor wherever the lamps are, so it's
+	# never black down there.
+	var lit := clampf((at.y - FLOOR_Y + 60.0) / 240.0, 0.0, 1.0) * FLOOR_GLOW
 	for light in lights if lights else night_lights():
 		var d: Vector2 = (at - light[0]) / Vector2(light[1], light[2])
 		var near := 1.0 - d.length()

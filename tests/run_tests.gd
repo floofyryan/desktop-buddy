@@ -615,7 +615,7 @@ func test_states() -> void:
 	# The New England coast adds four states and ends on top of Cadillac Mountain.
 	var newengland := Route.find_trip("newengland")
 	check(newengland.stops[0].id == "philadelphia" and newengland.stops[1].id == "ne_nyc" and newengland.stops[-1].id == "acadia", "New England runs Philadelphia by New York to Acadia")
-	check(["CT", "RI", "NH", "ME"].all(func(state): return state in Route.all_states()), "New England's states on the map")
+	check(["CT", "RI", "NH", "ME"].all(func(code): return code in Route.all_states()), "New England's states on the map")
 	check(Route.find("portland_me").rewards.has("lobsterboat") and Catalog.find_any("lobsterboat").feet > 0, "the lobster boat at Portland")
 	check(Route.find("acadia").roads[-1][0] == "Cadillac Summit Road", "up the summit road to Acadia's end")
 
@@ -1192,10 +1192,10 @@ func test_weekly() -> void:
 	var kinds := {}
 	var week := "2026-01-05"
 	for i in 60:
-		var challenge: Dictionary = Weekly.pick(week, 2500)
-		check(challenge == Weekly.pick(week, 2500), "the challenge stays put all week")
-		check(challenge.target > 0 and challenge.text != "", "a challenge to do: %s" % [challenge])
-		kinds[challenge.kind] = true
+		var picked: Dictionary = Weekly.pick(week, 2500)
+		check(picked == Weekly.pick(week, 2500), "the challenge stays put all week")
+		check(picked.target > 0 and picked.text != "", "a challenge to do: %s" % [picked])
+		kinds[picked.kind] = true
 		week = _game_state.shift_day(week, 7)
 	check(kinds.size() == Weekly.KINDS.size(), "every kind of challenge comes up: %s" % [kinds.keys()])
 	# Progress counts only the days of the week.

@@ -693,7 +693,7 @@ func _draw_fireworks(floor_y: float, width: float) -> void:
 
 ## A lighthouse's lamp and its beam sweeping round: long when it points
 ## along the road, short when it points at you or away.
-func _draw_beam(buddy: Buddy, lamp: Vector2, alpha: float, slot: int) -> void:
+func _draw_beam(_buddy: Buddy, lamp: Vector2, alpha: float, slot: int) -> void:
 	var angle := _time * 1.3 + slot
 	var reach := cos(angle) * 36.0
 	var spread := 2.0 + absf(sin(angle)) * 2.0
@@ -705,7 +705,7 @@ func _draw_beam(buddy: Buddy, lamp: Vector2, alpha: float, slot: int) -> void:
 
 
 ## Fireflies blinking over the fields, fixed to the scenery like the props.
-func _draw_fireflies(buddy: Buddy, floor_y: float, left: float, width: float) -> void:
+func _draw_fireflies(_buddy: Buddy, floor_y: float, left: float, width: float) -> void:
 	var t := _time
 	for slot in range(floori(left / 7.0), floori((left + width) / 7.0) + 1):
 		var roll := _hash(slot, "firefly")
@@ -744,7 +744,7 @@ func _draw_leaves(floor_y: float, left: float, width: float, amount: float) -> v
 
 
 ## Banks of fog drifting slowly across the road, thicker near the ground.
-func _draw_fog(buddy: Buddy, floor_y: float, left: float, width: float, amount: float) -> void:
+func _draw_fog(_buddy: Buddy, floor_y: float, left: float, width: float, amount: float) -> void:
 	var t := _time
 	var color := _lit(FOG, 1.0)
 	for i in int(width):
@@ -777,7 +777,7 @@ func _draw_bank(floor_y: float, left: float, width: float) -> void:
 		_canvas.draw_rect(Rect2(x, top + px * 5, px, px), _lit(BANK_EARTH.darkened(0.35), alpha))
 
 
-func _draw_road(buddy: Buddy, floor_y: float, left: float, width: float) -> void:
+func _draw_road(_buddy: Buddy, floor_y: float, left: float, width: float) -> void:
 	var px := 1.0 / Buddy.ART_RES
 	var top := floor_y - 3.0
 	var phase := fposmod(left, 6.0)

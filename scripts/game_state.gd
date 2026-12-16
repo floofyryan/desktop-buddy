@@ -368,9 +368,9 @@ func _check_weekly(day: String) -> void:
 	# The week and its challenge are worked out once a day (and when the
 	# daily goal changes), so each batch of keys only adds up seven days.
 	if _week_cache.get("day") != day or _week_cache.get("goal") != settings.daily_goal:
-		var week := Weekly.week_of(day)
-		_week_cache = {day = day, goal = settings.daily_goal, week = week, days = Weekly.days_of(week),
-				challenge = Weekly.pick(week, settings.daily_goal)}
+		var this_week := Weekly.week_of(day)
+		_week_cache = {day = day, goal = settings.daily_goal, week = this_week, days = Weekly.days_of(this_week),
+				challenge = Weekly.pick(this_week, settings.daily_goal)}
 	var week: String = _week_cache.week
 	if weeks_done.has(week):
 		return
@@ -1283,7 +1283,7 @@ func save_game() -> void:
 		update_checked = update_checked,
 		update_latest = update_latest,
 		update_told = update_told,
-		window_position = [window_position.x, window_position.y] if window_position != null else null,
+		window_position = _position_data(),
 	}
 	if _write_safely(JSON.stringify(data, "\t")):
 		_dirty = false
@@ -1607,3 +1607,10 @@ func load_game() -> void:
 			owned[Catalog.ENGINE_LEVELS[level].id] = true  # bought before the road trip
 		elif owns(Catalog.ENGINE_LEVELS[level].id):
 			engine_level = level
+
+
+## The buddy's window position for the save: [x, y], or null if not known.
+func _position_data() -> Variant:
+	if window_position == null:
+		return null
+	return [window_position.x, window_position.y]

@@ -2430,7 +2430,11 @@ func _refresh_years() -> void:
 ## As a postcard (`as_postcard`), it's YearPostcard instead: the year on the
 ## back of a postcard of a favourite stop, handy to share.
 func _save_year_card(as_postcard := false) -> void:
-	var card: Control = YearPostcard.new() if as_postcard else YearCard.new()
+	var card: Control
+	if as_postcard:
+		card = YearPostcard.new()
+	else:
+		card = YearCard.new()
 	card.year = _year_card.year
 	var file_name := ("My %d road trip postcard.png" if as_postcard else "My %d road trip.png") % card.year
 	_save_image(card, YearPostcard.CARD_SIZE if as_postcard else YearCard.CARD_SIZE, file_name, _year_saved, _year_show)
@@ -4026,11 +4030,11 @@ class TripCard extends Control:
 		draw_rect(MAP, UiTheme.OUTLINE, false, 1.0)
 		var tag := "You're on it" if current else ("Up next" if chosen else "")
 		if tag != "":
-			var font: Font = UiTheme.FONT_BOLD
-			var width := font.get_string_size(tag, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x + 10
+			var tag_font: Font = UiTheme.FONT_BOLD
+			var width := tag_font.get_string_size(tag, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x + 10
 			var pill := Rect2(MAP.end.x - width - 4, MAP.position.y + 4, width, 16)
 			draw_rect(pill, UiTheme.GOLD if chosen else UiTheme.ACCENT)
-			draw_string(font, pill.position + Vector2(5, 12), tag, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, UiTheme.OUTLINE)
+			draw_string(tag_font, pill.position + Vector2(5, 12), tag, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, UiTheme.OUTLINE)
 		# What it is, and what you've got from it.
 		var bold: Font = UiTheme.FONT_BOLD
 		var font := get_theme_default_font()

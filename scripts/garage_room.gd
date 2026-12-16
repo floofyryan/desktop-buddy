@@ -497,11 +497,11 @@ func move_focus(direction: Vector2) -> void:
 ## for the mouse).
 func _draw_caption() -> void:
 	if arranging:
-		var text := "Arranging: click a souvenir, then the spot to put it" if picked == "" \
+		var how := "Arranging: click a souvenir, then the spot to put it" if picked == "" \
 				else "Now click where it goes (it swaps with anything there)"
-		var bar := Rect2(0, DESIGN.y - 30, DESIGN.x, 30)
-		draw_rect(bar, Color(UiTheme.OUTLINE, 0.88))
-		draw_string(_font(), Vector2(12, bar.position.y + 20), text, HORIZONTAL_ALIGNMENT_LEFT, DESIGN.x - 24, 15, UiTheme.GOLD)
+		var strip := Rect2(0, DESIGN.y - 30, DESIGN.x, 30)
+		draw_rect(strip, Color(UiTheme.OUTLINE, 0.88))
+		draw_string(_font(), Vector2(12, strip.position.y + 20), how, HORIZONTAL_ALIGNMENT_LEFT, DESIGN.x - 24, 15, UiTheme.GOLD)
 		return
 	if not _keyboard or _focused.is_empty() or not has_focus():
 		return

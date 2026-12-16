@@ -979,7 +979,7 @@ func _log_click(event: InputEvent, window: Window) -> void:
 	if mb == null or not mb.pressed:
 		return
 	var hovered := window.gui_get_hovered_control()
-	print("[click] %s at %s (screen %s) -> %s" % [window.title if window.title != "" else window.name,
+	print("[click] %s at %s (screen %s) -> %s" % [window.title if window.title != "" else str(window.name),
 			mb.position, DisplayServer.mouse_get_position(),
 			_describe_control(hovered)])
 

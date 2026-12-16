@@ -63,8 +63,8 @@ func _click(garage: Window, control: Control) -> void:
 	await _move_and_click(at)
 	await get_tree().create_timer(0.6).timeout
 	var hovered := garage.gui_get_hovered_control()
-	_note("clicked %s at %s: hovered after = %s" % [control.get("text") if control.get("text") else control.name, at,
-			hovered.get_path() if hovered else "nothing"])
+	_note("clicked %s at %s: hovered after = %s" % [control.get("text") if control.get("text") else str(control.name), at,
+			str(hovered.get_path()) if hovered else "nothing"])
 	var shown := []
 	for w in get_tree().root.find_children("*", "Window", true, false):
 		if w.visible and w != garage:
@@ -105,12 +105,12 @@ func _run() -> void:
 			buddy._window.mouse_passthrough_polygon])
 	_note("driver %s, %s" % [RenderingServer.get_current_rendering_driver_name(), RenderingServer.get_video_adapter_name()])
 	_note("tour visible %s step %s tab %s" % [g._tour.visible if g._tour else null, g._tour_step, g._tabs.current_tab])
-	await _shot("1_start")
+	_shot("1_start")
 	await _click(g, g._tour_next)
 	_note("after Next: step %s tab %s" % [g._tour_step, g._tabs.current_tab])
 	await _click(g, g._tour_next)
 	_note("after Next: step %s tab %s" % [g._tour_step, g._tabs.current_tab])
-	await _shot("2_after_next")
+	_shot("2_after_next")
 	var skip: Button = g._tour.find_children("*", "Button", true, false)[0]
 	await _click(g, skip)
 	_note("after Skip: tour visible %s step %s tab %s" % [g._tour.visible, g._tour_step, g._tabs.current_tab])
@@ -124,7 +124,7 @@ func _run() -> void:
 		if b.text == "Stops" and b.is_visible_in_tree():
 			await _click(g, b)
 			_note("Stops page button pressed: %s" % b.button_pressed)
-	await _shot("3_end")
+	_shot("3_end")
 	_finish()
 
 

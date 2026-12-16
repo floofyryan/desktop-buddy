@@ -1053,23 +1053,57 @@ def bench_top(sp):
     pothos(sp, 194, top - 1, 12)
 
 
+def layer(sp, draw, offsets, alpha, below=None, contact=None):
+    """Draws `draw` on a layer of its own, throws its shadow onto `sp` at each
+    offset (only above `below`, if given), and lays it on top. `contact` is the
+    y of a surface it stands on, darkened just under it and to its right."""
+    top = Sprite(sp.w, sp.h)
+    draw(top)
+    solid = top.filled
+    shade = sp.s.empty()
+    for dx, dy in offsets:
+        shade |= np.roll(np.roll(solid, dy, 0), dx, 1)
+    if below is not None:
+        shade &= sp.s.above(below)
+    sp.put(shade & ~solid, "120a18", alpha=alpha)
+    if contact is not None:
+        cols = solid[contact - 1]
+        foot = sp.s.empty()
+        for dx in range(0, 4):
+            foot[contact:contact + 2] |= np.roll(cols, dx)[None, :]
+        sp.put(foot, "120a18", alpha=0.35)
+    for dst, src in ((sp.lines, top.lines), (sp.paint, top.paint)):
+        sel = src[..., 3] > 0
+        opaque = src[..., 3] == 255
+        sp.lines[opaque] = 0
+        sp.paint[opaque] = 0
+        dst[sel] = src[sel]
+
+
 def fixtures():
     sp = Sprite(W, H)
-    frame(sp)
     shelves(sp)
+    # What hangs on the wall stands off it a little, so it shades the wall
+    # below and to the right.
+    def hung(top):
+        frame(top)
+        calendar(top)
+        corkboard(top, A(110), A(78), A(248), A(170), 97)
+        corkboard(top, A(848), A(78), A(948), A(170), 98)
+        mirror(top)
+        hooks(top)
+    layer(sp, hung, [(2, 2), (1, 2), (2, 1)], 0.3)
     beam(sp)
-    calendar(sp)
-    corkboard(sp, A(110), A(78), A(248), A(170), 97)
-    corkboard(sp, A(848), A(78), A(948), A(170), 98)
-    mirror(sp)
-    hooks(sp)
     bench(sp)
-    toolbox(sp)
-    clipboard(sp)
-    picture(sp)
-    radio(sp)
-    paint_cans(sp)
-    bench_top(sp)
+    # What stands on the bench throws a shadow on the wall behind it.
+    def on_bench(top):
+        toolbox(top)
+        clipboard(top)
+        picture(top)
+        radio(top)
+        paint_cans(top)
+        bench_top(top)
+    layer(sp, on_bench, [(2, -1), (3, -1), (2, 0), (3, 0)], 0.3, below=A(414), contact=A(414))
     return sp
 
 

@@ -1588,7 +1588,9 @@ func _draw_souvenirs() -> void:
 		var rect: Rect2 = place[1]
 		var texture := Souvenirs.texture(place[0].id)
 		if found.has(place[0].id):
-			draw_texture_rect(texture, Rect2(rect.position + Vector2(1, 2), rect.size), false, Color(0, 0, 0, 0.3))
+			# A shadow on the wall behind, and a dark line where it sits on the shelf.
+			draw_texture_rect(texture, Rect2(rect.position + Vector2(3, -1), rect.size), false, Color(0.05, 0.02, 0.08, 0.28))
+			draw_rect(_snap(Rect2(rect.position.x + 2, rect.end.y - 1, rect.size.x, 3)), Color(0.05, 0.02, 0.08, 0.3))
 			draw_texture_rect(texture, rect, false)
 		else:
 			draw_texture_rect(texture, rect, false, Color(0.12, 0.08, 0.06, 0.45))
@@ -1745,12 +1747,28 @@ func _draw_picker() -> void:
 
 
 func _draw_vehicle(layers: Array, at: Rect2, paint: Color) -> void:
+	_draw_cast_shadow(layers, at)
 	draw_rect(Rect2(at.position.x + 6, at.end.y - 4, at.size.x - 12, 5), Color(0, 0, 0, 0.25))
 	for frame in layers:
 		if frame.paint:
 			draw_texture_rect(frame.paint, at, false, paint)
 		if frame.lines:
 			draw_texture_rect(frame.lines, at, false)
+
+
+## The vehicle's shadow on the floor, thrown back and to the right by the
+## light from the windows: the vehicle laid down behind itself, squashed flat.
+func _draw_cast_shadow(layers: Array, at: Rect2) -> void:
+	const LEAN := 0.55
+	const SQUASH := 0.28
+	var base := at.end.y - 3.0
+	var lay := Transform2D(Vector2(1, 0), Vector2(-LEAN, SQUASH), Vector2(LEAN * base, base * (1.0 - SQUASH)))
+	draw_set_transform_matrix(Transform2D(0.0, Vector2.ONE * _zoom(), 0.0, _offset()) * lay)
+	for frame in layers:
+		for texture in [frame.paint, frame.lines]:
+			if texture:
+				draw_texture_rect(texture, at, false, Color(0.05, 0.02, 0.08, 0.42))
+	draw_set_transform(_offset(), 0.0, Vector2.ONE * _zoom())
 
 
 ## A parked vehicle's first frame, back and front: [{paint, lines}, ...].

@@ -137,8 +137,9 @@ static func make() -> Theme:
 		theme.set_stylebox("pressed", type, row)
 		theme.set_stylebox("hover", type, lit)
 		theme.set_stylebox("hover_pressed", type, lit)
-		theme.set_icon("unchecked", type, _tick_box(false))
-		theme.set_icon("checked", type, _tick_box(true))
+		if not _wood():
+			theme.set_icon("unchecked", type, _tick_box(false))
+			theme.set_icon("checked", type, _tick_box(true))
 		theme.set_constant("h_separation", type, 8)
 		theme.set_color("font_pressed_color", type, TEXT)
 		theme.set_color("font_hover_pressed_color", type, Color.WHITE)
@@ -164,6 +165,34 @@ static func make() -> Theme:
 		theme.set_stylebox("background", "ProgressBar", _art("slot", 4, 6, 4, 4, 0))
 		theme.set_stylebox("fill", "ProgressBar", bar_fill(GOLD))
 		theme.set_stylebox("panel", "PopupMenu", _art("board", 10, 10, 10, 10, 12, true))
+	else:
+		var trough := _box(BACKGROUND, 2, 4)
+		trough.border_color = LIP.darkened(0.35)
+		theme.set_stylebox("background", "ProgressBar", trough)
+		theme.set_stylebox("fill", "ProgressBar", bar_fill(GOLD))
+
+	if _wood():
+		# Tick boxes and switches are toggles on a steel plate; a slider is a
+		# fader in a slot; scroll bars are a brass slider on a rail.
+		for type in ["CheckBox", "CheckButton"]:
+			theme.set_icon("unchecked", type, load("res://art/ui/switch_off.png"))
+			theme.set_icon("checked", type, load("res://art/ui/switch_on.png"))
+		var track := _art("slot", 4, 6, 4, 4, 0)
+		track.content_margin_top = 5
+		track.content_margin_bottom = 5
+		theme.set_stylebox("slider", "HSlider", track)
+		theme.set_stylebox("grabber_area", "HSlider", bar_fill(GOLD))
+		theme.set_stylebox("grabber_area_highlight", "HSlider", bar_fill(GOLD.lightened(0.15)))
+		theme.set_icon("grabber", "HSlider", load("res://art/ui/fader.png"))
+		theme.set_icon("grabber_highlight", "HSlider", load("res://art/ui/fader.png"))
+		var rail := _box(Color("0f0b09"), 0, 3)
+		rail.content_margin_left = 3
+		rail.content_margin_right = 3
+		theme.set_stylebox("scroll", "VScrollBar", rail)
+		for state in ["grabber", "grabber_highlight", "grabber_pressed"]:
+			var grip := _art("brass", 4, 6, 4, 6, 0)
+			grip.modulate_color = Color.WHITE if state == "grabber" else Color(1.2, 1.12, 1.0)
+			theme.set_stylebox(state, "VScrollBar", grip)
 
 	var line := StyleBoxLine.new()
 	line.color = Color(OUTLINE, 0.6)
@@ -171,10 +200,11 @@ static func make() -> Theme:
 	theme.set_stylebox("separator", "HSeparator", line)
 
 	# Scroll bars: a slim rounded thumb.
-	theme.set_stylebox("scroll", "VScrollBar", _box(Color(OUTLINE, 0.4), 0, 4, 4))
-	theme.set_stylebox("grabber", "VScrollBar", _box(LIP, 0, 4, 4))
-	theme.set_stylebox("grabber_highlight", "VScrollBar", _box(LIP.lightened(0.15), 0, 4, 4))
-	theme.set_stylebox("grabber_pressed", "VScrollBar", _box(GOLD, 0, 4, 4))
+	if not _wood():
+		theme.set_stylebox("scroll", "VScrollBar", _box(Color(OUTLINE, 0.4), 0, 4, 4))
+		theme.set_stylebox("grabber", "VScrollBar", _box(LIP, 0, 4, 4))
+		theme.set_stylebox("grabber_highlight", "VScrollBar", _box(LIP.lightened(0.15), 0, 4, 4))
+		theme.set_stylebox("grabber_pressed", "VScrollBar", _box(GOLD, 0, 4, 4))
 
 	# Dialogs (asking before importing a save, the file picker).
 	theme.set_stylebox("panel", "AcceptDialog", _box(PANEL, 0, 0, 12))
@@ -207,6 +237,34 @@ static func cubby(chosen: bool, owned: bool, hover: bool) -> StyleBox:
 	return _art(name, 8, 8, 8, 8, 8)
 
 
+## A yellow sticky note, for something that needs your attention.
+static func sticky_note() -> StyleBox:
+	if not _wood():
+		var flat := _box(CARD, 2, 6, 6)
+		flat.border_color = GOLD
+		flat.content_margin_left = 10
+		flat.content_margin_right = 10
+		return flat
+	var box := _art("paper", 10, 10, 6, 6, 0)
+	box.modulate_color = Color("ffe680")
+	box.content_margin_left = 14
+	box.content_margin_right = 12
+	box.content_margin_top = 7
+	box.content_margin_bottom = 6
+	return box
+
+
+## Under a heading: a faint painted line, so each part of a page stands apart.
+static func heading_rule() -> StyleBox:
+	var box := StyleBoxFlat.new()
+	box.draw_center = false
+	box.border_color = Color(GOLD, 0.55 if high_contrast else 0.28)
+	box.border_width_bottom = 2
+	box.content_margin_bottom = 3
+	box.content_margin_top = 4
+	return box
+
+
 ## A recess to show a picture in (postcards, previews).
 static func recess() -> StyleBox:
 	return _art("cubby", 8, 8, 8, 8, 6) if _wood() else _box(BACKGROUND, 2, 8, 4)
@@ -229,8 +287,8 @@ static func sign_board() -> StyleBox:
 	var box := _art("chalk", 10, 10, 10, 10, 0, true)
 	box.content_margin_left = 16
 	box.content_margin_right = 16
-	box.content_margin_top = 12
-	box.content_margin_bottom = 12
+	box.content_margin_top = 10
+	box.content_margin_bottom = 8
 	return box
 
 
@@ -244,8 +302,8 @@ static func banner(color: Color) -> StyleBox:
 	box.modulate_color = color.lightened(0.15)
 	box.content_margin_left = 18
 	box.content_margin_right = 18
-	box.content_margin_top = 9
-	box.content_margin_bottom = 9
+	box.content_margin_top = 6
+	box.content_margin_bottom = 6
 	return box
 
 

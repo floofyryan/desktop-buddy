@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://wnfv7inph4v8"
-path="res://.godot/imported/slot_on.png-11acfbcf508fe6dd925a80b485134603.ctex"
+uid="uid://bn5kpabi865n3"
+path="res://.godot/imported/fader.png-989cda7c60540dc166f046b57d46b01b.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/ui/slot_on.png"
-dest_files=["res://.godot/imported/slot_on.png-11acfbcf508fe6dd925a80b485134603.ctex"]
+source_file="res://art/ui/fader.png"
+dest_files=["res://.godot/imported/fader.png-989cda7c60540dc166f046b57d46b01b.ctex"]
 
 [params]
 

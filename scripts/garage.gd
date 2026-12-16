@@ -26,6 +26,42 @@ const SOUVENIR_ZOOM := 4.0  ## souvenirs are little 16-pixel pieces of art, draw
 
 var _trip_label: Label
 var _odometer: Odometer
+## The sign's gauges: {value, detail, bar} (bar may be null).
+var _gauge_trip := {}
+var _gauge_next := {}
+var _gauge_today := {}
+
+
+## A gauge on the sign: a small caption, a value, a detail and maybe a bar.
+func _gauge(row: HBoxContainer, caption: String, with_bar: bool) -> Dictionary:
+	var box := VBoxContainer.new()
+	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	box.size_flags_stretch_ratio = 1.0
+	box.custom_minimum_size.x = 120
+	box.add_theme_constant_override("separation", 1)
+	row.add_child(box)
+	var title := Label.new()
+	title.text = caption
+	title.add_theme_font_override("font", UiTheme.FONT_BOLD)
+	title.add_theme_font_size_override("font_size", 12)
+	title.add_theme_color_override("font_color", UiTheme.DIM_TEXT)
+	box.add_child(title)
+	var value := Label.new()
+	value.add_theme_font_override("font", UiTheme.FONT_BOLD)
+	value.add_theme_font_size_override("font_size", 17)
+	value.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	value.clip_text = true
+	box.add_child(value)
+	var bar: ProgressBar = null
+	if with_bar:
+		bar = _progress_bar()
+		bar.custom_minimum_size.y = 14
+		box.add_child(bar)
+	var detail := _dim_label("")
+	detail.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	detail.clip_text = true
+	box.add_child(detail)
+	return {value = value, detail = detail, bar = bar, box = box}
 var _summary_label: Label
 var _status_label: Label
 var _stats_labels := {}
@@ -488,9 +524,14 @@ func _build_ui() -> void:
 	sign.add_child(_header)
 	var header := _header
 
-	var reading := HBoxContainer.new()
-	reading.add_theme_constant_override("separation", 12)
-	header.add_child(reading)
+	# One row: the odometer, then three gauges, so it reads at a glance (the
+	# trip, the next stop, today) without taking room from the garage.
+	var gauges := HBoxContainer.new()
+	gauges.add_theme_constant_override("separation", 18)
+	header.add_child(gauges)
+	var reading := VBoxContainer.new()
+	reading.add_theme_constant_override("separation", 2)
+	gauges.add_child(reading)
 	var bezel := PanelContainer.new()
 	var rim := UiTheme._box(Color("0b0807"), 3, 5, 3)
 	rim.border_color = Color("6b625a") if not UiTheme.high_contrast else UiTheme.LIP
@@ -498,24 +539,30 @@ func _build_ui() -> void:
 	rim.shadow_size = 3
 	rim.shadow_offset = Vector2(0, 2)
 	bezel.add_theme_stylebox_override("panel", rim)
-	bezel.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	reading.add_child(bezel)
 	_odometer = Odometer.new()
 	bezel.add_child(_odometer)
 	_trip_label = Label.new()
-	_trip_label.text = "ft travelled"
-	_trip_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_trip_label.text = "FEET TRAVELLED"
+	_trip_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_trip_label.add_theme_font_override("font", UiTheme.FONT_BOLD)
-	_trip_label.add_theme_font_size_override("font_size", 24)
+	_trip_label.add_theme_font_size_override("font_size", 12)
 	_trip_label.add_theme_color_override("font_color", UiTheme.GOLD)
-	_trip_label.add_theme_color_override("font_outline_color", UiTheme.OUTLINE)
-	_trip_label.add_theme_constant_override("outline_size", 6)
 	reading.add_child(_trip_label)
+	_gauge_trip = _gauge(gauges, "TRIP", true)
+	_gauge_next = _gauge(gauges, "NEXT STOP", false)
+	_gauge_today = _gauge(gauges, "TODAY", true)
+	# Anything extra (a combo, double distance) in gold underneath.
 	_summary_label = Label.new()
 	_summary_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_summary_label.add_theme_color_override("font_color", UiTheme.GOLD)
 	header.add_child(_summary_label)
-	_status_label = _dim_label("")
-	_status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	# Something wrong (paused, no key counter) is a sticky note, so it stands out.
+	_status_label = Label.new()
+	_status_label.add_theme_stylebox_override("normal", UiTheme.sticky_note())
+	_status_label.add_theme_color_override("font_color", UiTheme.INK if not UiTheme.high_contrast else UiTheme.TEXT)
+	_status_label.add_theme_font_size_override("font_size", 14)
+	_status_label.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	header.add_child(_status_label)
 	_build_holiday_banner(layout)
 
@@ -3314,6 +3361,7 @@ static func _show_page(page: Control) -> void:
 func _add_heading(list: Container, text: String) -> Label:
 	var label := Label.new()
 	label.text = text
+	label.add_theme_stylebox_override("normal", UiTheme.heading_rule())
 	label.add_theme_font_override("font", UiTheme.FONT_BOLD)
 	label.add_theme_font_size_override("font_size", 20)
 	label.add_theme_color_override("font_color", UiTheme.GOLD)
@@ -3439,16 +3487,26 @@ func _refresh() -> void:
 	_odometer.value = GameState.feet
 	_odometer.tooltip_text = "%s ft travelled" % Fmt.with_commas(GameState.feet)
 	var feet_left: int = GameState.feet_to(next)
-	var summary := "Mile %s of %s · Next stop: %s in %s ft · Today: %s ft" % [Fmt.miles_text(feet),
-			Fmt.with_commas(GameState.trip().stops[-1].miles), Route.label(next), Fmt.with_commas(feet_left),
-			Fmt.with_commas(GameState.today_feet())]
+	var trip_miles: float = GameState.trip().stops[-1].miles
+	_gauge_trip.value.text = "Mile %s of %s" % [Fmt.miles_text(feet), Fmt.with_commas(trip_miles)]
+	_gauge_trip.bar.value = 100.0 * clampf(feet / (trip_miles * Route.FEET_PER_MILE), 0.0, 1.0)
+	_gauge_trip.detail.text = GameState.trip().name
+	_gauge_next.value.text = Route.label(next)
+	_gauge_next.detail.text = "%s ft to go" % Fmt.with_commas(feet_left)
+	var goal: float = GameState.settings.daily_goal
+	var met: bool = GameState.goal_days.has(GameState.today())
+	var goal_part := clampf(float(GameState.keys_today()) / maxf(1.0, goal), 0.0, 1.0)
+	_gauge_today.value.text = "%s ft" % Fmt.with_commas(GameState.today_feet())
+	_gauge_today.bar.value = 100.0 if met else 100.0 * goal_part
+	_gauge_today.bar.add_theme_stylebox_override("fill", UiTheme.bar_fill(UiTheme.GREEN if met else UiTheme.GOLD))
+	_gauge_today.detail.text = "Daily goal met!" if met else "Daily goal: %d%%" % int(100.0 * goal_part)
+	var extras := []
 	if GameState.combo_tier > 0:
-		summary += " · %s!" % GameState.COMBO_NAMES[GameState.combo_tier]
+		extras.append("%s!" % GameState.COMBO_NAMES[GameState.combo_tier])
 	if GameState.boost_keys > 0:
-		summary += " · Double distance: %s keys left" % Fmt.with_commas(GameState.boost_keys)
-	if not GameState.goal_days.has(GameState.today()):
-		summary += " · Goal: %d%%" % int(100.0 * GameState.keys_today() / GameState.settings.daily_goal)
-	_summary_label.text = summary
+		extras.append("Double distance: %s keys left" % Fmt.with_commas(GameState.boost_keys))
+	_summary_label.text = "  ·  ".join(extras)
+	_summary_label.visible = not extras.is_empty()
 	var best := GameState.best_vehicle()
 	var how := "on foot" if best.id == "feet" else "with the %s" % best.name.to_lower()
 	_how_far_label.text = "Every key you type, anywhere, moves you %s ft along %s (%s). Unlock faster rides to go farther per key." % [

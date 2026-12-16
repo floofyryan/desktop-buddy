@@ -18,6 +18,9 @@ what's chosen gets a gold rim.
   tape       a progress bar's fill: a tape measure (tinted by the game)
   paper      tooltips: a paper tag with a bit of tape
   canvas     the holiday banner: stitched canvas with grommets (tinted)
+  switch_*   tick boxes: a toggle on a steel plate, lit gold when on
+  fader      a slider's knob, like a mixing desk's
+  brass      a scroll bar's grabber
 
 Each piece is drawn small and saved twice the size, pixel for pixel, to
 match the chunky pixels of the garage room.
@@ -295,6 +298,54 @@ def banner(w=32, h=24):
     return img
 
 
+def switch(on, w=22, h=12):
+    """A toggle on a little steel plate: the lever slides right and the slot
+    lights up gold when it's on."""
+    img = canvas(w, h)
+    rect(img, 1, 0, w - 1, h, "8d857c")
+    rect(img, 0, 1, w, h - 1, "8d857c")
+    rect(img, 1, 1, w - 1, 2, "b9b1a6")
+    rect(img, 1, h - 2, w - 1, h - 1, "5e574f")
+    outline(img, 0, 0, w, h, OUTLINE)
+    slot_color = GOLD[2] if on else "1a1411"
+    rect(img, 3, 3, w - 3, h - 3, slot_color)
+    rect(img, 3, 3, w - 3, 4, GOLD[1] if on else "0c0908")
+    knob = w - 10 if on else 2
+    rect(img, knob, 2, knob + 8, h - 2, NAIL[2])
+    rect(img, knob, 2, knob + 8, 3, NAIL[3])
+    rect(img, knob, h - 3, knob + 8, h - 2, NAIL[1])
+    outline(img, knob, 2, knob + 8, h - 2, "3a332d")
+    for y in range(4, h - 4):
+        for gx in (2, 4):
+            dot(img, knob + gx, y, NAIL[1])
+            dot(img, knob + gx + 1, y, NAIL[3])
+    return img
+
+
+def fader(w=8, h=12):
+    """A slider's knob: a mixing-desk fader cap with a line across it."""
+    img = canvas(w, h)
+    rect(img, 1, 1, w - 1, h - 1, NAIL[2])
+    rect(img, 1, 1, w - 1, 2, NAIL[3])
+    rect(img, 1, h - 2, w - 1, h - 1, NAIL[1])
+    rect(img, 1, h // 2 - 1, w - 1, h // 2, "2a2420")
+    rect(img, 1, h // 2, w - 1, h // 2 + 1, GOLD[2])
+    outline(img, 0, 0, w, h, OUTLINE)
+    return img
+
+
+def brass(w=6, h=16):
+    """A scroll bar's grabber: a brass slider with grip lines."""
+    img = canvas(w, h)
+    rect(img, 1, 1, w - 1, h - 1, "b8893a")
+    rect(img, 1, 1, 2, h - 1, "e0b45c")
+    rect(img, w - 2, 1, w - 1, h - 1, "7d5a22")
+    for y in (h // 2 - 2, h // 2, h // 2 + 2):
+        rect(img, 2, y, w - 2, y + 1, "7d5a22")
+    outline(img, 0, 0, w, h, OUTLINE)
+    return img
+
+
 def save(name, img):
     big = img.repeat(SCALE, axis=0).repeat(SCALE, axis=1)
     write_png(os.path.join(OUT, name + ".png"), big)
@@ -318,10 +369,13 @@ def main():
     save("cubby_on", gold_cubby(7))
     save("cubby_locked", cubby(WEATHERED, ["0c0908", "120e0c", "17120f", "1a1411", "1e1814", "2a221c"], 7))
     save("slot", slot(OUTLINE))
-    save("slot_on", slot(GOLD[2]))
     save("tape", tape())
     save("paper", paper())
     save("canvas", banner())
+    save("switch_off", switch(False))
+    save("switch_on", switch(True))
+    save("fader", fader())
+    save("brass", brass())
 
 
 if __name__ == "__main__":

@@ -31,7 +31,9 @@ if ($shot) {
 [M]::SetCursorPos($x, $y) | Out-Null
 if ($mode -eq 'move') { exit }
 [M]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero)
-Start-Sleep -Milliseconds 60
+# Held down as long as a person does: a quick tap can be over within a
+# frame and hide a click that's lost while the button is held.
+Start-Sleep -Milliseconds 150
 [M]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero)
 """)
 	file.close()

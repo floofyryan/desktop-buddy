@@ -7,7 +7,7 @@ name: UI check (Windows)
 on:
   workflow_dispatch:
   push:
-    branches: [claude/upbeat-sagan-mec7ap]
+    branches: [claude/upbeat-sagan-mec7ap, claude/great-davinci-gjte3y]
     paths: ["scripts/**", "tools/ci/**", ".github/workflows/ui-check.yml", "project.godot"]
 
 

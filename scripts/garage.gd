@@ -4272,13 +4272,16 @@ class FocusRing extends Control:
 ## Catches the Garage's keys before the buttons do (Ctrl+Tab would otherwise
 ## just move between buttons), and lets go of the keyboard's place after a
 ## mouse click, so the gold ring only shows while you use the keyboard.
+## That waits for the mouse button to come back up: a button that loses
+## focus while it's held down cancels its click, so letting go on the
+## press meant no button in the Garage could be clicked.
 class KeyShortcuts extends Node:
 	func _input(event: InputEvent) -> void:
 		var garage := get_parent()
 		if event is InputEventKey and event.pressed and not event.echo:
 			if garage.shortcut(event):
 				get_viewport().set_input_as_handled()
-		elif event is InputEventMouseButton and event.pressed:
+		elif event is InputEventMouseButton and not event.pressed:
 			_let_go.call_deferred()
 
 	func _let_go() -> void:

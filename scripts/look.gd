@@ -107,8 +107,10 @@ static func cleaned(look) -> Dictionary:
 		if look.has(key):
 			out[key] = int(look[key])
 	for part in PARTS:
-		if look.get(part) is String and PARTS[part].has(look[part]):
-			out[part] = look[part]
+		# PARTS' keys are StringNames and a save's are Strings: either will do.
+		var value = look.get(part)
+		if (value is String or value is StringName) and PARTS[part].has(StringName(value)):
+			out[part] = String(value)
 	if look.has("blush"):
 		out.blush = bool(look.blush)
 	return out

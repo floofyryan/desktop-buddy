@@ -490,6 +490,9 @@ func _build_room(holder: VBoxContainer) -> void:
 	var reflection := PilotPreview.new()
 	reflection.follow_loadout = true
 	_room.set_reflection(reflection)
+	var walker := PilotPreview.new()
+	walker.follow_loadout = true
+	_room.set_walker(walker)
 	_room.trip_picked.connect(func(trip):
 		_on_trip_card_picked(trip)
 		_room.queue_redraw())

@@ -80,6 +80,14 @@ var _vehicle_frames := {}  # vehicle id -> _layers
 var _postcard_textures := {}  # stop id -> texture
 var _keyboard := false  # moving round with the arrow keys (shows a focus ring and a caption)
 var _focused := {}  # the target the keys are on (see targets)
+var _walker: Control
+var _walk_x := 480.0
+var _walk_to := 480.0
+var _walk_time := 0.0  # how long they've been walking (for the bob of their steps)
+var _facing := 1.0
+var _boarding := ""  # the ride your buddy is walking to, to roll it out
+const WALK_Y := 462.0  # where your buddy's feet are
+const WALK_SPEED := 260.0
 var _rolling := ""  # the vehicle rolling out of its bay, just picked
 var _rolling_ms := 0
 const ROLL_MS := 1200
@@ -100,6 +108,7 @@ func _ready() -> void:
 	GameState.achievement_unlocked.connect(func(_a): _redraw())
 	GameState.photo_taken.connect(func(_p): _redraw())
 	resized.connect(_place_reflection)
+	resized.connect(_place_walker)
 	# The windows and lamps follow the clock.
 	var clock := Timer.new()
 	clock.wait_time = 60.0
@@ -112,11 +121,65 @@ func _ready() -> void:
 		queue_redraw())
 
 
-func _process(_delta: float) -> void:
-	if Time.get_ticks_msec() - _rolling_ms > ROLL_MS:
-		_rolling = ""
+func _process(delta: float) -> void:
+	var busy := false
+	if _rolling != "":
+		if Time.get_ticks_msec() - _rolling_ms > ROLL_MS:
+			_rolling = ""
+			if _walker:
+				_walker.visible = true  # and out they hop
+		else:
+			busy = true
+		queue_redraw()
+	if _walker:
+		var gap := _walk_to - _walk_x
+		if absf(gap) > 0.5:
+			_walk_x = move_toward(_walk_x, _walk_to, WALK_SPEED * delta)
+			_walk_time += delta
+			_facing = signf(gap)
+			busy = true
+		elif _boarding != "":
+			# At the bay: in they get, and it rolls out.
+			_rolling = _boarding
+			_rolling_ms = Time.get_ticks_msec()
+			_boarding = ""
+			_walker.visible = false
+			Sfx.play("honk")
+			busy = true
+		else:
+			_walk_time = 0.0
+		_place_walker()
+	if not busy:
 		set_process(false)
-	queue_redraw()
+
+
+## Your buddy, walking along the front of the back wall to whatever you
+## point at (the Garage's buddy preview).
+func set_walker(control: Control) -> void:
+	_walker = control
+	control.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	control.size = Vector2(32, 46)  # the pilot at 1x, scaled up in _place_walker
+	add_child(control)
+	_place_walker()
+
+
+func _place_walker() -> void:
+	if _walker == null:
+		return
+	var zoom := _zoom() * 2.0
+	var bob := -absf(sin(_walk_time * 14.0)) * 3.0 if _walk_time > 0.0 else 0.0
+	_walker.pivot_offset = Vector2(16, 0)
+	_walker.scale = Vector2(zoom * (-1.0 if _facing < 0.0 else 1.0), zoom)
+	# The pivot (the top middle of the pilot) lands on the point above their feet.
+	_walker.position = _offset() + Vector2(_walk_x, WALK_Y + bob - 46.0 * 2.0) * _zoom() - _walker.pivot_offset
+
+
+## Sends your buddy walking towards `x` (room coordinates).
+func walk_to(x: float) -> void:
+	if _walker == null or _boarding != "":
+		return
+	_walk_to = clampf(x, 40.0, DESIGN.x - 40.0)
+	set_process(true)
 
 
 func _redraw() -> void:
@@ -315,6 +378,8 @@ func _gui_input(event: InputEvent) -> void:
 		var now := hit(to_room(event.position))
 		if not _same(now, _hover):
 			_hover = now
+			if not now.is_empty():
+				walk_to(to_room(event.position).x)
 			mouse_default_cursor_shape = Control.CURSOR_ARROW if _clickable(now).is_empty() \
 					else Control.CURSOR_POINTING_HAND
 			queue_redraw()
@@ -381,6 +446,7 @@ func move_focus(direction: Vector2) -> void:
 		if not best.is_empty():
 			_focused = best
 	_hover = _focused.thing
+	walk_to(_focused.at.x)
 	Sfx.play("pick")
 	queue_redraw()
 
@@ -448,9 +514,15 @@ func click(at: Vector2) -> void:
 			if GameState.owns(thing.item.id):
 				if GameState.loadout.vehicle != thing.item.id:
 					GameState.equip("vehicle", thing.item.id)
-					Sfx.play("honk")
-					_rolling = thing.item.id
-					_rolling_ms = Time.get_ticks_msec()
+					var i := parked().find(thing.item)
+					if _walker:
+						# Your buddy walks over and gets in, then it rolls out.
+						walk_to(bay(i).get_center().x)
+						_boarding = thing.item.id
+					else:
+						Sfx.play("honk")
+						_rolling = thing.item.id
+						_rolling_ms = Time.get_ticks_msec()
 					set_process(true)
 			else:
 				Sfx.play("nope")
@@ -514,6 +586,8 @@ func _draw() -> void:
 	if _reflection:
 		# The buddy in the mirror dims at night like the rest of the room.
 		_reflection.modulate = Color.WHITE.lerp(Color(0.55, 0.55, 0.75), Scenery.darkness(hour))
+	if _walker:
+		_walker.modulate = Color.WHITE.lerp(Color(0.6, 0.6, 0.8), Scenery.darkness(hour))
 	_draw_wall()
 	_draw_floor()
 	_draw_map()
@@ -891,6 +965,10 @@ func _draw_bays() -> void:
 			_text(Vector2(r.get_center().x, r.position.y + 16), "Riding", 12, UiTheme.GOLD)
 	if not rolling.is_empty():
 		_draw_vehicle(rolling[0], rolling[1], paint)
+	if _walker and _walker.visible:
+		draw_set_transform(_offset() + Vector2(_walk_x, WALK_Y) * _zoom(), 0.0, Vector2(_zoom() * 2.2, _zoom() * 0.6))
+		draw_circle(Vector2.ZERO, 8.0, Color(0, 0, 0, 0.28))
+		draw_set_transform(_offset(), 0.0, Vector2.ONE * _zoom())
 
 
 func _draw_vehicle(layers: Array, at: Rect2, paint: Color) -> void:

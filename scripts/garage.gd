@@ -103,6 +103,7 @@ var _trip_log_list: VBoxContainer
 var _trip_log_key := ""
 var _trip_log_window: Window
 var _root: Control
+var _header: VBoxContainer
 var _souvenir_art: TextureRect
 var _souvenir_title: Label
 var _souvenir_note: Label
@@ -203,13 +204,49 @@ func open() -> void:
 	if _stale:
 		_refresh()
 	if not visible:
+		if _header:
+			_header.custom_minimum_size.y = 0  # fits what it says now (see _hold_header_height)
 		UiTheme.fit_window(self, BASE_SIZE, BASE_MIN_SIZE)
 	_keep_wide_enough()
 	show()
 	move_to_center()
+	_keep_clear_of_buddy()
 	grab_focus()
 	if not GameState.settings.tour_done:
 		start_tour()
+
+
+## Keeps the lines above the tabs at the tallest they've been since the
+## Garage opened, so the tabs and buttons below don't jump up and down.
+func _hold_header_height() -> void:
+	if _header:
+		_header.custom_minimum_size.y = maxf(_header.custom_minimum_size.y, _header.get_combined_minimum_size().y)
+
+
+## Moves the Garage up off the buddy's road along the bottom of the screen
+## (and makes it shorter if it has to), so the buddy's window, which stays
+## on top, doesn't sit over the Garage's buttons.
+func _keep_clear_of_buddy() -> void:
+	var buddy := get_parent()
+	if buddy == null or not "_window" in buddy:
+		return
+	# Where the buddy's window sits when it's down on the road (it may still
+	# be dropping onto it as the game starts).
+	var road := Rect2i(buddy._window.position, buddy._window.size)
+	if buddy.has_method("bounds"):
+		road.position.y = maxi(road.position.y, int(buddy.bounds().end.y))
+	var usable := DisplayServer.screen_get_usable_rect(current_screen)
+	var me := Rect2i(position, size)
+	if not me.intersects(road) or road.position.y < usable.position.y + usable.size.y / 2:
+		return  # clear of it already, or it's up the screen
+	var room_above := road.position.y - usable.position.y - 8
+	if room_above < 240:
+		return  # no real room: leave it be
+	# The pages scroll, so the Garage can be shorter than its usual smallest
+	# size; that beats having the buddy's window over its buttons.
+	min_size.y = mini(min_size.y, room_above)
+	size.y = mini(size.y, room_above)
+	position = Vector2i(position.x, usable.position.y + (room_above - size.y) / 2)
 
 
 ## Never lets the window get narrower than its widest page (the tiles two
@@ -316,7 +353,8 @@ func open_trip_choice() -> void:
 ## The first time the Garage opens, a card along the bottom shows you round
 ## it, a tab at a time: [tab, title, text].
 const TOUR := [
-	[TAB_ROOM, "Welcome to the Garage!", "This is your garage. Plan the next trip on the map on the wall (click a road to drive it next), "
+	[TAB_ROOM, "Welcome to the Garage!", "Your buddy drives along the bottom of your screen, just above the taskbar "
+			+ "(Where's my buddy? makes it wave). This is your garage. Plan the next trip on the map on the wall (click a road to drive it next), "
 			+ "click a vehicle in its bay to ride it, and your souvenirs end up on the shelves. The mirror, coat hooks, "
 			+ "trophy board, calendar, photos, toolbox and paint cans take you to the rest. You can see this tour again from Settings."],
 	[TAB_TRIP, "Trip", "The map of the trip you're on, with your buddy where you are now. Click it for a big map. "
@@ -362,7 +400,12 @@ func _build_tour() -> void:
 	_tour.offset_right = -24
 	_tour.offset_bottom = -56
 	_tour.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	add_child(_tour)
+	# On a layer of its own above the rest of the Garage, so its buttons get
+	# the clicks rather than whatever is under the card (the garage room).
+	var layer := CanvasLayer.new()
+	layer.layer = 5
+	_root.add_sibling(layer)
+	layer.add_child(_tour)
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 6)
 	_tour.add_child(column)
@@ -420,25 +463,32 @@ func _build_ui() -> void:
 	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(background)
 
-	# Everything fills the window; only when the window is shorter than it
-	# all (a small window, or big text on a small screen) does it scroll, so
-	# the bottom of the page and the buttons under it can still be reached.
-	var scroll := ScrollContainer.new()
-	scroll.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	scroll.follow_focus = true
-	add_child(scroll)
 	var margin := MarginContainer.new()
-	margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	margin.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	for side in ["left", "right", "top", "bottom"]:
 		margin.add_theme_constant_override("margin_" + side, 12)
-	scroll.add_child(margin)
+	add_child(margin)
 	_root = margin
 
+	# If the window is shorter than everything in it (a short screen, or
+	# big text), the whole Garage scrolls rather than losing its bottom.
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.follow_focus = true
+	margin.add_child(scroll)
 	var layout := VBoxContainer.new()
 	layout.add_theme_constant_override("separation", 6)
-	margin.add_child(layout)
+	layout.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	layout.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.add_child(layout)
+
+	# The lines above the tabs. Their text changes as you drive (and wraps
+	# onto more or fewer lines), so they keep their tallest height while the
+	# Garage is open: nothing below them jumps away from the mouse.
+	_header = VBoxContainer.new()
+	_header.add_theme_constant_override("separation", 6)
+	layout.add_child(_header)
+	var header := _header
 
 	_trip_label = Label.new()
 	_trip_label.add_theme_font_override("font", UiTheme.FONT_BOLD)
@@ -446,14 +496,14 @@ func _build_ui() -> void:
 	_trip_label.add_theme_color_override("font_color", UiTheme.GOLD)
 	_trip_label.add_theme_color_override("font_outline_color", UiTheme.OUTLINE)
 	_trip_label.add_theme_constant_override("outline_size", 6)
-	layout.add_child(_trip_label)
+	header.add_child(_trip_label)
 	_summary_label = Label.new()
 	_summary_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	layout.add_child(_summary_label)
+	header.add_child(_summary_label)
 	_status_label = _dim_label("")
 	_status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	layout.add_child(_status_label)
-	_build_holiday_banner(layout)
+	header.add_child(_status_label)
+	_build_holiday_banner(header)
 
 	var tabs := TabContainer.new()
 	_tabs = tabs
@@ -531,12 +581,22 @@ func _build_room(holder: VBoxContainer) -> void:
 	saved.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	saved.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(saved)
+	_room_note = saved
+	var find := Button.new()
+	find.text = "Where's my buddy?"
+	find.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	find.tooltip_text = "Your buddy drives along the bottom of your screen; this makes it wave"
+	find.pressed.connect(func():
+		if get_parent().has_method("wave"):
+			get_parent().wave())
+	row.add_child(find)
 	var show := Button.new()
 	show.text = "Show in folder"
 	show.visible = false
 	row.add_child(show)
 	var decorate := Button.new()
 	decorate.text = "Decorate"
+	decorate.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	decorate.tooltip_text = "Change the walls, floor, lamps and curtains, frame a picture and arrange your souvenirs"
 	decorate.toggle_mode = true
 	row.add_child(decorate)
@@ -545,12 +605,22 @@ func _build_room(holder: VBoxContainer) -> void:
 	_room.decorate_requested.connect(func(): decorate.button_pressed = true)
 	var share := Button.new()
 	share.text = "Share my garage"
+	share.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	share.tooltip_text = "Save a picture of your garage (the map, your vehicles and souvenirs) to share"
 	row.add_child(share)
 	share.pressed.connect(func(): _save_image(garage_picture(), GarageRoom.DESIGN, "My garage.png", saved, show))
 
 
 var _decor_panel: ScrollContainer
+var _room_note: Label
+
+
+## Says, under the garage, where your buddy is (when the Garage opens with
+## the game).
+func say_where_buddy_is() -> void:
+	if _room_note:
+		_room_note.text = "Your buddy is driving along the bottom of your screen, just above the taskbar. " \
+				+ "Type anywhere to drive; right-click the buddy for its menu."
 var _decorate_button: Button
 
 
@@ -2805,6 +2875,7 @@ func _build_settings_tab(tab: VBoxContainer) -> void:
 	list.add_child(_dim_label("Your daily goal is in the Stats tab."))
 	_add_heading(list, "Buddy")
 	_setting_box(list, "chatty", "Chat now and then (it still talks about stops and rewards)")
+	_setting_box(list, "garage_at_start", "Open the Garage when Desktop Buddy starts")
 	if Autostart.is_supported():
 		_setting_box(list, "autostart", Autostart.label())
 	list = pages[1]
@@ -3306,6 +3377,7 @@ func _refresh() -> void:
 		_status_label.text = "The trip is paused (right-click the buddy to set off again)."
 	elif not KeyCounter.connected:
 		_status_label.text = "Key counter isn't connected, so typing won't move you along. See README.md."
+	_hold_header_height.call_deferred()
 
 	_refresh_trip_cards()
 

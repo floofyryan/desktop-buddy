@@ -31,6 +31,7 @@ PILOT_W, PILOT_H = 32, 44
 LOOK = os.path.join(ROOT, "look")
 EYES = [(15, 18), (22, 18)]  # top-left of each eye: the far one, then the near one
 MOUTH = "b0545a"
+IRIS = "5b4a8c"  # the glow at the bottom of the eyes
 # shade, base, light, and a soft shade between shade and base: tinted with
 # the skin tone in game (any grey works: the shader maps it along the ramp).
 SKIN_GREYS = [PAINT[1], PAINT[2], PAINT[3], "939393"]
@@ -477,9 +478,25 @@ def eye_styles():
         wide_white += [(ex + dx, ey + dy) for dx in range(2) for dy in range(3)]
         wide_pupil += [(ex + 1, ey + 1), (ex + 1, ey + 2)]
         round_ += [(ex, ey + 1), (ex + 1, ey + 1), (ex, ey + 2), (ex + 1, ey + 2)]
-    out["dot"] = face_sprite([(OUTLINE, dots), (WHITE, sparkle)])
-    out["big"] = face_sprite([(OUTLINE, big), (WHITE, big_sparkle)])
-    out["round"] = face_sprite([(OUTLINE, round_)])
+    # Bright eyes: tall and glossy, with a lash line on top, a big catchlight
+    # and a lighter glow at the bottom of the iris.
+    lash, iris, glow, shine, shine2 = [], [], [], [], []
+    for ex, ey in EYES:
+        lash += [(ex, ey - 1), (ex + 1, ey - 1)]
+        shine += [(ex, ey)]
+        iris += [(ex + 1, ey), (ex, ey + 1), (ex + 1, ey + 1)]
+        glow += [(ex, ey + 2), (ex + 1, ey + 2)]
+    out["dot"] = face_sprite([(OUTLINE, lash + iris), (IRIS, glow), (WHITE, shine)])
+    # Big: three wide, with two catchlights.
+    big_lash, big_iris, big_glow, big_shine = [], [], [], []
+    for ex, ey in EYES:
+        big_lash += [(ex - 1, ey - 1), (ex, ey - 1), (ex + 1, ey - 1)]
+        big_shine += [(ex - 1, ey), (ex + 1, ey + 1)]
+        big_iris += [(ex, ey), (ex + 1, ey), (ex - 1, ey + 1), (ex, ey + 1), (ex - 1, ey + 2)]
+        big_glow += [(ex, ey + 2), (ex + 1, ey + 2)]
+    out["big"] = face_sprite([(OUTLINE, big_lash + big_iris), (IRIS, big_glow), (WHITE, big_shine)])
+    out["round"] = face_sprite([(OUTLINE, round_), (IRIS, [(ex + 1, ey + 2) for ex, ey in EYES]),
+                                (WHITE, [(ex, ey + 1) for ex, ey in EYES])])
     out["wide"] = face_sprite([(WHITE, wide_white), (OUTLINE, wide_pupil)])
     out["happy"] = face_sprite([(OUTLINE, happy)])
     out["sleepy"] = face_sprite([(OUTLINE, sleepy)])
@@ -488,7 +505,7 @@ def eye_styles():
     for i, (ex, ey) in enumerate(EYES):
         lashes += [(ex + 2, ey - 1), (ex + 2, ey)] if i == 1 else [(ex - 1, ey - 1), (ex - 1, ey)]
         lashes += [(ex, ey - 1), (ex + 1, ey - 1)]
-    out["lashes"] = face_sprite([(OUTLINE, dots + lashes), (WHITE, sparkle)])
+    out["lashes"] = face_sprite([(OUTLINE, lash + iris + lashes), (IRIS, glow), (WHITE, shine)])
     return out
 
 
@@ -519,7 +536,7 @@ def brow_styles():
 
 def mouth_styles():
     return {
-        "smile": face_sprite([(OUTLINE, [(18, 24), (19, 24), (20, 24), (17, 23), (21, 23)])]),
+        "smile": face_sprite([(OUTLINE, [(18, 24), (19, 24), (17, 23), (20, 23)])]),
         "grin": face_sprite([(OUTLINE, [(16, 22), (22, 22), (17, 23), (21, 23), (17, 24), (18, 24), (19, 24),
                                         (20, 24), (21, 24)]),
                              (WHITE, [(17, 22), (18, 22), (19, 22), (20, 22), (21, 22)]),
@@ -534,7 +551,8 @@ def mouth_styles():
 
 
 def blush():
-    return face_sprite([(BLUSH, [(12, 21), (13, 21), (24, 21), (25, 21)])])
+    # Soft round cheeks: a warm middle fading out at the ends.
+    return face_sprite([(BLUSH, [(13, 22), (24, 22), (25, 22)]), ("f7aaa3", [(12, 22), (14, 22), (23, 22), (26, 22)])])
 
 
 def beard_styles(colors=HAIR_GREYS):

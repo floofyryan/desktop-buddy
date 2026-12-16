@@ -20,15 +20,15 @@ enum MenuItem { GARAGE, PAUSE, MUTE, ENGINE, AUTOSTART, QUIT, PHOTO }
 ## Vehicles are laid out on a 48x48 grid; DESIGN_OFFSET centres that grid in
 ## the wider window, leaving room for things like the dragon's fire breath.
 const SCALE := 4.0
-const ART_SIZE := Vector2(160, 48)
+const ART_SIZE := Vector2(112, 48)
 ## Images in art/ have ART_RES pixels per art pixel (see tools/make_sprites.py).
 const ART_RES := 2.0
-const DESIGN_OFFSET := Vector2(56, 0)
+const DESIGN_OFFSET := Vector2((ART_SIZE.x - 48.0) / 2.0, 0)
 ## How far in from each side (screen pixels) the scenery fades in.
 const EDGE_FADE := 72.0
 const EDGE_FADE_SHADER := """
 shader_type canvas_item;
-uniform float width = 640.0;
+uniform float width = 448.0;
 uniform float fade = 72.0;
 void fragment() {
 	float x = FRAGCOORD.x;

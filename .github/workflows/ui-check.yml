@@ -24,7 +24,7 @@ jobs:
         shell: bash
         run: |
           curl -sSfL -o godot.zip "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_win64.exe.zip"
-          unzip -q godot.zip -d godot
+          7z x -y -ogodot godot.zip > /dev/null
           ls godot
 
       - name: Add the check

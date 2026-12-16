@@ -1,21 +1,25 @@
 class_name UiTheme
-## The cosy look of the Garage (and other windows): warm purple panels,
-## cream text, gold headings and chunky rounded buttons in a pixel font.
+## The look of the Garage (and other windows), as if it were all part of the
+## garage: dark corrugated tin behind everything, panels that are boards in a
+## wooden frame screwed to the wall, buttons that are planks nailed up, page
+## buttons that are little wooden tags, cream text and gold headings. The
+## pixel art is in art/ui/ (tools/make_ui.py). High contrast keeps plain,
+## flat panels, which read more clearly.
 
 const FONT := preload("res://fonts/AtkinsonHyperlegible-Regular.ttf")
 const FONT_BOLD := preload("res://fonts/AtkinsonHyperlegible-Bold.ttf")
 
 ## The colours, which the high-contrast and colour-blind settings change
 ## (see apply_palette). Windows built after a change pick up the new ones.
-static var BACKGROUND := Color("2b2140")
-static var PANEL := Color("3a2d55")
-static var CARD := Color("47386a")
-static var CARD_HOVER := Color("56457e")
-static var CARD_DARK := Color("2f2546")  ## locked tiles, unpicked page chips and tabs
-static var OUTLINE := Color("1a1228")
-static var LIP := Color("6b5a96")  ## the raised edge of buttons
+static var BACKGROUND := Color("1d1714")
+static var PANEL := Color("2b1f18")
+static var CARD := Color("4e3526")
+static var CARD_HOVER := Color("5e412f")
+static var CARD_DARK := Color("241a14")  ## locked tiles, unpicked page chips and tabs
+static var OUTLINE := Color("120c09")
+static var LIP := Color("8a6448")  ## the raised edge of buttons
 static var TEXT := Color("fff3e0")
-static var DIM_TEXT := Color("c9b9e0")
+static var DIM_TEXT := Color("d9c4a6")
 static var GOLD := Color("f7cf4a")
 ## "Done": a finished group, a met goal, an earned award.
 static var GREEN := Color("79cf6c")
@@ -23,9 +27,10 @@ static var ACCENT := Color("e8739a")
 static var high_contrast := false
 static var colour_blind := false
 
-const _NORMAL := {BACKGROUND = Color("2b2140"), PANEL = Color("3a2d55"), CARD = Color("47386a"),
-		CARD_HOVER = Color("56457e"), CARD_DARK = Color("2f2546"), OUTLINE = Color("1a1228"), LIP = Color("6b5a96"),
-		TEXT = Color("fff3e0"), DIM_TEXT = Color("c9b9e0"), GOLD = Color("f7cf4a"), GREEN = Color("79cf6c"),
+## Garage browns: dark tin behind, dark boards for panels, wood for buttons.
+const _NORMAL := {BACKGROUND = Color("1d1714"), PANEL = Color("2b1f18"), CARD = Color("4e3526"),
+		CARD_HOVER = Color("5e412f"), CARD_DARK = Color("241a14"), OUTLINE = Color("120c09"), LIP = Color("8a6448"),
+		TEXT = Color("fff3e0"), DIM_TEXT = Color("d9c4a6"), GOLD = Color("f7cf4a"), GREEN = Color("79cf6c"),
 		ACCENT = Color("e8739a")}
 ## Near-black panels, white text and bright edges, for reading at a glance.
 const _HIGH_CONTRAST := {BACKGROUND = Color("07050c"), PANEL = Color("120e1c"), CARD = Color("2a2240"),
@@ -63,15 +68,22 @@ static func make() -> Theme:
 	theme.default_font = FONT
 	theme.default_font_size = 16
 
-	theme.set_stylebox("panel", "Panel", _box(BACKGROUND, 0, 0))
-	theme.set_stylebox("panel", "PanelContainer", _box(PANEL, 2, 8))
+	theme.set_stylebox("panel", "Panel", _art("tin", 0, 0, 0, 0, 0, true) if _wood() else _box(BACKGROUND, 0, 0))
+	theme.set_stylebox("panel", "PanelContainer", _art("board", 10, 10, 10, 10, 14, true) if _wood() else _box(PANEL, 2, 8))
 	theme.set_color("font_color", "Label", TEXT)
 
 	# Buttons.
-	theme.set_stylebox("normal", "Button", _button(CARD, LIP))
-	theme.set_stylebox("hover", "Button", _button(CARD_HOVER, LIP.lightened(0.15)))
-	theme.set_stylebox("pressed", "Button", _button(CARD_DARK, CARD_DARK, true))
-	theme.set_stylebox("disabled", "Button", _button(CARD_DARK.lerp(BACKGROUND, 0.3), CARD_DARK))
+	if _wood():
+		theme.set_stylebox("normal", "Button", _plank("plank"))
+		theme.set_stylebox("hover", "Button", _plank("plank_hover"))
+		theme.set_stylebox("pressed", "Button", _plank("plank_pressed", true))
+		theme.set_stylebox("hover_pressed", "Button", _plank("plank_pressed", true))
+		theme.set_stylebox("disabled", "Button", _plank("plank_disabled"))
+	else:
+		theme.set_stylebox("normal", "Button", _button(CARD, LIP))
+		theme.set_stylebox("hover", "Button", _button(CARD_HOVER, LIP.lightened(0.15)))
+		theme.set_stylebox("pressed", "Button", _button(CARD_DARK, CARD_DARK, true))
+		theme.set_stylebox("disabled", "Button", _button(CARD_DARK.lerp(BACKGROUND, 0.3), CARD_DARK))
 	# A gold ring round whatever the keyboard is on (Tab moves it).
 	theme.set_stylebox("focus", "Button", _focus())
 	for type in ["CheckBox", "CheckButton", "OptionButton", "LineEdit", "TabBar"]:
@@ -83,10 +95,16 @@ static func make() -> Theme:
 
 	# Page buttons: the row of rounded chips that picks a page within a tab.
 	theme.set_type_variation("PageButton", "Button")
-	theme.set_stylebox("normal", "PageButton", _chip(CARD_DARK, LIP if high_contrast else OUTLINE))
-	theme.set_stylebox("hover", "PageButton", _chip(CARD_DARK.lerp(CARD, 0.5), LIP))
-	theme.set_stylebox("pressed", "PageButton", _chip(CARD, GOLD))
-	theme.set_stylebox("hover_pressed", "PageButton", _chip(CARD_HOVER, GOLD))
+	if _wood():
+		theme.set_stylebox("normal", "PageButton", _tag("tag"))
+		theme.set_stylebox("hover", "PageButton", _tag("tag_hover"))
+		theme.set_stylebox("pressed", "PageButton", _tag("tag_on"))
+		theme.set_stylebox("hover_pressed", "PageButton", _tag("tag_on"))
+	else:
+		theme.set_stylebox("normal", "PageButton", _chip(CARD_DARK, LIP if high_contrast else OUTLINE))
+		theme.set_stylebox("hover", "PageButton", _chip(CARD_DARK.lerp(CARD, 0.5), LIP))
+		theme.set_stylebox("pressed", "PageButton", _chip(CARD, GOLD))
+		theme.set_stylebox("hover_pressed", "PageButton", _chip(CARD_HOVER, GOLD))
 	theme.set_color("font_color", "PageButton", DIM_TEXT)
 	theme.set_color("font_pressed_color", "PageButton", GOLD)
 	theme.set_color("font_hover_pressed_color", "PageButton", GOLD)
@@ -94,7 +112,7 @@ static func make() -> Theme:
 	theme.set_font_size("font_size", "PageButton", 15)
 
 	# Tabs.
-	theme.set_stylebox("panel", "TabContainer", _box(PANEL, 2, 8, 12))
+	theme.set_stylebox("panel", "TabContainer", _art("board", 10, 10, 10, 10, 14, true) if _wood() else _box(PANEL, 2, 8, 12))
 	theme.set_stylebox("tab_selected", "TabContainer", _tab(PANEL))
 	theme.set_stylebox("tab_unselected", "TabContainer", _tab(CARD_DARK))
 	theme.set_stylebox("tab_hovered", "TabContainer", _tab(CARD_DARK.lerp(CARD, 0.5)))
@@ -145,6 +163,51 @@ static func make() -> Theme:
 	theme.set_color("font_color", "PopupMenu", TEXT)
 	theme.set_color("font_hover_color", "PopupMenu", Color.WHITE)
 	return theme
+
+
+## Whether to dress things in the garage's wood and tin (not in high contrast,
+## and only if the art is there).
+static func _wood() -> bool:
+	return not high_contrast and ResourceLoader.exists("res://art/ui/plank.png")
+
+
+## A nine-patch from art/ui/: `left`..`bottom` are the edges that don't
+## stretch, `padding` the room inside; the middle repeats rather than stretches.
+static func _art(name: String, left: int, top: int, right: int, bottom: int, padding: int, tile := false) -> StyleBoxTexture:
+	var box := StyleBoxTexture.new()
+	box.texture = load("res://art/ui/%s.png" % name)
+	box.texture_margin_left = left
+	box.texture_margin_top = top
+	box.texture_margin_right = right
+	box.texture_margin_bottom = bottom
+	box.set_content_margin_all(padding)
+	if tile:
+		box.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_TILE
+		box.axis_stretch_vertical = StyleBoxTexture.AXIS_STRETCH_MODE_TILE
+	return box
+
+
+## A plank button: nails at the ends stay put, the grain repeats along it.
+## Pressed, it's pushed in flat, so the words drop a little.
+static func _plank(name: String, pressed := false) -> StyleBoxTexture:
+	var box := _art(name, 14, 4, 14, 8, 0)
+	box.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_TILE_FIT
+	box.content_margin_left = 16
+	box.content_margin_right = 16
+	box.content_margin_top = 10 if pressed else 6
+	box.content_margin_bottom = 5 if pressed else 9
+	return box
+
+
+## A page tag: the end with the string hole stays put.
+static func _tag(name: String) -> StyleBoxTexture:
+	var box := _art(name, 10, 4, 4, 4, 0)
+	box.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_TILE_FIT
+	box.content_margin_left = 16
+	box.content_margin_right = 12
+	box.content_margin_top = 4
+	box.content_margin_bottom = 4
+	return box
 
 
 static func _box(color: Color, border: int, radius: int, padding := 0) -> StyleBoxFlat:

@@ -109,6 +109,8 @@ var _pixel := false  # whether the room is drawn from its pixel art (see _draw)
 const WALK_SPEED := 260.0
 var _rolling := ""  # the vehicle rolling out of its spot, just picked
 var picking := false  # the ride picker is open
+var _night: Texture2D = null
+var _night_key := ""
 var _rolling_ms := 0
 const ROLL_MS := 1200
 
@@ -817,9 +819,13 @@ func _draw() -> void:
 	var holiday := Scenery.holiday(Scenery.date_now())
 	if _reflection:
 		# The buddy in the mirror dims at night like the rest of the room.
-		_reflection.modulate = Color.WHITE.lerp(Color(0.55, 0.55, 0.75), Scenery.darkness(hour))
+		_reflection.modulate = Color.WHITE.lerp(Color(0.35, 0.35, 0.55), Scenery.darkness(hour))
 	if _walker:
-		_walker.modulate = Color.WHITE.lerp(Color(0.6, 0.6, 0.8), Scenery.darkness(hour))
+		# Your buddy is lit by whatever lamp they're standing under.
+		var lit := light_at(Vector2(_walk_x, WALK_Y - 30))
+		var dark := Scenery.darkness(hour) * (1.0 - lit * 0.85)
+		_walker.modulate = Color.WHITE.lerp(Color(0.32, 0.32, 0.55), dark) * Color(1, 1, 1).lerp(Color(1.08, 0.97, 0.85),
+				lit * Scenery.darkness(hour))
 	_pixel = _art_texture("fixtures") != null
 	if _pixel:
 		_draw_beyond()
@@ -1965,11 +1971,100 @@ func _draw_night(hour: float) -> void:
 	var dark := Scenery.darkness(hour)
 	if dark <= 0.01:
 		return
-	draw_rect(Rect2(Vector2.ZERO, DESIGN), Color(0.03, 0.03, 0.14, 0.45 * dark))
-	if dark > 0.25:
-		for lamp in LAMPS.slice(0, 1) if GameState.decor.lamps == "bare" else LAMPS:
-			for k in 8:
-				draw_circle(lamp + Vector2(0, 40 + k * 12), 40.0 + k * 34.0, Color(1, 0.8, 0.45, 0.022 * dark))
+	# Round the room, past its edges, it's simply dark.
+	var night := Color(0.02, 0.02, 0.09, NIGHT * dark)
+	var far := DESIGN.x * 4.0
+	draw_rect(Rect2(-far, -far, far * 2.0 + DESIGN.x, far), night)
+	draw_rect(Rect2(-far, DESIGN.y, far * 2.0 + DESIGN.x, far), night)
+	draw_rect(Rect2(-far, 0, far, DESIGN.y), night)
+	draw_rect(Rect2(DESIGN.x, 0, far, DESIGN.y), night)
+	# In the room, the dark with the light of the lamps cut out of it.
+	draw_texture_rect(_night_texture(dark), Rect2(Vector2.ZERO, DESIGN), false)
+
+
+## How dark the garage gets at midnight, where no lamp reaches (0..1).
+const NIGHT := 0.74
+## Size of one cell of the night's light map, in room units, before it's
+## smoothed up to the art's pixels.
+const NIGHT_CELL := 12.0
+
+
+## What lights the garage after dark: [where, radius across, radius down,
+## how bright], in room units. The lamps you've put up, a lamp or a glowing
+## screen in the corners, the holiday lights, and a little moonlight.
+func night_lights() -> Array:
+	var lights := []
+	match GameState.decor.lamps:
+		"bare":
+			lights.append([LAMPS[0] + Vector2(0, 120), 190.0, 250.0, 0.75])
+			lights.append([LAMPS[0] + Vector2(0, 14), 50.0, 50.0, 0.5])
+		"lanterns":
+			for lamp in LAMPS:
+				lights.append([lamp + Vector2(0, 90), 250.0, 290.0, 0.85])
+				lights.append([lamp, 60.0, 60.0, 0.5])
+		"bulbs":
+			var x := 228.0
+			while x <= 732.0:
+				lights.append([Vector2(x, 150), 170.0, 260.0, 0.4])
+				x += 84.0
+		_:
+			for lamp in LAMPS:
+				lights.append([lamp + Vector2(0, 200), 280.0, 340.0, 1.0])
+				lights.append([lamp + Vector2(0, 20), 70.0, 70.0, 0.6])
+	match GameState.decor.get("left", ""):
+		"camping":
+			lights.append([Vector2(213, 660), 130.0, 80.0, 0.8])
+	match GameState.decor.get("right", ""):
+		"reading":
+			lights.append([Vector2(733, 600), 140.0, 150.0, 0.85])
+		"arcade":
+			lights.append([Vector2(736, 560), 90.0, 90.0, 0.55])
+			lights.append([Vector2(814, 560), 90.0, 90.0, 0.55])
+	if Scenery.holiday(Scenery.date_now()) == "winter":
+		for x in range(60, 960, 120):
+			lights.append([Vector2(x, 80), 110.0, 90.0, 0.3])
+	for window in WINDOWS:
+		lights.append([window.get_center() + Vector2(0, 60), 160.0, 140.0, 0.25])
+	return lights
+
+
+## How much lamplight reaches `at` at night (0..1).
+func light_at(at: Vector2, lights: Array = []) -> float:
+	var lit := 0.0
+	for light in lights if lights else night_lights():
+		var d: Vector2 = (at - light[0]) / Vector2(light[1], light[2])
+		var near := 1.0 - d.length()
+		if near > 0.0:
+			lit += light[3] * near * near * (3.0 - 2.0 * near)
+	return minf(lit, 1.0)
+
+
+## The night's light map: dark where no light reaches, clear (and a little
+## warm) under the lamps. Worked out on a coarse grid, then smoothed up to
+## one cell per art pixel. Kept until the dark or the lights change.
+func _night_texture(dark: float) -> Texture2D:
+	var lights := night_lights()
+	var level := snappedf(dark, 0.05)
+	var key := "%s|%s" % [level, lights]
+	if _night_key == key and _night:
+		return _night
+	var w := int(DESIGN.x / NIGHT_CELL)
+	var h := int(DESIGN.y / NIGHT_CELL)
+	var bytes := PackedByteArray()
+	bytes.resize(w * h * 4)
+	for y in h:
+		for x in w:
+			var lit := light_at(Vector2((x + 0.5) * NIGHT_CELL, (y + 0.5) * NIGHT_CELL), lights)
+			var i := (y * w + x) * 4
+			bytes[i] = int(lerpf(5.0, 255.0, lit * 0.9))
+			bytes[i + 1] = int(lerpf(5.0, 170.0, lit * 0.9))
+			bytes[i + 2] = int(lerpf(23.0, 70.0, lit * 0.9))
+			bytes[i + 3] = int(255.0 * maxf(NIGHT * level * (1.0 - lit * 0.92), 0.1 * lit * level))
+	var image := Image.create_from_data(w, h, false, Image.FORMAT_RGBA8, bytes)
+	image.resize(int(DESIGN.x / ART), int(DESIGN.y / ART), Image.INTERPOLATE_CUBIC)
+	_night = ImageTexture.create_from_image(image)
+	_night_key = key
+	return _night
 
 
 func _draw_lamps(hour: float) -> void:

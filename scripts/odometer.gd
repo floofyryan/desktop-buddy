@@ -18,6 +18,7 @@ var value := 0.0:
 		_build()
 
 var _shown := -1.0
+var _since_tick := 0.0
 var _wheels: Array[Control] = []
 
 
@@ -27,7 +28,13 @@ func _init() -> void:
 
 
 func _process(delta: float) -> void:
+	var before := _shown
 	_shown = lerpf(_shown, value, minf(1.0, delta * SPEED))
+	# A soft tick as the hundreds wheel turns, now and then, while it's on screen.
+	_since_tick += delta
+	if is_visible_in_tree() and floor(_shown / 100.0) != floor(before / 100.0) and _since_tick > 0.09:
+		_since_tick = 0.0
+		Sfx.play("tick")
 	if absf(value - _shown) < 0.02:
 		_shown = value
 		set_process(false)

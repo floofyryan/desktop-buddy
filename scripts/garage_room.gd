@@ -893,7 +893,38 @@ func _draw() -> void:
 	_draw_labels()
 	_draw_picker()
 	_draw_caption()
+	_draw_spotlight()
 	draw_set_transform(Vector2.ZERO)
+
+
+## What the tour is pointing at (in the room's own coordinates), or an
+## empty rect for nothing. The rest of the room dims round it.
+var spotlight := Rect2():
+	set(value):
+		spotlight = value
+		queue_redraw()
+
+
+## Where a rect in the room's coordinates is in this control's.
+func from_room(rect: Rect2) -> Rect2:
+	return Rect2(_offset() + rect.position * _zoom(), rect.size * _zoom())
+
+
+func _draw_spotlight() -> void:
+	if not spotlight.has_area():
+		return
+	var lit := spotlight.grow(8)
+	var shade := Color(0.03, 0.02, 0.02, 0.55)
+	var top_left := Vector2(-_offset().x / _zoom() - 2, -_offset().y / _zoom() - 2)
+	var far := Vector2(size.x / _zoom() + 4, size.y / _zoom() + 4)
+	draw_rect(Rect2(top_left, Vector2(far.x, lit.position.y - top_left.y)), shade)
+	draw_rect(Rect2(Vector2(top_left.x, lit.end.y), Vector2(far.x, far.y)), shade)
+	draw_rect(Rect2(Vector2(top_left.x, lit.position.y), Vector2(lit.position.x - top_left.x, lit.size.y)), shade)
+	draw_rect(Rect2(Vector2(lit.end.x, lit.position.y), Vector2(far.x, lit.size.y)), shade)
+	# A gold ring that breathes, so the eye goes straight to it.
+	var pulse := 0.5 + 0.5 * sin(_now() * 3.2)
+	draw_rect(lit.grow(1.5 + pulse * 2.0), Color(UiTheme.GOLD, 0.35 + 0.35 * pulse), false, 2.0)
+	draw_rect(lit, UiTheme.GOLD, false, 3.0)
 
 
 func _font() -> Font:

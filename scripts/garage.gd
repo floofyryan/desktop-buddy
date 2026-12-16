@@ -194,6 +194,9 @@ func _init() -> void:
 
 func _ready() -> void:
 	add_child(KeyShortcuts.new())
+	# Every plank, switch and drop-down in the Garage makes a little sound,
+	# including ones made later (the Decorate panel, pages built when opened).
+	get_tree().node_added.connect(_give_sound)
 	_build_ui()
 	_refresh_holiday()
 	_refresh_look()
@@ -207,6 +210,16 @@ func _ready() -> void:
 	GameState.settings_changed.connect(_refresh_now)
 	GameState.look_changed.connect(_refresh_look)
 	_refresh()
+
+
+## Gives a button in the Garage its sound: a click for a switch, a soft
+## wooden thunk for anything else.
+func _give_sound(node: Node) -> void:
+	if not node is BaseButton or not is_ancestor_of(node) or node.has_meta("sound"):
+		return
+	node.set_meta("sound", true)
+	var sound := "click" if node is CheckBox or node is CheckButton else "thunk"
+	node.pressed.connect(func(): Sfx.play(sound))
 
 
 ## Whether the Garage needs refreshing (see _queue_refresh), and when it last was.
@@ -378,34 +391,38 @@ func open_trip_choice() -> void:
 
 # --- Tour ---------------------------------------------------------------------
 
-## The first time the Garage opens, a card along the bottom shows you round
-## it, a tab at a time: [tab, title, text].
+## The first time the Garage opens, the tour shows you round the garage
+## itself: each step dims the room, puts a gold ring round one thing in it
+## and pins a paper note beside it saying what it's for:
+## [tab it opens, title, text, the thing in the room ("" for none)].
 const TOUR := [
-	[TAB_ROOM, "Welcome to the Garage!", "Your buddy drives along the bottom of your screen, just above the taskbar "
-			+ "(Where's my buddy? makes it wave). This is your garage, and everything starts here: plan the next trip on the map "
-			+ "on the wall (click a road to drive it next), click the parking spot to pick a ride, and your souvenirs end up on "
-			+ "the shelves. The mirror, coat hooks, trophy board, calendar, photos, toolbox and paint cans open the rest; "
-			+ "Back to the garage (or Esc) brings you back. You can see this tour again from Settings."],
-	[TAB_TRIP, "Trip (the map on the wall)", "The map of the trip you're on, with your buddy where you are now. Click it for a big map. "
-			+ "The buttons above the map switch to the stops ahead, the next trip and your trip log."],
-	[TAB_BUDDY, "Buddy (the mirror)", "Change how your buddy looks: skin, hair, eyes, brows, mouth, beard and glasses. "
-			+ "Pick a page at the top, then click a face. It's all free."],
-	[TAB_OUTFITS, "Outfits (the coat hooks)", "Hats, clothes and extras, like an inventory. Click a slot to see it on your buddy, "
-			+ "with where it comes from, and Wear it. A padlock means you haven't got it yet."],
-	[TAB_VEHICLES, "Vehicles (the paint cans)", "Faster rides take you further for every key. Paint and decals are here too."],
-	[TAB_COLLECTION, "Collection (the shelves)", "The postcards, road signs and souvenirs you pick up along the way, and the photos you take."],
-	[TAB_AWARDS, "Awards (the trophy board)", "Awards to earn, the nearest to done first. Some give bonus miles or new things to wear."],
-	[TAB_STATS, "Stats (the calendar)", "How much you've typed and how fast, a chart of the last two weeks, your daily goal, "
-			+ "where you've been and a journal of the trip."],
-	[TAB_SETTINGS, "Settings (the toolbox)", "Sounds, the trip, text size and colours (high contrast or colour-blind friendly), "
-			+ "updates and your save. Keyboard: arrows and Enter pick things in the garage, Esc goes back, "
-			+ "Ctrl+[ and ] change page, Tab and Enter pick."],
+	[TAB_ROOM, "Welcome to your garage!", "Your buddy drives along the bottom of your screen, just above the taskbar, "
+			+ "and every key you type, anywhere, moves you along the road. Everything starts here: click things in the "
+			+ "garage to open them. Esc brings you back.", ""],
+	[TAB_TRIP, "The map", "Every trip, with the one you're on in red and your buddy's pin. Click a road to drive it "
+			+ "next, or the map's corner for a big map with the stops ahead and your trip log.", "map"],
+	[TAB_ROOM, "Your ride", "The ride you're on. Click the spot to pick another one you've unlocked; faster rides "
+			+ "take you further for every key.", "spot"],
+	[TAB_BUDDY, "The mirror", "Change how your buddy looks: skin, hair, eyes, brows, mouth, beard and glasses. "
+			+ "It's all free.", "mirror"],
+	[TAB_OUTFITS, "The coat hooks", "Hats, clothes and extras. A padlock means you haven't got it yet; "
+			+ "the trips and awards unlock them.", "hooks"],
+	[TAB_VEHICLES, "The paint cans", "Paint jobs, decals and engine upgrades for your rides.", "paint"],
+	[TAB_COLLECTION, "The shelves", "Souvenirs from famous places along the road go here as you pass them; "
+			+ "click for your postcards, road signs and photos too.", "shelves"],
+	[TAB_AWARDS, "The trophy board", "Awards to earn, the nearest to done first. Some give bonus miles "
+			+ "or new things to wear.", "trophies"],
+	[TAB_STATS, "The calendar", "How much you've typed and how fast, your daily goal and a journal of the trip.",
+			"calendar"],
+	[TAB_SETTINGS, "The toolbox", "Sounds, the trip, text size and colours (high contrast or colour-blind friendly) "
+			+ "and your save. You can take this tour again from here.", "toolbox"],
 ]
 
 
 func start_tour() -> void:
 	if _tour == null:
 		_build_tour()
+	_set_tab(TAB_ROOM)
 	_tour.visible = true
 	_show_tour_step(0)
 
@@ -413,49 +430,62 @@ func start_tour() -> void:
 func end_tour() -> void:
 	if _tour:
 		_tour.visible = false
+	_room.spotlight = Rect2()
 	if not GameState.settings.tour_done:
 		GameState.set_setting("tour_done", true)
 	_set_tab(0)
 
 
+## The thing in the room a tour step points at, in the room's coordinates.
+static func tour_spot(key: String) -> Rect2:
+	match key:
+		"map": return GarageRoom.MAP
+		"spot": return GarageRoom.SPOT
+		"mirror": return GarageRoom.MIRROR
+		"hooks": return GarageRoom.HOOKS
+		"paint": return GarageRoom.PAINT
+		"shelves": return GarageRoom.shelves()[0]
+		"trophies": return GarageRoom.TROPHIES
+		"calendar": return GarageRoom.CALENDAR
+		"toolbox": return GarageRoom.TOOLBOX
+	return Rect2()
+
+
 func _build_tour() -> void:
 	_tour = PanelContainer.new()
-	var box := UiTheme._box(UiTheme.CARD, 3, 10, 12)
-	box.border_color = UiTheme.GOLD
-	box.shadow_color = Color(0, 0, 0, 0.5)
-	box.shadow_size = 8
-	_tour.add_theme_stylebox_override("panel", box)
-	_tour.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-	_tour.offset_left = 24
-	_tour.offset_right = -24
-	_tour.offset_bottom = -56
-	_tour.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_tour.theme = theme  # a CanvasLayer doesn't pass the window's theme on
+	_tour.add_theme_stylebox_override("panel", UiTheme.paper_note())
+	_tour.custom_minimum_size.x = 330
 	# On a layer of its own above the rest of the Garage, so its buttons get
-	# the clicks rather than whatever is under the card (the garage room).
+	# the clicks rather than whatever is under the note (the garage room).
 	var layer := CanvasLayer.new()
 	layer.layer = 5
 	_root.add_sibling(layer)
 	layer.add_child(_tour)
+	var ink := UiTheme.INK if not UiTheme.high_contrast else UiTheme.TEXT
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 6)
 	_tour.add_child(column)
 	_tour_title = Label.new()
 	_tour_title.add_theme_font_override("font", UiTheme.FONT_BOLD)
 	_tour_title.add_theme_font_size_override("font_size", 20)
-	_tour_title.add_theme_color_override("font_color", UiTheme.GOLD)
+	_tour_title.add_theme_color_override("font_color", Color("8c3328") if not UiTheme.high_contrast else UiTheme.GOLD)
 	column.add_child(_tour_title)
 	_tour_text = Label.new()
 	_tour_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_tour_text.custom_minimum_size.x = 300
+	_tour_text.add_theme_color_override("font_color", ink)
 	column.add_child(_tour_text)
 	var buttons := HBoxContainer.new()
-	buttons.add_theme_constant_override("separation", 8)
+	buttons.add_theme_constant_override("separation", 6)
 	column.add_child(buttons)
 	_tour_count = _dim_label("")
+	_tour_count.add_theme_color_override("font_color", Color(ink, 0.7))
 	_tour_count.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_tour_count.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	buttons.add_child(_tour_count)
 	var skip := Button.new()
-	skip.text = "Skip the tour"
+	skip.text = "Skip"
+	skip.tooltip_text = "Skip the tour (you can take it again from the toolbox)"
 	skip.pressed.connect(end_tour)
 	buttons.add_child(skip)
 	_tour_back = Button.new()
@@ -469,21 +499,50 @@ func _build_tour() -> void:
 		else:
 			_show_tour_step(_tour_step + 1))
 	buttons.add_child(_tour_next)
+	_room.resized.connect(func():
+		if _tour.visible:
+			_place_tour_note.call_deferred())
 
 
 func _show_tour_step(step: int) -> void:
 	_tour_step = clampi(step, 0, TOUR.size() - 1)
 	var stop: Array = TOUR[_tour_step]
-	_set_tab(stop[0])
-	var pages := _current_pages()
-	if not pages.is_empty():
-		_show_page(pages[0])
+	_set_tab(TAB_ROOM)
+	_room.spotlight = tour_spot(stop[3])
 	_tour_title.text = stop[1]
 	_tour_text.text = stop[2]
 	_tour_count.text = "%d of %d" % [_tour_step + 1, TOUR.size()]
 	_tour_back.disabled = _tour_step == 0
 	_tour_next.text = "Done" if _tour_step == TOUR.size() - 1 else "Next"
 	_tour_next.grab_focus()
+	Sfx.play("paper")
+	_place_tour_note.call_deferred()
+
+
+## Pins the note beside what the step points at (to its right if there's
+## room, else its left, else below it), inside the room; in the middle of
+## the room when it points at nothing.
+func _place_tour_note() -> void:
+	if _tour == null or not _tour.visible:
+		return
+	_tour.reset_size()
+	var note := _tour.size
+	var room := _room.get_global_rect()
+	var spot := tour_spot(TOUR[_tour_step][3])
+	var at := room.get_center() - note / 2.0
+	if spot.has_area():
+		var target := _room.from_room(spot.grow(8))
+		target.position += room.position
+		at = Vector2(target.end.x + 18, target.position.y)
+		if at.x + note.x > room.end.x - 8:
+			at.x = target.position.x - 18 - note.x
+		if at.x < room.position.x + 8:
+			at = Vector2(target.get_center().x - note.x / 2.0, target.end.y + 18)
+			if at.y + note.y > room.end.y - 8:
+				at.y = target.position.y - 18 - note.y
+	at.x = clampf(at.x, room.position.x + 8, maxf(room.position.x + 8, room.end.x - note.x - 8))
+	at.y = clampf(at.y, room.position.y + 8, maxf(room.position.y + 8, room.end.y - note.y - 8))
+	_tour.position = at.round()
 
 
 # --- Layout -------------------------------------------------------------------
@@ -688,7 +747,7 @@ func _build_room(holder: VBoxContainer) -> void:
 	var decorate := Button.new()
 	decorate.text = "Decorate"
 	decorate.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	decorate.tooltip_text = "Change the walls, floor, rug, corners, lamps and curtains, frame a picture and arrange your souvenirs"
+	decorate.tooltip_text = "Change the walls, floor, shelves, rug, corners, lamps and curtains, frame a picture and arrange your souvenirs"
 	decorate.toggle_mode = true
 	row.add_child(decorate)
 	_decorate_button = decorate
@@ -895,10 +954,11 @@ func _open_big_map() -> void:
 		var background := Panel.new()
 		background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		_big_map.add_child(background)
+		background.add_theme_stylebox_override("panel", UiTheme.board())
 		var margin := MarginContainer.new()
 		margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		for side in ["left", "right", "top", "bottom"]:
-			margin.add_theme_constant_override("margin_" + side, 10)
+			margin.add_theme_constant_override("margin_" + side, 16)
 		_big_map.add_child(margin)
 		var map := TripMap.new()
 		map.zoomable = true
@@ -1163,6 +1223,7 @@ func _open_trip_log(trip: Dictionary) -> void:
 	var background := Panel.new()
 	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_trip_log_window.add_child(background)
+	background.add_theme_stylebox_override("panel", UiTheme.board())
 	var scroll := ScrollContainer.new()
 	scroll.follow_focus = true
 	scroll.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -1644,10 +1705,12 @@ func _slot(slot: String, item: Dictionary) -> PanelContainer:
 	tile.mouse_entered.connect(func():
 		row.hover = true
 		_style_tile(row)
+		_lift(tile, true)
 		_try_on(slot, item))
 	tile.mouse_exited.connect(func():
 		row.hover = false
 		_style_tile(row)
+		_lift(tile, false)
 		_try_on(slot, {}))
 	_tiles.append(row)
 	_filter_items.append({node = tile, item = item, scope = "style"})
@@ -1698,15 +1761,24 @@ func _tile(slot: String, item: Dictionary, art: Control, detail := "") -> PanelC
 	tile.mouse_entered.connect(func():
 		row.hover = true
 		_style_tile(row)
+		_lift(tile, true)
 		_try_on(slot, item))
 	tile.mouse_exited.connect(func():
 		row.hover = false
 		_style_tile(row)
+		_lift(tile, false)
 		_try_on(slot, {}))
 	_tiles.append(row)
 	_filter_items.append({node = tile, item = item, scope = "vehicles" if slot == "vehicle" else "style"})
 	_keyboard_clickable(tile)
 	return tile
+
+
+## Lifts a tile a little towards you under the mouse, and sets it back down.
+func _lift(tile: Control, up: bool) -> void:
+	tile.pivot_offset = tile.size / 2.0
+	var tween := tile.create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tween.tween_property(tile, "scale", Vector2.ONE * (1.04 if up else 1.0), 0.12)
 
 
 func _ignore_mouse(node: Node) -> void:
@@ -2350,6 +2422,7 @@ func _open_souvenir(souvenir: Dictionary) -> void:
 		var background := Panel.new()
 		background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		_souvenir_window.add_child(background)
+		background.add_theme_stylebox_override("panel", UiTheme.board())
 		var margin := MarginContainer.new()
 		margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		for side in ["left", "right", "top", "bottom"]:
@@ -2367,6 +2440,8 @@ func _open_souvenir(souvenir: Dictionary) -> void:
 		column.add_child(_souvenir_art)
 		_souvenir_title = Label.new()
 		_souvenir_title.add_theme_font_size_override("font_size", 20)
+		_souvenir_title.add_theme_font_override("font", UiTheme.FONT_BOLD)
+		_souvenir_title.add_theme_color_override("font_color", UiTheme.GOLD)
 		_souvenir_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		column.add_child(_souvenir_title)
 		_souvenir_note = Label.new()
@@ -2464,6 +2539,7 @@ func _open_postcard(stop: Dictionary) -> void:
 		var background := Panel.new()
 		background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		_card_window.add_child(background)
+		background.add_theme_stylebox_override("panel", UiTheme.board())
 		var margin := MarginContainer.new()
 		margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		for side in ["left", "right", "top", "bottom"]:
@@ -3488,11 +3564,13 @@ func _refresh() -> void:
 	_odometer.tooltip_text = "%s ft travelled" % Fmt.with_commas(GameState.feet)
 	var feet_left: int = GameState.feet_to(next)
 	var trip_miles: float = GameState.trip().stops[-1].miles
-	_gauge_trip.value.text = "Mile %s of %s" % [Fmt.miles_text(feet), Fmt.with_commas(trip_miles)]
+	_gauge_trip.value.text = "Mile %s" % Fmt.miles_text(feet)
 	_gauge_trip.bar.value = 100.0 * clampf(feet / (trip_miles * Route.FEET_PER_MILE), 0.0, 1.0)
-	_gauge_trip.detail.text = GameState.trip().name
+	_gauge_trip.detail.text = "of %s · %s" % [Fmt.with_commas(trip_miles), GameState.trip().name]
+	_gauge_trip.box.tooltip_text = "Mile %s of %s on %s" % [Fmt.miles_text(feet), Fmt.with_commas(trip_miles), GameState.trip().name]
 	_gauge_next.value.text = Route.label(next)
 	_gauge_next.detail.text = "%s ft to go" % Fmt.with_commas(feet_left)
+	_gauge_next.box.tooltip_text = "Next stop: %s, %s ft to go" % [Route.label(next), Fmt.with_commas(feet_left)]
 	var goal: float = GameState.settings.daily_goal
 	var met: bool = GameState.goal_days.has(GameState.today())
 	var goal_part := clampf(float(GameState.keys_today()) / maxf(1.0, goal), 0.0, 1.0)

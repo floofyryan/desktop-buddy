@@ -83,6 +83,10 @@ func _ready() -> void:
 		burner = func(): return _synth("noise", [[0, 0, 0.7]], 0.45),
 		thunder = func(): return _synth("rumble", [[0, 0, 1.6]], 0.8),
 		firework = func(): return _synth("noise", [[0, 0, 0.3]], 0.35),
+		# The Garage's controls: a plank pressed, a switch flicked, the odometer turning.
+		thunk = func(): return _synth("sine", [[210, 80, 0.07]], 0.4),
+		click = func(): return _synth("square", [[2400, 2000, 0.008], [0, 0, 0.03], [1700, 1500, 0.01]], 0.12),
+		tick = func(): return _synth("noise", [[0, 0, 0.012]], 0.08),
 		giggle = func(): return _synth("sine", [[800, 1000, 0.06], [0, 0, 0.03], [900, 1150, 0.06], [0, 0, 0.03], [1000, 1300, 0.08]]),
 	}
 

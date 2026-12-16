@@ -352,7 +352,10 @@ func test_palette() -> void:
 	var tabs := {}
 	for stop in garage.TOUR:
 		tabs[stop[0]] = true
-	check(tabs.size() == 9, "the tour visits all 9 tabs")
+	check(tabs.size() == 9, "the tour shows where all 9 pages are")
+	for stop in garage.TOUR.slice(1):
+		var spot: Rect2 = garage.tour_spot(stop[3])
+		check(spot.has_area() and Rect2(Vector2.ZERO, GarageRoom.DESIGN).encloses(spot), "the tour points at the %s in the room" % stop[3])
 
 
 func test_rewards_from_earlier_stops() -> void:

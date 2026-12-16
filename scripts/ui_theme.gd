@@ -156,9 +156,9 @@ static func make() -> Theme:
 		theme.set_stylebox("read_only", "LineEdit", sunk)
 		theme.set_color("font_placeholder_color", "LineEdit", Color(DIM_TEXT, 0.7))
 		var note := _art("paper", 10, 10, 6, 6, 0)
-		note.content_margin_left = 12
-		note.content_margin_right = 10
-		note.content_margin_top = 9
+		note.content_margin_left = 16
+		note.content_margin_right = 12
+		note.content_margin_top = 10
 		note.content_margin_bottom = 8
 		theme.set_stylebox("panel", "TooltipPanel", note)
 		theme.set_color("font_color", "TooltipLabel", INK)
@@ -235,6 +235,28 @@ static func cubby(chosen: bool, owned: bool, hover: bool) -> StyleBox:
 		return flat
 	var name := "cubby_on" if chosen else "cubby_hover" if hover else "cubby" if owned else "cubby_locked"
 	return _art(name, 8, 8, 8, 8, 8)
+
+
+## A whole window's backing as a board in a wooden frame (pop-up windows:
+## a souvenir, a postcard, the trip log, the big map).
+static func board() -> StyleBox:
+	return _art("board", 10, 10, 10, 10, 0, true) if _wood() else _box(BACKGROUND, 0, 0)
+
+
+## A paper note pinned up (the tour), in dark ink.
+static func paper_note() -> StyleBox:
+	if not _wood():
+		var flat := _box(CARD, 3, 10, 12)
+		flat.border_color = GOLD
+		flat.shadow_color = Color(0, 0, 0, 0.5)
+		flat.shadow_size = 8
+		return flat
+	var box := _art("paper", 10, 10, 6, 6, 0)
+	box.content_margin_left = 18
+	box.content_margin_right = 16
+	box.content_margin_top = 16
+	box.content_margin_bottom = 14
+	return box
 
 
 ## A yellow sticky note, for something that needs your attention.

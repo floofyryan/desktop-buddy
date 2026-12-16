@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bhgg42egb71la"
-path="res://.godot/imported/tarp_glider_lines.png-5904baafcbf53be314680d4696c1971f.ctex"
+uid="uid://cchbheo8x4q7k"
+path="res://.godot/imported/props.png-f1c70cc783300c82ff90d6cbcc528244.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/garage/tarp_glider_lines.png"
-dest_files=["res://.godot/imported/tarp_glider_lines.png-5904baafcbf53be314680d4696c1971f.ctex"]
+source_file="res://art/garage/props.png"
+dest_files=["res://.godot/imported/props.png-f1c70cc783300c82ff90d6cbcc528244.ctex"]
 
 [params]
 

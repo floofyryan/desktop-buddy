@@ -1094,12 +1094,17 @@ func test_garage_room() -> void:
 			clash = clash or rect.intersects(places[j][1])
 	check(not clash, "souvenirs sit apart, clear of the map and the things on the wall")
 	check(room.souvenir_places() == places, "and in the same spots every time")
-	var parked: Array = room.parked()
-	check(parked.size() <= room.BAY_COLUMNS * room.BAY_ROWS.size(), "a bay for every vehicle (%d)" % parked.size())
-	check(not parked.any(func(v): return v.id == "feet"), "your feet don't park")
-	check(whole.encloses(room.bay(parked.size() - 1)), "the last bay is in the garage")
-	check(room.bay(0).end.y <= room.bay(room.BAY_COLUMNS).position.y and room.bay(0).position.y >= room.FLOOR_Y,
-			"the bays are on the floor, row after row")
+	check(whole.encloses(room.SPOT) and room.SPOT.position.y > room.WALK_Y, "the parking spot is on the floor, in front of your buddy")
+	var rides: Array = room.choices()
+	check(rides.size() == Catalog.VEHICLES.size(), "the picker has a spot for every ride")
+	var cells_apart := true
+	for i in rides.size():
+		var cell: Rect2 = room.picker_cell(i)
+		cells_apart = cells_apart and room.PICKER.encloses(cell) and not cell.intersects(room.picker_close())
+		for j in i:
+			cells_apart = cells_apart and not cell.intersects(room.picker_cell(j))
+	check(cells_apart, "the picker's spots fit inside it, apart, clear of its close button")
+	check(whole.encloses(room.PICKER.grow(9)), "the picker fits in the garage")
 	# The newest postcards hang along the top, clear of everything below.
 	var cards := {chicago = "2026-01-02", joliet = "2026-03-05", pontiac = "2026-03-05", springfield_il = "2025-12-30"}
 	for i in 10:

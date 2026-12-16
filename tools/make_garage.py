@@ -7,19 +7,18 @@ every art pixel is a crisp 3 x 3 block. What the room draws live (the map,
 the souvenirs, the calendar's date, the photos, the vehicles) goes on top.
 
   wall_<id>.png    320 x 152  each wall look (scripts/decor.gd), down to the floor
-  floor_<id>.png   320 x 96   each floor look, with the painted bays
+  floor_<id>.png   320 x 96   each floor look, with the painted parking spot
   rug.png          the rug in front of the bench, where your buddy stands
   fixtures.png     320 x 248  shelves, the bench and what's on it, the map's
                               frame, the calendar, boards, mirror and hooks, plants
   front.png        320 x 248  ivy hanging from the beam, over everything on the wall
-  corner.png       a nook of plants and boxes for an empty bay
-  tarp_<id>_cloth.png / _lines.png  a dust sheet the shape of each vehicle:
-                   the cloth is grey, for the room to tint, the rest as it is
+  props.png        320 x 96   what stands on the floor round the parking spot:
+                              a tool chest, a drum, tyres, plants, a reading nook
+  window.png, lamp_on.png, lamp_off.png  a window's frame, a shop lamp
 
 Run from the project folder: python3 tools/make_garage.py
 """
 
-import glob
 import os
 import sys
 
@@ -27,11 +26,10 @@ import numpy as np
 from PIL import Image
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from spritekit import OUTLINE, RAMPS, Sprite, edge, noise, rgba, write_png  # noqa: E402
+from spritekit import OUTLINE, RAMPS, Sprite, edge, noise, rgba  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "art", "garage")
-VEHICLES = os.path.join(ROOT, "art", "vehicles")
 
 W, H = 320, 248
 FLOOR = 152  # art y of the floor (the room's FLOOR_Y, 456)
@@ -375,35 +373,36 @@ def wall_stripes(look):
 
 # --- Floors ----------------------------------------------------------------------
 
-BAY_TOPS = [1, 33, 65]  # the bays' rows, from the floor's top
-BAY_H = 31
+SPOT = (104, 12, 216, 92)  # the parking spot, from the floor's top (the room's SPOT)
 
 
-def bay_paint(sp, back):
-    """Chipped yellow lines between the bays, and a tyre stop at the back of each."""
+def spot_paint(sp, back):
+    """One big parking spot: chipped yellow lines, a tyre stop, hazard stripes."""
+    x0, y0, x1, y1 = SPOT
+    s = sp.s
     worn = noise(W, FH, 2, 81) + noise(W, FH, 6, 82) * 0.5
-    for top in BAY_TOPS:
-        bottom = min(FH, top + BAY_H)
-        for c in range(8):
-            x = c * 40
-            line = np.zeros((FH, W), bool)
-            line[top + 2:bottom - 1, x:x + 1] = True
-            line[bottom - 2:bottom - 1, x:x + 40] = True
-            sp.put(line & (worn < 0.36), STRIPE[2])
-            sp.put(line & (worn < 0.36) & (worn > 0.18), STRIPE[1])
-            sp.put(np.roll(line, 1, 1) & ~line & (worn < 0.36), mix(back, "000000", 0.35), alpha=0.6)
-            # The tyre stop: a yellow and black kerb with a shadow behind.
-            sx = x + 14
-            R(sp, sx - 1, top + 1, sx + 13, top + 5, OUTLINE)
-            for k in range(12):
-                c2 = STRIPE[2] if (k // 3) % 2 == 0 else "2e2a3a"
-                R(sp, sx + k, top + 2, sx + k + 1, top + 4, c2)
-            R(sp, sx, top + 2, sx + 12, top + 3, mix(STRIPE[3], "ffffff", 0.2))
-            P(sp, [(sx + 3, top + 2), (sx + 4, top + 2), (sx + 5, top + 2)], "4a4560")
-            P(sp, [(sx + 9, top + 2), (sx + 10, top + 2), (sx + 11, top + 2)], "4a4560")
-            R(sp, sx, top + 5, sx + 13, top + 6, "120a18", 0.35)
-            # Bolts holding it down.
-            P(sp, [(sx + 1, top + 3), (sx + 10, top + 3)], "c1c4d8")
+    ok = worn < 0.36
+    lines = s.rect(x0, y0, x0 + 3, y1) | s.rect(x1 - 3, y0, x1, y1)
+    sp.put(lines & ok, STRIPE[2])
+    sp.put(lines & ok & (worn > 0.15), STRIPE[1])
+    sp.put((s.rect(x0, y0, x0 + 1, y1) | s.rect(x1 - 3, y0, x1 - 2, y1)) & ok, STRIPE[3])
+    # Hazard stripes across the back, a faded arrow at the front.
+    band = s.rect(x0 + 3, y0, x1 - 3, y0 + 4)
+    diag = ((s.xs + s.ys).astype(int) // 3) % 2 == 0
+    sp.put(band & diag & ok, STRIPE[2])
+    sp.put(band & ~diag & ok, "2e2a3a")
+    cx = (x0 + x1) / 2
+    arrow = s.poly([(cx - 10, y1 - 14), (cx, y1 - 22), (cx + 10, y1 - 14), (cx + 5, y1 - 14), (cx + 5, y1 - 6),
+                    (cx - 5, y1 - 6), (cx - 5, y1 - 14)])
+    sp.put(arrow & ok, "e8e2d0", alpha=0.28)
+    # The tyre stop.
+    sx, sy = int(cx) - 16, y0 + 6
+    R(sp, sx - 1, sy - 1, sx + 33, sy + 4, OUTLINE)
+    for k in range(32):
+        R(sp, sx + k, sy, sx + k + 1, sy + 3, STRIPE[2] if (k // 4) % 2 == 0 else "2e2a3a")
+    R(sp, sx, sy, sx + 32, sy + 1, mix(STRIPE[3], "ffffff", 0.25))
+    P(sp, [(sx + 2, sy + 1), (sx + 29, sy + 1)], "c1c4d8")
+    R(sp, sx, sy + 4, sx + 33, sy + 5, "120a18", alpha=0.35)
 
 
 def floor_base(sp, back, front, seed):
@@ -467,8 +466,8 @@ def floor_concrete(look, epoxy=False):
     for k in range(2):
         tr = s.halfplane(-10, 86 + k * 5, 100, 50 + k * 5) & ~s.halfplane(-10, 89 + k * 5, 100, 53 + k * 5)
         sp.put(tr & (s.xs < 100), "120a18", alpha=0.08)
-    oil_stains(sp, [(40, 28, 6), (187, 78, 7), (267, 42, 5), (110, 60, 4)])
-    bay_paint(sp, back)
+    oil_stains(sp, [(150, 60, 9), (168, 70, 5), (92, 30, 4), (236, 24, 4)])
+    spot_paint(sp, back)
     return sp
 
 
@@ -491,8 +490,8 @@ def floor_checker(look):
     for _ in range(300):
         P(sp, [(rng.randint(0, W), rng.randint(0, FH))], "6a6070")
     R(sp, 0, 0, W, 2, "120a18", 0.4)
-    oil_stains(sp, [(40, 28, 5), (187, 78, 6)])
-    bay_paint(sp, dark)
+    oil_stains(sp, [(150, 60, 7)])
+    spot_paint(sp, dark)
     return sp
 
 
@@ -516,8 +515,8 @@ def floor_boards(look):
     g = streaks(W, FH, 20, 1.5, 90)
     sp.put(g > 0.33, mix(back, "1a1020", 0.3), alpha=0.5)
     R(sp, 0, 0, W, 2, "120a18", 0.4)
-    oil_stains(sp, [(187, 78, 5)])
-    bay_paint(sp, back)
+    oil_stains(sp, [(150, 60, 6)])
+    spot_paint(sp, back)
     return sp
 
 
@@ -536,7 +535,7 @@ def floor_redtile(look):
             R(sp, x + 1, y + 9, x + 10, y + 10, mix(c, "1a1020", 0.3))
     R(sp, 0, 0, W, 2, "120a18", 0.4)
     cracks(sp, [(30, 50, 10), (250, 20, 12)], mix(back, "1a1020", 0.5))
-    bay_paint(sp, back)
+    spot_paint(sp, back)
     return sp
 
 
@@ -1113,85 +1112,6 @@ def corner():
     return sp
 
 
-# --- Tarps ---------------------------------------------------------------------------
-
-TARP_MARGIN = 3
-
-
-def tarp(vid):
-    """A dust sheet over a vehicle, the shape of what's under it."""
-    mask = None
-    for layer in ("back0", "front0"):
-        for part in ("lines", "paint"):
-            path = os.path.join(VEHICLES, "%s_%s_%s.png" % (vid, layer, part))
-            if os.path.exists(path):
-                a = np.array(Image.open(path).convert("RGBA"))[..., 3] > 0
-                mask = a if mask is None else (mask | a)
-    if mask is None:
-        return None
-    h0, w0 = mask.shape
-    m = TARP_MARGIN
-    w, h = w0 + m * 2, h0 + m
-    full = np.zeros((h, w), bool)
-    full[m:, m:m + w0] = mask
-    # Each column covered from its top down; tops smoothed into a drape.
-    tops = np.full(w, h, float)
-    for x in range(w):
-        ys = np.nonzero(full[:, x])[0]
-        if len(ys):
-            tops[x] = ys[0]
-    filled = tops < h
-    if not filled.any():
-        return None
-    first, last = np.nonzero(filled)[0][[0, -1]]
-    tops[:first] = tops[first]
-    tops[last + 1:] = tops[last]
-    # Draped over the high points: each column hangs from the highest point
-    # nearby, sloping down from it, then the whole outline is eased.
-    left, right = max(0, first - 2), min(w, last + 3)
-    span = max(1.0, right - left)
-    drape = np.array([min(tops[j] + abs(x - j) * 0.55 for j in range(w) if filled[j]) for x in range(w)])
-    # Rounded shoulders at the ends.
-    ends = np.arange(w, dtype=float)
-    shoulder = np.minimum(ends - left, right - 1 - ends).clip(0, None)
-    drape = np.maximum(drape, h - 2 - np.sqrt(np.clip(shoulder * 2.2 * (h - 2) / span * 3.0, 0, None)) * 3.2)
-    smooth = np.convolve(np.pad(drape, 4, mode="edge"), np.ones(9) / 9, mode="valid")
-    smooth = np.maximum(smooth - 1, 1)
-    sp = Sprite(w, h)
-    s = sp.s
-    cloth = (s.ys >= smooth[np.clip(s.xs.astype(int), 0, w - 1)]) & (s.xs >= left) & (s.xs < right) & (s.ys < h - 1)
-    # Flare at the hem.
-    hem = s.rect(left - 1, h - 4, right + 1, h - 1)
-    cloth |= hem & (s.xs >= 0) & (s.xs < w)
-    greys = ["6a6a6a", "9a9a9a", "c4c4c4", "e4e4e4", "ffffff"]
-    sp.fill(cloth, greys, mode="dome", outline=False, texture=0.2, clump=2.5, paint=True)
-    # Folds hanging down from the high points.
-    for x in range(left + 3, right - 3, max(4, (right - left) // 5)):
-        y = int(smooth[x]) + 2
-        for yy in range(y, h - 2):
-            if cloth[yy, x]:
-                sp.put(s.rect(x, yy, x + 1, yy + 1), greys[1], paint=True)
-                if cloth[yy, x - 1]:
-                    sp.put(s.rect(x - 1, yy, x, yy + 1), greys[3], paint=True)
-    R2 = s.rect(left, h - 4, right, h - 1) & cloth
-    sp.put(R2, greys[1], paint=True)
-    sp.put(s.rect(left, h - 4, right, h - 3) & cloth, greys[2], paint=True)
-    # Outline, a rope round it, a padlock.
-    sp.put(edge(cloth), OUTLINE)
-    rope_y = h - 6
-    rope = s.rect(left + 1, rope_y, right - 1, rope_y + 1) & cloth & ~edge(cloth)
-    sp.put(rope, "c9a06a")
-    sp.put(rope & (s.xs.astype(int) % 3 == 0), "8a6a3a")
-    cx = (left + right) // 2
-    ly = int(max(smooth[cx] + 3, h - 14))
-    sp.put(s.rect(cx - 1, ly - 3, cx + 2, ly) & ~s.rect(cx, ly - 2, cx + 1, ly), "c1c4d8")
-    body = s.rect(cx - 2, ly, cx + 3, ly + 4)
-    sp.fill(body, BRASS, mode="flat")
-    sp.put(s.rect(cx, ly + 1, cx + 1, ly + 3), OUTLINE)
-    sp.put(s.rect(left, h - 1, right, h), "120a18", alpha=0.35)
-    return sp
-
-
 # --- Main ----------------------------------------------------------------------------
 
 def window():
@@ -1243,6 +1163,153 @@ def lamp(on):
     return sp
 
 
+def tool_chest(sp, x, base):
+    s = sp.s
+    body = s.rect(x, base - 30, x + 24, base - 2)
+    thing(sp, body, "red", mode="flat")
+    red = RAMPS["red"]
+    R(sp, x + 1, base - 29, x + 23, base - 28, red[4])
+    for k in range(5):
+        y = base - 25 + k * 5
+        R(sp, x + 1, y, x + 23, y + 1, red[0])
+        R(sp, x + 1, y + 1, x + 23, y + 2, red[3])
+        R(sp, x + 8, y + 2, x + 16, y + 3, "c1c4d8")
+    top = s.rect(x - 1, base - 33, x + 25, base - 30)
+    thing(sp, top, "steel", mode="hcyl")
+    for wx in (x + 2, x + 20):
+        wheel = s.circle(wx + 1, base - 1, 1.8)
+        thing(sp, wheel, "rubber")
+    # A spanner and a rag left on top.
+    sp.put(s.line([(x + 3, base - 34), (x + 11, base - 35)]), "c1c4d8")
+    P(sp, [(x + 2, base - 34), (x + 12, base - 35)], "eef0fa")
+    rag = s.poly([(x + 14, base - 33), (x + 17, base - 36), (x + 23, base - 35), (x + 22, base - 33)])
+    sp.put(rag, "e0a040")
+    sp.put(s.rect(x + 18, base - 33, x + 22, base - 31), "e0a040")
+
+
+def drum(sp, x, base, ramp, label):
+    s = sp.s
+    body = s.rect(x, base - 20, x + 14, base, r=1)
+    thing(sp, body, ramp, mode="vcyl")
+    for y in (base - 15, base - 6):
+        R(sp, x, y, x + 14, y + 1, ramp[0])
+        R(sp, x + 1, y + 1, x + 13, y + 2, ramp[3])
+    R(sp, x + 3, base - 13, x + 11, base - 8, "ecd8b0")
+    for k, c in enumerate(label):
+        P(sp, [(x + 4 + k * 2, base - 11), (x + 4 + k * 2, base - 10)], c)
+    top = s.ellipse(x + 7, base - 20, 7, 1.6)
+    sp.put(top, ramp[3])
+    sp.put(edge(top), ramp[0])
+    P(sp, [(x + 10, base - 20)], ramp[0])
+
+
+def tyre_stack(sp, x, base, n=4):
+    s = sp.s
+    for k in range(n):
+        y = base - k * 5
+        t = s.rect(x, y - 5, x + 20, y, r=2)
+        thing(sp, t, "rubber", mode="hcyl")
+        R(sp, x + 6, y - 5, x + 14, y - 4, "6a6688")
+        for tx in range(x + 2, x + 19, 3):
+            P(sp, [(tx, y - 2)], "0f0d1a")
+
+
+def armchair(sp, x, base):
+    s = sp.s
+    fabric = ["3a1830", "6a2c48", "9a4060", "c0607a", "e090a0"]
+    back = s.rect(x + 3, base - 30, x + 31, base - 12, r=5)
+    thing(sp, back, fabric)
+    seat = s.rect(x + 4, base - 14, x + 30, base - 6, r=2)
+    thing(sp, seat, fabric, mode="hcyl")
+    for ax in (x, x + 26):
+        arm = s.rect(ax, base - 20, ax + 8, base - 4, r=3)
+        thing(sp, arm, fabric)
+    for lx in (x + 2, x + 30):
+        R(sp, lx, base - 4, lx + 2, base, "3a1f22")
+    # Buttons, a cushion and a knitted throw.
+    for bx, by in ((x + 11, base - 24), (x + 17, base - 25), (x + 23, base - 24)):
+        P(sp, [(bx, by)], fabric[0])
+        P(sp, [(bx - 1, by - 1)], fabric[4])
+    cushion = s.rect(x + 7, base - 19, x + 16, base - 12, r=2)
+    thing(sp, cushion, RAMPS["gold"])
+    throw = s.poly([(x + 20, base - 22), (x + 28, base - 21), (x + 27, base - 6), (x + 20, base - 8)])
+    thing(sp, throw, TEAL, mode="vcyl")
+    for ty in range(base - 20, base - 7, 3):
+        R(sp, x + 21, ty, x + 27, ty + 1, TEAL[1])
+    for fx in range(x + 21, x + 27, 2):
+        P(sp, [(fx, base - 6)], TEAL[3])
+
+
+def floor_lamp(sp, x, base):
+    s = sp.s
+    sp.put(s.rect(x, base - 36, x + 1, base - 1), "2a2940")
+    sp.put(s.rect(x - 3, base - 2, x + 4, base), "2a2940")
+    shade = s.poly([(x - 3, base - 44), (x + 4, base - 44), (x + 7, base - 36), (x - 6, base - 36)])
+    thing(sp, shade, ["5a3a14", "c08a3a", "eec070", "ffe0a0", "fff4d0"], mode="vcyl")
+    sp.put(s.ellipse(x + 0.5, base - 35, 3, 1), "fff4d0")
+
+
+def side_table(sp, x, base):
+    s = sp.s
+    top = s.rect(x, base - 14, x + 14, base - 11)
+    thing(sp, top, "wood", mode="hcyl")
+    for lx in (x + 1, x + 12):
+        R(sp, lx, base - 11, lx + 1, base, "6e3a2c")
+    R(sp, x + 1, base - 5, x + 13, base - 4, "6e3a2c")
+    # A record player... well, a radio's at the bench: a stack of comics and a cup.
+    for k, ramp in enumerate((RAMPS["blue"], RAMPS["red"], RAMPS["gold"])):
+        b = s.rect(x + 2 - k % 2, base - 15 - k, x + 9 - k % 2, base - 14 - k)
+        sp.put(b, ramp[2])
+    mug(sp, x + 9, base - 14)
+
+
+def snake_plant(sp, x, base):
+    s = sp.s
+    for k, (dx, hgt, lean) in enumerate(((-3, 16, -2), (-1, 22, -1), (1, 19, 1), (3, 14, 2), (0, 12, 0))):
+        pts = [(x + dx, base - 5), (x + dx + lean, base - 5 - hgt)]
+        blade = s.poly([(x + dx - 1, base - 5), (x + dx + 1.5, base - 5), (x + dx + lean + 0.6, base - 5 - hgt),
+                        (x + dx + lean - 0.4, base - 5 - hgt + 1)])
+        thing(sp, blade, LEAF if k % 2 else LEAF_DARK, mode="vcyl")
+        sp.put(blade & (s.xs.astype(int) == int(x + dx)) & ((s.ys.astype(int) % 3) == 0), "c8e090")
+    pot(sp, x - 5, base - 6, x + 6, base, ["2a2940", "e8e2d0", "f4efe0", "ffffff", "ffffff"])
+
+
+def props():
+    """What stands round the parking spot."""
+    sp = Sprite(W, FH)
+    s = sp.s
+    # Left: a working corner.
+    tool_chest(sp, 8, 52)
+    drum(sp, 38, 50, RAMPS["blue"], ["d8343b", "d8343b", "2a1d36"])
+    tyre_stack(sp, 58, 52)
+    monstera(sp, 22, 88, size=1.3)
+    crate = s.rect(46, 74, 64, 90)
+    thing(sp, crate, ["3a1f22", "8a5a34", "b07a44", "c99258", "e0b278"], mode="flat")
+    for y in (79, 84):
+        R(sp, 47, y, 63, y + 1, "8a5a34")
+    succulents(sp, 50, 73)
+    can = s.rect(72, 82, 80, 90, r=1)
+    thing(sp, can, TEAL, mode="vcyl")
+    sp.put(s.line([(72, 84), (67, 79)]), TEAL[1])
+    sp.put(s.line([(74, 82), (76, 79), (78, 82)]), TEAL[0])
+    R(sp, 66, 90, 82, 91, "120a18", alpha=0.3)
+    # Right: a reading nook on a round rug.
+    rug_m = s.ellipse(272, 70, 34, 9)
+    sp.put(rug_m, "6a8a5a")
+    sp.put(s.ellipse(272, 70, 30, 7.5) & ~s.ellipse(272, 70, 27, 6.5), "e0c890")
+    sp.put(s.ellipse(272, 70, 20, 4.5) & ~s.ellipse(272, 70, 17, 3.5), "c0603a")
+    sp.put(s.ellipse(272, 70, 10, 2.2), "e0c890")
+    sp.put(edge(rug_m), "3a4a30")
+    floor_lamp(sp, 244, 66)
+    armchair(sp, 255, 68)
+    side_table(sp, 292, 70)
+    snake_plant(sp, 310, 90)
+    fern(sp, 233, 90)
+    pothos(sp, 300, 52, 5)
+    # Shadows under it all.
+    return sp
+
+
 def save(sp, name):
     sp.save_flat(os.path.join(OUT, name + ".png"))
 
@@ -1260,18 +1327,10 @@ def main():
     save(rug(), "rug")
     save(fixtures(), "fixtures")
     save(front(), "front")
-    save(corner(), "corner")
     save(window(), "window")
     save(lamp(True), "lamp_on")
     save(lamp(False), "lamp_off")
-    ids = sorted({os.path.basename(p).split("_back0_")[0] for p in glob.glob(os.path.join(VEHICLES, "*_back0_*.png"))}
-                 | {os.path.basename(p).split("_front0_")[0] for p in glob.glob(os.path.join(VEHICLES, "*_front0_*.png"))})
-    for vid in ids:
-        sp = tarp(vid)
-        if sp is None:
-            continue
-        write_png(os.path.join(OUT, "tarp_%s_cloth.png" % vid), sp.paint)
-        write_png(os.path.join(OUT, "tarp_%s_lines.png" % vid), sp.lines)
+    save(props(), "props")
 
 
 if __name__ == "__main__":

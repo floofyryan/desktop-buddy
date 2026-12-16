@@ -707,6 +707,10 @@ func tip(thing: Dictionary) -> String:
 # --- Drawing ------------------------------------------------------------------
 
 func _draw() -> void:
+	# Photos are cached for a few draws; trimmed here, before any is drawn,
+	# so none drawn this frame is freed under it.
+	if _photo_textures.size() > 6:
+		_photo_textures.clear()
 	draw_rect(Rect2(Vector2.ZERO, size), Color(Decor.find(Decor.WALLS, GameState.decor.wall).line))
 	draw_set_transform(_offset(), 0.0, Vector2.ONE * _zoom())
 	var hour := Scenery.hour()
@@ -882,7 +886,10 @@ func _draw_map() -> void:
 		TripMap.draw_round_line(self, trip_line(upcoming), UiTheme.GOLD, 2.6)
 	var current := GameState.trip()
 	_draw_dots(trip_line(current), ROAD)
-	var driven := _project(Route.road_line(current, GameState.trip_at))
+	# The road driven on this drive, which may have set off part-way along
+	# or from the far end.
+	var start := GameState.drive_start_feet()
+	var driven := _project(Route.road_between(current, mini(start, GameState.trip_at), maxi(start, GameState.trip_at)))
 	if driven.size() >= 2:
 		TripMap.draw_round_line(self, driven, Color(UiTheme.OUTLINE, 0.6), 4.5)
 		TripMap.draw_round_line(self, driven, ROAD, 2.8)
@@ -1125,8 +1132,6 @@ func _photo_texture(file: String) -> Texture2D:
 	if file == "" or not FileAccess.file_exists(file):
 		return null
 	if not _photo_textures.has(file):
-		if _photo_textures.size() > 6:
-			_photo_textures.clear()
 		var image := Image.load_from_file(file)
 		_photo_textures[file] = ImageTexture.create_from_image(image) if image else null
 	return _photo_textures[file]

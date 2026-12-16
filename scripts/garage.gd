@@ -4049,14 +4049,16 @@ class TravelMap extends Control:
 		for trip in Route.TRIPS:
 			_draw_dots(_road(driven_line(trip, Route.trip_feet(trip))), TO_DRIVE)
 		for trip in Route.TRIPS:
-			var at := -1
+			var line := PackedVector2Array()
 			if GameState.trips_done.get(trip.id, 0) > 0:
-				at = Route.trip_feet(trip)
+				line = _road(driven_line(trip, Route.trip_feet(trip)))
 			elif trip.id == GameState.trip_id:
-				at = GameState.trip_at
-			if at < 0:
+				# The drive you're on: from where it set off (part-way along,
+				# or the far end) to here.
+				var start := GameState.drive_start_feet()
+				line = _road(Route.road_between(trip, mini(start, GameState.trip_at), maxi(start, GameState.trip_at)))
+			else:
 				continue
-			var line := _road(driven_line(trip, at))
 			if line.size() >= 2:
 				TripMap.draw_round_line(self, line, Color(UiTheme.OUTLINE, 0.6), 4.0)
 				TripMap.draw_round_line(self, line, ROAD, 2.2)

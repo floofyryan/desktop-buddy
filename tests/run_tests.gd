@@ -527,6 +527,14 @@ func test_travel_map() -> void:
 	check(st_louis[-1].distance_to(Vector2(-90.2, 38.63)) < 0.1, "St. Louis's mile ends at St. Louis: %s" % st_louis[-1])
 	var halfway: PackedVector2Array = travel.driven_line(route66, sl + 10 * MILE)
 	check(halfway.size() > st_louis.size() and halfway[-1].x < st_louis[-1].x, "a bit past St. Louis, heading west")
+	# A stretch from part-way along (a drive of your own, or one driven backwards).
+	check(Route.road_between(route66, 0, Route.trip_feet(route66)) == whole, "the stretch from end to end is the whole road")
+	var stretch := Route.road_between(route66, sl, sl + 10 * MILE)
+	check(stretch[0].is_equal_approx(st_louis[-1]) and stretch[-1].is_equal_approx(halfway[-1]),
+			"the stretch from St. Louis runs from there to 10 miles on")
+	check(stretch.size() <= halfway.size() - st_louis.size() + 2, "and leaves out the road before it")
+	var middle := Route.road_between(route66, sl + 2 * MILE, sl + 4 * MILE)
+	check(middle.size() >= 2 and middle[0].distance_to(middle[-1]) > 0.0, "a stretch inside one leg: %s" % middle)
 
 
 func test_road_signs() -> void:

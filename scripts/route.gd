@@ -1771,6 +1771,18 @@ static func road_line(trip: Dictionary, at: int) -> PackedVector2Array:
 	return line
 
 
+## The road of `trip` from `from` feet in to `to` feet in (`from` <= `to`),
+## as [lon, lat] points through its via points.
+static func road_between(trip: Dictionary, from: int, to: int) -> PackedVector2Array:
+	var before := road_line(trip, from)
+	var whole := road_line(trip, to)
+	var line := PackedVector2Array([before[-1]])
+	for i in range(before.size() - 1, whole.size()):
+		if not whole[i].is_equal_approx(line[-1]):
+			line.append(whole[i])
+	return line
+
+
 ## How long a trip is.
 static func trip_feet(trip: Dictionary) -> int:
 	return trip.stops[-1].miles * FEET_PER_MILE

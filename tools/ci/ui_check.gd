@@ -101,7 +101,7 @@ func _run() -> void:
 	_note("garage %s visible %s focused %s content scale %s; buddy window %s hitbox %s" % [Rect2i(g.position, g.size),
 			g.visible, g.has_focus(), g.content_scale_factor, Rect2i(buddy._window.position, buddy._window.size),
 			buddy._window.mouse_passthrough_polygon])
-	_note("driver %s, %s" % [OS.get_current_rendering_driver_name(), RenderingServer.get_video_adapter_name()])
+	_note("driver %s, %s" % [RenderingServer.get_current_rendering_driver_name(), RenderingServer.get_video_adapter_name()])
 	_note("tour visible %s step %s tab %s" % [g._tour.visible if g._tour else null, g._tour_step, g._tabs.current_tab])
 	await _shot("1_start")
 	await _click(g, g._tour_next)

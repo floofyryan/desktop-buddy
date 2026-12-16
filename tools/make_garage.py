@@ -656,8 +656,10 @@ def bench(sp):
     wood = RAMPS["wood"]
     x0, x1 = A(256), A(704)
     top = A(414)
-    # Shadow on the wall behind.
+    # Shadow on the wall behind, and on the floor under it.
     R(sp, x0 + 1, top + 4, x1 - 1, FLOOR, "120a18", alpha=0.18)
+    R(sp, x0 - 1, FLOOR, x1 + 3, FLOOR + 2, "120a18", alpha=0.42)
+    R(sp, x0 + 1, FLOOR + 2, x1 + 5, FLOOR + 4, "120a18", alpha=0.2)
     # Legs, a shelf low down, and what's stored there.
     for lx in (x0 + 2, x1 - 6):
         leg = sp.s.rect(lx, top + 3, lx + 4, FLOOR + 1)
@@ -1152,6 +1154,11 @@ def lamp(on):
 
 def tool_chest(sp, x, base):
     s = sp.s
+    # Its right side, in shade, going back.
+    side = s.poly([(x + 24, base - 30), (x + 28, base - 34), (x + 28, base - 6), (x + 24, base - 2)])
+    sp.put(side, RAMPS["red"][1])
+    sp.put(side & s.below(base - 14), RAMPS["red"][0])
+    sp.put(edge(side), OUTLINE)
     body = s.rect(x, base - 30, x + 24, base - 2)
     thing(sp, body, "red", mode="flat")
     red = RAMPS["red"]
@@ -1558,17 +1565,21 @@ def rug_checker():
 
 def cardboard(sp, x0, y0, x1, y1, seed=0, open_top=False):
     s = sp.s
-    box = s.rect(x0, y0, x1, y1)
-    thing(sp, box, ["4a2e1c", "9a6a3a", "c08a50", "d8a868", "ecc890"], mode="flat")
-    R(sp, x0 + 1, y0 + 1, x1 - 1, y0 + 2, "ecc890")
+    card = ["4a2e1c", "9a6a3a", "c08a50", "d8a868", "ecc890"]
+    fx0, fy0, fx1, fy1 = box3d(sp, x0, y0, x1, y1, card, depth=3)
     mid = (x0 + x1) // 2
-    R(sp, mid, y0 + 1, mid + 1, y1 - 1, "9a6a3a")
-    R(sp, mid - 3, y0 + 1, mid + 4, y0 + 3, "d8c8a0")  # tape
+    # Tape over the top and down the front.
+    sp.put(s.poly([(mid - 2, y0 + 3), (mid + 1, y0), (mid + 4, y0), (mid + 1, y0 + 3)]), "e8dcb8")
+    R(sp, mid - 2, fy0, mid + 1, fy0 + 3, "d8c8a0")
     if open_top:
-        sp.put(s.poly([(x0, y0), (x0 - 3, y0 - 4), (x0 + 5, y0 - 3), (x0 + 6, y0)]), "c08a50")
-        sp.put(s.poly([(x1, y0), (x1 + 3, y0 - 4), (x1 - 5, y0 - 3), (x1 - 6, y0)]), "9a6a3a")
-    # A dent.
-    P(sp, [(x0 + 2 + seed % 5, y1 - 3), (x0 + 3 + seed % 5, y1 - 4)], "9a6a3a")
+        sp.put(s.poly([(x0, y0 + 3), (x0 - 3, y0 - 2), (x0 + 6, y0 - 2), (x0 + 6, y0 + 3)]), card[3])
+        sp.put(edge(s.poly([(x0, y0 + 3), (x0 - 3, y0 - 2), (x0 + 6, y0 - 2), (x0 + 6, y0 + 3)])), OUTLINE)
+        sp.put(s.poly([(x1 - 3, y0), (x1 + 2, y0 - 4), (x1 - 4, y0 - 4), (x1 - 8, y0)]), card[1])
+        sp.put(s.poly([(x0 + 3, y0 + 1), (x1 - 4, y0 + 1), (x1 - 6, y0 + 3), (x0 + 1, y0 + 3)]), card[0])
+    # A dent and a smudged arrow.
+    P(sp, [(fx0 + 2 + seed % 5, fy1 - 3), (fx0 + 3 + seed % 5, fy1 - 4)], card[1])
+    ax = fx1 - 5
+    P(sp, [(ax, fy0 + 3), (ax - 1, fy0 + 4), (ax + 1, fy0 + 4), (ax, fy0 + 5), (ax, fy0 + 6)], card[0])
 
 
 def dead_plant(sp, x, base):
@@ -1584,6 +1595,100 @@ def dead_plant(sp, x, base):
 def old_barrel(sp, x, base):
     drum(sp, x, base, RUST, ["3a1612", "3a1612", "3a1612"])
     sp.put(sp.s.rect(x + 2, base - 18, x + 12, base - 2) & (noise(W, FH, 2, x) > 0.2), RUST[1])
+
+
+# --- Depth: boxes with a top and a side, and shadows on the floor -----------------
+
+def box3d(sp, x0, y0, x1, y1, ramp, depth=3, outline=OUTLINE):
+    """A box seen a little from above and the left: its front, a lit top and a
+    shaded right side, `depth` pixels deep. Returns the front's rect."""
+    s = sp.s
+    d = depth
+    front = s.rect(x0, y0 + d, x1 - d, y1)
+    top = s.poly([(x0, y0 + d), (x0 + d, y0), (x1, y0), (x1 - d, y0 + d)])
+    side = s.poly([(x1 - d, y0 + d), (x1, y0), (x1, y1 - d), (x1 - d, y1)])
+    sp.put(front, ramp[2])
+    sp.put(front & s.below(y1 - 2.5), ramp[1])
+    sp.put(top, ramp[4])
+    sp.put(side, ramp[1])
+    sp.put(side & s.below(y1 - d - 2), ramp[0])
+    whole = front | top | side
+    sp.put(edge(whole), outline)
+    # The near edges catch the light.
+    sp.put(s.line([(x0 + 1, y0 + d), (x1 - d - 1, y0 + d)]), mix(ramp[3], ramp[4], 0.5))
+    return (x0, y0 + d, x1 - d, y1)
+
+
+def crate(sp, x0, y0, x1, y1):
+    wood = ["3a1f22", "8a5a34", "b07a44", "c99258", "e0b278"]
+    fx0, fy0, fx1, fy1 = box3d(sp, x0, y0, x1, y1, wood)
+    for y in range(fy0 + 4, fy1 - 1, 5):
+        R(sp, fx0 + 1, y, fx1, y + 1, wood[1])
+    R(sp, fx0 + 1, fy0 + 1, fx0 + 2, fy1 - 1, wood[1])
+    R(sp, fx1 - 2, fy0 + 1, fx1 - 1, fy1 - 1, wood[1])
+    return fx0, fy0, fx1, fy1
+
+
+def _components(solid):
+    """The separate blobs in a mask (8-connected), as lists of (y, x)."""
+    h, w = solid.shape
+    seen = np.zeros_like(solid)
+    blobs = []
+    for y0, x0 in zip(*np.nonzero(solid)):
+        if seen[y0, x0]:
+            continue
+        stack, blob = [(y0, x0)], []
+        seen[y0, x0] = True
+        while stack:
+            y, x = stack.pop()
+            blob.append((y, x))
+            for dy in (-1, 0, 1):
+                for dx in (-1, 0, 1):
+                    ny, nx = y + dy, x + dx
+                    if 0 <= ny < h and 0 <= nx < w and solid[ny, nx] and not seen[ny, nx]:
+                        seen[ny, nx] = True
+                        stack.append((ny, nx))
+        blobs.append(blob)
+    return blobs
+
+
+def ground_shadows(sp, flat=None, lean=0.75, squash=0.22):
+    """Gives everything standing on the floor a shadow: dark where it touches
+    the floor, and a softer one cast back and to the right (away from the
+    window light), as if the object were laid down behind itself. `flat` marks
+    what lies flat on the floor (rugs) and casts nothing."""
+    s = sp.s
+    solid = (sp.lines[..., 3] >= 200) | (sp.paint[..., 3] >= 200)
+    if flat is not None:
+        solid &= ~flat
+    cast = s.empty()
+    contact = s.empty()
+    for blob in _components(solid):
+        if len(blob) < 10:
+            continue
+        ys = np.array([b[0] for b in blob])
+        xs = np.array([b[1] for b in blob])
+        bottom = ys.max()
+        tall = bottom - ys
+        tx = np.clip(np.round(xs + tall * lean).astype(int), 0, sp.w - 1)
+        for k in (0.0, 0.5):  # two rows per pixel, so the shadow has no gaps
+            ty = np.clip(np.round(bottom - tall * squash - k).astype(int), 0, sp.h - 1)
+            cast[ty, tx] = True
+        feet = xs[ys >= bottom - 2]
+        x0, x1 = feet.min(), feet.max()
+        rx = (x1 - x0) / 2 + 2
+        contact |= s.ellipse((x0 + x1) / 2 + 1.5, bottom + 1, rx, max(2, min(4, rx * 0.25)))
+    # Fill the pinholes the projection leaves, then keep the shadow off the objects.
+    p = np.pad(cast, 1)
+    cast |= p[:-2, 1:-1] & p[2:, 1:-1]
+    cast |= p[1:-1, :-2] & p[1:-1, 2:]
+    sp.put(cast & ~contact & ~solid, "1a1020", alpha=0.4)
+    sp.put(contact & ~solid, "120a18", alpha=0.62)
+
+
+def shadowed(sp):
+    ground_shadows(sp, flat=getattr(sp, "flat", None))
+    return sp
 
 
 def junk_corner():
@@ -1795,6 +1900,7 @@ def reading_corner():
     sp.put(s.ellipse(272, 70, 20, 4.5) & ~s.ellipse(272, 70, 17, 3.5), "c0603a")
     sp.put(s.ellipse(272, 70, 10, 2.2), "e0c890")
     sp.put(edge(rug_m), "3a4a30")
+    sp.flat = rug_m
     floor_lamp(sp, 244, 66)
     armchair(sp, 255, 68)
     side_table(sp, 292, 70)
@@ -1811,11 +1917,8 @@ def workshop_corner():
     drum(sp, 38, 50, RAMPS["blue"], ["d8343b", "d8343b", "2a1d36"])
     tyre_stack(sp, 58, 52)
     monstera(sp, 22, 88, size=1.3)
-    crate = s.rect(46, 74, 64, 90)
-    thing(sp, crate, ["3a1f22", "8a5a34", "b07a44", "c99258", "e0b278"], mode="flat")
-    for y in (79, 84):
-        R(sp, 47, y, 63, y + 1, "8a5a34")
-    succulents(sp, 50, 73)
+    crate(sp, 45, 72, 66, 90)
+    succulents(sp, 50, 75)
     can = s.rect(72, 82, 80, 90, r=1)
     thing(sp, can, TEAL, mode="vcyl")
     sp.put(s.line([(72, 84), (67, 79)]), TEAL[1])
@@ -1826,6 +1929,11 @@ def workshop_corner():
 
 def arcade_cabinet(sp, x, base, ramp, screen):
     s = sp.s
+    side = s.poly([(x + 22, base - 22), (x + 26, base - 26), (x + 26, base - 4), (x + 22, base)])
+    side |= s.poly([(x + 18, base - 48), (x + 22, base - 52), (x + 22, base - 30), (x + 18, base - 26)])
+    sp.put(side, ramp[1])
+    sp.put(side & s.below(base - 14), ramp[0])
+    sp.put(edge(side), OUTLINE)
     body = s.poly([(x, base), (x, base - 44), (x + 4, base - 48), (x + 18, base - 48), (x + 18, base - 26),
                    (x + 22, base - 22), (x + 22, base)])
     thing(sp, body, ramp, mode="flat")
@@ -1869,10 +1977,9 @@ def arcade_corner():
         c = s.rect(cx, 84, cx + 4, 91, r=0.6)
         thing(sp, c, ["red", "cyan"][k], mode="vcyl")
         R(sp, cx + 1, 84, cx + 3, 85, "eef0fa")
-    crate = s.rect(286, 78, 304, 92)
-    thing(sp, crate, ["3a1f22", "8a5a34", "b07a44", "c99258", "e0b278"], mode="flat")
     for k in range(5):
-        R(sp, 288 + k * 3, 74, 290 + k * 3, 79, ["d8343b", "4466cc", "f7cf4a", "4ba65a", "7d48a8"][k])
+        R(sp, 288 + k * 3, 73, 290 + k * 3, 80, ["d8343b", "4466cc", "f7cf4a", "4ba65a", "7d48a8"][k])
+    crate(sp, 285, 76, 306, 92)
     snake_plant(sp, 312, 92)
     return sp
 
@@ -1961,10 +2068,9 @@ def music_corner():
     P(sp, [(237, 49), (244, 49), (237, 51), (244, 51)], "c1c4d8")
     sp.put(s.line([(234, 92), (240, 86), (246, 92)]), "2a2940")
     # A crate of records.
-    crate = s.rect(270, 80, 290, 92)
-    thing(sp, crate, ["3a1f22", "8a5a34", "b07a44", "c99258", "e0b278"], mode="flat")
     for k in range(6):
-        R(sp, 272 + k * 3, 75, 274 + k * 3, 81, ["d8343b", "2e2a3a", "f7cf4a", "4466cc", "e8739a", "4ba65a"][k])
+        R(sp, 272 + k * 3, 74, 274 + k * 3, 81, ["d8343b", "2e2a3a", "f7cf4a", "4466cc", "e8739a", "4ba65a"][k])
+    crate(sp, 269, 77, 292, 92)
     snake_plant(sp, 310, 92)
     return sp
 
@@ -2047,10 +2153,10 @@ def main():
         save(maker(), "rug_" + name)
     for name, maker in (("junk", junk_corner), ("workshop", workshop_corner), ("camping", campsite_corner),
                         ("garden", garden_corner), ("gym", gym_corner)):
-        save(maker(), "left_" + name)
+        save(shadowed(maker()), "left_" + name)
     for name, maker in (("boxes", couch_corner), ("reading", reading_corner), ("kitchen", kitchen_corner),
                         ("arcade", arcade_corner), ("music", music_corner)):
-        save(maker(), "right_" + name)
+        save(shadowed(maker()), "right_" + name)
     save(fixtures(), "fixtures")
     save(front(), "front")
     save(wear(), "wear")

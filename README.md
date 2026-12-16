@@ -21,6 +21,7 @@ Pushing a tag such as `v1.0` also publishes the zips as a GitHub release.
    python -m pip install -r tools\requirements.txt
    ```
 4. Open Godot, click **Import**, select `project.godot`, and press **F5**.
+   Godot 4.4 and newer show a running game inside the editor's **Game** tab, where your buddy can't get out onto the desktop and some buttons don't respond. Turn that off once: in the Game tab, click the menu next to **Embed** (three dots) and untick **Embed Game on Next Play**, or set *Editor > Editor Settings > Run > Window Placement > Game Embed Mode* to *Disabled*. The game tells you if it finds itself in the Game tab.
 
 The game starts the key counter automatically. The Garage shows whether it's connected.
 

@@ -363,7 +363,12 @@ func _build_tour() -> void:
 	_tour.offset_right = -24
 	_tour.offset_bottom = -56
 	_tour.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	_root.add_sibling(_tour)
+	# On a layer of its own above the rest of the Garage, so its buttons get
+	# the clicks rather than whatever is under the card (the garage room).
+	var layer := CanvasLayer.new()
+	layer.layer = 5
+	_root.add_sibling(layer)
+	layer.add_child(_tour)
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 6)
 	_tour.add_child(column)

@@ -259,6 +259,11 @@ func _ready() -> void:
 			GameState.update_told = version
 			get_tree().create_timer(2.0).timeout.connect(say.bind(
 					"Desktop Buddy %s is out! The Garage's Settings has the link." % version, 6.0)))
+	# Run from the Godot editor, 4.4 and later show the game inside the
+	# editor's Game tab, where a desktop buddy can't get out onto the desktop
+	# (and its windows don't take clicks properly). Say how to run it properly.
+	if running_in_editor_tab():
+		get_tree().create_timer(0.5).timeout.connect(func(): OS.alert(EMBEDDED_HELP, "Desktop Buddy"))
 	# The Garage opens with the game, so there's always a window to find
 	# (the buddy itself is small, down by the taskbar).
 	if GameState.settings.garage_at_start and DisplayServer.get_name() != "headless":
@@ -617,6 +622,17 @@ func _on_any_screen(point: Vector2) -> bool:
 		if rect.grow(64).has_point(point + ART_SIZE * SCALE / 2.0):
 			return true
 	return false
+
+
+const EMBEDDED_HELP := "Desktop Buddy is running inside Godot's Game tab, where it can't drive along your desktop " \
+		+ "and some of its buttons won't respond.\n\nTo run it properly: in Godot's Game tab, click the menu " \
+		+ "next to the Embed button (three dots) and untick \"Embed Game on Next Play\", then press Run again. " \
+		+ "(Or Editor > Editor Settings > Run > Window Placement > Game Embed Mode: Disabled.)"
+
+
+## Whether the game is shown inside the Godot editor's Game tab.
+static func running_in_editor_tab() -> bool:
+	return Engine.has_method("is_embedded_in_editor") and Engine.call("is_embedded_in_editor")
 
 
 ## Waves from the road (the Garage's "Where's my buddy?"): a flash, a honk

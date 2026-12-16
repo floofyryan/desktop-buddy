@@ -373,7 +373,7 @@ def wall_stripes(look):
 
 # --- Floors ----------------------------------------------------------------------
 
-SPOT = (104, 12, 216, 92)  # the parking spot, from the floor's top (the room's SPOT)
+SPOT = (96, 12, 224, 92)  # the parking spot, from the floor's top (the room's SPOT)
 
 
 def spot_paint(sp, back):

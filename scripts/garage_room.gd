@@ -53,7 +53,8 @@ const SHELF_SIDES := [Vector2(14, 250), Vector2(710, 946)]
 const PER_SHELF := 7
 const SOUVENIR_SIZE := 32.0
 ## The parking spot on the floor, where the ride you're on is parked.
-const SPOT := Rect2(312, 492, 336, 240)
+const SPOT := Rect2(288, 492, 384, 240)
+const PLATE_HEIGHT := 32.0  ## the name plate along the front of the spot
 ## The ride picker, over the room: a spot for every vehicle, in rows.
 const PICKER := Rect2(96, 72, 768, 600)
 const PICKER_COLUMNS := 6
@@ -1537,15 +1538,23 @@ func _draw_parking() -> void:
 	if _hover.get("kind") == "parking":
 		draw_rect(SPOT.grow(-2), UiTheme.GOLD, false, 2.5)
 	var layers := _layers(id) if id != "feet" else []
+	var plate := Rect2(SPOT.get_center().x - 92, SPOT.end.y - PLATE_HEIGHT - 4, 184, PLATE_HEIGHT)
 	if layers.is_empty():
-		_text(Vector2(SPOT.get_center().x, SPOT.end.y - 70), "Click to pick a ride", 15, Color(LABEL, 0.85))
+		_draw_plate(plate, "ON FOOT", "Click to pick a ride")
 	else:
 		var first: Texture2D = layers[0].lines if layers[0].lines else layers[0].paint
 		var art := first.get_size()
-		var room := SPOT.size - Vector2(40, 44)
-		var zoom := minf(ART, minf(room.x / art.x, room.y / art.y))
-		var shown := art * zoom
-		var at := Rect2(Vector2(SPOT.get_center().x - shown.x / 2.0, SPOT.end.y - 18 - shown.y).floor(), shown)
+		# As big as fits: the spot's floor, above its name plate.
+		var room := Vector2(SPOT.size.x - 24, plate.position.y - SPOT.position.y - 10)
+		var zoom := minf(5.0, minf(room.x / art.x, room.y / art.y))
+		var shown := (art * zoom).round()
+		var at := Rect2(Vector2(SPOT.get_center().x - shown.x / 2.0, plate.position.y - 6 - shown.y).floor(), shown)
+		# A warm pool of light under it, as if from a lamp overhead.
+		for k in 4:
+			var glow := Vector2(SPOT.get_center().x, at.end.y - 4)
+			draw_set_transform(_offset() + glow * _zoom(), 0.0, Vector2(_zoom() * (1.0 + k * 0.25), _zoom() * (0.22 + k * 0.06)))
+			draw_circle(Vector2.ZERO, shown.x * 0.42, Color(1, 0.85, 0.55, 0.05))
+			draw_set_transform(_offset(), 0.0, Vector2.ONE * _zoom())
 		if id == _rolling:
 			# Out of the spot and back in again, with a puff of dust behind.
 			var t := clampf(float(Time.get_ticks_msec() - _rolling_ms) / ROLL_MS, 0.0, 1.0)
@@ -1554,10 +1563,33 @@ func _draw_parking() -> void:
 				var puff := Vector2(at.position.x - 6 - k * 12, at.end.y - 8 - k * 4)
 				draw_circle(puff, (8.0 - k * 2) * sin(PI * t), Color(0.85, 0.82, 0.75, 0.5 * sin(PI * t)))
 		_draw_vehicle(layers, at, GameState.paint_color(Time.get_ticks_msec() / 1000.0))
+		var item := Catalog.find("vehicle", id)
+		_draw_plate(plate, String(item.get("name", "")).to_upper(), "%s ft per key" % Fmt.number(item.get("feet", 0)))
 	if _walker and _walker.visible:
 		draw_set_transform(_offset() + Vector2(_walk_x, WALK_Y) * _zoom(), 0.0, Vector2(_zoom() * 2.2, _zoom() * 0.6))
 		draw_circle(Vector2.ZERO, 8.0, Color(0, 0, 0, 0.28))
 		draw_set_transform(_offset(), 0.0, Vector2.ONE * _zoom())
+
+
+## A licence plate along the front of the spot: the ride's name, and a
+## smaller line under it.
+func _draw_plate(r: Rect2, name: String, line: String) -> void:
+	r = _snap(r)
+	draw_rect(Rect2(r.position + Vector2(3, 3), r.size), Color(0.07, 0.04, 0.1, 0.45))
+	draw_rect(r.grow(3), UiTheme.OUTLINE)
+	draw_rect(r, Color("ecd8b0"))
+	draw_rect(Rect2(r.position, Vector2(r.size.x, 3)), Color("fff6e3"))
+	draw_rect(Rect2(r.position.x, r.end.y - 3, r.size.x, 3), Color("c9a27e"))
+	draw_rect(Rect2(r.position.x, r.position.y, 6, r.size.y), Color("d8343b"))
+	draw_rect(Rect2(r.end.x - 6, r.position.y, 6, r.size.y), Color("d8343b"))
+	for x in [r.position.x + 12, r.end.x - 15]:
+		draw_rect(Rect2(x, r.get_center().y - 2, 3, 3), Color("9496b0"))
+	var font := _font()
+	var width := r.size.x - 36
+	draw_string(font, Vector2(r.position.x + 18, r.position.y + 16), name, HORIZONTAL_ALIGNMENT_CENTER, width, 14,
+			Color("2a1d36"))
+	draw_string(font, Vector2(r.position.x + 18, r.position.y + 27), line, HORIZONTAL_ALIGNMENT_CENTER, width, 10,
+			Color("7d4630"))
 
 
 ## The ride picker: a spot for every ride, with the ones you've unlocked

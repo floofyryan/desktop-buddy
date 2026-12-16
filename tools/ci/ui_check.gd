@@ -11,7 +11,7 @@ var _ps := ""
 func _ready() -> void:
 	_ps = OS.get_user_data_dir().path_join("click.ps1")
 	var file := FileAccess.open(_ps, FileAccess.WRITE)
-	file.store_string("""param([int]$x, [int]$y, [string]$shot)
+	file.store_string("""param([int]$x, [int]$y, [string]$shot, [string]$mode)
 Add-Type @'
 using System; using System.Runtime.InteropServices;
 public class M {
@@ -29,7 +29,7 @@ if ($shot) {
   exit
 }
 [M]::SetCursorPos($x, $y) | Out-Null
-Start-Sleep -Milliseconds 150
+if ($mode -eq 'move') { exit }
 [M]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero)
 Start-Sleep -Milliseconds 60
 [M]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero)
@@ -47,10 +47,18 @@ func _ps_run(args: Array) -> void:
 	OS.execute("powershell", ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", _ps] + args)
 
 
+## Moves the mouse there, lets the game see it for a moment (as when a
+## person moves to a button), then clicks.
+func _move_and_click(at: Vector2) -> void:
+	_ps_run(["-x", str(int(at.x)), "-y", str(int(at.y)), "-mode", "move"])
+	await get_tree().create_timer(0.3).timeout
+	_ps_run(["-x", str(int(at.x)), "-y", str(int(at.y)), "-mode", "click"])
+
+
 ## Moves the system mouse to a control in the Garage and clicks it.
 func _click(garage: Window, control: Control) -> void:
 	var at: Vector2 = Vector2(garage.position) + garage.get_final_transform() * control.get_global_rect().get_center()
-	_ps_run([str(int(at.x)), str(int(at.y)), ""])
+	await _move_and_click(at)
 	await get_tree().create_timer(0.6).timeout
 	var hovered := garage.gui_get_hovered_control()
 	_note("clicked %s at %s: hovered after = %s" % [control.get("text") if control.get("text") else control.name, at,
@@ -59,7 +67,7 @@ func _click(garage: Window, control: Control) -> void:
 
 func _shot(name: String) -> void:
 	var path := OS.get_user_data_dir().path_join(name + ".png")
-	_ps_run(["0", "0", path])
+	_ps_run(["-shot", path])
 	var image := Image.load_from_file(path)
 	if image == null:
 		_note("screenshot %s failed" % name)
@@ -96,7 +104,7 @@ func _run() -> void:
 	await _shot("2_after_next")
 	var skip: Button = g._tour.find_children("*", "Button", true, false)[0]
 	await _click(g, skip)
-	_note("after Skip: tour visible %s tab %s" % [g._tour.visible, g._tabs.current_tab])
+	_note("after Skip: tour visible %s step %s tab %s" % [g._tour.visible, g._tour_step, g._tabs.current_tab])
 	# A tab, and a button on a page.
 	var bar: TabBar = g._tabs.get_tab_bar()
 	await _click_at(g, bar.get_global_rect().position + bar.get_tab_rect(7).get_center(), "Stats tab")
@@ -113,7 +121,7 @@ func _run() -> void:
 
 func _click_at(garage: Window, point: Vector2, what: String) -> void:
 	var at: Vector2 = Vector2(garage.position) + garage.get_final_transform() * point
-	_ps_run([str(int(at.x)), str(int(at.y)), ""])
+	await _move_and_click(at)
 	await get_tree().create_timer(0.6).timeout
 	_note("clicked %s at %s" % [what, at])
 

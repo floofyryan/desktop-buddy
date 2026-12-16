@@ -230,8 +230,11 @@ func _keep_clear_of_buddy() -> void:
 	if not me.intersects(road) or road.position.y < usable.position.y + usable.size.y / 2:
 		return  # clear of it already, or it's up the screen
 	var room_above := road.position.y - usable.position.y - 8
-	if room_above < min_size.y:
-		return  # no room: leave it be
+	if room_above < 240:
+		return  # no real room: leave it be
+	# The pages scroll, so the Garage can be shorter than its usual smallest
+	# size; that beats having the buddy's window over its buttons.
+	min_size.y = mini(min_size.y, room_above)
 	size.y = mini(size.y, room_above)
 	position = Vector2i(position.x, usable.position.y + (room_above - size.y) / 2)
 

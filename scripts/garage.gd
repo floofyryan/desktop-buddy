@@ -487,9 +487,19 @@ func _build_ui() -> void:
 ## The garage room (see GarageRoom): the Garage's home, with a way to
 ## everything else.
 func _build_room(holder: VBoxContainer) -> void:
+	var middle := HBoxContainer.new()
+	middle.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	middle.add_theme_constant_override("separation", 8)
+	holder.add_child(middle)
 	_room = GarageRoom.new()
 	_room.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	holder.add_child(_room)
+	_room.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	middle.add_child(_room)
+	_decor_panel = ScrollContainer.new()
+	_decor_panel.custom_minimum_size.x = 230
+	_decor_panel.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_decor_panel.visible = false
+	middle.add_child(_decor_panel)
 	var reflection := PilotPreview.new()
 	reflection.follow_loadout = true
 	_room.set_reflection(reflection)
@@ -513,11 +523,99 @@ func _build_room(holder: VBoxContainer) -> void:
 	show.text = "Show in folder"
 	show.visible = false
 	row.add_child(show)
+	var decorate := Button.new()
+	decorate.text = "Decorate"
+	decorate.tooltip_text = "Change the walls, floor, lamps and curtains, frame a picture and arrange your souvenirs"
+	decorate.toggle_mode = true
+	row.add_child(decorate)
+	_decorate_button = decorate
+	decorate.toggled.connect(_show_decor)
+	_room.decorate_requested.connect(func(): decorate.button_pressed = true)
 	var share := Button.new()
 	share.text = "Share my garage"
 	share.tooltip_text = "Save a picture of your garage (the map, your vehicles and souvenirs) to share"
 	row.add_child(share)
 	share.pressed.connect(func(): _save_image(garage_picture(), GarageRoom.DESIGN, "My garage.png", saved, show))
+
+
+var _decor_panel: ScrollContainer
+var _decorate_button: Button
+
+
+## Shows or hides the Decorate panel beside the room (built fresh each time,
+## so what's unlocked is up to date).
+func _show_decor(on: bool) -> void:
+	_room.arranging = false
+	for child in _decor_panel.get_children():
+		child.queue_free()
+	_decor_panel.visible = on
+	if not on:
+		return
+	var list := VBoxContainer.new()
+	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	list.add_theme_constant_override("separation", 6)
+	_decor_panel.add_child(list)
+	var trips := GameState.trips_completed()
+	var weeks := GameState.weeks_done.size()
+	for kind in [["wall", "Walls"], ["floor", "Floor"], ["lamps", "Lamps"], ["curtains", "Curtains"]]:
+		_add_heading(list, kind[1])
+		var group := ButtonGroup.new()
+		for look in Decor.KINDS[kind[0]]:
+			var button := Button.new()
+			button.toggle_mode = true
+			button.button_group = group
+			button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+			button.text = look.name
+			button.button_pressed = GameState.decor[kind[0]] == look.id
+			if not Decor.unlocked(look, trips, weeks):
+				button.disabled = true
+				button.text = "%s (locked)" % look.name
+				button.tooltip_text = Decor.hint(look)
+			button.pressed.connect(GameState.set_decor.bind(kind[0], look.id))
+			list.add_child(button)
+
+	_add_heading(list, "Picture frame")
+	var frame := OptionButton.new()
+	frame.fit_to_longest_item = false
+	frame.clip_text = true
+	frame.add_item("Nothing in it")
+	frame.set_item_metadata(0, "")
+	var stops := GameState.postcards.keys()
+	stops.sort_custom(func(a, b): return str(GameState.postcards[a]) > str(GameState.postcards[b]))
+	for id in stops:
+		var stop := Route.find(id)
+		if not stop.is_empty():
+			frame.add_item("Postcard: %s" % Route.label(stop))
+			frame.set_item_metadata(frame.item_count - 1, "postcard:" + id)
+	var photos := GameState.photos.slice(maxi(0, GameState.photos.size() - 20))
+	photos.reverse()
+	for photo in photos:
+		frame.add_item("Photo: %s" % photo.get("place", "on the road"))
+		frame.set_item_metadata(frame.item_count - 1, "photo:" + str(photo.get("file", "")))
+	for i in frame.item_count:
+		if frame.get_item_metadata(i) == GameState.decor.frame:
+			frame.select(i)
+	frame.item_selected.connect(func(i): GameState.set_decor("frame", frame.get_item_metadata(i)))
+	list.add_child(frame)
+
+	_add_heading(list, "Souvenirs")
+	var arrange := CheckButton.new()
+	arrange.text = "Arrange souvenirs"
+	arrange.tooltip_text = "Click a souvenir in the garage, then the spot to move it to"
+	arrange.toggled.connect(func(value): _room.arranging = value)
+	list.add_child(arrange)
+	var reset := Button.new()
+	reset.text = "Put them back"
+	reset.tooltip_text = "Every souvenir back where it started"
+	reset.pressed.connect(func(): GameState.set_decor("spots", {}))
+	list.add_child(reset)
+	var note := _dim_label("New looks come from finishing trips and doing weekly challenges.")
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	list.add_child(note)
+	var done := Button.new()
+	done.text = "Done"
+	done.pressed.connect(func(): _decorate_button.button_pressed = false)
+	list.add_child(done)
 
 
 ## A copy of the garage room, with your buddy in it, for a picture.

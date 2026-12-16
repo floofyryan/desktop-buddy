@@ -11,6 +11,8 @@ signal feet_changed
 signal loadout_changed
 ## The character's skin, hair or face changed (see scripts/look.gd).
 signal look_changed
+## The garage was done up differently (see Decor).
+signal decor_changed
 signal settings_changed
 ## After each batch of keystrokes.
 signal keys_counted(keys: int)
@@ -108,6 +110,9 @@ var total_keys := 0
 var owned := {}  # item id -> true (only items that aren't free)
 var loadout := Catalog.DEFAULT_LOADOUT.duplicate()
 var look := Look.DEFAULT.duplicate()
+## How the garage is done up: Decor.DEFAULT's walls, floor, lamps, curtains,
+## framed picture and souvenir spots.
+var decor := Decor.DEFAULT.duplicate(true)
 var engine_level := 0
 var history := {}  # "YYYY-MM-DD" -> keys typed that day
 var achievements := {}  # achievement id -> true
@@ -1086,6 +1091,14 @@ func set_look(part: String, value) -> void:
 	look_changed.emit()
 
 
+## Changes one part of the garage's look (Decor.KINDS, "frame" or "spots").
+func set_decor(part: String, value) -> void:
+	decor[part] = value
+	decor = Decor.cleaned(decor, Decor.MAX_SPOTS)
+	_dirty = true
+	decor_changed.emit()
+
+
 func replace_look(new_look: Dictionary) -> void:
 	look = Look.cleaned(new_look)
 	_dirty = true
@@ -1248,6 +1261,7 @@ func save_game() -> void:
 		owned = owned.keys(),
 		loadout = loadout,
 		look = look,
+		decor = decor,
 		engine_level = engine_level,
 		history = history,
 		achievements = achievements.keys(),
@@ -1556,6 +1570,7 @@ func load_game() -> void:
 			weeks_done[str(week)] = true
 
 	look = Look.cleaned(data.get("look"))
+	decor = Decor.cleaned(data.get("decor"), Decor.MAX_SPOTS)
 
 	# Ignore anything in the save that no longer exists in the catalog.
 	var saved_loadout: Dictionary = data.get("loadout", {})

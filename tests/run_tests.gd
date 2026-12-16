@@ -23,7 +23,7 @@ func _initialize() -> void:
 		"test_choose_next_trip", "test_long_jump_over_trips", "test_migrate_old_save", "test_remap_after_miles_change", "test_save_round_trip",
 		"test_backup_recovery", "test_rewards_from_earlier_stops", "test_daily_goal_once_a_day",
 		"test_roadside_event", "test_every_trip_is_sound", "test_weather", "test_holidays", "test_year_review",
-		"test_see_the_usa_needs_every_trip", "test_garage_filter", "test_travel_map", "test_states", "test_road_signs", "test_stop_card", "test_change_trip", "test_journal", "test_roads_and_towns", "test_town_signs", "test_award_order", "test_souvenirs", "test_terrain", "test_catalog_unique", "test_trip_runs", "test_export_import", "test_versions", "test_typing_speed", "test_palette", "test_own_trip", "test_backwards", "test_award_badges", "test_card_maps", "test_garage_room", "test_autostart_files", "test_volume_setting", "test_photos", "test_weekly",
+		"test_see_the_usa_needs_every_trip", "test_garage_filter", "test_travel_map", "test_states", "test_road_signs", "test_stop_card", "test_change_trip", "test_journal", "test_roads_and_towns", "test_town_signs", "test_award_order", "test_souvenirs", "test_terrain", "test_catalog_unique", "test_trip_runs", "test_export_import", "test_versions", "test_typing_speed", "test_palette", "test_own_trip", "test_backwards", "test_award_badges", "test_card_maps", "test_garage_room", "test_autostart_files", "test_volume_setting", "test_photos", "test_weekly", "test_decor",
 	]:
 		_test = test
 		call(test)
@@ -1219,3 +1219,49 @@ func test_weekly() -> void:
 	var room: Control = load("res://scripts/garage.gd").garage_picture()
 	check(room.size == GarageRoom.DESIGN and room.get_child_count() == 2, "the garage picture has the room and your buddy")
 	room.free()
+
+
+func test_decor() -> void:
+	var Decor: GDScript = load("res://scripts/decor.gd")
+	var GarageRoom: GDScript = load("res://scripts/garage_room.gd")
+	check(Decor.cleaned(null, 10) == Decor.DEFAULT, "no decor saved: the default")
+	var odd: Dictionary = Decor.cleaned({wall = "marble", floor = "checker", frame = "../etc", spots = {a = 3, b = 3, c = 99}}, 10)
+	check(odd.wall == "planks" and odd.floor == "checker" and odd.frame == "", "unknown looks and frames are dropped: %s" % [odd])
+	check(odd.spots == {"a": 3}, "spots must be real and different: %s" % [odd.spots])
+	check(Decor.unlocked(Decor.find(Decor.WALLS, "brick"), 0, 0), "some looks are there from the start")
+	check(not Decor.unlocked(Decor.find(Decor.WALLS, "logs"), 4, 99) and Decor.unlocked(Decor.find(Decor.WALLS, "logs"), 5, 0),
+			"others take finished trips")
+	check(Decor.hint(Decor.find(Decor.WALLS, "teal")) == "Do a weekly challenge", "and say what it takes")
+	for kind in Decor.KINDS:
+		var ids := {}
+		for look in Decor.KINDS[kind]:
+			check(not ids.has(look.id), "%s looks are unique" % kind)
+			ids[look.id] = true
+		check(Decor.KINDS[kind][0].id == Decor.DEFAULT[kind], "the first %s is the default" % kind)
+	# Moving souvenirs: chosen spots win, the rest fill what's left in order.
+	var list := [{id = "a"}, {id = "b"}, {id = "c"}]
+	var spots: Dictionary = Decor.arrange(list, [5, 6, 7, 8], {"c": 5})
+	check(spots == {"c": 5, "a": 6, "b": 7}, "arranged: %s" % [spots])
+	# The room has a spot for every souvenir with room to spare, and uses the saved spots.
+	var all: Array = GarageRoom.souvenir_spots()
+	check(all.size() >= Souvenirs.reachable().size() + 5, "room on the shelves: %d spots for %d souvenirs" % [all.size(), Souvenirs.reachable().size()])
+	var before: Dictionary = GarageRoom.souvenir_spot_indexes()
+	var first: String = Souvenirs.reachable()[0].id
+	var second: String = Souvenirs.reachable()[1].id
+	var moved := before.duplicate()
+	moved[first] = before[second]
+	moved[second] = before[first]
+	var state: Node = root.get_node("GameState")
+	var saved_decor: Dictionary = state.decor.duplicate(true)
+	state.decor.spots = moved
+	var after: Dictionary = GarageRoom.souvenir_spot_indexes()
+	check(after[first] == before[second] and after[second] == before[first], "two souvenirs swapped places")
+	var used := {}
+	for id in after:
+		check(not used.has(after[id]), "one souvenir to a spot")
+		used[after[id]] = true
+	state.decor = saved_decor
+	check(GarageRoom.souvenir_spot_indexes() == before, "and back again")
+	for spot in all:
+		check(not spot.intersects(GarageRoom.PICTURE) and spot.end.y <= GarageRoom.FLOOR_Y - 8,
+				"souvenir spots clear of the frame and above the floor: %s" % [spot])

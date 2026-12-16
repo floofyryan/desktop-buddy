@@ -20,6 +20,8 @@ signal go(place: String)
 signal trip_picked(trip: Dictionary)
 signal souvenir_picked(souvenir: Dictionary)
 signal postcard_picked(stop: Dictionary)
+## The framed picture on the bench was clicked with nothing in it.
+signal decorate_requested
 
 const DESIGN := Vector2(960, 744)
 const FLOOR_Y := 456.0
@@ -42,8 +44,10 @@ const BENCH := Rect2(256, 414, 448, 12)
 const TOOLBOX := Rect2(266, 382, 64, 32)
 const CLIPBOARD := Rect2(338, 376, 34, 38)
 const PAINT := Rect2(636, 386, 60, 28)
+## A picture frame standing on the bench (Decor's "frame").
+const PICTURE := Rect2(380, 362, 58, 52)
 ## Shelves either side of the map: the top of each plank.
-const SHELF_YS := [224.0, 274.0, 324.0, 374.0, 424.0]
+const SHELF_YS := [218.0, 262.0, 306.0, 350.0, 394.0, 438.0]
 const SHELF_SIDES := [Vector2(14, 250), Vector2(710, 946)]
 const PER_SHELF := 7
 const SOUVENIR_SIZE := 32.0
@@ -72,6 +76,7 @@ const LABEL := Color("f3e6c8")
 static var _outlines: Array = []
 static var _trip_lines := {}  # trip id -> the whole road, in room coordinates
 static var _souvenir_places: Array = []
+static var _places_for := -1  # the hash of the decor spots _souvenir_places was made for
 
 var _hover := {}  # what the mouse is over (see _hit)
 var _photo_textures := {}  # file -> texture, the newest few photos
@@ -107,6 +112,7 @@ func _ready() -> void:
 		changed.connect(_redraw)
 	GameState.achievement_unlocked.connect(func(_a): _redraw())
 	GameState.photo_taken.connect(func(_p): _redraw())
+	GameState.decor_changed.connect(_redraw)
 	resized.connect(_place_reflection)
 	resized.connect(_place_walker)
 	# The windows and lamps follow the clock.
@@ -258,7 +264,7 @@ static func souvenir_spots() -> Array:
 			for i in PER_SHELF:
 				spots.append(Rect2(side.x + step * i + (step - SOUVENIR_SIZE) / 2.0, y - SOUVENIR_SIZE,
 						SOUVENIR_SIZE, SOUVENIR_SIZE))
-	var bench_from := CLIPBOARD.end.x + 8
+	var bench_from := PICTURE.end.x + 8
 	var bench_to := PAINT.position.x - 4
 	var x := bench_from
 	while x + SOUVENIR_SIZE <= bench_to:
@@ -270,7 +276,8 @@ static func souvenir_spots() -> Array:
 ## The souvenirs and where each sits: [[souvenir, Rect2], ...]. They're
 ## scattered (the same way every time) rather than in the order of the list.
 static func souvenir_places() -> Array:
-	if not _souvenir_places.is_empty():
+	var chosen: Dictionary = GameState.decor.spots
+	if not _souvenir_places.is_empty() and _places_for == chosen.hash():
 		return _souvenir_places
 	var spots := souvenir_spots()
 	var order := range(spots.size())
@@ -283,10 +290,26 @@ static func souvenir_places() -> Array:
 		order[j] = keep
 	var places := []
 	var list := Souvenirs.reachable()
-	for i in mini(list.size(), spots.size()):
-		places.append([list[i], spots[order[i]]])
+	var valid := {}
+	for id in chosen:
+		if chosen[id] < spots.size():
+			valid[id] = chosen[id]
+	var arranged := Decor.arrange(list, order, valid)
+	for souvenir in list:
+		if arranged.has(souvenir.id):
+			places.append([souvenir, spots[arranged[souvenir.id]]])
 	_souvenir_places = places
+	_places_for = chosen.hash()
 	return places
+
+
+## Where each souvenir is now, as id -> spot index (for moving them).
+static func souvenir_spot_indexes() -> Dictionary:
+	var spots := souvenir_spots()
+	var indexes := {}
+	for place in souvenir_places():
+		indexes[place[0].id] = spots.find(place[1])
+	return indexes
 
 
 ## The newest postcards (`postcards`: stop id -> day), pegged on the string
@@ -334,6 +357,7 @@ static func hotspots() -> Array:
 		["toolbox", TOOLBOX, "settings", "Toolbox: settings (sound, text size, colours, your save)"],
 		["clipboard", CLIPBOARD, "plan", "Trip planner: pick your next trip, where to start and end, or drive it backwards"],
 		["paint", PAINT, "paint", "Paint cans: paint colours, decals and engine upgrades"],
+		["picture", PICTURE, "picture", "A picture frame: put a postcard or a photo in it with Decorate"],
 	]
 
 
@@ -363,6 +387,15 @@ func hit(at: Vector2) -> Dictionary:
 			return {kind = "trip", trip = best}
 		return {kind = "map"}
 	var found := GameState.souvenirs_found()
+	if arranging:
+		var spots := souvenir_spots()
+		for i in spots.size():
+			if spots[i].grow(1).has_point(at):
+				var here := {}
+				for place in souvenir_places():
+					if place[1] == spots[i]:
+						here = place[0]
+				return {kind = "spot", index = i, souvenir = here, found = found.has(here.get("id", ""))}
 	for place in souvenir_places():
 		if place[1].grow(1).has_point(at):
 			return {kind = "souvenir", souvenir = place[0], found = found.has(place[0].id)}
@@ -454,6 +487,13 @@ func move_focus(direction: Vector2) -> void:
 ## A strip along the bottom saying what the keys are on (tooltips are only
 ## for the mouse).
 func _draw_caption() -> void:
+	if arranging:
+		var text := "Arranging: click a souvenir, then the spot to put it" if picked == "" \
+				else "Now click where it goes (it swaps with anything there)"
+		var bar := Rect2(0, DESIGN.y - 30, DESIGN.x, 30)
+		draw_rect(bar, Color(UiTheme.OUTLINE, 0.88))
+		draw_string(_font(), Vector2(12, bar.position.y + 20), text, HORIZONTAL_ALIGNMENT_LEFT, DESIGN.x - 24, 15, UiTheme.GOLD)
+		return
 	if not _keyboard or _focused.is_empty() or not has_focus():
 		return
 	draw_rect(_focused.rect.grow(5), Color.WHITE, false, 3.0)
@@ -480,6 +520,8 @@ static func _same(a: Dictionary, b: Dictionary) -> bool:
 			return a.stop.id == b.stop.id
 		"vehicle":
 			return a.item.id == b.item.id
+		"spot":
+			return a.index == b.index
 	return a.get("place") == b.get("place")
 
 
@@ -490,6 +532,8 @@ func _clickable(thing: Dictionary) -> String:
 			return ""
 		"souvenir":
 			return "open" if thing.found else ""
+		"spot":
+			return "move"
 		"vehicle":
 			return "ride" if GameState.owns(thing.item.id) and GameState.loadout.vehicle != thing.item.id else ""
 	return "go"
@@ -498,6 +542,16 @@ func _clickable(thing: Dictionary) -> String:
 func click(at: Vector2) -> void:
 	var thing := hit(at)
 	match thing.get("kind", ""):
+		"spot":
+			_arrange_click(thing)
+		"picture":
+			var frame: String = GameState.decor.frame
+			if frame.begins_with("postcard:") and not Route.find(frame.trim_prefix("postcard:")).is_empty():
+				postcard_picked.emit(Route.find(frame.trim_prefix("postcard:")))
+			elif frame.begins_with("photo:"):
+				go.emit("photos")
+			else:
+				decorate_requested.emit()
 		"trip":
 			if thing.trip.id == GameState.trip_id:
 				go.emit("trip")
@@ -531,6 +585,36 @@ func click(at: Vector2) -> void:
 		_:
 			go.emit(thing.place)
 	queue_redraw()
+
+
+## Arranging the souvenirs: the first click picks one up, the next puts it
+## down (swapping places with whatever was there).
+func _arrange_click(thing: Dictionary) -> void:
+	if picked == "":
+		if not thing.souvenir.is_empty():
+			picked = thing.souvenir.id
+			Sfx.play("pick")
+		return
+	var spots := souvenir_spot_indexes()
+	var from: int = spots[picked]
+	if not thing.souvenir.is_empty():
+		spots[thing.souvenir.id] = from
+	spots[picked] = thing.index
+	picked = ""
+	Sfx.play("paper")
+	GameState.set_decor("spots", spots)
+
+
+## Moving souvenirs about (Decorate's Arrange souvenirs): clicks pick one up
+## and put it down instead of opening things.
+var arranging := false:
+	set(value):
+		arranging = value
+		picked = ""
+		_hover = {}
+		queue_redraw()
+## The souvenir picked up to move, while arranging.
+var picked := ""
 
 
 func _get_tooltip(at_position: Vector2) -> String:
@@ -574,6 +658,18 @@ func tip(thing: Dictionary) -> String:
 				return "%s, from %s\nClick for a closer look." % [souvenir.name, souvenir.place]
 			var trips := Souvenirs.trips_passing(souvenir.id).map(func(t): return t.name)
 			return "A souvenir still to find, on %s" % ", ".join(trips)
+		"spot":
+			var name: String = thing.souvenir.get("name", "") if thing.found else ("a souvenir still to find" if not thing.souvenir.is_empty() else "")
+			if picked != "":
+				return "Put it here" + (", swapping with %s" % name if name != "" else "")
+			return "Click to pick up %s and move it" % name if name != "" else "An empty spot"
+		"picture":
+			var frame: String = GameState.decor.frame
+			if frame.begins_with("postcard:"):
+				return "Your framed postcard from %s.\nClick to see it; change it with Decorate." % Route.label(Route.find(frame.trim_prefix("postcard:")))
+			if frame.begins_with("photo:"):
+				return "Your framed photo.\nClick for your photos; change it with Decorate."
+			return "An empty picture frame.\nClick to choose a postcard or photo to put in it."
 		"vehicle":
 			var item: Dictionary = thing.item
 			var text := "%s · %s ft per key" % [item.name, Fmt.number(item.feet)]
@@ -588,7 +684,7 @@ func tip(thing: Dictionary) -> String:
 # --- Drawing ------------------------------------------------------------------
 
 func _draw() -> void:
-	draw_rect(Rect2(Vector2.ZERO, size), WALL_LINE)
+	draw_rect(Rect2(Vector2.ZERO, size), Color(Decor.find(Decor.WALLS, GameState.decor.wall).line))
 	draw_set_transform(_offset(), 0.0, Vector2.ONE * _zoom())
 	var hour := Scenery.hour()
 	var holiday := Scenery.holiday(Scenery.date_now())
@@ -631,26 +727,99 @@ func _text(at: Vector2, text: String, font_size: int, color: Color, width := -1.
 
 
 func _draw_wall() -> void:
-	draw_rect(Rect2(0, 0, DESIGN.x, FLOOR_Y), WALL)
-	var x := 0.0
-	var i := 0
-	while x < DESIGN.x:
-		draw_line(Vector2(x, 0), Vector2(x, FLOOR_Y), WALL_LINE, 2.0)
-		draw_rect(Rect2(x + 2, 0, 3, FLOOR_Y), Color(1, 1, 1, 0.03))
-		for y in [30.0 + (i % 3) * 40.0, 210.0 + (i % 2) * 60.0]:
-			draw_circle(Vector2(x + 6, y), 1.2, WALL_LINE)
-		x += 40.0
-		i += 1
+	var look := Decor.find(Decor.WALLS, GameState.decor.wall)
+	var base := Color(look.base)
+	var line := Color(look.line)
+	draw_rect(Rect2(0, 0, DESIGN.x, FLOOR_Y), base)
+	match look.id:
+		"brick":
+			var row := 0
+			var y := 0.0
+			while y < FLOOR_Y:
+				var x := -24.0 if row % 2 else 0.0
+				while x < DESIGN.x:
+					draw_rect(Rect2(x + 1, y + 1, 46, 16), base.lerp(Color("a0574a"), 0.15 * ((int(x) / 48 + row) % 3)))
+					x += 48.0
+				draw_line(Vector2(0, y), Vector2(DESIGN.x, y), line, 2.0)
+				y += 18.0
+				row += 1
+		"pegboard":
+			for y in range(10, int(FLOOR_Y), 14):
+				for x in range(8, int(DESIGN.x), 14):
+					draw_circle(Vector2(x, y), 1.6, line)
+		"teal":
+			draw_rect(Rect2(0, 300, DESIGN.x, FLOOR_Y - 300), Color("f0e8d8"))
+			for x in range(0, int(DESIGN.x), 16):
+				draw_line(Vector2(x, 300), Vector2(x, FLOOR_Y), Color("d8cfbd"), 1.0)
+			draw_rect(Rect2(0, 296, DESIGN.x, 6), Color("c8463c"))
+		"logs":
+			var y := 0.0
+			while y < FLOOR_Y:
+				draw_rect(Rect2(0, y, DESIGN.x, 24), base)
+				draw_rect(Rect2(0, y + 2, DESIGN.x, 5), base.lightened(0.12))
+				draw_rect(Rect2(0, y + 19, DESIGN.x, 5), line)
+				y += 24.0
+		"stripes":
+			for x in range(0, int(DESIGN.x), 24):
+				draw_rect(Rect2(x, 0, 10, FLOOR_Y), base.lightened(0.1))
+				draw_line(Vector2(x + 17, 0), Vector2(x + 17, FLOOR_Y), Color("d9b26b", 0.35), 1.0)
+		_:
+			var x := 0.0
+			var i := 0
+			while x < DESIGN.x:
+				draw_line(Vector2(x, 0), Vector2(x, FLOOR_Y), line, 2.0)
+				draw_rect(Rect2(x + 2, 0, 3, FLOOR_Y), Color(1, 1, 1, 0.03))
+				for y in [30.0 + (i % 3) * 40.0, 210.0 + (i % 2) * 60.0]:
+					draw_circle(Vector2(x + 6, y), 1.2, line)
+				x += 40.0
+				i += 1
 	draw_rect(Rect2(0, FLOOR_Y - 8, DESIGN.x, 8), Color("3b2a20"))
 
 
 func _draw_floor() -> void:
-	var rows := 12
-	for r in rows:
-		var t := float(r) / rows
-		draw_rect(Rect2(0, FLOOR_Y + (DESIGN.y - FLOOR_Y) * t, DESIGN.x, (DESIGN.y - FLOOR_Y) / rows + 1),
-				FLOOR.lerp(FLOOR_FRONT, t))
-	# Oil stains and cracks, always in the same places.
+	var look := Decor.find(Decor.FLOORS, GameState.decor.floor)
+	var back := Color(look.base)
+	var front := Color(look.front)
+	var depth := DESIGN.y - FLOOR_Y
+	match look.id:
+		"checker", "redtile":
+			var light := front if look.id == "checker" else Color("e8dcc8")
+			var dark := back
+			var size := 48.0 if look.id == "checker" else 32.0
+			var row := 0
+			var y := FLOOR_Y
+			while y < DESIGN.y:
+				var x := 0.0
+				var col := 0
+				while x < DESIGN.x:
+					var c: Color = light if (row + col) % 2 == 0 else dark
+					draw_rect(Rect2(x, y, size, size), c.darkened(0.25 * (1.0 - (y - FLOOR_Y) / depth)))
+					x += size
+					col += 1
+				y += size
+				row += 1
+		"boards":
+			var y := FLOOR_Y
+			var row := 0
+			while y < DESIGN.y:
+				var t := (y - FLOOR_Y) / depth
+				draw_rect(Rect2(0, y, DESIGN.x, 18), back.lerp(front, t))
+				draw_line(Vector2(0, y), Vector2(DESIGN.x, y), back.darkened(0.3), 1.0)
+				var x := 60.0 + (row % 3) * 90.0
+				while x < DESIGN.x:
+					draw_line(Vector2(x, y), Vector2(x, y + 18), back.darkened(0.3), 1.0)
+					x += 270.0
+				y += 18.0
+				row += 1
+		_:
+			var rows := 12
+			for r in rows:
+				var t := float(r) / rows
+				draw_rect(Rect2(0, FLOOR_Y + depth * t, DESIGN.x, depth / rows + 1), back.lerp(front, t))
+			if look.id == "epoxy":
+				for x in range(40, int(DESIGN.x), 120):
+					draw_line(Vector2(x, FLOOR_Y), Vector2(x - 30, DESIGN.y), Color(1, 1, 1, 0.06), 12.0)
+	# Oil stains, always in the same places.
 	for spot in [Vector2(120, 534), Vector2(560, 684), Vector2(800, 584), Vector2(330, 624)]:
 		draw_circle(spot, 9.0, Color(0, 0, 0, 0.08))
 		draw_circle(spot + Vector2(6, 3), 5.0, Color(0, 0, 0, 0.06))
@@ -750,9 +919,12 @@ func _draw_shelves() -> void:
 		for y in SHELF_YS:
 			draw_rect(Rect2(side.x - 4, y, side.y - side.x + 8, 7), WOOD)
 			draw_rect(Rect2(side.x - 4, y + 5, side.y - side.x + 8, 2), WOOD_DARK)
+			var drop := minf(13.0, FLOOR_Y - 8.0 - y - 7.0)
+			if drop < 4.0:
+				continue
 			for bx in [side.x + 10, side.y - 16]:
 				draw_colored_polygon(PackedVector2Array([Vector2(bx, y + 7), Vector2(bx + 6, y + 7),
-						Vector2(bx + 6, y + 20)]), WOOD_DARK)
+						Vector2(bx + 6, y + 7 + drop)]), WOOD_DARK)
 
 
 func _draw_bench() -> void:
@@ -773,6 +945,7 @@ func _draw_hotspots() -> void:
 	_draw_toolbox()
 	_draw_clipboard()
 	_draw_paint()
+	_draw_picture()
 	for spot in hotspots():
 		var rect: Rect2 = spot[1]
 		if _hover.get("kind") == spot[0]:
@@ -780,7 +953,7 @@ func _draw_hotspots() -> void:
 	# Names under the wall's things (the bench's are on the tooltips).
 	for each in [[CALENDAR, "Stats"], [TROPHIES, "Awards"], [MIRROR, "Look"], [HOOKS, "Outfits"],
 			[PHOTOS, "Photos"]]:
-		_text(Vector2(each[0].get_center().x, each[0].end.y + 15), each[1], 12, LABEL)
+		_text(Vector2(each[0].get_center().x, each[0].end.y + 13), each[1], 12, LABEL)
 	_text(Vector2(TOOLBOX.get_center().x, BENCH.end.y + 14), "Settings", 11, LABEL)
 	_text(Vector2(CLIPBOARD.get_center().x + 6, BENCH.end.y + 14), "Plan", 11, LABEL)
 	_text(Vector2(PAINT.get_center().x, BENCH.end.y + 14), "Paint", 11, LABEL)
@@ -924,6 +1097,30 @@ func _draw_clipboard() -> void:
 	draw_rect(Rect2(r.get_center().x - 7, r.position.y - 2, 14, 7), Color("b0b0b0"))
 
 
+func _draw_picture() -> void:
+	var r := PICTURE
+	draw_rect(Rect2(r.position + Vector2(4, r.size.y - 2), Vector2(r.size.x - 8, 3)), Color(0, 0, 0, 0.25))
+	draw_rect(r.grow(1), UiTheme.OUTLINE)
+	draw_rect(r, Color("c9a06a"))
+	var inner := r.grow(-5)
+	draw_rect(inner, Color("fbf6ea"))
+	var frame: String = GameState.decor.frame
+	var texture: Texture2D = null
+	if frame.begins_with("postcard:"):
+		texture = _postcard_texture(frame.trim_prefix("postcard:"))
+	elif frame.begins_with("photo:"):
+		texture = _photo_texture(frame.trim_prefix("photo:"))
+	var picture := inner.grow(-2)
+	if texture:
+		# Fitted inside, keeping its shape.
+		var scale := minf(picture.size.x / texture.get_width(), picture.size.y / texture.get_height())
+		var fit := Vector2(texture.get_width(), texture.get_height()) * scale
+		draw_texture_rect(texture, Rect2(picture.get_center() - fit / 2.0, fit), false)
+	else:
+		draw_rect(picture, Color("e7dcc8"))
+		_text(picture.get_center() + Vector2(0, 5), "?", 16, Color("b8a888"))
+
+
 func _draw_paint() -> void:
 	var colours := [GameState.paint_color(Time.get_ticks_msec() / 1000.0), Color("3d7fbf"), Color("e8c040")]
 	for i in 3:
@@ -936,6 +1133,12 @@ func _draw_paint() -> void:
 
 func _draw_souvenirs() -> void:
 	var found := GameState.souvenirs_found()
+	if arranging:
+		# Every spot, so you can see where there's room.
+		for spot in souvenir_spots():
+			draw_rect(spot.grow(1), Color(1, 1, 1, 0.18), false, 1.0)
+		if _hover.get("kind") == "spot":
+			draw_rect(souvenir_spots()[_hover.index].grow(3), Color.WHITE, false, 2.0)
 	for place in souvenir_places():
 		var rect: Rect2 = place[1]
 		var texture := Souvenirs.texture(place[0].id)
@@ -946,6 +1149,8 @@ func _draw_souvenirs() -> void:
 			draw_texture_rect(texture, rect, false, Color(0.12, 0.08, 0.06, 0.45))
 		if _hover.get("kind") == "souvenir" and _hover.souvenir.id == place[0].id:
 			draw_rect(rect.grow(3), UiTheme.GOLD, false, 2.0)
+		if picked == place[0].id:
+			draw_rect(rect.grow(4), UiTheme.GOLD, false, 3.0)
 
 
 func _draw_bays() -> void:
@@ -1118,6 +1323,21 @@ func _draw_window(r: Rect2, hour: float, holiday: String) -> void:
 	draw_line(Vector2(r.get_center().x, r.position.y), Vector2(r.get_center().x, r.end.y), WOOD_DARK, 3.0)
 	draw_line(Vector2(r.position.x, r.get_center().y), Vector2(r.end.x, r.get_center().y), WOOD_DARK, 3.0)
 	draw_rect(Rect2(r.position.x - 7, r.end.y + 3, r.size.x + 14, 5), WOOD)
+	var curtain := Decor.find(Decor.CURTAINS, GameState.decor.curtains)
+	if curtain.has("color"):
+		var cloth := Color(curtain.color).lerp(Color("1a2030"), dark * 0.5)
+		for side in [0, 1]:
+			var x0 := r.position.x - 8 if side == 0 else r.end.x - 26
+			var drape := PackedVector2Array([Vector2(x0, r.position.y - 6), Vector2(x0 + 34, r.position.y - 6),
+					Vector2(x0 + (22 if side == 0 else 26), r.end.y + 2), Vector2(x0 + (8 if side == 0 else 12), r.end.y + 2)])
+			if side == 1:
+				drape = PackedVector2Array([Vector2(x0, r.position.y - 6), Vector2(x0 + 34, r.position.y - 6),
+						Vector2(x0 + 26, r.end.y + 2), Vector2(x0 + 12, r.end.y + 2)])
+			draw_colored_polygon(drape, cloth)
+			if curtain.id == "gingham":
+				for k in range(0, 34, 8):
+					draw_line(Vector2(x0 + k, r.position.y - 6), Vector2(x0 + k * 0.6 + 8, r.end.y + 2), Color(1, 1, 1, 0.35), 2.0)
+		draw_rect(Rect2(r.position.x - 10, r.position.y - 8, r.size.x + 20, 3), WOOD_DARK)
 
 
 ## After dark the garage dims, and the lamps throw pools of warm light.
@@ -1134,14 +1354,44 @@ func _draw_night(hour: float) -> void:
 
 func _draw_lamps(hour: float) -> void:
 	var on := Scenery.darkness(hour) > 0.25
-	for lamp in LAMPS:
-		draw_line(Vector2(lamp.x, 0), lamp - Vector2(0, 8), Color("2a2a2a"), 1.5)
-		if on:
-			draw_circle(lamp + Vector2(0, 4), 9.0, Color(1, 0.9, 0.6, 0.35))
-		draw_colored_polygon(PackedVector2Array([lamp + Vector2(-6, -9), lamp + Vector2(6, -9),
-				lamp + Vector2(15, 2), lamp + Vector2(-15, 2)]), Color("2f5a46"))
-		draw_line(lamp + Vector2(-15, 2), lamp + Vector2(15, 2), Color("1f3a2e"), 1.5)
-		draw_circle(lamp + Vector2(0, 4), 3.5, Color("fff2c0") if on else Color("cfc6ae"))
+	match GameState.decor.lamps:
+		"lanterns":
+			for lamp in LAMPS:
+				draw_line(Vector2(lamp.x, 0), lamp - Vector2(0, 12), Color("2a2a2a"), 1.5)
+				if on:
+					draw_circle(lamp, 14.0, Color(1, 0.75, 0.35, 0.3))
+				draw_rect(Rect2(lamp - Vector2(7, 9), Vector2(14, 18)), Color("ffd98a") if on else Color("bfb59a"))
+				draw_rect(Rect2(lamp - Vector2(7, 9), Vector2(14, 18)), Color("3a3a3a"), false, 2.0)
+				draw_colored_polygon(PackedVector2Array([lamp + Vector2(-9, -9), lamp + Vector2(9, -9),
+						lamp + Vector2(0, -15)]), Color("3a3a3a"))
+				draw_rect(Rect2(lamp + Vector2(-9, 9), Vector2(18, 3)), Color("3a3a3a"))
+		"bulbs":
+			var colours := [Color("ffe08a"), Color("ffb070"), Color("fff4d0")]
+			var x := 228.0
+			var k := 0
+			while x <= 732.0:
+				var y := 50.0 + 5.0 * sin(PI * (x - 228.0) / 84.0) ** 2
+				var c: Color = colours[k % 3]
+				if on:
+					draw_circle(Vector2(x, y + 3), 6.0, Color(c, 0.3))
+				draw_circle(Vector2(x, y + 3), 3.0, c if on else c.darkened(0.35))
+				x += 21.0
+				k += 1
+			var wire := PackedVector2Array()
+			x = 228.0
+			while x <= 732.0:
+				wire.append(Vector2(x, 50.0 + 5.0 * sin(PI * (x - 228.0) / 84.0) ** 2))
+				x += 7.0
+			draw_polyline(wire, Color("2a2a2a"), 1.0)
+		_:
+			for lamp in LAMPS:
+				draw_line(Vector2(lamp.x, 0), lamp - Vector2(0, 8), Color("2a2a2a"), 1.5)
+				if on:
+					draw_circle(lamp + Vector2(0, 4), 9.0, Color(1, 0.9, 0.6, 0.35))
+				draw_colored_polygon(PackedVector2Array([lamp + Vector2(-6, -9), lamp + Vector2(6, -9),
+						lamp + Vector2(15, 2), lamp + Vector2(-15, 2)]), Color("2f5a46"))
+				draw_line(lamp + Vector2(-15, 2), lamp + Vector2(15, 2), Color("1f3a2e"), 1.5)
+				draw_circle(lamp + Vector2(0, 4), 3.5, Color("fff2c0") if on else Color("cfc6ae"))
 
 
 ## String lights at Christmas, pumpkins and a cobweb at Halloween, and

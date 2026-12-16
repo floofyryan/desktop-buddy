@@ -1156,46 +1156,200 @@ HATS = {
 
 # --- Suits ---------------------------------------------------------------------
 
-def suit(sp, body, sleeve=None, details=None, back_sleeve=None, after=None):
+def _darker_lookup():
+    """Each ramp colour -> the next darker one in its ramp (never the outline)."""
+    table = {}
+    for name, ramp in RAMPS.items():
+        for i in range(2, len(ramp)):
+            key = rgba(ramp[i])
+            table.setdefault(key, (rgba(ramp[i - 1]), name == "paint"))
+    return table
+
+
+DARKER = _darker_lookup()
+
+
+def darken(sp, mask):
+    """Shades what's already drawn in mask one step darker within its own
+    ramp: a shadow that keeps every colour (and paint stays paint)."""
+    for layer in (sp.lines, sp.paint):
+        ys, xs = np.nonzero(mask & (layer[..., 3] == 255))
+        for y, x in zip(ys, xs):
+            hit = DARKER.get(tuple(int(v) for v in layer[y, x]))
+            if hit:
+                layer[y, x] = hit[0]
+
+
+def suit(sp, body, sleeve=None, details=None, back_sleeve=None, after=None, shadows=True, hem=38, flare=0.0,
+         vent=False):
     """Torso and arms in new materials. The game draws the hands on top
     (art/look/hands.png), in the chosen skin tone. "paint" parts are in greys,
-    recoloured with the clothes colour chosen in the Garage."""
+    recoloured with the clothes colour chosen in the Garage.
+
+    Cloth is lit from the left like a tube, not pillow-shaded, and gets the
+    shadows that make it sit on the body: under the chin, beside the front
+    arm, a crease at the elbow and where the hem tucks under. Coats pass a
+    lower `hem` (and `flare` for a swing), so they hang over the legs; `vent`
+    splits the front below the waist."""
     s = sp.s
     sleeve = sleeve or body
-    sp.fill(s.rect(8, 29, 12.5, 35.5, r=2), back_sleeve or sleeve, mode="vcyl", bias=-0.15)
-    torso = s.rect(10, 28, 23.5, 38, r=3)
-    sp.fill(torso, body)
+    back = s.rect(8, 29, 12.5, 35.5, r=2)
+    sp.fill(back, back_sleeve or sleeve, mode="vcyl", bias=-0.2)
+    # Shoulders that slope from the neck instead of a box.
+    torso = s.rect(10, 28.5, 23.5, 38, r=2.5) | s.rect(11, 28, 22.5, 30, r=1)
+    if hem > 38:
+        torso |= s.poly([(10, 34), (24, 34), (24 + flare, hem), (10 - flare, hem)])
+    sp.fill(torso, body, mode="vcyl", radius=4, bias=0.05)
+    if vent and hem > 38:
+        sp.put(s.rect(16.5, 37.5, 17.5, hem) & torso, _ramp_of(body)[0], paint=body == "paint")
     if details:
         details(sp, s)
+    if shadows:
+        inner = torso & ~edge(torso)
+        darken(sp, inner & s.rect(0, 28, 32, 29))                    # the chin's shadow
+        darken(sp, inner & s.ellipse(17.2, 28.6, 3.6, 1.6) & s.below(29))
+        darken(sp, inner & s.rect(19.5, 30, 20.5, 37))                # beside the arm
+        if not (sp.filled & ~torso & s.below(hem + 0.5)).any():       # (not under a skirt)
+            darken(sp, inner & s.rect(0, hem - 1.2, 32, hem))         # the hem tucks under
     arm = s.rect(20.5, 29, 25, 35.5, r=2)
     sp.fill(arm, sleeve, mode="vcyl")
+    if shadows:
+        crease = s.empty()
+        crease[32, 21:23] = True
+        darken(sp, crease & arm & ~edge(arm))
     if after:
         after(sp, s, torso, arm)
 
 
+def _ramp_of(name):
+    return PAINT if name == "paint" else RAMPS[name]
+
+
+def tone(ramp, i):
+    """(colour, paint) for put(): step i of a ramp name."""
+    return _ramp_of(ramp)[i], ramp == "paint"
+
+
+def put_tone(sp, mask, ramp, i):
+    color, paint = tone(ramp, i)
+    sp.put(mask, color, paint=paint)
+
+
+def px_tone(sp, points, ramp, i):
+    color, paint = tone(ramp, i)
+    sp.px(points, color, paint=paint)
+
+
+def collar_points(sp, s, ramp, depth=30.5, spread=4.2, bias=0.25):
+    """A shirt collar: two points either side of the neck."""
+    left = s.poly([(16.9 - spread, 28), (16.6, 28.4), (15.4, depth)])
+    right = s.poly([(17.4, 28.4), (17.1 + spread, 28), (18.6, depth)])
+    sp.fill(left | right, ramp, mode="flat", bias=bias)
+    put_tone(sp, edge(left, right) | edge(right, left), ramp, 1)
+    return left | right
+
+
+def placket(sp, s, ramp, top=30, bottom=38, buttons=(31, 33, 35), button="white", x=17):
+    """A button stand down the front with buttons on it."""
+    put_tone(sp, s.rect(x, top, x + 1, bottom), ramp, 1)
+    for y in buttons:
+        px_tone(sp, [(x, y)], button, 3)
+
+
+def zipper(sp, s, top=29, bottom=38, x=17):
+    sp.put(s.rect(x, top, x + 1, bottom), RAMPS["steel"][2])
+    sp.px([(x, top)], RAMPS["steel"][4])
+
+
+def pocket(sp, s, x, y, ramp, w=3, h=2, flap=True):
+    """A patch pocket: a seam line, and a flap that catches the light."""
+    box = s.rect(x, y, x + w, y + h)
+    put_tone(sp, edge(box) & ~s.above(y + 0.5) if not flap else s.rect(x, y + 1, x + w, y + 1.8), ramp, 1)
+    if flap:
+        put_tone(sp, s.rect(x, y, x + w, y + 1), ramp, 3)
+
+
+def band(sp, s, mask, ramp, ribbed=False):
+    """A cuff, waistband or neckband, ribbed with little vertical lines."""
+    sp.fill(mask, ramp, mode="hcyl", outline=False)
+    if ribbed:
+        put_tone(sp, mask & (np.floor(s.xs) % 2 == 0) & ~edge(mask, ~mask & s.above(40)), ramp, 1)
+
+
+def cuff(sp, s, arm, ramp, ribbed=False):
+    band(sp, s, arm & s.rect(0, 34, 32, 35.5) & ~edge(arm), ramp, ribbed)
+
+
+def waistband(sp, s, torso, ramp, ribbed=False, y=36.5):
+    band(sp, s, torso & s.rect(0, y, 32, 38) & ~edge(torso), ramp, ribbed)
+
+
+def flower(sp, x, y, petal, center="gold"):
+    """A five-pixel blossom."""
+    sp.px([(x, y - 1), (x - 1, y), (x + 1, y), (x, y + 1)], RAMPS[petal][3])
+    sp.px([(x - 1, y - 1)], RAMPS[petal][4])
+    sp.px([(x, y)], RAMPS[center][4])
+
+
+# --- Tops ---
+
 def racer_details(sp, s):
     sp.fill(s.rect(15, 28, 19.5, 38), "white", mode="vcyl", outline_against=s.empty())
+    put_tone(sp, s.rect(15, 28, 16, 38), "white", 1)
     sp.fill(s.rect(10, 34.5, 23.5, 37), "black", mode="hcyl")
     sp.px([(21, 31), (22, 31), (21, 32)], RAMPS["gold"][3])
+    sp.px([(12, 31), (13, 31)], RAMPS["white"][3])
+    sp.px([(12, 32)], RAMPS["gold"][3])
+    zipper(sp, s, 29, 34)
+
+
+def racer_after(sp, s, torso, arm):
+    put_tone(sp, arm & s.rect(0, 31, 32, 32) & ~edge(arm), "white", 3)
 
 
 def aviator_details(sp, s):
-    sp.fill(s.ellipse(16.7, 29, 7.5, 2.6), "cream", radius=2)
-    sp.px([(17, y) for y in range(31, 38)], RAMPS["brown"][0])
-    sp.px([(18, 32), (18, 35)], RAMPS["gold"][3])
+    """A leather bomber: sheepskin collar, zip, ribbed waist and patch."""
+    zipper(sp, s, 30, 37)
+    waistband(sp, s, sp.filled & s.rect(10, 28, 24, 38), "black", ribbed=True)
+    sp.fill(s.rect(12, 31, 15, 33, r=0.6), "gold", mode="flat")
+    sp.px([(13, 32)], RAMPS["red"][2])
+    collar_points(sp, s, "cream", depth=31, spread=5, bias=0.1)
+    put_tone(sp, s.rect(12, 28, 13, 29) | s.rect(21, 28, 22, 29), "cream", 1)
+
+
+def aviator_after(sp, s, torso, arm):
+    cuff(sp, s, arm, "black", ribbed=True)
 
 
 def tux_details(sp, s):
-    sp.fill(s.poly([(13, 28), (20.5, 28), (17, 37)]), "white", mode="flat")
-    sp.fill(s.ellipse(15.5, 29.5, 1.6, 1.4) | s.ellipse(18.3, 29.5, 1.6, 1.4), "red", radius=1.5)
-    sp.px([(17, 32), (17, 34)], OUTLINE)
+    sp.fill(s.poly([(13.5, 28), (20.5, 28), (17, 36.5)]), "white", mode="flat")
+    # Satin lapels, a bow tie and studs.
+    for pts in ([(13.5, 28), (15, 28), (17, 35), (16.4, 36)], [(20.5, 28), (19, 28), (17, 35), (17.6, 36)]):
+        put_tone(sp, s.poly(pts), "black", 3)
+    sp.fill(s.ellipse(15.5, 29.4, 1.6, 1.2) | s.ellipse(18.4, 29.4, 1.6, 1.2), "red", radius=1.5)
+    sp.px([(16, 29), (17, 29)], RAMPS["red"][1])
+    sp.px([(17, 31), (17, 33)], OUTLINE)
+    sp.px([(21, 32)], RAMPS["white"][4])  # a pocket square
+    sp.px([(22, 32)], RAMPS["white"][3])
 
 
 def knight_details(sp, s):
-    sp.fill(s.rect(10, 34.5, 23.5, 37), "brown", mode="hcyl")
-    sp.px([(17, 35), (18, 35), (17, 36), (18, 36)], RAMPS["gold"][3])
-    sp.fill(s.ellipse(11, 29.5, 3.2, 2.2), "steel", bias=0.1)
-    sp.px([(15, 31), (16, 32), (17, 33), (18, 32), (19, 31)], RAMPS["steel"][1])
+    """Plate armour: a breastplate with a ridge, a red tabard and a belt."""
+    plate = s.rect(10.5, 28.5, 23, 36)
+    put_tone(sp, s.rect(16.5, 29, 17.5, 35) & plate, "steel", 4)
+    put_tone(sp, s.rect(17.5, 29, 18.5, 35) & plate, "steel", 1)
+    tabard = s.poly([(14, 33), (20, 33), (20, 38), (17, 39.5), (14, 38)])
+    sp.fill(tabard, "red", mode="vcyl", outline_against=s.empty())
+    sp.px([(17, 35), (16, 36), (17, 36), (18, 36), (17, 37)], RAMPS["gold"][3])
+    sp.fill(s.rect(10, 33, 23.5, 34.5), "brown", mode="hcyl")
+    sp.px([(17, 33)], RAMPS["gold"][4])
+    sp.px([(18, 33)], RAMPS["gold"][2])
+
+
+def knight_after(sp, s, torso, arm):
+    # A round pauldron on the front shoulder, and plates down the arm.
+    sp.fill(s.ellipse(22.6, 30.2, 3, 2.3), "steel", radius=2, bias=0.1)
+    put_tone(sp, arm & s.rect(0, 33, 32, 33.6) & ~edge(arm), "steel", 1)
 
 
 def astro_details(sp, s):
@@ -1205,12 +1359,34 @@ def astro_details(sp, s):
     sp.px([(19, 31)], RAMPS["gold"][3])
     sp.px([(15, 33), (16, 33), (17, 33), (18, 33), (19, 33)], RAMPS["cyan"][2])
     sp.fill(s.rect(10, 35, 23.5, 37.5), "steel", mode="hcyl")
+    sp.px([(12, 36)], RAMPS["red"][3])
+    # The helmet ring round the neck.
+    sp.fill(s.rect(11, 28, 22.5, 29.4, r=0.6) & ~SKULL, "steel", mode="hcyl")
+
+
+def astro_after(sp, s, torso, arm):
+    sp.px([(21, 30), (22, 30)], RAMPS["red"][2])  # the flag patch
+    sp.px([(23, 30)], RAMPS["white"][4])
+    cuff(sp, s, arm, "steel")
 
 
 def royal_details(sp, s):
-    sp.fill(s.rect(15.5, 28, 18.5, 38), "gold", mode="vcyl", outline_against=s.empty())
-    sp.fill(s.ellipse(16.7, 29, 8.5, 2.8), "white", radius=2)
-    sp.px([(11, 29), (15, 30), (19, 29), (22, 30)], OUTLINE)
+    """A velvet robe trimmed in ermine, with a gold chain of office."""
+    trim = s.rect(15, 30, 19, 41)
+    sp.fill(trim, "white", mode="vcyl", outline_against=s.empty())
+    cape = s.rect(9.5, 28, 24, 31, r=1.5) & ~SKULL
+    sp.fill(cape, "white", mode="hcyl", radius=2)
+    for x, y in [(11, 29), (14, 30), (17, 29), (20, 30), (23, 29), (16, 33), (18, 36), (16, 39)]:
+        sp.px([(x, y)], RAMPS["black"][1])
+    chain = [(12, 31), (13, 32), (14, 32), (15, 33), (16, 33), (17, 34), (18, 33), (19, 33), (20, 32), (21, 32), (22, 31)]
+    sp.px(chain, RAMPS["gold"][3])
+    sp.px([(17, 35)], RAMPS["gold"][4])
+    sp.px([(17, 36)], RAMPS["red"][3])
+
+
+def royal_after(sp, s, torso, arm):
+    band(sp, s, arm & s.rect(0, 34, 32, 35.5), "white")
+    sp.px([(22, 35)], RAMPS["black"][1])
 
 
 def hoodie_details(sp, s):
@@ -1219,8 +1395,14 @@ def hoodie_details(sp, s):
     sp.put(s.ellipse(17.2, 28.2, 4.2, 1.2) & ~SKULL, PAINT[0], paint=True)
     sp.px([(15, 30), (15, 31), (15, 32), (19, 30), (19, 31), (19, 32)], RAMPS["white"][3])
     sp.px([(15, 33), (19, 33)], RAMPS["white"][2])
-    pocket = s.rect(13, 34, 21.5, 37.5)
-    sp.put(edge(pocket) & ~s.below(37), PAINT[1], paint=True)
+    pouch = s.poly([(13, 34), (21, 34), (22, 37.5), (12, 37.5)])
+    sp.put(edge(pouch) & ~s.below(37), PAINT[1], paint=True)
+    sp.put(s.rect(13, 34.6, 21, 35.4) & ~edge(pouch), PAINT[3], paint=True)
+    waistband(sp, s, sp.filled & s.rect(10, 28, 24, 38), "paint", ribbed=True, y=37)
+
+
+def hoodie_after(sp, s, torso, arm):
+    cuff(sp, s, arm, "paint", ribbed=True)
 
 
 def sweater_after(sp, s, torso, arm):
@@ -1228,46 +1410,57 @@ def sweater_after(sp, s, torso, arm):
         stripe = s.rect(0, y, 32, y + 1.5)
         sp.put(stripe & torso & ~edge(torso), RAMPS["cream"][3])
         sp.put(stripe & arm & ~edge(arm), RAMPS["cream"][2])
-    sp.put(s.ellipse(16.7, 28.4, 6.5, 1.8) & ~SKULL, RAMPS["cream"][2])
+    band(sp, s, s.rect(12, 28, 22, 29) & ~SKULL, "paint", ribbed=True)
+    waistband(sp, s, torso, "paint", ribbed=True, y=37)
 
 
 def overalls_details(sp, s):
     bib = s.rect(12.5, 30.5, 21.5, 38, r=1)
     sp.fill(bib | s.rect(10, 35, 23.5, 38, r=2), "paint", mode="flat")
+    put_tone(sp, edge(bib | s.rect(10, 35, 23.5, 38, r=2), s.rect(0, 28, 32, 38)) & s.above(36), "paint", 1)
     sp.put(s.line([(12, 28), (13, 31)]) | s.line([(21.5, 28), (20.5, 31)]), PAINT[1], paint=True)
     sp.px([(13, 31), (21, 31)], RAMPS["gold"][3])
     sp.put(edge(s.rect(15, 32, 19.5, 35)) & ~s.below(34.5), PAINT[1], paint=True)
+    # Stitching on the pocket and the side seams.
+    sp.px([(11, 36), (22, 36)], PAINT[3], paint=True)
 
 
-def flared_skirt(sp, s, top=34, hem=41, flare=3.5, folds=(12, 17, 22), ramp="paint", scallop=False):
-    """A skirt from the waist (top) flaring out to the hem, with soft folds."""
-    paint = ramp == "paint"
-    colors = PAINT if paint else RAMPS[ramp]
-    skirt = s.poly([(10.5, top), (23, top), (23 + flare, hem), (10.5 - flare, hem)])
+def flared_skirt(sp, s, top=34, hem=41, flare=3.5, pleats=4, ramp="paint", scallop=False, bow=None):
+    """A skirt from the waist (top) flaring out to the hem: soft vertical
+    folds, each a shadow with a highlight beside it, and a lighter hem."""
+    l0, r0 = 10.5, 23.5
+    skirt = s.poly([(l0, top), (r0, top), (r0 + flare, hem), (l0 - flare, hem)])
     if scallop:
-        skirt |= circles([(x, hem - 0.3, 1.2) for x in np.arange(10.5 - flare + 1, 23 + flare, 2.4)]) & s.below(top + 2)
-    sp.fill(skirt, ramp, mode="vcyl")
-    for x in folds:
-        fold = s.line([(x, top + 2), (x + (x - 17) * 0.45, hem - 1)])
-        sp.put(fold & skirt & ~edge(skirt), colors[1], paint=paint)
-        sp.put(s.line([(x + 1, top + 2), (x + 1 + (x - 17) * 0.45, hem - 1)]) & skirt & ~edge(skirt) & ~fold,
-               colors[3], paint=paint)
+        skirt = skirt & s.above(hem - 1)
+        skirt |= circles([(x, hem - 1, 1.1) for x in np.arange(l0 - flare + 1, r0 + flare - 0.5, 2.2)])
+    sp.fill(skirt, ramp, mode="vcyl", radius=5, selout=False)
+    inner = skirt & ~edge(skirt)
+    for k in range(1, pleats):
+        u = k / pleats
+        xt = l0 + (r0 - l0) * u
+        xb = (l0 - flare) + (r0 - l0 + 2 * flare) * u
+        fold = s.line([(xt, top + 2), (xb, hem - 1.5)])
+        put_tone(sp, fold & inner, ramp, 1)
+        shine = s.line([(xt + 1, top + 2.5), (xb + 1, hem - 1.5)]) & ~fold
+        put_tone(sp, shine & inner & s.left_of(19), ramp, 3)
+    put_tone(sp, inner & s.rect(0, hem - 2, 32, hem - 1) & s.left_of(20), ramp, 3)
     return skirt
 
 
 def collar(sp, s, ramp="white", width=5.5):
     """A rounded Peter Pan collar."""
-    sp.fill((s.ellipse(15, 28.8, width / 2, 1.7) | s.ellipse(18.6, 28.8, width / 2, 1.7)) & ~SKULL, ramp,
-            radius=1.2, bias=0.1)
-    sp.px([(17, 29)], RAMPS[ramp][1] if ramp != "paint" else PAINT[1])
+    shape = (s.ellipse(15, 28.8, width / 2, 1.7) | s.ellipse(18.6, 28.8, width / 2, 1.7)) & ~SKULL
+    sp.fill(shape, ramp, radius=1.2, bias=0.1)
+    px_tone(sp, [(17, 29), (16, 29)], ramp, 1)
 
 
 def dress_details(sp, s):
-    flared_skirt(sp, s)
-    # A little bow at the waist.
-    sp.fill(s.rect(10.5, 33.5, 23, 35), "white", mode="hcyl")
-    sp.fill(s.poly([(15, 32.5), (17, 34.2), (15, 36)]) | s.poly([(19.5, 32.5), (17.5, 34.2), (19.5, 36)]),
-            "white", radius=1)
+    flared_skirt(sp, s, pleats=3)
+    # A darker sash with a white bow in the middle.
+    sp.fill(s.rect(10.5, 33.5, 23.5, 35), "paint", mode="hcyl", bias=-0.25, outline_against=s.empty())
+    sp.px([(14, 33), (19, 33), (14, 34), (15, 34), (18, 34), (19, 34), (14, 35), (19, 35)], RAMPS["white"][3])
+    sp.px([(16, 34), (17, 34)], RAMPS["white"][4])
+    sp.px([(15, 35), (18, 35), (15, 36), (18, 36)], RAMPS["white"][2])
     collar(sp, s)
 
 
@@ -1278,9 +1471,8 @@ def sundress_details(sp, s):
     bodice = s.rect(11, 30, 23, 35) & ~s.poly([(14.5, 29.5), (17, 31.8), (19.5, 29.5)])
     sp.fill(bodice, "paint", mode="vcyl", outline_against=s.empty())
     sp.put(s.line([(12.5, 28), (12.5, 30)]) | s.line([(21.5, 28), (21.5, 30)]), PAINT[2], paint=True)
-    flared_skirt(sp, s, top=34.5, hem=41.5, scallop=True)
-    sp.fill(s.rect(10.5, 34, 23, 35.2), "white", mode="hcyl")
-    sp.px([(21, 34), (22, 35), (22, 36)], RAMPS["white"][2])
+    flared_skirt(sp, s, top=34.5, hem=41, flare=3, pleats=3)
+    sp.fill(s.rect(10.5, 34, 23.5, 35.2), "white", mode="hcyl", outline_against=s.empty())
 
 
 def blouse_details(sp, s):
@@ -1288,21 +1480,21 @@ def blouse_details(sp, s):
     for x, y in ((13.5, 29), (16.7, 29.4), (20, 29)):
         sp.fill(s.ellipse(x, y, 1.9, 1.3) & ~SKULL, "white", radius=1, bias=0.15)
     sp.px([(17, 31), (17, 33)], RAMPS["white"][1])
-    sp.fill(s.rect(10.5, 34, 23, 35.2), "paint", mode="flat")
-    skirt = flared_skirt(sp, s, top=35, hem=40.5, flare=2.5, folds=(11, 14, 17, 20, 23))
-    sp.put(s.rect(10.5, 34.8, 23, 35.4) & skirt, PAINT[1], paint=True)
+    skirt = flared_skirt(sp, s, top=34.5, hem=40.5, flare=2, pleats=4)
+    sp.fill(s.rect(10.5, 34, 23.5, 35.4), "paint", mode="hcyl", bias=-0.2, outline_against=s.empty())
+    return skirt
 
 
 def cardigan_details(sp, s):
     # An open cardigan over a white top: the top shows down the middle.
     sp.fill(s.rect(14.5, 28, 19.5, 38) & ~SKULL, "white", mode="vcyl", outline_against=s.empty())
     sp.put(s.line([(14.5, 29), (14.5, 37)]) | s.line([(19.5, 29), (19.5, 37)]), PAINT[1], paint=True)
-    sp.px([(13, 31), (13, 34)], RAMPS["cream"][3])
+    sp.px([(13, 31), (13, 33), (13, 35)], RAMPS["cream"][3])
     sp.put(s.rect(10.5, 36.5, 14.5, 38) | s.rect(19.5, 36.5, 23, 38), PAINT[1], paint=True)  # the ribbing
 
 
 def cardigan_after(sp, s, torso, arm):
-    sp.put(s.rect(20.6, 34.5, 24.9, 35.5) & arm & ~edge(arm), PAINT[1], paint=True)
+    cuff(sp, s, arm, "paint", ribbed=True)
 
 
 def ruffle_details(sp, s):
@@ -1319,9 +1511,10 @@ def ruffle_details(sp, s):
 
 def puff_details(sp, s):
     # A dress with big puffed sleeves, a white collar and a full skirt.
-    flared_skirt(sp, s, top=34, hem=42, flare=4.5, folds=(11, 14, 17, 20, 23))
-    sp.put(s.rect(10.5, 34, 23, 35), PAINT[1], paint=True)
+    flared_skirt(sp, s, top=34, hem=42, flare=4, pleats=5)
+    put_tone(sp, s.rect(10.5, 34, 23.5, 35), "paint", 1)
     collar(sp, s, width=6)
+    sp.px([(17, 31), (17, 33)], RAMPS["white"][3])
 
 
 def puff_after(sp, s, torso, arm):
@@ -1330,117 +1523,165 @@ def puff_after(sp, s, torso, arm):
 
 
 def varsity_after(sp, s, torso, arm):
-    sp.fill(s.ellipse(16.7, 28.4, 6.5, 1.8) & ~SKULL, "cream", mode="flat")
-    sp.put(s.rect(10, 37, 23.5, 38) & torso, RAMPS["cream"][2])
-    sp.put(s.rect(20.5, 34.5, 25, 35.5) & arm, RAMPS["cream"][2])
+    band(sp, s, s.rect(12, 28, 22, 29.2) & ~SKULL, "cream", ribbed=True)
+    waistband(sp, s, torso, "cream", ribbed=True, y=37)
+    cuff(sp, s, arm, "paint", ribbed=True)
     sp.fill(s.rect(18.5, 30.5, 21.5, 33.5, r=0.5), "cream", mode="flat")
     sp.px([(19, 31), (20, 31), (19, 32)], RAMPS["red"][2])
+    for y in (31, 33, 35):
+        sp.px([(17, y)], RAMPS["cream"][3])
 
 
 def cowboy_details(sp, s):
     for panel in (s.poly([(10, 28.5), (15, 29), (16.5, 38), (10, 38)]), s.poly([(18, 29), (23.5, 28.5), (23.5, 38), (17.5, 38)])):
-        sp.fill(panel & s.rect(10, 28, 23.5, 38, r=3), "brown", mode="flat")
-    sp.fill(s.poly([(14, 28), (20, 28), (17, 31.5)]), "red", mode="flat")
+        sp.fill(panel & s.rect(10, 28, 23.5, 38, r=3), "brown", mode="vcyl", radius=3)
+    # A bandana and a sheriff's star.
+    sp.fill(s.poly([(13.5, 28), (20.5, 28), (17, 31.8)]), "red", mode="flat")
+    sp.px([(16, 29), (18, 29), (17, 30)], RAMPS["white"][3])
     star = [(21, 31), (20, 32), (21, 32), (22, 32), (21, 33), (20, 34), (22, 34)]
     sp.px(star, RAMPS["gold"][3])
     sp.px([(21, 32)], RAMPS["gold"][4])
 
 
 def hawaii_details(sp, s):
-    for x, y in [(12, 30), (19, 29), (15, 33), (21, 35), (11, 35)]:
-        sp.px([(x, y), (x + 1, y), (x, y + 1), (x + 1, y + 1)], RAMPS["pink"][3])
-        sp.px([(x + 1, y)], RAMPS["white"][4])
-    for x, y in [(16, 30), (13, 36), (19, 33)]:
+    """A loud shirt: a few big hibiscus and leaves, and a camp collar."""
+    for x, y in [(16, 33), (13, 34), (19, 35), (20, 31)]:
         sp.px([(x, y), (x + 1, y + 1)], RAMPS["green"][3])
-    sp.fill(s.poly([(12.5, 28), (16.6, 28.5), (15.5, 31.5)]) | s.poly([(17.4, 28.5), (21.5, 28), (18.5, 31.5)]),
-            "cream", mode="flat")
+        sp.px([(x + 1, y)], RAMPS["green"][2])
+    for x, y, petal in [(12, 31, "pink"), (18, 33, "orange"), (14, 36, "gold"), (21, 37, "pink")]:
+        flower(sp, x, y, petal, "white" if petal == "gold" else "gold")
+    collar_points(sp, s, "white", depth=31, spread=4.5)
+    put_tone(sp, s.rect(16.5, 31, 17.5, 38), "cyan", 1)
 
 
 def hawaii_after(sp, s, torso, arm):
-    sp.px([(21, 31), (22, 31), (21, 32), (22, 32)], RAMPS["pink"][3])
-    sp.px([(22, 31)], RAMPS["white"][4])
+    flower(sp, 22, 31, "pink")
+    cuff(sp, s, arm, "cyan")
 
 
 def raincoat_details(sp, s):
-    sp.fill(s.ellipse(16.7, 28.6, 8.2, 2.6), "gold", radius=2, bias=0.15)
-    sp.px([(17, y) for y in range(31, 38)], RAMPS["gold"][1])
+    """A yellow sou'wester coat: a wide collar, toggles and flapped pockets."""
+    put_tone(sp, s.rect(16.5, 30, 17.5, 40.5), "gold", 1)
+    collar_points(sp, s, "gold", depth=31, spread=5, bias=0.45)
     for y in (32, 35):
-        sp.px([(15, y), (19, y)], RAMPS["brown"][1])
-    sp.fill(s.rect(11, 34.5, 14.5, 36.5), "gold", mode="flat", bias=-0.2)
+        sp.px([(15, y), (16, y), (18, y), (19, y)], RAMPS["brown"][2])
+    for x in (11, 19.5):
+        pocket(sp, s, x, 36.5, "gold", w=3)
+
+
+def raincoat_after(sp, s, torso, arm):
+    cuff(sp, s, arm, "gold")
 
 
 def flannel_details(sp, s):
     shirt = s.rect(10, 28, 23.5, 38, r=3)
-    for x in range(11, 24, 4):
-        sp.put(shirt & s.rect(x, 28, x + 1.5, 38) & ~edge(shirt), RAMPS["black"][2])
-    for y in range(30, 38, 4):
-        sp.put(shirt & s.rect(10, y, 24, y + 1.2) & ~edge(shirt), RAMPS["black"][2])
-    sp.fill(s.poly([(13, 28), (16.6, 28.5), (15.5, 31)]) | s.poly([(17.4, 28.5), (21, 28), (18.5, 31)]),
-            "red", mode="flat", bias=0.2)
+    inner = shirt & ~edge(shirt)
+    xs, ys = np.floor(s.xs), np.floor(s.ys)
+    sp.put(inner & ((xs - 11) % 4 == 0), RAMPS["black"][2])
+    sp.put(inner & ((ys - 30) % 4 == 0), RAMPS["black"][2])
+    sp.put(inner & ((xs - 11) % 4 == 0) & ((ys - 30) % 4 == 0), RAMPS["black"][1])
+    sp.put(inner & ((xs - 13) % 4 == 0) & ((ys - 32) % 4 == 0), RAMPS["red"][3])
+    collar_points(sp, s, "red", depth=30.5, bias=0.3)
+    placket(sp, s, "red", top=31, buttons=(32, 35), button="white")
 
 
 def flannel_after(sp, s, torso, arm):
-    for y in (31, 34):
-        sp.put(arm & s.rect(20, y, 26, y + 1) & ~edge(arm), RAMPS["black"][2])
+    inner = arm & ~edge(arm)
+    sp.put(inner & ((np.floor(s.ys) - 30) % 4 == 0), RAMPS["black"][2])
+    sp.put(inner & (np.floor(s.xs) == 23), RAMPS["black"][2])
 
 
 def parka_details(sp, s):
-    sp.fill(s.ellipse(16.7, 28.4, 8.8, 3), "cream", radius=2, texture=0.35, seed=45)
-    sp.px([(17, y) for y in range(31, 38)], RAMPS["steel"][3])
-    for y in (31, 34, 37):
-        sp.put(s.rect(10.5, y, 23, y + 0.6) & s.rect(10, 28, 23.5, 38, r=3), RAMPS["orange"][1])
+    """A long winter parka: a fur-trimmed hood ruff, zip and drawstring waist."""
+    zipper(sp, s, 30, 40)
+    put_tone(sp, s.rect(10.5, 34, 23.5, 34.8) & s.left_of(16.5), "orange", 1)
+    put_tone(sp, s.rect(17.5, 34, 23.5, 34.8), "orange", 1)
+    sp.px([(15, 35), (19, 35)], RAMPS["steel"][3])
+    for x in (11, 19.5):
+        pocket(sp, s, x, 36, "orange", w=3.5)
+    ruff = circles([(x, 28.4 + 0.4 * (abs(x - 17) > 4), 1.35) for x in np.arange(10.4, 24, 1.6)]) & ~SKULL
+    sp.fill(ruff, "cream", radius=1.5, texture=0.35, seed=45, bias=0.1)
+
+
+def parka_after(sp, s, torso, arm):
+    band(sp, s, arm & s.rect(0, 34, 32, 35.5), "cream")
 
 
 def bandleader_details(sp, s):
-    for y in (30, 33, 36):
-        sp.put(s.rect(13.5, y, 20.5, y + 0.7), RAMPS["gold"][3])
-        sp.px([(13, y), (21, y)], RAMPS["gold"][4])
-    sp.fill(s.ellipse(16.7, 28.4, 7.5, 2.2), "gold", radius=1.5, bias=0.1)
+    for y in (30.5, 32.5, 34.5):
+        sp.put(s.rect(13.5, y, 20.5, y + 0.8), RAMPS["gold"][3])
+        sp.px([(13, int(y)), (20, int(y))], RAMPS["gold"][4])
+    put_tone(sp, s.rect(16.5, 29.5, 17.5, 37), "navy", 1)
+    # A standing gold collar and a red stripe down the side.
+    band(sp, s, s.rect(12, 28, 22, 29.3) & ~SKULL, "gold")
+    put_tone(sp, s.rect(10.5, 36.5, 23, 37.5), "gold", 2)
 
 
 def bandleader_after(sp, s, torso, arm):
-    sp.fill(arm & s.rect(19, 27.5, 26, 29.8), "gold", mode="flat")
-    sp.px([(20, 30), (22, 30), (24, 30)], RAMPS["gold"][2])
+    sp.fill(s.ellipse(22.7, 29.6, 3, 1.4), "gold", radius=1.2, bias=0.1)
+    sp.px([(21, 31), (22, 31), (23, 31), (24, 31)], RAMPS["gold"][2])
+    cuff(sp, s, arm, "red")
 
 
 def peacoat_details(sp, s):
-    sp.fill(s.poly([(12, 28), (16.6, 28.5), (14.5, 33.5)]) | s.poly([(17.4, 28.5), (22, 28), (19, 33.5)]),
-            "navy", mode="flat", bias=0.25)
-    for y in (31, 34, 37):
-        sp.px([(14, y), (20, y)], RAMPS["steel"][3])
+    """A double-breasted wool peacoat with wide lapels."""
+    for pts in ([(11.5, 28), (16.6, 28.3), (15.5, 30.5), (13.5, 33.5)], [(17.4, 28.3), (22, 28), (20.5, 33.5), (18.5, 30.5)]):
+        sp.fill(s.poly(pts), "navy", mode="flat", bias=0.35)
+    sp.fill(s.poly([(15.6, 28.4), (18.4, 28.4), (17, 31)]), "white", mode="flat")
+    for y in (33, 35.5, 38):
+        sp.px([(14, int(y)), (19, int(y))], RAMPS["gold"][3])
+    put_tone(sp, s.rect(16.5, 33, 17.5, 40), "navy", 1)
+
+
+def peacoat_after(sp, s, torso, arm):
+    sp.px([(22, 34), (23, 34)], RAMPS["gold"][2])
 
 
 def denim_details(sp, s):
-    sp.fill(s.poly([(12.5, 28), (16.6, 28.5), (15, 31)]) | s.poly([(17.4, 28.5), (21.5, 28), (18.5, 31)]),
-            "blue", mode="flat", bias=0.25)
-    for x in (12, 19):
-        sp.put(s.rect(x, 31.5, x + 3.5, 33.5), RAMPS["blue"][1])
-        sp.px([(x + 1, 32), (x + 2, 32)], RAMPS["gold"][3])
-    sp.px([(17, y) for y in range(31, 38)], RAMPS["gold"][2])
+    collar_points(sp, s, "blue", depth=31, bias=0.3)
+    for x in (12, 18.5):
+        pocket(sp, s, x, 31.5, "blue", w=3.5)
+        sp.px([(int(x) + 1, 32)], RAMPS["gold"][3])
+    put_tone(sp, s.rect(16.5, 31, 17.5, 38), "blue", 1)
+    for y in (33, 35.5):
+        sp.px([(17, int(y))], RAMPS["gold"][3])
+    sp.px([(x, 36) for x in range(11, 23, 2)], RAMPS["gold"][2])  # the stitched waist
+
+
+def denim_after(sp, s, torso, arm):
+    cuff(sp, s, arm, "blue")
 
 
 def lifeguard_details(sp, s):
     sp.fill(s.rect(14.5, 31, 19.5, 33), "white", mode="flat")
     sp.fill(s.rect(16, 29.5, 18, 34.5), "white", mode="flat")
-    sp.put(s.line([(12.5, 28.5), (17, 31), (21.5, 28.5)], 0.6), RAMPS["white"][3])
-    sp.fill(s.rect(16.2, 30.6, 17.8, 31.8), "gold", mode="flat", bias=0.2)
+    put_tone(sp, s.rect(14.5, 32.5, 19.5, 33) | s.rect(17.5, 29.5, 18, 34.5), "white", 2)
+    # A whistle on a lanyard.
+    sp.put(s.line([(12.5, 28.5), (13.5, 33.5)]) | s.line([(21.5, 28.5), (20.5, 33.5)]), RAMPS["white"][3])
+    sp.px([(20, 34), (21, 34)], RAMPS["steel"][3])
+    sp.px([(20, 35)], RAMPS["steel"][2])
+    waistband(sp, s, sp.filled & s.rect(10, 28, 24, 38), "white", y=37)
 
 
 def guayabera_details(sp, s):
     shirt = s.rect(10, 28, 23.5, 38, r=3)
-    for x in (12.5, 14, 19.5, 21):
-        sp.put(shirt & s.rect(x, 29, x + 0.5, 38) & ~edge(shirt), RAMPS["cream"][2])
-    for x in (11.5, 19):
-        sp.fill(s.rect(x, 34.5, x + 3, 37), "cream", mode="flat", bias=-0.15)
-    sp.px([(17, y) for y in range(30, 38, 2)], RAMPS["brown"][1])
-    sp.fill(s.ellipse(16.7, 28.4, 6.5, 2), "cream", radius=1.5, bias=0.2)
+    for x in (13, 20):
+        put_tone(sp, shirt & s.rect(x, 30.5, x + 1, 34) & ~edge(shirt), "cream", 4)
+    for x in (11, 19.5):
+        pocket(sp, s, x, 35, "cream", w=3)
+    placket(sp, s, "cream", top=30, buttons=(31, 33, 35), button="brown")
+    collar_points(sp, s, "cream", depth=30.5, bias=0.35)
 
 
 def rhinestone_details(sp, s):
-    for x, y in [(12, 30), (14, 33), (12, 36), (20, 30), (22, 33), (20, 36), (17, 29), (16, 35)]:
+    """A white stage suit: a pink yoke with a gold fringe, and rhinestones."""
+    yoke = s.poly([(10, 28.5), (23.5, 28.5), (23.5, 30.5), (17, 32), (10, 30.5)]) & s.rect(10, 28, 23.5, 38, r=2.5)
+    sp.fill(yoke, "pink", mode="hcyl", outline_against=s.empty())
+    fringe = s.poly([(10.5, 30.5), (17, 32), (23, 30.5), (23, 31.6), (17, 33.1), (10.5, 31.6)])
+    sp.put(fringe & (np.floor(s.xs) % 2 == 1) & ~yoke, RAMPS["gold"][3])
+    for x, y in [(12, 34), (21, 34), (14, 36), (19, 36)]:
         sp.px([(x, y)], RAMPS["cyan"][4])
-        sp.px([(x + 1, y + 1)], RAMPS["gold"][3])
-    sp.fill(s.ellipse(16.7, 28.4, 7, 2), "pink", radius=1.5)
+    placket(sp, s, "white", top=32, buttons=(33, 35), button="gold")
 
 
 def rhinestone_after(sp, s, torso, arm):
@@ -1449,20 +1690,32 @@ def rhinestone_after(sp, s, torso, arm):
 
 
 def fleece_details(sp, s):
-    sp.fill(s.ellipse(16.7, 28.4, 6, 2.2), "green", radius=1.5, bias=0.25)
-    sp.px([(17, y) for y in range(29, 38)], RAMPS["steel"][3])
-    sp.fill(s.rect(19, 31, 22.5, 33.5), "green", mode="flat", bias=-0.25)
+    """A half-zip fleece: stand-up collar, a chest pocket and contrast panels."""
+    band(sp, s, s.rect(12.5, 28, 21.5, 29.6) & ~SKULL, "leaf")
+    zipper(sp, s, 28, 33)
+    sp.px([(17, 33)], RAMPS["steel"][4])
+    sp.px([(18, 30), (18, 31)], RAMPS["leaf"][1])
+    put_tone(sp, s.rect(10.5, 30, 12, 37), "black", 3)
+    put_tone(sp, s.rect(19, 31, 21, 31.8), "leaf", 1)
+    waistband(sp, s, sp.filled & s.rect(10, 28, 24, 38), "black", y=37)
 
+
+def fleece_after(sp, s, torso, arm):
+    put_tone(sp, arm & s.rect(0, 29, 32, 31) & ~edge(arm), "black", 3)
+    cuff(sp, s, arm, "black")
 
 
 def ranger_details(sp, s):
     """A khaki ranger's shirt: pockets with flaps, a badge and a shoulder patch."""
     for x in (11.5, 18.5):
-        sp.fill(s.rect(x, 31, x + 3.5, 34.5), "cream", mode="flat", bias=-0.2)
-        sp.put(s.rect(x, 31, x + 3.5, 31.8), RAMPS["cream"][1])
-    sp.fill(s.poly([(12.5, 29.5), (14, 28.6), (15.5, 29.5), (14, 31)]), "gold", mode="flat", bias=0.2)
-    sp.px([(17, y) for y in range(29, 38, 2)], RAMPS["brown"][1])
-    sp.fill(s.ellipse(16.7, 28.4, 6.5, 2), "leaf", radius=1.5, bias=0.1)
+        pocket(sp, s, x, 31, "cream", w=3.5, h=3)
+        sp.px([(int(x) + 1, 32)], RAMPS["brown"][2])
+    sp.px([(13, 30)], RAMPS["gold"][4])  # the badge
+    sp.px([(14, 30), (13, 31)], RAMPS["gold"][2])
+    placket(sp, s, "cream", top=30, buttons=(31, 34), button="brown")
+    collar_points(sp, s, "leaf", depth=30, spread=4)
+    sp.fill(s.rect(10, 35.5, 23.5, 37), "brown", mode="hcyl")
+    sp.px([(17, 35), (17, 36)], RAMPS["gold"][3])
 
 
 def ranger_after(sp, s, torso, arm):
@@ -1471,15 +1724,21 @@ def ranger_after(sp, s, torso, arm):
 
 
 def poncho_details(sp, s):
-    """A woven poncho in desert stripes."""
-    cloth = s.poly([(8.5, 28), (25, 28), (26.5, 37), (16.7, 39), (7, 37)])
-    sp.fill(cloth, "cream", texture=0.2, seed=174)
-    for y, ramp in ((30.5, "red"), (33, "cyan"), (35.5, "orange")):
-        band = cloth & s.rect(0, y, 40, y + 1.2) & ~edge(cloth)
-        sp.put(band, RAMPS[ramp][2])
-    for x in range(9, 26, 2):
-        sp.px([(x, 38 if 11 < x < 23 else 37)], RAMPS["brown"][2])
-    sp.fill(s.ellipse(16.7, 28.4, 4.5, 1.6), "brown", radius=1, bias=0.1)
+    """A woven poncho in desert stripes, with a fringe."""
+    cloth = s.poly([(9, 28.5), (24.5, 28.5), (26, 37), (16.7, 39.5), (7.5, 37)])
+    sp.fill(cloth, "cream", mode="vcyl", radius=4)
+    inner = cloth & ~edge(cloth)
+    xs = np.floor(s.xs)
+    for y, ramp in ((30, "red"), (32.5, "cyan"), (35, "orange")):
+        put_tone(sp, inner & s.rect(0, y, 40, y + 1), ramp, 2)
+        zig = s.rect(0, y + 1, 40, y + 2) & (xs % 2 == 0)
+        put_tone(sp, inner & zig, ramp, 1)
+    for x in range(8, 26):
+        y = int(37 + 2.5 * (1 - abs(x - 16.7) / 9.5))
+        if x % 2 == 0:
+            sp.px([(x, y)], RAMPS["cream"][1])
+    sp.fill(s.ellipse(16.7, 28.4, 4.5, 1.4) & ~SKULL, "brown", radius=1, bias=0.1)
+
 
 def bibs_details(sp, s):
     """Orange fisherman's bib overalls with braces, over a navy shirt."""
@@ -1488,32 +1747,38 @@ def bibs_details(sp, s):
     for x in (13, 19.5):
         sp.put(s.rect(x, 28, x + 1, 30.5), RAMPS["orange"][2])
     sp.px([(13, 31), (20, 31)], RAMPS["steel"][3])
+    pocket(sp, s, 15, 33, "orange", w=3.5)
 
 
 def cableknit_details(sp, s):
-    """A cream fisherman's sweater with knitted cables down the front."""
-    for x in (12.5, 16.5, 20.5):
-        for y in range(29, 38, 2):
-            sp.px([(int(x), y), (int(x) + 1, y + 1)], RAMPS["cream"][1])
-    sp.put(s.rect(10, 28, 23.5, 29.2), RAMPS["cream"][1])
+    """A cream fisherman's sweater: a roll neck and two twisted cables."""
+    for x in (12, 19):
+        for y in range(30, 37):
+            k = (y - 30) % 3
+            sp.px([(x + (0 if k else 1), y)], RAMPS["cream"][1])
+            if k == 1:
+                sp.px([(x + 1, y)], RAMPS["cream"][3])
+    band(sp, s, s.rect(11.5, 28, 22.5, 29.8, r=0.8) & ~SKULL, "cream", ribbed=True)
+    waistband(sp, s, sp.filled & s.rect(10, 28, 24, 38), "cream", ribbed=True, y=37)
 
 
 def cableknit_after(sp, s, torso, arm):
-    sp.put(arm & s.rect(0, 34, 40, 35.5), RAMPS["cream"][1])
+    cuff(sp, s, arm, "cream", ribbed=True)
 
 
 def puffer_details(sp, s):
     """A puffy down jacket, quilted in rounded bands, zipped up to the chin."""
-    jacket = sp.filled & ~edge(sp.filled)  # quilting stays inside the jacket
-    for y in (30.5, 33.5, 36.5):
-        sp.put(s.rect(8, y, 26, y + 0.6) & jacket, RAMPS["red"][1])
-    sp.put(s.rect(16.5, 28.5, 17.1, 39) & jacket, RAMPS["steel"][3])
-    sp.fill(s.ellipse(16.7, 28.3, 6.5, 2.2), "red", radius=1.5, bias=0.15)
+    jacket = sp.filled & ~edge(sp.filled)
+    for y in (31, 34):
+        put_tone(sp, s.rect(8, y, 26, y + 0.8) & jacket, "red", 1)
+        put_tone(sp, s.rect(8, y + 1, 26, y + 1.8) & jacket & s.left_of(19), "red", 4)
+    zipper(sp, s, 28, 38)
+    band(sp, s, s.rect(12, 28, 22, 29.6, r=0.6) & ~SKULL, "red")
 
 
 def puffer_after(sp, s, torso, arm):
-    for y in (31.5, 34.5):
-        sp.put(arm & s.rect(0, y, 40, y + 0.6), RAMPS["red"][1])
+    for y in (31, 33.5):
+        put_tone(sp, arm & s.rect(0, y, 40, y + 0.8) & ~edge(arm), "red", 1)
 
 
 SUITS = {
@@ -1525,14 +1790,16 @@ SUITS = {
     "suit_lifeguard": lambda sp: suit(sp, "red", details=lifeguard_details),
     "suit_guayabera": lambda sp: suit(sp, "cream", details=guayabera_details),
     "suit_rhinestone": lambda sp: suit(sp, "white", details=rhinestone_details, after=rhinestone_after),
-    "suit_fleece": lambda sp: suit(sp, "leaf", details=fleece_details),
-    "suit_peacoat": lambda sp: suit(sp, "navy", details=peacoat_details),
-    "suit_denim": lambda sp: suit(sp, "blue", details=denim_details),
-    "suit_parka": lambda sp: suit(sp, "orange", details=parka_details),
+    "suit_fleece": lambda sp: suit(sp, "leaf", details=fleece_details, after=fleece_after),
+    "suit_peacoat": lambda sp: suit(sp, "navy", details=peacoat_details, after=peacoat_after, hem=40, flare=0.5,
+                                    vent=True),
+    "suit_denim": lambda sp: suit(sp, "blue", details=denim_details, after=denim_after),
+    "suit_parka": lambda sp: suit(sp, "orange", details=parka_details, after=parka_after, hem=40.5, flare=0.8),
     "suit_bandleader": lambda sp: suit(sp, "navy", details=bandleader_details, after=bandleader_after),
-    "suit_raincoat": lambda sp: suit(sp, "gold", details=raincoat_details),
+    "suit_raincoat": lambda sp: suit(sp, "gold", details=raincoat_details, after=raincoat_after, hem=40.5,
+                                     flare=1.2),
     "suit_flannel": lambda sp: suit(sp, "red", details=flannel_details, after=flannel_after),
-    "suit_hoodie": lambda sp: suit(sp, "paint", details=hoodie_details),
+    "suit_hoodie": lambda sp: suit(sp, "paint", details=hoodie_details, after=hoodie_after),
     "suit_sweater": lambda sp: suit(sp, "paint", after=sweater_after),
     "suit_overalls": lambda sp: suit(sp, "white", details=overalls_details),
     "suit_dress": lambda sp: suit(sp, "paint", details=dress_details),
@@ -1544,12 +1811,12 @@ SUITS = {
     "suit_varsity": lambda sp: suit(sp, "paint", sleeve="cream", back_sleeve="cream", after=varsity_after),
     "suit_cowboy": lambda sp: suit(sp, "white", details=cowboy_details),
     "suit_hawaii": lambda sp: suit(sp, "cyan", details=hawaii_details, after=hawaii_after),
-    "suit_racer": lambda sp: suit(sp, "red", details=racer_details),
-    "suit_aviator": lambda sp: suit(sp, "brown", details=aviator_details),
+    "suit_racer": lambda sp: suit(sp, "red", details=racer_details, after=racer_after),
+    "suit_aviator": lambda sp: suit(sp, "brown", details=aviator_details, after=aviator_after),
     "suit_tux": lambda sp: suit(sp, "black", details=tux_details),
-    "suit_knight": lambda sp: suit(sp, "steel", details=knight_details),
-    "suit_astro": lambda sp: suit(sp, "white", details=astro_details),
-    "suit_royal": lambda sp: suit(sp, "purple", details=royal_details),
+    "suit_knight": lambda sp: suit(sp, "steel", details=knight_details, after=knight_after),
+    "suit_astro": lambda sp: suit(sp, "white", details=astro_details, after=astro_after),
+    "suit_royal": lambda sp: suit(sp, "purple", details=royal_details, after=royal_after, hem=41.5, flare=1.5),
 }
 
 

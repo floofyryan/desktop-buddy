@@ -1691,6 +1691,7 @@ func _slot(slot: String, item: Dictionary) -> PanelContainer:
 	preview.follow_loadout = true
 	preview.wearing = {slot: item}
 	preview.head_only = slot == "hat"
+	preview.clothes_only = slot == "suit"
 	preview.custom_minimum_size = Vector2(64, 72)
 	tile.add_child(preview)
 	var badge := SlotBadge.new()
@@ -4415,6 +4416,9 @@ class PilotPreview extends Control:
 	var zoom := 0  # 0: as big as fits
 	## Just the head, close up.
 	var head_only := false
+	## Just the clothes (from the smile down), close up.
+	const CLOTHES := Rect2(6, 20, 21, 24)
+	var clothes_only := false
 	## Parts of the look to show instead of yours (e.g. {hair = "afro"}).
 	var look_override := {}
 
@@ -4430,10 +4434,15 @@ class PilotPreview extends Control:
 
 	func _draw() -> void:
 		var shown := HEAD if head_only else SIZE
+		var corner := Vector2.ZERO  # the top left of what's shown, in image pixels
 		# Leave room above for crowns raised over big hair.
 		var room := 3 if head_only else 2
+		if clothes_only:
+			shown = CLOTHES.size
+			corner = CLOTHES.position
+			room = 0
 		var z := zoom if zoom > 0 else maxi(1, floori(minf(size.x / shown.x, size.y / (shown.y + room))))
-		var origin := ((size - (shown + Vector2(0, room)) * z) / 2.0 + Vector2(0, room * z)).floor()
+		var origin := ((size - (shown + Vector2(0, room)) * z) / 2.0 + Vector2(0, room * z) - corner * z).floor()
 		var draw := func(tex: Texture2D, at: Vector2, color: Color) -> void:
 			draw_texture_rect(tex, Rect2(origin + at * Buddy.ART_RES * z, tex.get_size() * z), false, color)
 		var worn := outfit

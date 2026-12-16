@@ -101,6 +101,8 @@ const PLACES := [
 	["Teton Range", [43.75, -110.95]], ["Absaroka Range", [44.95, -110.0]], ["Paradise Valley", [45.38, -110.72]],
 	["Gallatin Valley", [45.75, -111.3]], ["Mission Mts.", [47.45, -113.85]], ["Flathead Lake", [47.9, -114.15]],
 	["Outer Banks", [35.55, -75.42]], ["Pamlico Sound", [35.3, -75.95]], ["Grand Strand", [33.75, -78.75]], ["Sea Islands", [31.6, -81.2]],
+	["Allegheny Mts.", [40.35, -78.9]], ["Pennsylvania Dutch Country", [40.1, -76.05]], ["Wasatch Range", [40.6, -111.55]],
+	["Laramie Mts.", [41.5, -105.35]], ["Red Desert", [41.75, -108.1]], ["Toiyabe Range", [39.2, -117.0]],
 	["Wet Mountains", [38.1, -105.1]], ["Big Bend", [29.85, -83.75]], ["Cumberland Plateau", [35.6, -85.3]], ["Piedmont", [36.2, -79.8]],
 ]
 ## Sights near the road, marked with a star: name, [lat, lon], what it is.
@@ -186,6 +188,12 @@ const LANDMARKS := [
 	["Fort Sumter", [32.75, -79.87], "The island fort in Charleston harbour where the Civil War began."],
 	["Cumberland Island", [30.85, -81.45], "A wild barrier island of live oaks, salt marsh and wild horses."],
 	["Castillo de San Marcos", [29.898, -81.311], "A star-shaped fort of coquina stone, built in the 1690s and never taken."],
+	["Gettysburg N.M.P.", [39.81, -77.23], "The battlefield of July 1863, where Lincoln gave the Gettysburg Address that November."],
+	["Lincoln Highway Bridge", [41.968, -92.577], "A little 1915 concrete bridge in Tama whose railings spell out LINCOLN HIGHWAY."],
+	["Lincoln Monument", [41.13, -105.398], "A giant bronze head of Lincoln at Sherman Summit, the highest point on the highway."],
+	["Nevada Northern Railway", [39.25, -114.89], "Old steam trains still running out of the copper town of Ely."],
+	["Echo Summit", [38.812, -120.03], "The pass over the Sierra Nevada, high above Lake Tahoe, where the old road zig-zags down to the lake."],
+	["Legion of Honor", [37.784, -122.5], "A grand museum in Lincoln Park, beside the highway's western end."],
 	["Monterey Bay Aquarium", [36.62, -121.9], "A huge aquarium on Cannery Row, with a kelp forest you can watch through glass."],
 	["Effigy Mounds", [43.09, -91.19], "Ancient earth mounds shaped like bears and birds, on the bluffs above the river."],
 	["Cahokia Mounds", [38.66, -90.06], "The biggest earthwork in North America, built by a city here a thousand years ago."],

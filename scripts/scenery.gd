@@ -85,6 +85,8 @@ const PROPS := {
 	"seaoats": preload("res://art/scenery/seaoats.png"),
 	"shrimpboat": preload("res://art/scenery/shrimpboat.png"),
 	"sign_us17": preload("res://art/scenery/sign_us17.png"),
+	"sign_us30": preload("res://art/scenery/sign_us30.png"),
+	"lh_marker": preload("res://art/scenery/lh_marker.png"),
 	"wildflowers": preload("res://art/scenery/wildflowers.png"),
 }
 
@@ -104,6 +106,7 @@ const SIGN_NUMBERS := {
 	"sign_us26": ["26", Vector2(9, 6.6), 13, Color("1a1228")],
 	"sign_us89": ["89", Vector2(9, 6.6), 13, Color("1a1228")],
 	"sign_us17": ["17", Vector2(9, 6.6), 13, Color("1a1228")],
+	"sign_us30": ["30", Vector2(9, 6.6), 13, Color("1a1228")],
 }
 
 ## Which props grow where, with how often each turns up. "sign" is the road
@@ -189,6 +192,9 @@ const REGIONS := {
 	# Lowcountry.
 	"outerbanks": {seaoats = 4, dune = 2, grass = 2, lighthouse = 1, shack = 1, pole = 1, sign = 1},
 	"lowcountry": {liveoak = 3, palm = 2, grass = 2, shrimpboat = 1, cypress = 1, church = 1, pole = 1, sign = 1},
+	# The Lincoln Highway through Pennsylvania: farms and stone barns, covered
+	# bridges in the Alleghenies, and the old road's red, white and blue posts.
+	"keystone": {maple = 3, tree = 2, barn = 2, silo = 1, stonewall = 2, covered_bridge = 1, lh_marker = 1, pole = 1, sign = 1},
 }
 ## On the Keys the road mostly runs on low bridges between the islands, with
 ## the sea on both sides: these stand in the water instead.
@@ -257,14 +263,14 @@ const RAINY := {forest = 0.45, pacific = 0.25, newengland = 0.25, delta = 0.25, 
 		cascades = 0.5, gorge = 0.45, meadows = 0.2, highdesert = 0.05,
 		hillcountry = 0.12, transpecos = 0.05, chihuahuan = 0.03, lakeshore = 0.2, superior = 0.3,
 		trail = 0.12, sagebrush = 0.05, snakeriver = 0.06, tetons = 0.12, geysers = 0.15, bigsky = 0.1, glacier = 0.25,
-		outerbanks = 0.18, lowcountry = 0.22}
+		outerbanks = 0.18, lowcountry = 0.22, keystone = 0.3}
 const SNOWY := {northwoods = 0.7, newengland = 0.55, rockies = 0.7, badlands = 0.4, plains = 0.35, prairie = 0.3,
 		forest = 0.15, blueridge = 0.35, trace = 0.08, redrock = 0.2, canyon = 0.45, seacoast = 0.5,
 		frontrange = 0.35, aspens = 0.75, alpine = 0.85, sanddunes = 0.3,
 		cascades = 0.15, gorge = 0.2, meadows = 0.9, highdesert = 0.4,
 		hillcountry = 0.04, transpecos = 0.12, chihuahuan = 0.03, lakeshore = 0.6, superior = 0.85,
 		trail = 0.4, sagebrush = 0.6, snakeriver = 0.35, tetons = 0.85, geysers = 0.9, bigsky = 0.6, glacier = 0.85,
-		outerbanks = 0.03, lowcountry = 0.01}
+		outerbanks = 0.03, lowcountry = 0.01, keystone = 0.45}
 const WINTER := {12: 1.0, 1: 1.0, 2: 0.9, 11: 0.4, 3: 0.5}
 ## Regions whose fog only comes in some months: the clouds that fill the
 ## Grand Canyon below the rim on cold winter mornings.

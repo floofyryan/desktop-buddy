@@ -174,6 +174,21 @@ const LIST := [
 		desc = "A box of pecan pralines, still warm from the candy shop on River Street."},
 	{id = "fort_cannon", name = "Fort Cannon", place = "St. Augustine, FL", lat = 29.9, lon = -81.31,
 		desc = "A tiny brass cannon like the ones on the walls of the old stone fort by the bay."},
+	# The Lincoln Highway.
+	{id = "time_ball", name = "New Year's Ball", place = "Times Square, NY", lat = 40.758, lon = -73.986,
+		desc = "A little glittering ball like the one lowered over the square at midnight every New Year's Eve."},
+	{id = "stovepipe_hat", name = "Stovepipe Hat", place = "Gettysburg, PA", lat = 39.82, lon = -77.23,
+		desc = "A tiny tall black hat like Lincoln's. He gave his address here in about two minutes."},
+	{id = "coffee_pot", name = "Giant Coffee Pot", place = "Bedford, PA", lat = 40.02, lon = -78.51,
+		desc = "A copy of the roadside stand built in the shape of a coffee pot in 1927, for the motorists on the new highway."},
+	{id = "incline_car", name = "Incline Car", place = "Pittsburgh, PA", lat = 40.43, lon = -80.01,
+		desc = "A little wooden car from the incline railway that climbs the cliff above the rivers."},
+	{id = "highway_post", name = "Highway Marker", place = "Tama, IA", lat = 41.97, lon = -92.58,
+		desc = "A little concrete post with red, white and blue bands. Thousands were set along the highway in a single day in 1928."},
+	{id = "summit_pennant", name = "Summit Pennant", place = "Sherman Summit, WY", lat = 41.13, lon = -105.40,
+		desc = "A felt pennant from the highest point on the whole highway, 8,835 feet up."},
+	{id = "wooden_boat", name = "Wooden Speedboat", place = "Lake Tahoe, CA", lat = 38.94, lon = -119.98,
+		desc = "A model of the varnished mahogany runabouts that still race across the clear blue lake."},
 ]
 
 static var _marks := {}

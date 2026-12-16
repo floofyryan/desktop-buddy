@@ -23,7 +23,7 @@ const STATIONS := [
 	{id = "holler", name = "Holler Breakdown", dial = "99.3", tempo = 150, meter = 4, swing = 0.0,
 		scale = [0, 2, 4, 7, 9], lead = "pluck", vibrato = 0.0, roll = true, bass = "boom", drums = "train",
 		a = [[0, "maj"], [0, "maj"], [5, "maj"], [0, "maj"]], b = [[7, "maj"], [7, "maj"], [0, "maj"], [0, "maj"]],
-		regions = ["blueridge", "forest", "newengland", "northwoods"]},
+		regions = ["blueridge", "forest", "newengland", "northwoods", "keystone"]},
 	{id = "surf", name = "Shoreline Surf", dial = "101.9", tempo = 138, meter = 4, swing = 0.0,
 		scale = [0, 2, 4, 5, 7, 9, 11], lead = "square", vibrato = 0.15, echo = true, bass = "pulse", drums = "rock",
 		a = [[0, "maj"], [9, "min"], [5, "maj"], [7, "maj"]], b = [[5, "maj"], [7, "maj"], [4, "min"], [9, "min"]],

@@ -31,6 +31,7 @@ const ENGINES := {
 	wagon = {wave = "noise", rumble = true, chug = 3, volume = 0.12},
 	horse = {wave = "tick", hz = 5, volume = 0.3},
 	glider = {wave = "noise", rumble = true, volume = 0.08},
+	touring = {wave = "square", hz = 42, chug = 6, volume = 0.22},
 }
 const ENGINE_DB := -22.0
 

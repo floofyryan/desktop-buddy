@@ -918,7 +918,22 @@ def hat_shrimp(sp):
         sp.put(s.line([(23.6, 7 + dy), (27.5, 3 + dy), (29.5, 4 + dy)], 0.3), RAMPS["orange"][2])
 
 
+def hat_motoring(sp):
+    """A motoring cap and goggles for the open road: a tweed flat cap with a
+    short peak, the goggles pushed up on the front."""
+    s = sp.s
+    crown = s.ellipse(16, 9.5, 8.5, 4.8) & s.above(12.6)
+    sp.fill(crown, "brown", mode="vcyl", bias=0.15, texture=0.35, seed=371)
+    sp.fill(s.poly([(20, 11), (28, 11.2), (27.5, 13.2), (20, 13.2)]), "brown", mode="flat", bias=-0.1)
+    sp.fill(s.rect(8, 11.2, 24, 13.4, r=0.6), "wood", mode="hcyl")
+    for cx in (13.5, 19.5):
+        sp.fill(s.circle(cx, 11.6, 2.3), "gold", radius=1, bias=0.2)
+        sp.fill(s.circle(cx, 11.6, 1.4), "glass", radius=1, bias=0.3, outline=False)
+    sp.put(s.line([(15.8, 11.6), (17.2, 11.6)], 0.4), RAMPS["gold"][1])
+
+
 HATS = {
+    "hat_motoring": hat_motoring,
     "hat_shrimp": hat_shrimp,
     "hat_moose": hat_moose,
     "hat_bonnet": hat_bonnet,
@@ -1387,6 +1402,18 @@ def extra_basket(sp):
     sp.fill(s.rect(21, 34, 23.5, 37, r=0.8), "skin", mode="flat", outline=False)
 
 
+def extra_roadmap(sp):
+    """A road map of the whole route, unfolded in one hand, a red line on it."""
+    s = sp.s
+    page = s.poly([(19.5, 29), (30.5, 28), (31, 36.5), (20, 37.5)])
+    sp.fill(page, "cream", mode="flat", bias=0.05)
+    for x in (23.2, 27):
+        sp.put(s.line([(x, 28.6), (x + 0.3, 37.2)], 0.25) & page, RAMPS["cream"][1])
+    sp.put(s.line([(21, 35.5), (24, 33), (27, 33.8), (30, 30.5)], 0.35) & page, RAMPS["red"][2])
+    sp.put(s.line([(20.5, 31), (25, 31.5)], 0.25) & page, RAMPS["blue"][3])
+    sp.fill(s.rect(21, 34, 23.5, 37, r=0.8), "skin", mode="flat", outline=False)
+
+
 def extra_beads(sp):
     s = sp.s
     colors = ["purple", "green", "gold"]
@@ -1580,6 +1607,7 @@ EXTRAS = {
     "extra_fiddle": extra_fiddle,
     "extra_lasso": extra_lasso,
     "extra_basket": extra_basket,
+    "extra_roadmap": extra_roadmap,
     "extra_coffee": extra_coffee,
     "extra_peaches": extra_peaches,
     "extra_iceaxe": extra_iceaxe,
@@ -1965,6 +1993,30 @@ def decal(kind):
         tail = s.line([(38, 29), (35.5, 30.5), (32, 30), (29, 31)], 0.35)
         sp.put(tail & side, RAMPS["white"][3])
         sp.px([(35, 30), (31, 30), (29, 31)], RAMPS["blue"][3])
+    elif kind == "lh":
+        # The highway's marker: red, white and blue bands with a blue L.
+        band = s.rect(31, 21.5, 41, 30.5)
+        sp.fill(band & s.above(24.5) & side, "red", mode="flat", bias=0.05)
+        sp.fill(band & s.below(24.5) & s.above(27.5) & side, "white", mode="flat", bias=0.05, outline=False)
+        sp.fill(band & s.below(27.5) & side, "blue", mode="flat", bias=0.05, outline=False)
+        sp.put((s.rect(34.5, 24.8, 35.6, 27.2) | s.rect(34.5, 26.3, 37.6, 27.2)) & side, RAMPS["blue"][2])
+    elif kind == "corn":
+        # An ear of corn, husks peeled back.
+        ear = s.ellipse(36, 25.5, 2.6, 5.2)
+        husk = s.poly([(36, 31), (31.5, 24.5), (34, 28)]) | s.poly([(36, 31), (40.5, 24.5), (38, 28)])
+        sp.fill(ear & side, "gold", mode="flat", bias=0.15)
+        for y in (22.5, 24.5, 26.5, 28.5):
+            sp.put(s.line([(34, y), (38, y)], 0.25) & ear & side, RAMPS["gold"][2])
+        sp.fill(husk & side, "leaf", mode="flat", bias=0.05)
+    elif kind == "beehive":
+        # A coiled straw beehive with a bee buzzing by.
+        hive = s.ellipse(35, 27, 5, 4.6) & s.above(30.5)
+        sp.fill(hive & side, "gold", mode="flat", bias=0.05)
+        for y in (24.5, 26.5, 28.5):
+            sp.put(s.line([(30, y), (40, y)], 0.3) & hive & side, RAMPS["gold"][1])
+        sp.fill(s.circle(35, 29.4, 0.9) & side, "black", mode="flat", outline=False)
+        sp.fill(s.ellipse(41.8, 22.8, 1.3, 0.9) & side, "gold", mode="flat")
+        sp.px([(42, 23)], OUTLINE)
     elif kind == "goat":
         # A mountain goat on a ledge: shaggy and white, with little black horns.
         body = s.ellipse(35, 26, 4.6, 2.6) | s.poly([(38.5, 24.5), (41.5, 22.5), (42.5, 24), (40, 27)])
@@ -2485,6 +2537,75 @@ def offroad(turn):
     return sp
 
 
+
+
+# The touring car (the Lincoln Highway): an open tourer from the brass era,
+# tall and boxy, with wooden spoked wheels, a brass radiator and lamps, and
+# the top folded back behind the seat. Same size and seat as the car.
+TOURING_WHEELS = [(14, 32), (50, 32)]
+
+
+def touring_back():
+    sp = Sprite(CAR_W, CAR_H)
+    s = sp.s
+    # The top folded down behind the seat, its bows sticking up.
+    sp.fill(s.rect(1.5, 12, 11, 17.5, r=2.2), "black", mode="vcyl", bias=0.15)
+    for x in (3.5, 7.5):
+        sp.put(s.line([(x, 12.5), (x + 1.5, 9.5)], 0.45), RAMPS["wood"][2])
+    sp.fill(s.rect(4, 13, 12.5, 24, r=2.5), "black", mode="vcyl", bias=0.25)
+    return sp
+
+
+def wood_wheel(sp, cx, cy, turn, r=7.6):
+    s = sp.s
+    sp.fill(s.circle(cx, cy, r), "rubber", radius=2)
+    sp.fill(s.circle(cx, cy, r - 1.7) & ~s.circle(cx, cy, r - 2.8), "wood", mode="flat", outline=False, bias=0.1)
+    for i in range(6):
+        a = turn + i * math.pi / 6
+        dx, dy = math.cos(a) * (r - 2.2), math.sin(a) * (r - 2.2)
+        sp.put(s.line([(cx - dx, cy - dy), (cx + dx, cy + dy)], 0.4), RAMPS["wood"][3])
+    sp.fill(s.circle(cx, cy, 1.6), "gold", radius=1, bias=0.3)
+
+
+def touring(turn):
+    sp = Sprite(CAR_W, CAR_H)
+    s = sp.s
+    # The body: a tall tub for the seats and a long low hood.
+    tub = s.rect(3, 15, 36, 28, r=2.5)
+    hood = s.poly([(35, 18), (56, 19), (57, 27.5), (35, 28)])
+    body = tub | hood
+    sp.fill(body, "paint", mode="hcyl", radius=4)
+    sp.put(s.line([(36, 18.5), (56, 19.5)], 0.3), PAINT[4], paint=True)
+    sp.put(s.line([(20, 17), (20, 27)]) & body, PAINT[1], paint=True)
+    for x in (41, 44, 47, 50):
+        sp.put(s.line([(x, 21.5), (x, 25.5)], 0.3), PAINT[1], paint=True)
+    # Black fenders arching over the wheels, joined by the running board.
+    for cx, cy in TOURING_WHEELS:
+        fender = (s.circle(cx, cy, 10) & ~s.circle(cx, cy, 8.4)) & s.above(cy + 0.5)
+        sp.fill(fender, "black", mode="flat", bias=0.1)
+    sp.fill(s.rect(22, 28, 42, 29.6, r=0.6), "black", mode="flat", bias=0.1)
+    # The brass radiator, a big headlamp and a little side lamp.
+    radiator = s.rect(56.5, 15.5, 61, 28, r=1)
+    sp.fill(radiator, "gold", mode="vcyl", bias=0.15)
+    for y in range(17, 27, 2):
+        sp.put(s.line([(57.5, y), (60, y)], 0.3) & radiator, RAMPS["gold"][1])
+    sp.fill(s.circle(61.2, 21.5, 2.4), "gold", radius=1.5, bias=0.25)
+    sp.fill(s.circle(61.6, 21.4, 1.4), "cream", radius=1, bias=0.4, outline=False)
+    sp.fill(s.rect(37.5, 15.5, 40, 18.5, r=0.8), "gold", mode="vcyl", bias=0.2)
+    sp.fill(s.rect(1, 17, 3, 21, r=0.6), "red", mode="vcyl", bias=0.2)
+    # The bulb horn on the side, and the steering wheel on its tall column.
+    sp.put(s.line([(52, 17.5), (55.5, 15.5)], 0.4), RAMPS["gold"][2])
+    sp.fill(s.circle(51.5, 17.5, 1.2), "black", mode="flat", outline=False)
+    sp.put(s.line([(31, 22), (34.5, 13)], 0.45), RAMPS["black"][2])
+    sp.fill(s.ellipse(34.5, 12.5, 1.2, 3.0), "wood", mode="flat")
+    # An upright windscreen in a brass frame.
+    frame = s.rect(36, 5.5, 38.4, 18)
+    sp.fill(frame, "glass", mode="vcyl", outline=False)
+    sp.put(edge(frame), RAMPS["gold"][2])
+    sp.put(s.line([(36.9, 16), (36.9, 8)]), WHITE)
+    for cx, cy in TOURING_WHEELS:
+        wood_wheel(sp, cx, cy, turn)
+    return sp
 
 
 # The little steam engine (Colorado): a narrow-gauge park railway engine
@@ -4233,6 +4354,32 @@ def sign_us89():
     return sp
 
 
+def sign_us30():
+    """A US 30 shield on a post, for the Lincoln Highway."""
+    sp = prop(18, 28)
+    s = sp.s
+    sp.fill(s.rect(8, 12, 10.5, 28), "wood", mode="vcyl")
+    shield = s.poly([(1, 1), (5, 0), (9, 1.5), (13, 0), (17, 1), (17, 8), (13, 12), (9, 14), (5, 12), (1, 8)])
+    sp.fill(shield, "white", mode="flat")
+    # The number is written on in the game (Scenery.SIGN_NUMBERS).
+    return sp
+
+
+def lh_marker():
+    """One of the concrete posts set along the Lincoln Highway in 1928: red,
+    white and blue bands round the top with a blue L, and a little bronze
+    medallion below."""
+    sp = prop(8, 22)
+    s = sp.s
+    post = s.rect(1, 1, 7, 22, r=0.8)
+    sp.fill(post, "cream", mode="vcyl", bias=-0.1)
+    sp.fill(s.rect(1, 2, 7, 4.5) & post, "red", mode="vcyl", outline=False)
+    sp.fill(s.rect(1, 7, 7, 9.5) & post, "blue", mode="vcyl", outline=False)
+    sp.put(s.rect(3, 4.8, 3.9, 6.8) | s.rect(3, 6, 5.2, 6.8), RAMPS["blue"][2])
+    sp.fill(s.circle(4, 13, 1.4), "brown", radius=1, bias=0.2, outline=False)
+    return sp
+
+
 def chimney():
     """Chimney Rock: a cone of a hill with a tall thin spire of rock on top,
     off in the distance across the Platte valley."""
@@ -4316,6 +4463,7 @@ SCENERY = {
     "chimney": chimney, "covered_wagon": covered_wagon, "pronghorn": pronghorn, "sign_us26": sign_us26,
     "teton": teton, "geyser": geyser, "bison": bison, "moose": moose, "goat": goat, "sign_us89": sign_us89,
     "liveoak": liveoak, "seaoats": seaoats, "shrimpboat": shrimpboat, "sign_us17": sign_us17,
+    "sign_us30": sign_us30, "lh_marker": lh_marker,
 }
 
 
@@ -4426,7 +4574,7 @@ def main():
                  "bison", "compass", "guitar", "firefly", "dogwood", "flamingo", "palm", "sunset", "stickers", "arch", "lizard", "milkyway",
                  "lighthouse", "whale", "anchor", "columbine", "elk", "aspen", "orca", "volcano", "salmon", "bat", "longhorn", "roadrunner",
                  "cherry", "bridge", "moose", "pony", "chimney", "wagonwheel", "geyser", "goat", "teton",
-                 "liveoak", "turtle", "kite"):
+                 "liveoak", "turtle", "kite", "lh", "corn", "beehive"):
         decal(kind).save_flat(os.path.join(VEHICLES, "decal_%s.png" % kind))
     vehicle("boat", "back", [boat_back()])
     vehicle("airboat", "back", [airboat_back(i) for i in range(3)])
@@ -4451,6 +4599,8 @@ def main():
     vehicle("train", "back", [train_back()])
     vehicle("train", "front", [train(0.0), train(math.pi / 2)])
     vehicle("offroad", "front", [offroad(0.0), offroad(math.pi / 10)])
+    vehicle("touring", "back", [touring_back()])
+    vehicle("touring", "front", [touring(0.0), touring(math.pi / 12)])
     vehicle("snowmobile", "back", [snowmobile_back()])
     vehicle("snowmobile", "front", [snowmobile(0), snowmobile(1)])
     vehicle("plane", "front", [plane(0), plane(1)])

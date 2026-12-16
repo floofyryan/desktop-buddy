@@ -12,7 +12,7 @@ where they come from is scripts/souvenirs.gd.
 import math
 import os
 
-from spritekit import OUTLINE, RAMPS, Sprite
+from spritekit import OUTLINE, RAMPS, WHITE, Sprite
 
 N = 16
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "art", "souvenirs")
@@ -1007,6 +1007,91 @@ def fort_cannon():
     return sp
 
 
+def time_ball():
+    sp = Sprite(N, N)
+    s = sp.s
+    shadow(sp, 8, 7)
+    sp.fill(s.rect(6, 12, 10, 15), "black", mode="flat")
+    ball = s.circle(8, 7.5, 5)
+    sp.fill(ball, "glass", mode="vcyl", bias=0.1)
+    for x, y in ((6, 5), (9, 4), (11, 7), (7, 9), (10, 10), (5, 8)):
+        sp.px([(x, y)], WHITE)
+    sp.px([(8, 7), (6, 7)], RAMPS["pink"][3])
+    return sp
+
+
+def stovepipe_hat():
+    sp = Sprite(N, N)
+    s = sp.s
+    shadow(sp, 8, 7)
+    sp.fill(s.ellipse(8, 13.5, 6.5, 1.6), "black", mode="flat", bias=0.15)
+    sp.fill(s.rect(4.5, 2, 11.5, 13.5, r=0.6), "black", mode="hcyl", bias=0.15)
+    sp.put(s.rect(4.5, 10.5, 11.5, 12), RAMPS["steel"][1])
+    return sp
+
+
+def coffee_pot():
+    sp = Sprite(N, N)
+    s = sp.s
+    shadow(sp, 8, 7)
+    pot = s.rect(3.5, 5, 12, 14.5, r=1.5) | s.poly([(4, 5), (6, 2.5), (9.5, 2.5), (11.5, 5)])
+    sp.fill(pot, "steel", mode="hcyl", bias=0.05)
+    sp.fill(s.poly([(12, 7), (15, 5), (15.5, 6), (12, 9.5)]), "steel", mode="flat", bias=-0.1)
+    sp.fill(s.line([(3.5, 6.5), (1.2, 8.5), (3.5, 12)], 0.6), "black", mode="flat", outline=False)
+    sp.fill(s.rect(6.5, 9.5, 9, 14.5), "red", mode="flat", outline=False)
+    sp.fill(s.circle(7.8, 1.8, 0.9), "black", mode="flat", outline=False)
+    return sp
+
+
+def incline_car():
+    sp = Sprite(N, N)
+    s = sp.s
+    shadow(sp, 8, 7)
+    sp.put(s.line([(0.5, 15), (15.5, 7)], 0.5), RAMPS["steel"][1])
+    car = s.poly([(3, 6), (13, 6), (13, 12), (3, 14)])
+    sp.fill(car, "red", mode="hcyl", bias=0.05)
+    for x in (4.5, 8.5):
+        sp.fill(s.rect(x, 7.2, x + 2.8, 9.6), "glass", mode="flat", outline=False)
+    sp.fill(s.rect(2.5, 4.8, 13.5, 6.2), "cream", mode="flat")
+    return sp
+
+
+def highway_post():
+    sp = Sprite(N, N)
+    s = sp.s
+    shadow(sp, 8, 7)
+    post = s.rect(5.5, 1.5, 10.5, 15, r=0.6)
+    sp.fill(post, "cream", mode="hcyl", bias=-0.1)
+    sp.fill(s.rect(5.5, 2.5, 10.5, 4.3) & post, "red", mode="hcyl", outline=False)
+    sp.fill(s.rect(5.5, 6.3, 10.5, 8.1) & post, "blue", mode="hcyl", outline=False)
+    sp.px([(7, 4), (7, 5), (7, 6), (8, 6)], RAMPS["blue"][2])
+    sp.fill(s.circle(8, 11, 1.1), "brown", mode="flat", outline=False)
+    return sp
+
+
+def summit_pennant():
+    sp = Sprite(N, N)
+    s = sp.s
+    shadow(sp, 8, 7)
+    sp.fill(s.rect(1.5, 2, 3, 15), "wood", mode="vcyl")
+    flag = s.poly([(3, 3), (15, 7), (3, 11)])
+    sp.fill(flag, "red", mode="flat", bias=0.05)
+    sp.put(s.poly([(4.5, 9.5), (7, 6.5), (8.5, 8), (10, 7.2)]) & flag, WHITE)
+    return sp
+
+
+def wooden_boat():
+    sp = Sprite(N, N)
+    s = sp.s
+    shadow(sp, 8, 7)
+    hull = s.poly([(1, 9), (15, 8.5), (13, 13.5), (3, 13.5)])
+    sp.fill(hull, "wood", mode="hcyl", bias=0.05)
+    sp.put(s.line([(2, 10.8), (14, 10.4)], 0.3) & hull, RAMPS["cream"][3])
+    sp.fill(s.poly([(8, 8.6), (10.5, 5.8), (11.5, 5.8), (11, 8.6)]), "glass", mode="flat")
+    sp.fill(s.rect(1, 12.5, 15, 15), "blue", mode="flat", outline=False, bias=-0.1)
+    return sp
+
+
 SOUVENIRS = {
     "rocket": rocket, "blue_whale": blue_whale, "spray_can": spray_can, "meteorite": meteorite,
     "petrified_wood": petrified_wood, "ferris_wheel": ferris_wheel, "sea_otter": sea_otter, "cable_car": cable_car,
@@ -1027,6 +1112,8 @@ SOUVENIRS = {
     "flathead_cherries": flathead_cherries, "glacier_pebbles": glacier_pebbles,
     "lighthouse_model": lighthouse_model, "first_flight": first_flight, "pirate_flag": pirate_flag,
     "sweetgrass_rose": sweetgrass_rose, "pralines": pralines, "fort_cannon": fort_cannon,
+    "time_ball": time_ball, "stovepipe_hat": stovepipe_hat, "coffee_pot": coffee_pot, "incline_car": incline_car,
+    "highway_post": highway_post, "summit_pennant": summit_pennant, "wooden_boat": wooden_boat,
 }
 
 

@@ -78,6 +78,8 @@ var _photo_textures := {}  # file -> texture, the newest few photos
 var _reflection: Control
 var _vehicle_frames := {}  # vehicle id -> _layers
 var _postcard_textures := {}  # stop id -> texture
+var _keyboard := false  # moving round with the arrow keys (shows a focus ring and a caption)
+var _focused := {}  # the target the keys are on (see targets)
 var _rolling := ""  # the vehicle rolling out of its bay, just picked
 var _rolling_ms := 0
 const ROLL_MS := 1200
@@ -85,6 +87,10 @@ const ROLL_MS := 1200
 
 func _ready() -> void:
 	custom_minimum_size = Vector2(480, 340)
+	focus_mode = Control.FOCUS_ALL
+	focus_exited.connect(func():
+		_keyboard = false
+		queue_redraw())
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	clip_contents = true
@@ -313,8 +319,87 @@ func _gui_input(event: InputEvent) -> void:
 					else Control.CURSOR_POINTING_HAND
 			queue_redraw()
 	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		_keyboard = false
 		click(to_room(event.position))
 		accept_event()
+	elif event is InputEventKey and event.pressed:
+		for each in [["ui_left", Vector2.LEFT], ["ui_right", Vector2.RIGHT], ["ui_up", Vector2.UP],
+				["ui_down", Vector2.DOWN]]:
+			if event.is_action_pressed(each[0], true):
+				move_focus(each[1])
+				accept_event()
+				return
+		if event.is_action_pressed("ui_accept") and not _focused.is_empty():
+			_keyboard = true
+			click(_focused.at)
+			accept_event()
+
+
+## Everything the keys can move between: [{thing (as hit gives), at, rect}].
+func targets() -> Array:
+	var list := []
+	for spot in hotspots():
+		list.append({thing = {kind = spot[0], place = spot[2], tip = spot[3]}, at = spot[1].get_center(), rect = spot[1]})
+	for place in postcard_places(GameState.postcards):
+		list.append({thing = {kind = "postcard", stop = place[0]}, at = place[1].get_center(), rect = place[1]})
+	for trip in Route.TRIPS:
+		var line := trip_line(trip)
+		var middle: Vector2 = line[line.size() / 2]
+		list.append({thing = {kind = "trip", trip = trip}, at = middle, rect = Rect2(middle - Vector2(5, 5), Vector2(10, 10))})
+	var found := GameState.souvenirs_found()
+	for place in souvenir_places():
+		list.append({thing = {kind = "souvenir", souvenir = place[0], found = found.has(place[0].id)},
+				at = place[1].get_center(), rect = place[1]})
+	var vehicles := parked()
+	for i in vehicles.size():
+		list.append({thing = {kind = "vehicle", item = vehicles[i]}, at = bay(i).get_center(), rect = bay(i).grow(-3)})
+	return list
+
+
+## Moves the keys' focus to the nearest thing in `direction` (first press:
+## the trip planner on the bench).
+func move_focus(direction: Vector2) -> void:
+	var all := targets()
+	if not _keyboard or _focused.is_empty():
+		_keyboard = true
+		_focused = all.filter(func(t): return t.thing.kind == "clipboard")[0]
+	else:
+		var best := {}
+		var best_score := INF
+		for target in all:
+			var step: Vector2 = target.at - _focused.at
+			var ahead := step.dot(direction)
+			if ahead <= 1.0:
+				continue
+			var aside := absf(step.cross(direction))
+			if aside > ahead * 2.0:
+				continue
+			var score := ahead + aside * 2.5
+			if score < best_score:
+				best_score = score
+				best = target
+		if not best.is_empty():
+			_focused = best
+	_hover = _focused.thing
+	Sfx.play("pick")
+	queue_redraw()
+
+
+## A strip along the bottom saying what the keys are on (tooltips are only
+## for the mouse).
+func _draw_caption() -> void:
+	if not _keyboard or _focused.is_empty() or not has_focus():
+		return
+	draw_rect(_focused.rect.grow(5), Color.WHITE, false, 3.0)
+	draw_rect(_focused.rect.grow(3), UiTheme.GOLD, false, 2.0)
+	var text := tip(_focused.thing).replace("\n", " · ")
+	# At the bottom, or the top if what's picked is down there.
+	var bar := Rect2(0, 0.0 if _focused.at.y > DESIGN.y / 2.0 else DESIGN.y - 30, DESIGN.x, 30)
+	draw_rect(bar, Color(UiTheme.OUTLINE, 0.88))
+	draw_string(_font(), Vector2(12, bar.position.y + 20), text, HORIZONTAL_ALIGNMENT_LEFT, DESIGN.x - 220, 15,
+			UiTheme.TEXT)
+	draw_string(_font(), Vector2(12, bar.position.y + 20), "Arrows move · Enter picks", HORIZONTAL_ALIGNMENT_RIGHT,
+			DESIGN.x - 24, 13, Color(UiTheme.DIM_TEXT, 0.9))
 
 
 static func _same(a: Dictionary, b: Dictionary) -> bool:
@@ -444,6 +529,7 @@ func _draw() -> void:
 		_draw_window(window, hour, holiday)
 	_draw_lamps(hour)
 	_draw_holiday(holiday, hour)
+	_draw_caption()
 	draw_set_transform(Vector2.ZERO)
 
 

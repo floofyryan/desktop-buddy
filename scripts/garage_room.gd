@@ -56,7 +56,7 @@ const SOUVENIR_SIZE := 32.0
 const SPOT := Rect2(288, 492, 384, 240)
 const PLATE_HEIGHT := 32.0  ## the name plate along the front of the spot
 ## The ride picker, over the room: a spot for every vehicle, in rows.
-const PICKER := Rect2(96, 72, 768, 600)
+const PICKER := Rect2(96, 56, 768, 632)
 const PICKER_COLUMNS := 6
 const PICKER_CELL := Vector2(120, 124)
 const PICKER_TOP := 76.0  ## from the picker's top to its first row
@@ -373,6 +373,17 @@ static func picker_close() -> Rect2:
 	return Rect2(PICKER.end.x - 44, PICKER.position.y + 14, 30, 30)
 
 
+## The picker's button to the page with every vehicle, paint and engine.
+static func picker_more() -> Rect2:
+	return Rect2(PICKER.end.x - 280, PICKER.end.y - 34, 260, 26)
+
+
+## The shelves either side of the map (with the souvenirs on them): a way
+## to the whole Collection.
+static func shelves() -> Array:
+	return SHELF_SIDES.map(func(side): return Rect2(side.x, SHELF_YS[0] - 40.0, side.y - side.x, SHELF_YS[-1] - SHELF_YS[0] + 48.0))
+
+
 ## Opens or closes the ride picker. Your buddy (and their reflection) step
 ## out of sight while it's open, as they'd be drawn over it.
 func set_picking(on: bool) -> void:
@@ -409,6 +420,8 @@ func hit(at: Vector2) -> Dictionary:
 	if picking:
 		if picker_close().grow(4).has_point(at):
 			return {kind = "close"}
+		if picker_more().has_point(at):
+			return {kind = "more", place = "vehicles"}
 		var all := choices()
 		for i in all.size():
 			if picker_cell(i).has_point(at):
@@ -450,6 +463,10 @@ func hit(at: Vector2) -> Dictionary:
 			return {kind = "souvenir", souvenir = place[0], found = found.has(place[0].id)}
 	if SPOT.has_point(at):
 		return {kind = "parking"}
+	for side in shelves():
+		if side.has_point(at):
+			return {kind = "shelves", place = "collection", side = side,
+					tip = "Shelves: your souvenirs. Click for your whole Collection (postcards, road signs, photos)"}
 	return {}
 
 
@@ -491,6 +508,7 @@ func targets() -> Array:
 		var all := choices()
 		for i in all.size():
 			list.append({thing = {kind = "choice", item = all[i]}, at = picker_cell(i).get_center(), rect = picker_cell(i)})
+		list.append({thing = {kind = "more", place = "vehicles"}, at = picker_more().get_center(), rect = picker_more()})
 		list.append({thing = {kind = "close"}, at = picker_close().get_center(), rect = picker_close()})
 		return list
 	for spot in hotspots():
@@ -506,6 +524,9 @@ func targets() -> Array:
 		list.append({thing = {kind = "souvenir", souvenir = place[0], found = found.has(place[0].id)},
 				at = place[1].get_center(), rect = place[1]})
 	list.append({thing = {kind = "parking"}, at = SPOT.get_center(), rect = SPOT})
+	list.append({thing = {kind = "shelves", place = "collection", side = shelves()[0],
+			tip = "Shelves: your souvenirs. Click for your whole Collection (postcards, road signs, photos)"},
+			at = shelves()[0].get_center() + Vector2(0, 60), rect = shelves()[0]})
 	return list
 
 
@@ -586,7 +607,7 @@ func _clickable(thing: Dictionary) -> String:
 		"":
 			return ""
 		"souvenir":
-			return "open" if thing.found else ""
+			return "open"
 		"spot":
 			return "move"
 		"choice":
@@ -624,6 +645,8 @@ func click(at: Vector2) -> void:
 		"souvenir":
 			if thing.found:
 				souvenir_picked.emit(thing.souvenir)
+			else:
+				go.emit("collection")
 		"postcard":
 			postcard_picked.emit(thing.stop)
 		"parking":
@@ -631,6 +654,9 @@ func click(at: Vector2) -> void:
 			set_picking(true)
 		"close", "outside":
 			set_picking(false)
+		"more":
+			set_picking(false)
+			go.emit("vehicles")
 		"panel":
 			pass
 		"choice":
@@ -734,7 +760,7 @@ func tip(thing: Dictionary) -> String:
 			if thing.found:
 				return "%s, from %s\nClick for a closer look." % [souvenir.name, souvenir.place]
 			var trips := Souvenirs.trips_passing(souvenir.id).map(func(t): return t.name)
-			return "A souvenir still to find, on %s" % ", ".join(trips)
+			return "A souvenir still to find, on %s\nClick for your Collection." % ", ".join(trips)
 		"spot":
 			var name: String = thing.souvenir.get("name", "") if thing.found else ("a souvenir still to find" if not thing.souvenir.is_empty() else "")
 			if picked != "":
@@ -771,6 +797,8 @@ func tip(thing: Dictionary) -> String:
 			return text + "\nClick to ride it."
 		"close":
 			return "Close (Esc)"
+		"more":
+			return "Every vehicle with how to unlock it, and paint, decals and engines"
 		"panel", "outside":
 			return ""
 	return thing.tip
@@ -793,6 +821,8 @@ func _draw() -> void:
 	if _walker:
 		_walker.modulate = Color.WHITE.lerp(Color(0.6, 0.6, 0.8), Scenery.darkness(hour))
 	_pixel = _art_texture("fixtures") != null
+	if _pixel:
+		_draw_beyond()
 	_draw_wall()
 	_draw_floor()
 	if _pixel:
@@ -822,6 +852,34 @@ func _draw() -> void:
 
 func _font() -> Font:
 	return UiTheme.FONT_BOLD
+
+
+## Past the room's edges (when the window is wider than the room): more
+## wall and floor, fading into shadow, so the garage carries on.
+func _draw_beyond() -> void:
+	var wall := _art_texture("wall_" + Decor.find(Decor.WALLS, GameState.decor.wall).id)
+	var floor := _art_texture("floor_" + Decor.find(Decor.FLOORS, GameState.decor.floor).id)
+	if wall == null or floor == null:
+		return
+	var reach := ceilf(_offset().x / _zoom() / DESIGN.x)
+	for k in range(1, int(reach) + 1):
+		for side: float in [-1.0, 1.0]:
+			var x := side * DESIGN.x * k
+			draw_texture_rect(wall, Rect2(x, 0, DESIGN.x, FLOOR_Y), false, Color(0.62, 0.58, 0.62))
+			draw_texture_rect(floor, Rect2(x, FLOOR_Y, DESIGN.x, DESIGN.y - FLOOR_Y), false, Color(0.62, 0.58, 0.62))
+	# Shadow deepening away from the room, in steps (it's pixel art).
+	for side: float in [-1.0, 1.0]:
+		var w := 15.0
+		for k in 8:
+			var x := -w * (k + 1) if side < 0.0 else DESIGN.x + w * k
+			draw_rect(Rect2(x, 0, w, DESIGN.y), Color(0.06, 0.03, 0.08, 0.1 + k * 0.1))
+		var far := DESIGN.x * (reach + 1) - 8 * w
+		draw_rect(Rect2(-DESIGN.x * (reach + 1) if side < 0.0 else DESIGN.x + 8 * w, 0, far, DESIGN.y),
+				Color(0.06, 0.03, 0.08, 0.85))
+	# A post at each edge of the room.
+	for x: float in [-6.0, DESIGN.x]:
+		draw_rect(Rect2(x, 0, 6, DESIGN.y), Color("2e1a1e"))
+		draw_rect(Rect2(x + (4.0 if x < 0.0 else 0.0), 0, 2, DESIGN.y), Color("7d4630"))
 
 
 ## A picture from art/garage, or null if there's none by that name.
@@ -1228,6 +1286,8 @@ func _draw_hotspots() -> void:
 		var rect: Rect2 = spot[1]
 		if _hover.get("kind") == spot[0]:
 			draw_rect(rect.grow(4), UiTheme.GOLD, false, 2.5)
+	if _hover.get("kind") == "shelves":
+		draw_rect(_hover.side.grow(2), UiTheme.GOLD, false, 2.5)
 	# Names under the wall's things (the bench's are on the tooltips).
 	for each in [[CALENDAR, "Stats"], [TROPHIES, "Awards"], [MIRROR, "Look"], [HOOKS, "Outfits"],
 			[PHOTOS, "Photos"]]:
@@ -1659,8 +1719,15 @@ func _draw_picker() -> void:
 			_text(Vector2(cell.get_center().x, cell.position.y + 18), "Riding", 12, UiTheme.GOLD)
 		elif hovered:
 			draw_rect(cell.grow(3), Color.WHITE, false, 2.5)
-	_text(Vector2(p.get_center().x, p.end.y - 12), "Finish trips and weekly challenges to unlock more rides · Esc closes",
-			12, Color(LABEL, 0.7))
+	_text(Vector2(p.position.x + 24, p.end.y - 16), "Finish trips and weekly challenges to unlock more rides · Esc closes",
+			12, Color(LABEL, 0.7), p.size.x - 320, HORIZONTAL_ALIGNMENT_LEFT)
+	var more := picker_more()
+	var lit: bool = _hover.get("kind") == "more"
+	draw_rect(more.grow(2), UiTheme.OUTLINE)
+	draw_rect(more, Color("5a4a6a") if lit else Color("44384f"))
+	draw_rect(Rect2(more.position, Vector2(more.size.x, 2)), Color(1, 1, 1, 0.15))
+	_text(Vector2(more.get_center().x, more.position.y + 18), "Paint, decals and engines  ›", 13,
+			UiTheme.GOLD if lit else LABEL)
 
 
 func _draw_vehicle(layers: Array, at: Rect2, paint: Color) -> void:

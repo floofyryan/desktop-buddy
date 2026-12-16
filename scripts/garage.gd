@@ -265,18 +265,16 @@ func shortcut(event: InputEventKey) -> bool:
 	if event.keycode == KEY_ESCAPE and not ctrl:
 		if _tour and _tour.visible:
 			end_tour()
+		elif _tabs.current_tab != TAB_ROOM:
+			back_to_garage()
+		elif _room.picking:
+			_room.set_picking(false)
 		else:
 			hide()
 		return true
 	if not ctrl:
 		return false
 	match event.keycode:
-		KEY_TAB:
-			_step_tab(-1 if event.shift_pressed else 1)
-		KEY_PAGEDOWN:
-			_step_tab(1)
-		KEY_PAGEUP:
-			_step_tab(-1)
 		KEY_BRACKETRIGHT:
 			_step_page(1)
 		KEY_BRACKETLEFT:
@@ -287,22 +285,15 @@ func shortcut(event: InputEventKey) -> bool:
 				return false
 			search.grab_focus()
 		_:
-			if event.keycode >= KEY_1 and event.keycode < KEY_1 + _tabs.get_tab_count():
-				_set_tab(event.keycode - KEY_1)
-				_focus_tabs()
-			else:
-				return false
+			return false
 	return true
 
 
-func _step_tab(step: int) -> void:
-	_set_tab(posmod(_tabs.current_tab + step, _tabs.get_tab_count()))
-	_focus_tabs()
-
-
-## Puts the keyboard on the tab row, so Tab goes on into the page.
-func _focus_tabs() -> void:
-	_tabs.get_tab_bar().grab_focus()
+## Back to the garage room, from any page; the keys go back to the room.
+func back_to_garage() -> void:
+	Sfx.play("paper")
+	_set_tab(TAB_ROOM)
+	_room.grab_focus()
 
 
 func _step_page(step: int) -> void:
@@ -354,22 +345,24 @@ func open_trip_choice() -> void:
 ## it, a tab at a time: [tab, title, text].
 const TOUR := [
 	[TAB_ROOM, "Welcome to the Garage!", "Your buddy drives along the bottom of your screen, just above the taskbar "
-			+ "(Where's my buddy? makes it wave). This is your garage. Plan the next trip on the map on the wall (click a road to drive it next), "
-			+ "click a vehicle in its bay to ride it, and your souvenirs end up on the shelves. The mirror, coat hooks, "
-			+ "trophy board, calendar, photos, toolbox and paint cans take you to the rest. You can see this tour again from Settings."],
-	[TAB_TRIP, "Trip", "The map of the trip you're on, with your buddy where you are now. Click it for a big map. "
+			+ "(Where's my buddy? makes it wave). This is your garage, and everything starts here: plan the next trip on the map "
+			+ "on the wall (click a road to drive it next), click the parking spot to pick a ride, and your souvenirs end up on "
+			+ "the shelves. The mirror, coat hooks, trophy board, calendar, photos, toolbox and paint cans open the rest; "
+			+ "Back to the garage (or Esc) brings you back. You can see this tour again from Settings."],
+	[TAB_TRIP, "Trip (the map on the wall)", "The map of the trip you're on, with your buddy where you are now. Click it for a big map. "
 			+ "The buttons above the map switch to the stops ahead, the next trip and your trip log."],
-	[TAB_BUDDY, "Buddy", "Change how your buddy looks: skin, hair, eyes, brows, mouth, beard and glasses. "
+	[TAB_BUDDY, "Buddy (the mirror)", "Change how your buddy looks: skin, hair, eyes, brows, mouth, beard and glasses. "
 			+ "Pick a page at the top, then click a face. It's all free."],
-	[TAB_OUTFITS, "Outfits", "Hats, clothes and extras, like an inventory. Click a slot to see it on your buddy, "
+	[TAB_OUTFITS, "Outfits (the coat hooks)", "Hats, clothes and extras, like an inventory. Click a slot to see it on your buddy, "
 			+ "with where it comes from, and Wear it. A padlock means you haven't got it yet."],
-	[TAB_VEHICLES, "Vehicles", "Faster rides take you further for every key. Paint and decals are here too."],
-	[TAB_COLLECTION, "Collection", "The postcards, road signs and souvenirs you pick up along the way, and the photos you take."],
-	[TAB_AWARDS, "Awards", "Awards to earn, the nearest to done first. Some give bonus miles or new things to wear."],
-	[TAB_STATS, "Stats", "How much you've typed and how fast, a chart of the last two weeks, your daily goal, "
+	[TAB_VEHICLES, "Vehicles (the paint cans)", "Faster rides take you further for every key. Paint and decals are here too."],
+	[TAB_COLLECTION, "Collection (the shelves)", "The postcards, road signs and souvenirs you pick up along the way, and the photos you take."],
+	[TAB_AWARDS, "Awards (the trophy board)", "Awards to earn, the nearest to done first. Some give bonus miles or new things to wear."],
+	[TAB_STATS, "Stats (the calendar)", "How much you've typed and how fast, a chart of the last two weeks, your daily goal, "
 			+ "where you've been and a journal of the trip."],
-	[TAB_SETTINGS, "Settings", "Sounds, the trip, text size and colours (high contrast or colour-blind friendly), "
-			+ "updates and your save. Keyboard: Ctrl+1 to 9 or Ctrl+Tab change tab, Ctrl+[ and ] change page, Tab and Enter pick."],
+	[TAB_SETTINGS, "Settings (the toolbox)", "Sounds, the trip, text size and colours (high contrast or colour-blind friendly), "
+			+ "updates and your save. Keyboard: arrows and Enter pick things in the garage, Esc goes back, "
+			+ "Ctrl+[ and ] change page, Tab and Enter pick."],
 ]
 
 
@@ -505,8 +498,27 @@ func _build_ui() -> void:
 	header.add_child(_status_label)
 	_build_holiday_banner(header)
 
+	# Every page is reached from the garage room (the mirror, the calendar,
+	# the toolbox...), so there's no row of tabs: a page has a bar on top
+	# with its name and the way back.
+	_back_bar = HBoxContainer.new()
+	_back_bar.add_theme_constant_override("separation", 12)
+	_back_bar.visible = false
+	layout.add_child(_back_bar)
+	_back_button = Button.new()
+	_back_button.text = "‹  Back to the garage"
+	_back_button.tooltip_text = "Back to the garage (Esc)"
+	_back_button.pressed.connect(back_to_garage)
+	_back_bar.add_child(_back_button)
+	_page_title = Label.new()
+	_page_title.add_theme_font_override("font", UiTheme.FONT_BOLD)
+	_page_title.add_theme_font_size_override("font_size", 20)
+	_page_title.add_theme_color_override("font_color", UiTheme.GOLD)
+	_page_title.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_back_bar.add_child(_page_title)
 	var tabs := TabContainer.new()
 	_tabs = tabs
+	tabs.tabs_visible = false
 	tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	tabs.use_hidden_tabs_for_min_size = true  # as wide as the widest page, whichever is shown
 	layout.add_child(tabs)
@@ -524,6 +536,9 @@ func _build_ui() -> void:
 	_lazy_tab(_add_tab(tabs, "Stats"), _build_stats_tab)
 	_lazy_tab(_add_tab(tabs, "Settings"), _build_settings_tab)
 	tabs.tab_changed.connect(build_tab)
+	tabs.tab_changed.connect(func(index):
+		_back_bar.visible = index != TAB_ROOM
+		_page_title.text = PAGE_TITLES[index])
 
 	var footer := HBoxContainer.new()
 	layout.add_child(footer)
@@ -541,6 +556,14 @@ func _build_ui() -> void:
 		GameState.save_game()
 		get_tree().quit())
 	footer.add_child(quit)
+
+
+var _back_bar: HBoxContainer
+var _back_button: Button
+var _page_title: Label
+## Each page's name, on the bar above it (by tab).
+const PAGE_TITLES := ["Garage", "Trip", "Your buddy's look", "Outfits", "Vehicles, paint and engines", "Collection",
+		"Awards", "Stats", "Settings"]
 
 
 ## The garage room (see GarageRoom): the Garage's home, with a way to
@@ -2909,8 +2932,9 @@ func _build_settings_tab(tab: VBoxContainer) -> void:
 	tour.text = "Show me around"
 	tour.pressed.connect(start_tour)
 	tour_row.add_child(tour)
-	var keys_note := _dim_label("A quick tour of the Garage's tabs. Keyboard: Ctrl+Tab and Ctrl+Shift+Tab change tab, "
-			+ "Ctrl+[ and Ctrl+] change page, Tab moves between buttons, Enter or Space picks, Esc closes.")
+	var keys_note := _dim_label("A quick tour of the Garage. Keyboard: in the garage, the arrow keys move between things "
+			+ "and Enter opens one; on a page, Ctrl+[ and Ctrl+] change page, Tab moves between buttons, Enter or Space "
+			+ "picks, and Esc goes back to the garage (and from the garage, closes it).")
 	keys_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	keys_note.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	tour_row.add_child(keys_note)
@@ -4273,8 +4297,8 @@ class FocusRing extends Control:
 			draw_rect(Rect2(Vector2.ZERO, size).grow(-1), UiTheme.GOLD, false, 3.0)
 
 
-## Catches the Garage's keys before the buttons do (Ctrl+Tab would otherwise
-## just move between buttons), and lets go of the keyboard's place after a
+## Catches the Garage's keys before the buttons do (Esc would otherwise
+## go to whatever has the keyboard), and lets go of the keyboard's place after a
 ## mouse click, so the gold ring only shows while you use the keyboard.
 ## That waits for the mouse button to come back up: a button that loses
 ## focus while it's held down cancels its click, so letting go on the

@@ -114,12 +114,17 @@ func _run() -> void:
 	var skip: Button = g._tour.find_children("*", "Button", true, false)[0]
 	await _click(g, skip)
 	_note("after Skip: tour visible %s step %s tab %s" % [g._tour.visible, g._tour_step, g._tabs.current_tab])
-	# A tab, and a button on a page.
-	var bar: TabBar = g._tabs.get_tab_bar()
-	await _click_at(g, bar.get_global_rect().position + bar.get_tab_rect(7).get_center(), "Stats tab")
-	_note("after Stats tab: tab %s" % g._tabs.current_tab)
-	await _click_at(g, bar.get_global_rect().position + bar.get_tab_rect(1).get_center(), "Trip tab")
-	_note("after Trip tab: tab %s" % g._tabs.current_tab)
+	# Pages open from things in the garage (there are no tabs): the calendar,
+	# back, then the clipboard (the trip planner); and a button on that page.
+	var room = g._room
+	var at_room := func(point: Vector2) -> Vector2:
+		return room.get_global_rect().position + room._offset() + point * room._zoom()
+	await _click_at(g, at_room.call(room.CALENDAR.get_center()), "the calendar")
+	_note("after the calendar: tab %s (Stats is 7)" % g._tabs.current_tab)
+	await _click(g, g._back_button)
+	_note("after Back: tab %s" % g._tabs.current_tab)
+	await _click_at(g, at_room.call(room.CLIPBOARD.get_center()), "the clipboard")
+	_note("after the clipboard: tab %s (Trip is 1)" % g._tabs.current_tab)
 	for b in g.find_children("*", "Button", true, false):
 		if b.text == "Stops" and b.is_visible_in_tree():
 			await _click(g, b)

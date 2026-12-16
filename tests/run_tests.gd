@@ -1100,11 +1100,15 @@ func test_garage_room() -> void:
 	var cells_apart := true
 	for i in rides.size():
 		var cell: Rect2 = room.picker_cell(i)
-		cells_apart = cells_apart and room.PICKER.encloses(cell) and not cell.intersects(room.picker_close())
+		cells_apart = cells_apart and room.PICKER.encloses(cell) and not cell.intersects(room.picker_close()) \
+				and not cell.intersects(room.picker_more())
 		for j in i:
 			cells_apart = cells_apart and not cell.intersects(room.picker_cell(j))
 	check(cells_apart, "the picker's spots fit inside it, apart, clear of its close button")
-	check(whole.encloses(room.PICKER.grow(9)), "the picker fits in the garage")
+	check(whole.encloses(room.PICKER.grow(9)) and room.PICKER.encloses(room.picker_more()), "the picker fits in the garage")
+	var shelves: Array = room.shelves()
+	check(shelves.all(func(r): return not room.hotspots().any(func(h): return h[1].intersects(r)) and not r.intersects(room.FRAME)),
+			"the shelves (a way to the Collection) are clear of the other things on the wall")
 	# The newest postcards hang along the top, clear of everything below.
 	var cards := {chicago = "2026-01-02", joliet = "2026-03-05", pontiac = "2026-03-05", springfield_il = "2025-12-30"}
 	for i in 10:

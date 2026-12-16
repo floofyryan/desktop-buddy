@@ -6,7 +6,7 @@ extends RefCounted
 ## from finishing trips (`trips`) or doing weekly challenges (`weeks`).
 
 const WALLS := [
-	{id = "planks", name = "Plank Wall", base = "5a3f2e", line = "4a3324"},
+	{id = "planks", name = "Plank Wall", base = "74503a", line = "4f3527"},
 	{id = "brick", name = "Red Brick", base = "86473a", line = "5e3027"},
 	{id = "pegboard", name = "Pegboard", base = "a8845a", line = "7d5f3d"},
 	{id = "teal", name = "Diner Teal", base = "3d7a76", line = "2c5c59", weeks = 1},
@@ -14,7 +14,7 @@ const WALLS := [
 	{id = "stripes", name = "Striped Wallpaper", base = "5f4466", line = "4a3450", weeks = 4},
 ]
 const FLOORS := [
-	{id = "concrete", name = "Concrete", base = "6b7075", front = "80868b"},
+	{id = "concrete", name = "Concrete", base = "6e6763", front = "8a817a"},
 	{id = "checker", name = "Checkerboard", base = "2e2c36", front = "e8e4da"},
 	{id = "boards", name = "Floorboards", base = "6e4a2e", front = "8a5e3a"},
 	{id = "redtile", name = "Red Tile", base = "8a3a32", front = "a9493e", trips = 10},

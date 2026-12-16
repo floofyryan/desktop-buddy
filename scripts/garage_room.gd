@@ -72,6 +72,9 @@ const ROAD := Color("d8343b")
 const DONE := Color("8a5a3a")
 const TO_DRIVE := Color("6b5a4c")
 const TARP := Color("4d6a7d")
+## Tarps over the rides still to unlock, in a mix of colours.
+const TARPS := [Color("b8955e"), Color("4d6a7d"), Color("a8473c"), Color("5a7a4a"), Color("c99a3a"), Color("6a5a8a"),
+		Color("8a6a4a"), Color("3f6f78")]
 const LABEL := Color("f3e6c8")
 
 static var _outlines: Array = []
@@ -730,6 +733,7 @@ func _draw() -> void:
 	_draw_bays()
 	_draw_companion()
 	_draw_top()
+	_draw_light(hour)
 	_draw_night(hour)
 	# The windows and lights aren't dimmed at night.
 	for window in WINDOWS:
@@ -792,16 +796,39 @@ func _draw_wall() -> void:
 				draw_rect(Rect2(x, 0, 10, FLOOR_Y), base.lightened(0.1))
 				draw_line(Vector2(x + 17, 0), Vector2(x + 17, FLOOR_Y), Color("d9b26b", 0.35), 1.0)
 		_:
+			# Planks, each its own shade, with grain, a knot or two and nails.
 			var x := 0.0
 			var i := 0
 			while x < DESIGN.x:
+				var tone := base.lerp(Color("7a5236") if _h(i, 1) > 0.5 else Color("3e2a1e"), absf(_h(i, 1) - 0.5) * 0.5)
+				draw_rect(Rect2(x, 0, 40, FLOOR_Y), tone)
+				draw_rect(Rect2(x + 2, 0, 4, FLOOR_Y), Color(1, 0.9, 0.7, 0.05))
+				draw_rect(Rect2(x + 34, 0, 5, FLOOR_Y), Color(0, 0, 0, 0.08))
+				for g in 4:
+					var gx := x + 8 + g * 7 + _h(i, g + 10) * 4
+					var grain := PackedVector2Array()
+					var y := 0.0
+					while y <= FLOOR_Y:
+						grain.append(Vector2(gx + 1.5 * sin(y * 0.03 + _h(i, g) * 6.0), y))
+						y += 24.0
+					draw_polyline(grain, Color(line, 0.35), 1.0)
+				for k in 2:
+					if _h(i, 20 + k) < 0.55:
+						var knot := Vector2(x + 10 + _h(i, 30 + k) * 20, 40 + _h(i, 40 + k) * (FLOOR_Y - 90))
+						draw_set_transform(_offset() + knot * _zoom(), 0.0, Vector2(_zoom() * 0.7, _zoom()))
+						draw_circle(Vector2.ZERO, 4.5, Color(line, 0.7))
+						draw_circle(Vector2.ZERO, 2.5, tone.darkened(0.15))
+						draw_set_transform(_offset(), 0.0, Vector2.ONE * _zoom())
 				draw_line(Vector2(x, 0), Vector2(x, FLOOR_Y), line, 2.0)
-				draw_rect(Rect2(x + 2, 0, 3, FLOOR_Y), Color(1, 1, 1, 0.03))
 				for y in [30.0 + (i % 3) * 40.0, 210.0 + (i % 2) * 60.0]:
-					draw_circle(Vector2(x + 6, y), 1.2, line)
+					draw_circle(Vector2(x + 6, y), 1.6, Color("2a1d16"))
+					draw_circle(Vector2(x + 5.5, y - 0.5), 0.7, Color(1, 1, 1, 0.35))
 				x += 40.0
 				i += 1
-	draw_rect(Rect2(0, FLOOR_Y - 8, DESIGN.x, 8), Color("3b2a20"))
+	# A skirting board along the bottom of the wall.
+	draw_rect(Rect2(0, FLOOR_Y - 14, DESIGN.x, 14), Color("3b2a20"))
+	draw_rect(Rect2(0, FLOOR_Y - 14, DESIGN.x, 3), Color("5a4030"))
+	draw_line(Vector2(0, FLOOR_Y - 14), Vector2(DESIGN.x, FLOOR_Y - 14), Color(1, 0.9, 0.7, 0.18), 1.0)
 
 
 func _draw_floor() -> void:
@@ -847,10 +874,94 @@ func _draw_floor() -> void:
 			if look.id == "epoxy":
 				for x in range(40, int(DESIGN.x), 120):
 					draw_line(Vector2(x, FLOOR_Y), Vector2(x - 30, DESIGN.y), Color(1, 1, 1, 0.06), 12.0)
-	# Oil stains, always in the same places.
+	# Wear: mottled patches, specks, a few hairline cracks and joints in
+	# concrete, tyre marks, and oil stains, always in the same places.
+	for k in 70:
+		var at := Vector2(_h(k, 1) * DESIGN.x, FLOOR_Y + _h(k, 2) * depth)
+		var light := _h(k, 3) > 0.5
+		draw_set_transform(_offset() + at * _zoom(), 0.0, Vector2(_zoom() * 1.6, _zoom() * 0.7))
+		draw_circle(Vector2.ZERO, 6.0 + _h(k, 4) * 16.0, Color(1, 0.95, 0.85, 0.035) if light else Color(0.1, 0.05, 0.0, 0.05))
+		draw_set_transform(_offset(), 0.0, Vector2.ONE * _zoom())
+	for k in 260:
+		var at := Vector2(_h(k, 5) * DESIGN.x, FLOOR_Y + _h(k, 6) * depth)
+		draw_rect(Rect2(at, Vector2(1.5, 1.5)), Color(0, 0, 0, 0.12) if _h(k, 7) > 0.4 else Color(1, 1, 1, 0.1))
+	if look.id == "concrete" or look.id == "epoxy":
+		for x in range(160, int(DESIGN.x), 320):
+			draw_line(Vector2(x, FLOOR_Y), Vector2(x - (x - DESIGN.x / 2.0) * 0.12, DESIGN.y), Color(0, 0, 0, 0.16), 1.5)
+		for crack in [[Vector2(60, 610), 5], [Vector2(700, 520), 4], [Vector2(420, 720), 6]]:
+			var at: Vector2 = crack[0]
+			var line := PackedVector2Array([at])
+			for k in crack[1]:
+				at += Vector2(8 + _h(k, int(at.x)) * 10, (_h(k, int(at.y)) - 0.5) * 10)
+				line.append(at)
+			draw_polyline(line, Color(0, 0, 0, 0.22), 1.0)
+	for track in [[Vector2(-20, 700), Vector2(300, 600)], [Vector2(980, 610), Vector2(640, 560)]]:
+		for side in [0.0, 16.0]:
+			draw_line(track[0] + Vector2(0, side), track[1] + Vector2(0, side), Color(0, 0, 0, 0.06), 7.0)
 	for spot in [Vector2(120, 534), Vector2(560, 684), Vector2(800, 584), Vector2(330, 624)]:
-		draw_circle(spot, 9.0, Color(0, 0, 0, 0.08))
-		draw_circle(spot + Vector2(6, 3), 5.0, Color(0, 0, 0, 0.06))
+		draw_set_transform(_offset() + spot * _zoom(), 0.0, Vector2(_zoom() * 1.5, _zoom() * 0.8))
+		draw_circle(Vector2.ZERO, 11.0, Color(0.05, 0.03, 0.05, 0.14))
+		draw_circle(Vector2(5, 2), 6.0, Color(0.05, 0.03, 0.05, 0.1))
+		draw_arc(Vector2(-2, -2), 6.0, PI * 1.1, PI * 1.6, 6, Color(0.6, 0.5, 0.9, 0.2), 1.5)
+		draw_set_transform(_offset(), 0.0, Vector2.ONE * _zoom())
+	_draw_clutter()
+
+
+## Bits and bobs on the floor between the bays: nuts, bolts, washers, a
+## spanner, a rag, a screwdriver. Parked rides sit on top of them.
+func _draw_clutter() -> void:
+	var metal := Color("b8bcc4")
+	var shade := Color("6a6e78")
+	var things := [["nut", Vector2(150, 548)], ["bolt", Vector2(402, 545)], ["washer", Vector2(610, 642)],
+			["spanner", Vector2(250, 738)], ["rag", Vector2(910, 548)], ["nut", Vector2(890, 736)],
+			["screwdriver", Vector2(520, 548)], ["washer", Vector2(46, 640)], ["bolt", Vector2(770, 645)],
+			["paper", Vector2(668, 738)], ["nut", Vector2(300, 642)], ["washer", Vector2(462, 738)]]
+	for thing in things:
+		var at: Vector2 = thing[1]
+		draw_set_transform(_offset() + at * _zoom(), 0.0, Vector2(_zoom() * 1.6, _zoom() * 0.6))
+		draw_circle(Vector2(1, 2), 5.0, Color(0, 0, 0, 0.18))
+		draw_set_transform(_offset(), 0.0, Vector2.ONE * _zoom())
+		match thing[0]:
+			"nut":
+				var hexagon := PackedVector2Array()
+				for k in 6:
+					hexagon.append(at + Vector2(cos(k * TAU / 6.0), sin(k * TAU / 6.0) * 0.6) * 4.0)
+				draw_colored_polygon(hexagon, metal)
+				draw_polyline(hexagon + PackedVector2Array([hexagon[0]]), shade, 1.0)
+				draw_circle(at, 1.4, shade)
+			"washer":
+				draw_set_transform(_offset() + at * _zoom(), 0.0, Vector2(_zoom(), _zoom() * 0.6))
+				draw_circle(Vector2.ZERO, 4.0, metal)
+				draw_arc(Vector2.ZERO, 4.0, 0.0, TAU, 12, shade, 1.0)
+				draw_circle(Vector2.ZERO, 1.6, Color("4a4038"))
+				draw_set_transform(_offset(), 0.0, Vector2.ONE * _zoom())
+			"bolt":
+				draw_line(at, at + Vector2(10, -2), shade, 3.0)
+				draw_line(at, at + Vector2(10, -2), metal, 1.5)
+				draw_rect(Rect2(at - Vector2(3, 3), Vector2(4, 6)), metal)
+				draw_rect(Rect2(at - Vector2(3, 3), Vector2(4, 6)), shade, false, 1.0)
+			"spanner":
+				draw_line(at, at + Vector2(26, -6), shade, 4.0)
+				draw_line(at, at + Vector2(26, -6), metal, 2.0)
+				for end in [at, at + Vector2(26, -6)]:
+					draw_circle(end, 4.0, metal)
+					draw_circle(end + Vector2(1.5, -1), 1.8, Color("4a4038"))
+			"screwdriver":
+				draw_line(at, at + Vector2(12, 1), metal, 1.5)
+				draw_line(at + Vector2(12, 1), at + Vector2(22, 2), Color("d8343b"), 4.0)
+				draw_line(at + Vector2(13, 0), at + Vector2(21, 1), Color("f06a5d"), 1.0)
+			"rag":
+				var cloth := PackedVector2Array([at + Vector2(-10, 0), at + Vector2(-4, -5), at + Vector2(8, -4),
+						at + Vector2(12, 1), at + Vector2(3, 5), at + Vector2(-7, 4)])
+				draw_colored_polygon(cloth, Color("c8463c"))
+				draw_line(at + Vector2(-6, -2), at + Vector2(6, 2), Color("8c2f2a"), 1.5)
+				draw_line(at + Vector2(-2, -4), at + Vector2(2, 4), Color("e07a6e"), 1.0)
+			"paper":
+				var sheet := PackedVector2Array([at + Vector2(-8, -4), at + Vector2(7, -6), at + Vector2(9, 4),
+						at + Vector2(-6, 6)])
+				draw_colored_polygon(sheet, Color("efe6d2"))
+				for k in 3:
+					draw_line(at + Vector2(-5, -2 + k * 3), at + Vector2(5, -3 + k * 3), Color("a8a090"), 1.0)
 
 
 func _draw_map() -> void:
@@ -950,7 +1061,10 @@ func _draw_shelves() -> void:
 	for side in SHELF_SIDES:
 		for y in SHELF_YS:
 			draw_rect(Rect2(side.x - 4, y, side.y - side.x + 8, 7), WOOD)
+			draw_rect(Rect2(side.x - 4, y, side.y - side.x + 8, 1.5), Color(1, 0.9, 0.7, 0.3))
+			draw_line(Vector2(side.x + 20, y + 3), Vector2(side.y - 40, y + 3.5), Color(WOOD_DARK, 0.5), 1.0)
 			draw_rect(Rect2(side.x - 4, y + 5, side.y - side.x + 8, 2), WOOD_DARK)
+			draw_rect(Rect2(side.x - 4, y + 7, side.y - side.x + 8, 5), Color(0, 0, 0, 0.12))
 			var drop := minf(13.0, FLOOR_Y - 8.0 - y - 7.0)
 			if drop < 4.0:
 				continue
@@ -964,8 +1078,33 @@ func _draw_bench() -> void:
 	for x in [BENCH.position.x + 10, BENCH.end.x - 22]:
 		draw_rect(Rect2(x, BENCH.end.y, 12, FLOOR_Y - BENCH.end.y + 4), WOOD_DARK)
 	draw_rect(Rect2(BENCH.position.x + 22, BENCH.end.y + 18, BENCH.size.x - 44, 5), WOOD_DARK)
+	# Stored under the bench: a crate, paint tins and a stack of tyres.
+	var floor_y := FLOOR_Y - 2
+	var crate := Rect2(BENCH.position.x + 196, floor_y - 22, 34, 22)
+	draw_rect(crate, Color("a0703f"))
+	draw_rect(crate, Color("5e3b22"), false, 2.0)
+	for k in 3:
+		draw_line(Vector2(crate.position.x, crate.position.y + 6 + k * 6), Vector2(crate.end.x, crate.position.y + 6 + k * 6),
+				Color("7a5030"), 1.0)
+	draw_line(crate.position, crate.end, Color("6e4626"), 2.0)
+	for k in 3:
+		var tin := Rect2(BENCH.position.x + 240 + k * 15, floor_y - 14 - (k % 2) * 2, 12, 14 + (k % 2) * 2)
+		var c: Color = [Color("4466cc"), Color("e5a530"), Color("4ba65a")][k]
+		draw_rect(tin, c)
+		draw_rect(Rect2(tin.position, Vector2(tin.size.x, 3)), Color("c1c4d8"))
+		draw_rect(Rect2(tin.position.x + 2, tin.position.y + 6, tin.size.x - 4, 4), Color(1, 1, 1, 0.5))
+		draw_rect(tin, UiTheme.OUTLINE, false, 1.0)
+	for k in 3:
+		var tyre := Rect2(BENCH.position.x + 140, floor_y - 8 - k * 8, 46, 9)
+		draw_rect(tyre, Color("1f1c2e"))
+		draw_rect(Rect2(tyre.position.x + 3, tyre.position.y + 2, tyre.size.x - 6, 2), Color("3d3956"))
+		draw_rect(Rect2(tyre.get_center().x - 7, tyre.position.y, 14, 3), Color("54506f"))
 	draw_rect(BENCH.grow(2), WOOD_DARK)
 	draw_rect(BENCH, WOOD)
+	draw_line(BENCH.position + Vector2(0, 2), Vector2(BENCH.end.x, BENCH.position.y + 2), Color(1, 0.9, 0.7, 0.25), 1.0)
+	for k in 6:
+		var gx := BENCH.position.x + 30 + k * 75
+		draw_line(Vector2(gx, BENCH.position.y + 5), Vector2(gx + 40, BENCH.position.y + 6), Color(WOOD_DARK, 0.6), 1.0)
 
 
 func _draw_hotspots() -> void:
@@ -1259,6 +1398,12 @@ func _draw_bays() -> void:
 		draw_line(Vector2(r.position.x, r.end.y - 4), r.end - Vector2(0, 4), Color(STRIPE, 0.5), 2.0)
 		draw_string(_font(), r.position + Vector2(6, 18), str(i + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, 12,
 				Color(STRIPE, 0.7))
+		# A tyre stop at the back of the bay.
+		var stop := Rect2(r.get_center().x - 16, r.position.y + 4, 32, 6)
+		draw_rect(stop, Color("e0b23a"))
+		draw_rect(Rect2(stop.position.x + 8, stop.position.y, 8, stop.size.y), Color("3a3440"))
+		draw_rect(Rect2(stop.position.x + 24, stop.position.y, 8, stop.size.y), Color("3a3440"))
+		draw_rect(stop, Color(0, 0, 0, 0.4), false, 1.0)
 		if item.id == riding:
 			draw_rect(Rect2(r.position.x + 4, r.end.y - 14, r.size.x - 8, 8), Color(UiTheme.GOLD, 0.45))
 		var layers := _layers(item.id)
@@ -1284,7 +1429,7 @@ func _draw_bays() -> void:
 		elif owned:
 			_draw_vehicle(layers, at, paint)
 		else:
-			_draw_tarp(at)
+			_draw_tarp(at, TARPS[i % TARPS.size()])
 		if _hover.get("kind") == "vehicle" and _hover.item.id == item.id:
 			draw_rect(r.grow(-3), UiTheme.GOLD, false, 2.5)
 		if item.id == riding:
@@ -1320,7 +1465,7 @@ func _layers(id: String) -> Array:
 
 
 ## A tarp over a vehicle still to unlock, the shape of what's under it.
-func _draw_tarp(at: Rect2) -> void:
+func _draw_tarp(at: Rect2, cloth: Color) -> void:
 	var points := PackedVector2Array()
 	var steps := 14
 	for k in steps + 1:
@@ -1329,11 +1474,25 @@ func _draw_tarp(at: Rect2) -> void:
 				at.end.y + sin(angle) * (at.size.y * 0.85)))
 	points.append(Vector2(at.end.x + 4, at.end.y))
 	points.append(Vector2(at.position.x - 4, at.end.y))
-	draw_colored_polygon(points, TARP)
-	draw_polyline(points, TARP.darkened(0.4), 1.5)
-	for k in 3:
-		var x := at.position.x + at.size.x * (0.3 + k * 0.2)
-		draw_line(Vector2(x, at.end.y - at.size.y * 0.55), Vector2(x - 4, at.end.y), TARP.darkened(0.25), 1.0)
+	draw_rect(Rect2(at.position.x - 2, at.end.y - 3, at.size.x + 4, 5), Color(0, 0, 0, 0.25))
+	draw_colored_polygon(points, cloth)
+	# A sheen on the top left, folds hanging down, a darker hem and a rope.
+	var sheen := PackedVector2Array()
+	for k in 8:
+		var angle := PI * 1.12 + PI * 0.4 * k / 7.0
+		sheen.append(Vector2(at.get_center().x + cos(angle) * at.size.x * 0.4, at.end.y + sin(angle) * at.size.y * 0.72))
+	for k in 8:
+		var angle := PI * 1.52 - PI * 0.4 * k / 7.0
+		sheen.append(Vector2(at.get_center().x + cos(angle) * at.size.x * 0.3, at.end.y + sin(angle) * at.size.y * 0.55))
+	draw_colored_polygon(sheen, cloth.lightened(0.18))
+	for k in 4:
+		var x := at.position.x + at.size.x * (0.22 + k * 0.19)
+		draw_line(Vector2(x, at.end.y - at.size.y * 0.6), Vector2(x - 5, at.end.y), cloth.darkened(0.3), 2.0)
+		draw_line(Vector2(x + 2, at.end.y - at.size.y * 0.6), Vector2(x - 2, at.end.y), cloth.lightened(0.1), 1.0)
+	draw_rect(Rect2(at.position.x - 3, at.end.y - 5, at.size.x + 6, 5), cloth.darkened(0.25))
+	draw_line(Vector2(at.position.x, at.end.y - 9), Vector2(at.end.x, at.end.y - 9), Color("c9a06a"), 1.5)
+	draw_circle(Vector2(at.end.x - 6, at.end.y - 9), 2.5, Color("c9a06a"))
+	draw_polyline(points, cloth.darkened(0.45), 1.5)
 	# A padlock.
 	var lock := Vector2(at.get_center().x, at.end.y - at.size.y * 0.4)
 	draw_arc(lock + Vector2(0, -3), 4.0, PI, TAU, 8, Color("d0d0d0"), 2.0)
@@ -1431,6 +1590,43 @@ func _draw_window(r: Rect2, hour: float, holiday: String) -> void:
 				for k in range(0, 34, 8):
 					draw_line(Vector2(x0 + k, r.position.y - 6), Vector2(x0 + k * 0.6 + 8, r.end.y + 2), Color(1, 1, 1, 0.35), 2.0)
 		draw_rect(Rect2(r.position.x - 10, r.position.y - 8, r.size.x + 20, 3), WOOD_DARK)
+
+
+## Sunbeams from the windows with dust drifting in them by day, warm pools
+## under the lamps, and soft shadow in the corners.
+func _draw_light(hour: float) -> void:
+	var day := 1.0 - Scenery.darkness(hour)
+	if day > 0.05:
+		var morning := hour < 13.0
+		for window in WINDOWS:
+			var slant := 200.0 if window.position.x < DESIGN.x / 2.0 else -200.0
+			var beam: PackedVector2Array = PackedVector2Array([window.position + Vector2(0, window.size.y),
+					window.end, window.end + Vector2(slant + 40, 360), window.position + Vector2(slant - 40, 406)])
+			draw_colored_polygon(beam, Color(1, 0.9, 0.62, 0.1 * day))
+			var inner: PackedVector2Array = PackedVector2Array([window.position + Vector2(30, window.size.y),
+					window.end - Vector2(30, 0), window.end + Vector2(slant, 330), window.position + Vector2(slant, 380)])
+			draw_colored_polygon(inner, Color(1, 0.94, 0.72, 0.08 * day))
+			for k in 18:
+				var t := _h(k, int(window.position.x))
+				var at: Vector2 = window.position + Vector2(window.size.x * _h(k, 3), window.size.y) + Vector2(slant * t, 360 * t)
+				draw_rect(Rect2(at, Vector2(2, 2)), Color(1, 0.97, 0.85, 0.5 * day * (1.0 - t)))
+	for lamp in LAMPS:
+		for k in 5:
+			draw_circle(lamp + Vector2(0, 26 + k * 10), 30.0 + k * 22.0, Color(1, 0.82, 0.5, 0.025))
+	# Everything a little warmer, like the reference of a cosy workshop.
+	draw_rect(Rect2(Vector2.ZERO, DESIGN), Color(1, 0.62, 0.3, 0.07))
+	# Corners in soft shadow.
+	for k in 6:
+		var inset := k * 14.0
+		draw_rect(Rect2(inset, inset, DESIGN.x - inset * 2, DESIGN.y - inset * 2), Color(0.08, 0.04, 0.06, 0.05), false,
+				14.0)
+
+
+## A repeatable "random" number in 0..1 for the room's scattered details.
+static func _h(a: int, b: int) -> float:
+	var n := (a * 73856093) ^ (b * 19349663) ^ 0x5bd1e995
+	n = (n ^ (n >> 13)) * 1274126177
+	return float((n ^ (n >> 16)) & 0xffff) / 65535.0
 
 
 ## After dark the garage dims, and the lamps throw pools of warm light.

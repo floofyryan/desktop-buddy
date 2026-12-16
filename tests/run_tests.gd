@@ -23,7 +23,7 @@ func _initialize() -> void:
 		"test_choose_next_trip", "test_long_jump_over_trips", "test_migrate_old_save", "test_remap_after_miles_change", "test_save_round_trip",
 		"test_backup_recovery", "test_rewards_from_earlier_stops", "test_daily_goal_once_a_day",
 		"test_roadside_event", "test_every_trip_is_sound", "test_weather", "test_holidays", "test_year_review",
-		"test_see_the_usa_needs_every_trip", "test_garage_filter", "test_travel_map", "test_states", "test_road_signs", "test_stop_card", "test_change_trip", "test_journal", "test_roads_and_towns", "test_town_signs", "test_award_order", "test_souvenirs", "test_terrain", "test_catalog_unique", "test_trip_runs", "test_export_import", "test_versions", "test_typing_speed", "test_palette", "test_own_trip", "test_backwards", "test_award_badges", "test_card_maps", "test_garage_room", "test_autostart_files", "test_volume_setting", "test_photos", "test_weekly", "test_decor",
+		"test_see_the_usa_needs_every_trip", "test_garage_filter", "test_travel_map", "test_states", "test_road_signs", "test_stop_card", "test_change_trip", "test_journal", "test_roads_and_towns", "test_town_signs", "test_award_order", "test_souvenirs", "test_terrain", "test_catalog_unique", "test_trip_runs", "test_export_import", "test_versions", "test_typing_speed", "test_palette", "test_own_trip", "test_backwards", "test_award_badges", "test_card_maps", "test_garage_room", "test_autostart_files", "test_volume_setting", "test_photos", "test_weekly", "test_decor", "test_companions",
 	]:
 		_test = test
 		call(test)
@@ -1265,3 +1265,26 @@ func test_decor() -> void:
 	for spot in all:
 		check(not spot.intersects(GarageRoom.PICTURE) and spot.end.y <= GarageRoom.FLOOR_Y - 8,
 				"souvenir spots clear of the frame and above the floor: %s" % [spot])
+
+
+func test_companions() -> void:
+	var catalog = load("res://scripts/catalog.gd")
+	check(catalog.DEFAULT_LOADOUT.pet == "pet_none" and catalog.find("pet", "pet_none").get("free", false), "no companion to start")
+	for item in catalog.PETS:
+		if item.kind == "":
+			continue
+		check(not Route.stop_for(item.id).is_empty(), "%s is found at a stop" % item.id)
+		for pose in ["sit", "run0", "run1", "sleep"]:
+			check(ResourceLoader.exists("res://art/pets/%s_%s.png" % [item.kind, pose]), "%s has a %s picture" % [item.kind, pose])
+	_cleanup()
+	var state := fresh()
+	state.add_feet(Route.feet_at(Route.find("pontiac")) + 10)
+	check(state.owns("pet_dog"), "the dog comes along at Pontiac")
+	state.equip("pet", "pet_dog")
+	state.save_game()
+	var loaded := fresh()
+	loaded.load_game()
+	check(loaded.loadout.pet == "pet_dog", "and stays with you: %s" % [loaded.loadout])
+	state.free()
+	loaded.free()
+	_cleanup()

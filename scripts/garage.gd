@@ -1288,7 +1288,7 @@ func _build_style_tab(tabs: Container) -> void:
 	list.add_theme_constant_override("separation", 6)
 	scroll.add_child(list)
 	_add_empty_note(list, "style")
-	var pages := _sub_pages(list, ["Hats", "Clothes", "Extras"])
+	var pages := _sub_pages(list, ["Hats", "Clothes", "Extras", "Companions"])
 	_add_outfit_groups(pages[0], "hat", Catalog.HATS)
 	var hint := _dim_label("\"Any colour\" clothes come in the colour picked here:")
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -1296,8 +1296,56 @@ func _build_style_tab(tabs: Container) -> void:
 	pages[1].add_child(_swatch_grid("clothes", Look.CLOTHES_COLORS, 7))
 	_add_outfit_groups(pages[1], "suit", Catalog.SUITS)
 	_add_outfit_groups(pages[2], "extra", Catalog.EXTRAS)
+	_add_companions(pages[3])
 	_page_sets["style"] = pages
 	_show_details("hat", GameState.equipped("hat"))
+
+
+## The companions that can come along, each with a button to bring it.
+func _add_companions(list: Container) -> void:
+	var note := _dim_label("A companion trots along behind your ride on the desktop and follows your buddy round the garage.")
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	list.add_child(note)
+	var rows := []
+	for item in Catalog.PETS:
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 12)
+		list.add_child(row)
+		var picture := TextureRect.new()
+		picture.custom_minimum_size = Vector2(84, 66)
+		picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		picture.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		if item.kind != "":
+			picture.texture = load("res://art/pets/%s_sit.png" % item.kind)
+		row.add_child(_card(picture))
+		var words := VBoxContainer.new()
+		words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		words.alignment = BoxContainer.ALIGNMENT_CENTER
+		row.add_child(words)
+		var name := Label.new()
+		name.text = item.name
+		name.add_theme_font_override("font", UiTheme.FONT_BOLD)
+		words.add_child(name)
+		var about := _dim_label(item.get("desc", "Ride on your own."))
+		about.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		words.add_child(about)
+		var button := Button.new()
+		button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		button.pressed.connect(GameState.equip.bind("pet", item.id))
+		row.add_child(button)
+		rows.append({item = item, button = button, about = about})
+	var refresh := func():
+		for row in rows:
+			var owned := GameState.owns(row.item.id)
+			var with_you: bool = GameState.loadout.pet == row.item.id
+			row.button.text = "With you" if with_you else ("Bring along" if owned else "Locked")
+			row.button.disabled = with_you or not owned
+			if not owned:
+				row.about.text = "%s. %s" % [row.item.get("desc", ""), GameState.unlock_hint(row.item.id)]
+	refresh.call()
+	GameState.loadout_changed.connect(refresh)
+	GameState.item_unlocked.connect(func(_i): refresh.call())
 
 
 ## Items grouped by where they come from: [title, items], first what you

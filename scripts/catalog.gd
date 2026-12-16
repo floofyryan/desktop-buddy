@@ -496,6 +496,14 @@ const ACHIEVEMENTS := [
 	{id = "all_vehicles", name = "Full Garage", desc = "Own every vehicle", stat = "vehicles_owned", goal = -1, item = "suit_royal"},
 ]
 
+## Companions that trot along behind your ride (art/pets/<kind>_<pose>.png).
+const PETS := [
+	{id = "pet_none", name = "No Companion", free = true, kind = ""},
+	{id = "pet_dog", name = "Road Dog", kind = "dog", desc = "A friendly mutt with a red collar, found waiting by a filling station on Route 66."},
+	{id = "pet_cat", name = "Riverboat Cat", kind = "cat", desc = "A ginger cat who hopped off a riverboat at Hannibal and decided to come along."},
+	{id = "pet_raccoon", name = "Raccoon", kind = "raccoon", desc = "A masked bandit from the north woods, very interested in your snacks."},
+]
+
 const SLOTS := {
 	"vehicle": VEHICLES,
 	"hat": HATS,
@@ -503,6 +511,7 @@ const SLOTS := {
 	"extra": EXTRAS,
 	"paint": PAINTS,
 	"decal": DECALS,
+	"pet": PETS,
 }
 
 const DEFAULT_LOADOUT := {
@@ -512,6 +521,7 @@ const DEFAULT_LOADOUT := {
 	"extra": "extra_none",
 	"paint": "paint_red",
 	"decal": "decal_none",
+	"pet": "pet_none",
 }
 
 

@@ -4319,6 +4319,87 @@ SCENERY = {
 }
 
 
+# --- Companions ------------------------------------------------------------------
+# A road dog, a barn cat and a raccoon that trot along behind your ride: 28x22
+# image px, facing right, in four poses: sitting, two running frames and asleep.
+
+PETS = {
+    "dog": {"coat": "wood", "belly": "cream", "ear": "brown", "tail": "wood"},
+    "cat": {"coat": "orange", "belly": "cream", "ear": "orange", "tail": "orange"},
+    "raccoon": {"coat": "steel", "belly": "white", "ear": "black", "tail": "steel"},
+}
+
+
+def pet(kind, pose):
+    look = PETS[kind]
+    sp = Sprite(28, 22)
+    s = sp.s
+    ground_shadow(sp, 14, 9)
+    coat, belly = look["coat"], look["belly"]
+    if pose == "sleep":
+        body = s.ellipse(13, 17, 9.5, 4.5)
+        head = s.circle(22, 16, 4.8)
+        tail = s.line([(5, 18), (3, 20.5), (8, 21)], 1.2)
+        sp.fill(tail, look["tail"], mode="flat", bias=-0.1)
+        sp.fill(body, coat, mode="vcyl", bias=0.05)
+        sp.fill(head, coat, mode="vcyl", bias=0.0)
+        sp.put(s.line([(20.5, 16.5), (22.5, 16.5)], 0.35) | s.line([(23.5, 16.5), (24.5, 16.5)], 0.35), OUTLINE)
+        _pet_ears(sp, kind, look, 20.5, 11.5, flat=True)
+        if kind == "raccoon":
+            sp.put(s.rect(19.5, 15.6, 25.5, 17.2) & head, RAMPS["black"][2])
+            sp.put(s.line([(20.5, 16.5), (24.5, 16.5)], 0.35), OUTLINE)
+        return sp
+    sit = pose == "sit"
+    step = {"sit": 0, "run0": 1, "run1": -1}[pose]
+    if sit:
+        body = s.poly([(9, 21), (8, 14), (12, 9), (17, 9.5), (19, 15), (19, 21)])
+        legs = s.rect(15, 15, 17, 21.5) | s.rect(17.5, 15, 19.5, 21.5)
+        tail = s.line([(9, 20), (4, 19), (3, 15)], 1.8) if kind != "raccoon" else s.line([(9, 19.5), (2.5, 19.5)], 2.6)
+        head_at = (18.5, 7.5)
+    else:
+        body = s.ellipse(13, 13, 8.5, 4.2)
+        legs = s.empty()
+        for x, d in ((7, 1), (9.5, -1), (16.5, 1), (19, -1)):
+            reach = 2.5 * step * d
+            legs |= s.line([(x, 15), (x + reach, 20.5)], 1.5)
+        tail = s.line([(5, 12), (1.8, 9 + step), (1.5, 6.5 + step)], 1.8) if kind != "raccoon" else \
+            s.line([(5, 12.5), (1.2, 13.5 + step)], 2.6)
+        head_at = (22, 9 + (0.5 if step else 0))
+    sp.fill(tail, look["tail"], mode="flat", bias=-0.05)
+    if kind == "raccoon":
+        for x0 in (1.5, 3.5, 5.5) if not sit else (3.5, 5.5, 7.5):
+            core = s.line([(9, 19.5), (2.5, 19.5)] if sit else [(5, 12.5), (1.2, 13.5 + step)], 1.6)
+            sp.put(s.rect(x0, 0, x0 + 1, 22) & core, RAMPS["black"][2])
+    sp.fill(legs, coat, mode="flat", bias=-0.2)
+    sp.fill(body, coat, mode="vcyl", bias=0.05, texture=0.25, seed=401)
+    sp.put(s.ellipse(13 if not sit else 15, 15.5 if not sit else 17, 5, 1.6) & body, RAMPS[belly][3])
+    hx, hy = head_at
+    head = s.circle(hx, hy, 4.2)
+    snout = s.ellipse(hx + 3.6, hy + 1.3, 2.6 if kind == "dog" else 1.8, 1.8)
+    sp.fill(head | snout, coat, mode="vcyl", bias=0.05)
+    _pet_ears(sp, kind, look, hx - 1, hy - 3.4)
+    if kind == "raccoon":
+        sp.put(s.rect(hx - 2.5, hy - 1.2, hx + 3, hy + 0.8) & head, RAMPS["black"][2])
+    sp.put(s.ellipse(hx + 3.6, hy + 2.4, 1.6, 0.7) & snout, RAMPS[belly][3])
+    sp.px([(int(hx + 1.5) * 1, int(hy - 0.5))], "ffffff" if kind == "raccoon" else OUTLINE)
+    sp.px([(int(hx + 5.8), int(hy + 0.8))], OUTLINE)
+    if kind == "dog":
+        sp.put(s.rect(hx - 3.6, hy + 3, hx + 0.5, hy + 4.4), "d6404c")  # a red collar
+    return sp
+
+
+def _pet_ears(sp, kind, look, x, y, flat=False):
+    s = sp.s
+    if kind == "dog":
+        ear = s.poly([(x - 1.5, y + 1), (x + 1.8, y), (x + 1, y + 5.5), (x - 1.5, y + 4.5)])
+        sp.fill(ear, look["ear"], mode="flat", bias=-0.15)
+    else:
+        lift = 1.0 if flat else 0.0
+        for dx in (0, 3.5):
+            sp.fill(s.poly([(x - 1.5 + dx, y + 2.5 + lift), (x + dx, y - 1.5 + lift), (x + 1.8 + dx, y + 2.5 + lift)]),
+                    look["ear"], mode="flat", bias=-0.1)
+
+
 def main():
     os.makedirs(VEHICLES, exist_ok=True)
     os.makedirs(os.path.join(ROOT, "scenery"), exist_ok=True)
@@ -4332,6 +4413,10 @@ def main():
         for i, sp in enumerate(frames):
             sp.save(os.path.join(VEHICLES, "%s_%s%d" % (name, layer, i)))
 
+    os.makedirs(os.path.join(ROOT, "pets"), exist_ok=True)
+    for kind in PETS:
+        for pose in ("sit", "run0", "run1", "sleep"):
+            pet(kind, pose).save_flat(os.path.join(ROOT, "pets", "%s_%s.png" % (kind, pose)))
     vehicle("skateboard", "front", [skateboard(0), skateboard(1)])
     vehicle("bike", "back", [bike_back(0.0), bike_back(math.pi / 6)])
     vehicle("bike", "front", [bike_front(0), bike_front(1)])

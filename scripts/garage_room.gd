@@ -701,6 +701,7 @@ func _draw() -> void:
 	_draw_hotspots()
 	_draw_souvenirs()
 	_draw_bays()
+	_draw_companion()
 	_draw_top()
 	_draw_night(hour)
 	# The windows and lights aren't dimmed at night.
@@ -1095,6 +1096,33 @@ func _draw_clipboard() -> void:
 	draw_line(Vector2(paper.position.x + 4, paper.end.y - 5), Vector2(paper.end.x - 6, paper.position.y + 9),
 			ROAD, 1.5)
 	draw_rect(Rect2(r.get_center().x - 7, r.position.y - 2, 14, 7), Color("b0b0b0"))
+
+
+## Your companion, a step behind your buddy: trotting when they walk,
+## sitting when they stop.
+func _draw_companion() -> void:
+	var kind: String = GameState.equipped("pet").get("kind", "")
+	if kind == "" or _walker == null or not _walker.visible:
+		return
+	var pose := "run%d" % (int(_walk_time * 8.0) % 2) if _walk_time > 0.0 else "sit"
+	var key := kind + "_" + pose
+	if not _companion_art.has(key):
+		_companion_art[key] = load("res://art/pets/%s.png" % key)
+	var texture: Texture2D = _companion_art[key]
+	if texture == null:
+		return
+	var art := texture.get_size() * 2.0
+	var x := clampf(_walk_x - _facing * 52.0, art.x / 2.0, DESIGN.x - art.x / 2.0)
+	var rect := Rect2(Vector2(x - art.x / 2.0, WALK_Y - art.y + 2.0), art)
+	if _facing < 0.0:
+		draw_set_transform(_offset() + Vector2(rect.end.x, rect.position.y) * _zoom(), 0.0, Vector2(-_zoom(), _zoom()))
+		draw_texture_rect(texture, Rect2(Vector2.ZERO, art), false)
+		draw_set_transform(_offset(), 0.0, Vector2.ONE * _zoom())
+	else:
+		draw_texture_rect(texture, rect, false)
+
+
+var _companion_art := {}  # "dog_sit" -> texture (kept, so it isn't freed while drawn)
 
 
 func _draw_picture() -> void:

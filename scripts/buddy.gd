@@ -130,6 +130,10 @@ var _town_sign_time := 0.0
 var _town_sign_wait := 0.0  ## how long it may still wait for a speech bubble to go
 var _town_sign_since := TOWN_SIGN_GAP
 var _town_style := StyleBoxFlat.new()
+## Your companion (Catalog.PETS): its pictures by pose, and a little hop
+## when you pet your buddy.
+var _companion_art := {}
+var _companion_hop := 0.0
 var _last_hitbox := PackedVector2Array()
 
 var _menu := PopupMenu.new()
@@ -276,6 +280,7 @@ func _process(delta: float) -> void:
 				spawn_text("z", _head_position() + Vector2(4, -2), Vector2(4, -6), 2.0)
 
 	_pet_rub = maxf(_pet_rub - PET_DECAY * delta, 0.0)
+	_companion_hop = maxf(_companion_hop - delta * 2.5, 0.0)
 	_pet_cooldown -= delta
 	GameState.window_position = pos
 
@@ -568,6 +573,7 @@ func _on_petted() -> void:
 	_pet_cooldown = PET_COOLDOWN
 	_idle_time = 0.0
 	GameState.record_pet()
+	_companion_hop = 1.0
 	Sfx.play("giggle")
 	if state == State.ASLEEP:
 		say("*happy snore*", 2.0)
@@ -924,6 +930,8 @@ func _draw() -> void:
 	_draw_shadow()
 	_draw_particles(false)
 
+	_draw_companion()
+
 	draw_set_transform_matrix(art_transform() * _squash_transform())
 	vehicle.draw()
 	var dark := Scenery.darkness(Scenery.hour())
@@ -985,6 +993,48 @@ func draw_pilot(at: Vector2, body: Texture2D = null) -> void:
 	var frame: Texture2D = body if body else (PILOT_BREATHE if breathe else PILOT_IDLE)
 	Look.draw_pilot(draw_art, GameState.look, frame, at, worn, _blink > 0.0 or state != State.ACTIVE,
 			_outfit)
+
+
+## Your companion, on the ground just behind your ride: sitting, trotting
+## to keep up while you're moving, or curled up asleep. It waits on the
+## ground while you're up in the air, and stays ashore when you're afloat.
+func _draw_companion() -> void:
+	var kind: String = GameState.equipped("pet").get("kind", "")
+	if kind == "" or vehicle.afloat or state == State.DRAG:
+		return
+	var ground := floor_y()
+	if ground > ART_SIZE.y + 0.5 or ground < 12.0:
+		return
+	var pose := "sit"
+	if state == State.ASLEEP:
+		pose = "sleep"
+	elif vehicle.is_moving():
+		pose = "run%d" % (int(anim_time * 8.0) % 2)
+	var texture := companion_texture(kind, pose)
+	if texture == null:
+		return
+	var art_size := texture.get_size() / ART_RES
+	# The back of the ride, in window art px (the art faces right; mirrored when facing left).
+	var t := art_transform(0.0, Vector2.ZERO, false)
+	var back: Vector2 = t * Vector2(vehicle.body.position.x, vehicle.body.end.y)
+	var hop := -sin(_companion_hop * PI) * 3.0
+	var left := back.x - art_size.x - 1.0 if facing >= 0.0 else back.x + 1.0
+	left = clampf(left, 0.0, ART_SIZE.x - art_size.x)
+	var at := Vector2(snappedf(left, 0.5), snappedf(ground - art_size.y + hop, 0.5))
+	if facing >= 0.0:
+		draw_set_transform(at * SCALE, 0.0, Vector2(SCALE, SCALE))
+	else:
+		draw_set_transform((at + Vector2(art_size.x, 0)) * SCALE, 0.0, Vector2(-SCALE, SCALE))
+	draw_texture_rect(texture, Rect2(Vector2.ZERO, art_size), false)
+
+
+## A companion's picture: `kind` ("dog") in `pose` ("sit", "run0", "run1", "sleep").
+func companion_texture(kind: String, pose: String) -> Texture2D:
+	var key := kind + "_" + pose
+	if not _companion_art.has(key):
+		var path := "res://art/pets/%s.png" % key
+		_companion_art[key] = load(path) if ResourceLoader.exists(path) else null
+	return _companion_art[key]
 
 
 ## Scales the vehicle around the bottom middle of its body.

@@ -553,6 +553,11 @@ func tip(thing: Dictionary) -> String:
 			if trip.id == GameState.upcoming_trip().id:
 				return text + "\nYour next trip."
 			return text + "\nClick to make it your next trip."
+		"trophies":
+			var finished := Route.TRIPS.filter(func(t): return GameState.trips_done.get(t.id, 0) > 0).size()
+			return "Trophy board: a ribbon for each trip you've finished (%d of %d) and your awards (%d of %d).\n" \
+					% [finished, Route.TRIPS.size(), GameState.achievements.size(), Catalog.ACHIEVEMENTS.size()] \
+					+ "Click for the awards."
 		"map":
 			return "Every trip: driven roads solid, the rest dotted, your next trip in gold.\n" \
 					+ "Click a road to drive it next, or here for the trip map."
@@ -684,6 +689,20 @@ func _draw_map() -> void:
 	if driven.size() >= 2:
 		TripMap.draw_round_line(self, driven, Color(UiTheme.OUTLINE, 0.6), 4.5)
 		TripMap.draw_round_line(self, driven, ROAD, 2.8)
+	# A flag at the end of every trip you've finished, in its colour.
+	for i in Route.TRIPS.size():
+		var trip: Dictionary = Route.TRIPS[i]
+		var times: int = GameState.trips_done.get(trip.id, 0)
+		if times <= 0:
+			continue
+		var end: Vector2 = trip_line(trip)[-1]
+		var c: Color = AwardBadge.TRIP_COLOURS[i % AwardBadge.TRIP_COLOURS.size()]
+		var flag := PackedVector2Array([end + Vector2(0, -17), end + Vector2(12, -13), end + Vector2(0, -9)])
+		draw_line(end, end + Vector2(0, -17), UiTheme.OUTLINE, 2.0)
+		draw_colored_polygon(flag, c.lightened(0.1))
+		draw_polyline(flag, UiTheme.OUTLINE, 1.0)
+		if times > 1:
+			_text(end + Vector2(17, -10), "x%d" % times, 10, Color.WHITE)
 	# A pin where your buddy is.
 	var here: Vector2 = driven[-1]
 	draw_line(here, here + Vector2(3, -10), Color("3a3a3a"), 1.5)
@@ -792,20 +811,25 @@ func _draw_trophies() -> void:
 	draw_rect(r, Color("b88a58"))
 	for spot in [Vector2(14, 12), Vector2(60, 30), Vector2(100, 10), Vector2(30, 64), Vector2(118, 70)]:
 		draw_circle(r.position + spot, 1.5, Color("8f6a40"))
-	var earned := GameState.achievements.size()
-	var colours := [UiTheme.GOLD, Color("c9d1d9"), Color("d08a4a"), Color("4a8ad0"), UiTheme.GREEN]
-	for i in mini(earned, 5):
-		var at := r.position + Vector2(18 + i * 25, 30 + (i % 2) * 6)
-		var c: Color = colours[i]
-		draw_colored_polygon(PackedVector2Array([at + Vector2(-6, 4), at + Vector2(-2, 4), at + Vector2(-5, 22),
-				at + Vector2(-8, 19)]), c.darkened(0.3))
-		draw_colored_polygon(PackedVector2Array([at + Vector2(2, 4), at + Vector2(6, 4), at + Vector2(8, 19),
-				at + Vector2(5, 22)]), c.darkened(0.3))
-		draw_circle(at, 10.0, UiTheme.OUTLINE)
-		draw_circle(at, 8.5, c)
-		draw_circle(at, 4.0, c.lightened(0.35))
-	draw_string(_font(), r.position + Vector2(0, r.size.y - 10), "%d of %d" % [earned, Catalog.ACHIEVEMENTS.size()],
-			HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 14, Color("2b2140"))
+	# A ribbon for each trip you've finished, in the trip's colour; a ring
+	# where one's still to win.
+	var finished := 0
+	for i in Route.TRIPS.size():
+		var at := r.position + Vector2(12 + (i % 7) * 19.0, 16 + (i / 7) * 32.0)
+		var c: Color = AwardBadge.TRIP_COLOURS[i % AwardBadge.TRIP_COLOURS.size()]
+		if GameState.trips_done.get(Route.TRIPS[i].id, 0) <= 0:
+			draw_arc(at, 6.5, 0.0, TAU, 16, Color(0.2, 0.12, 0.05, 0.35), 1.2)
+			continue
+		finished += 1
+		draw_colored_polygon(PackedVector2Array([at + Vector2(-5, 3), at + Vector2(-1, 3), at + Vector2(-4, 16),
+				at + Vector2(-7, 14)]), c.darkened(0.3))
+		draw_colored_polygon(PackedVector2Array([at + Vector2(1, 3), at + Vector2(5, 3), at + Vector2(7, 14),
+				at + Vector2(4, 16)]), c.darkened(0.3))
+		draw_circle(at, 7.5, UiTheme.OUTLINE)
+		draw_circle(at, 6.5, c)
+		draw_circle(at, 3.0, c.lightened(0.4))
+	draw_string(_font(), r.position + Vector2(0, r.size.y - 6), "%d trips · %d awards" % [finished,
+			GameState.achievements.size()], HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 12, Color("2b2140"))
 
 
 func _draw_mirror() -> void:

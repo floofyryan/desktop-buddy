@@ -71,6 +71,22 @@ const PROPS := {
 	"cherry_tree": preload("res://art/scenery/cherry_tree.png"),
 	"pasty_shack": preload("res://art/scenery/pasty_shack.png"),
 	"sign_us2": preload("res://art/scenery/sign_us2.png"),
+	"chimney": preload("res://art/scenery/chimney.png"),
+	"covered_wagon": preload("res://art/scenery/covered_wagon.png"),
+	"pronghorn": preload("res://art/scenery/pronghorn.png"),
+	"sign_us26": preload("res://art/scenery/sign_us26.png"),
+	"teton": preload("res://art/scenery/teton.png"),
+	"geyser": preload("res://art/scenery/geyser.png"),
+	"bison": preload("res://art/scenery/bison.png"),
+	"moose": preload("res://art/scenery/moose.png"),
+	"goat": preload("res://art/scenery/goat.png"),
+	"sign_us89": preload("res://art/scenery/sign_us89.png"),
+	"liveoak": preload("res://art/scenery/liveoak.png"),
+	"seaoats": preload("res://art/scenery/seaoats.png"),
+	"shrimpboat": preload("res://art/scenery/shrimpboat.png"),
+	"sign_us17": preload("res://art/scenery/sign_us17.png"),
+	"sign_us30": preload("res://art/scenery/sign_us30.png"),
+	"lh_marker": preload("res://art/scenery/lh_marker.png"),
 	"wildflowers": preload("res://art/scenery/wildflowers.png"),
 }
 
@@ -87,6 +103,10 @@ const SIGN_NUMBERS := {
 	"sign_us97": ["97", Vector2(9, 6.6), 13, Color("1a1228")],
 	"sign_us90": ["90", Vector2(9, 6.6), 13, Color("1a1228")],
 	"sign_us2": ["2", Vector2(9, 6.6), 13, Color("1a1228")],
+	"sign_us26": ["26", Vector2(9, 6.6), 13, Color("1a1228")],
+	"sign_us89": ["89", Vector2(9, 6.6), 13, Color("1a1228")],
+	"sign_us17": ["17", Vector2(9, 6.6), 13, Color("1a1228")],
+	"sign_us30": ["30", Vector2(9, 6.6), 13, Color("1a1228")],
 }
 
 ## Which props grow where, with how often each turns up. "sign" is the road
@@ -152,6 +172,29 @@ const REGIONS := {
 	# pasty shop (the north woods inland are the "northwoods" above).
 	"lakeshore": {cherry_tree = 4, birch = 2, tree = 2, grass = 2, dune = 1, lighthouse = 1, fence = 1, pole = 1, sign = 1},
 	"superior": {fir = 4, birch = 3, rock = 3, waterfall = 1, lighthouse = 1, pasty_shack = 1, cabin = 1, pole = 1, sign = 1},
+	# The Pioneer Trail: the Platte River valley, grass and cottonwoods with
+	# bluffs and Chimney Rock off across the plain and an old wagon by the
+	# road; Wyoming's sagebrush, with pronghorn; and the Snake River plain,
+	# sage and black lava rock and irrigated fields.
+	"trail": {grass = 4, tree = 2, chimney = 1, mesa = 1, covered_wagon = 1, fence = 1, pole = 1, sign = 1},
+	"sagebrush": {sage = 4, rabbitbrush = 2, grass = 2, rock = 2, mesa = 1, pronghorn = 1, snowfence = 1, pole = 1, sign = 1},
+	"snakeriver": {sage = 3, grass = 2, lavarock = 2, rock = 1, hay = 1, covered_wagon = 1, pole = 1, sign = 1},
+	# Big Sky Country: sage flats and aspens under the jagged Tetons, with
+	# moose in the willows; Yellowstone's lodgepole pines, steaming geysers
+	# and bison; Montana's wide ranch valleys; and Glacier's firs, waterfalls
+	# and mountain goats.
+	"tetons": {sage = 3, aspen = 2, fir = 2, grass = 2, teton = 1, moose = 1, fence = 1, sign = 1},
+	"geysers": {fir = 5, geyser = 2, bison = 2, grass = 2, rock = 1, sign = 1},
+	"bigsky": {grass = 4, hay = 2, fence = 2, barn = 1, bison = 1, ponderosa = 1, pole = 2, sign = 1},
+	"glacier": {fir = 5, rock = 3, waterfall = 1, goat = 1, birch = 1, sign = 1},
+	# The Atlantic coast: dunes and sea oats, lighthouses and kites on the
+	# Outer Banks; live oaks hung with moss, palmettos and shrimp boats in the
+	# Lowcountry.
+	"outerbanks": {seaoats = 4, dune = 2, grass = 2, lighthouse = 1, shack = 1, pole = 1, sign = 1},
+	"lowcountry": {liveoak = 3, palm = 2, grass = 2, shrimpboat = 1, cypress = 1, church = 1, pole = 1, sign = 1},
+	# The Lincoln Highway through Pennsylvania: farms and stone barns, covered
+	# bridges in the Alleghenies, and the old road's red, white and blue posts.
+	"keystone": {maple = 3, tree = 2, barn = 2, silo = 1, stonewall = 2, covered_bridge = 1, lh_marker = 1, pole = 1, sign = 1},
 }
 ## On the Keys the road mostly runs on low bridges between the islands, with
 ## the sea on both sides: these stand in the water instead.
@@ -206,7 +249,9 @@ const FOGGY := {delta = [[0.0, 0.0], [4.0, 0.0], [6.5, 0.8], [9.0, 0.3], [10.5, 
 		pacific = [[0.0, 0.0], [5.0, 0.0], [7.0, 0.8], [10.0, 0.4], [11.5, 0.0], [24.0, 0.0]],
 		canyon = [[0.0, 0.0], [5.0, 0.2], [7.0, 0.8], [9.0, 0.5], [11.0, 0.0], [24.0, 0.0]],
 		seacoast = [[0.0, 0.3], [4.0, 0.5], [6.5, 1.0], [9.0, 0.6], [11.0, 0.0], [18.0, 0.0], [21.0, 0.2], [24.0, 0.3]],
-		blueridge = [[0.0, 0.2], [5.0, 0.4], [7.0, 0.9], [9.5, 0.5], [11.5, 0.0], [18.0, 0.0], [21.0, 0.3], [24.0, 0.2]]}
+		blueridge = [[0.0, 0.2], [5.0, 0.4], [7.0, 0.9], [9.5, 0.5], [11.5, 0.0], [18.0, 0.0], [21.0, 0.3], [24.0, 0.2]],
+		geysers = [[0.0, 0.3], [5.0, 0.5], [7.0, 0.9], [9.5, 0.5], [11.5, 0.15], [24.0, 0.3]],
+		lowcountry = [[0.0, 0.1], [5.0, 0.3], [7.0, 0.6], [9.0, 0.2], [10.5, 0.0], [24.0, 0.05]]}
 
 ## Weather, picked afresh every few hours from the region, the month and the
 ## time: how likely rain is in each region, how likely snow is there in the
@@ -216,12 +261,16 @@ const RAINY := {forest = 0.45, pacific = 0.25, newengland = 0.25, delta = 0.25, 
 		everglades = 0.3, keys = 0.12, redrock = 0.06, canyon = 0.12, seacoast = 0.25,
 		frontrange = 0.08, aspens = 0.12, alpine = 0.12, sanddunes = 0.04,
 		cascades = 0.5, gorge = 0.45, meadows = 0.2, highdesert = 0.05,
-		hillcountry = 0.12, transpecos = 0.05, chihuahuan = 0.03, lakeshore = 0.2, superior = 0.3}
+		hillcountry = 0.12, transpecos = 0.05, chihuahuan = 0.03, lakeshore = 0.2, superior = 0.3,
+		trail = 0.12, sagebrush = 0.05, snakeriver = 0.06, tetons = 0.12, geysers = 0.15, bigsky = 0.1, glacier = 0.25,
+		outerbanks = 0.18, lowcountry = 0.22, keystone = 0.3}
 const SNOWY := {northwoods = 0.7, newengland = 0.55, rockies = 0.7, badlands = 0.4, plains = 0.35, prairie = 0.3,
 		forest = 0.15, blueridge = 0.35, trace = 0.08, redrock = 0.2, canyon = 0.45, seacoast = 0.5,
 		frontrange = 0.35, aspens = 0.75, alpine = 0.85, sanddunes = 0.3,
 		cascades = 0.15, gorge = 0.2, meadows = 0.9, highdesert = 0.4,
-		hillcountry = 0.04, transpecos = 0.12, chihuahuan = 0.03, lakeshore = 0.6, superior = 0.85}
+		hillcountry = 0.04, transpecos = 0.12, chihuahuan = 0.03, lakeshore = 0.6, superior = 0.85,
+		trail = 0.4, sagebrush = 0.6, snakeriver = 0.35, tetons = 0.85, geysers = 0.9, bigsky = 0.6, glacier = 0.85,
+		outerbanks = 0.03, lowcountry = 0.01, keystone = 0.45}
 const WINTER := {12: 1.0, 1: 1.0, 2: 0.9, 11: 0.4, 3: 0.5}
 ## Regions whose fog only comes in some months: the clouds that fill the
 ## Grand Canyon below the rim on cold winter mornings.

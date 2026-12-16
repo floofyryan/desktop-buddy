@@ -73,8 +73,12 @@ func _process(_delta: float) -> void:
 func helper_path() -> String:
 	if OS.has_feature("editor"):
 		return ProjectSettings.globalize_path("res://tools/" + HELPER_SCRIPT)
-	# Exported builds: ship key_counter.py next to the executable.
-	return OS.get_executable_path().get_base_dir().path_join(HELPER_SCRIPT)
+	# Exported builds: ship key_counter.py next to the executable, or on a
+	# Mac next to the app (the executable is inside it, in Contents/MacOS).
+	var beside := OS.get_executable_path().get_base_dir().path_join(HELPER_SCRIPT)
+	if OS.get_name() == "macOS" and not FileAccess.file_exists(beside):
+		return OS.get_executable_path().get_base_dir().path_join("../../..").simplify_path().path_join(HELPER_SCRIPT)
+	return beside
 
 
 ## Release builds ship a standalone key_counter.exe (no Python needed).
@@ -97,6 +101,14 @@ func _launch_helper_if_needed() -> void:
 		return
 	# pythonw/pyw run without opening a console window on Windows.
 	var pythons := ["pythonw", "pyw", "python"] if OS.get_name() == "Windows" else ["python3", "python"]
+	if OS.get_name() == "macOS":
+		# An app opened from the Finder doesn't get the Terminal's PATH, and
+		# starting a program that isn't there still "works" (it fails after),
+		# so use the first Python that's there.
+		for path in ["/opt/homebrew/bin/python3", "/usr/local/bin/python3", "/usr/bin/python3"]:
+			if FileAccess.file_exists(path):
+				pythons = [path]
+				break
 	for python in pythons:
 		_helper_pid = OS.create_process(python, [script] + helper_args)
 		if _helper_pid > 0:

@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://cvqn034say1w2"
 path.s3tc="res://.godot/imported/route66.jpg-8a83ba19f99c2bfe319a8c5c526a161c.s3tc.ctex"
+path.etc2="res://.godot/imported/route66.jpg-8a83ba19f99c2bfe319a8c5c526a161c.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://art/terrain/route66.jpg"
-dest_files=["res://.godot/imported/route66.jpg-8a83ba19f99c2bfe319a8c5c526a161c.s3tc.ctex"]
+dest_files=["res://.godot/imported/route66.jpg-8a83ba19f99c2bfe319a8c5c526a161c.s3tc.ctex", "res://.godot/imported/route66.jpg-8a83ba19f99c2bfe319a8c5c526a161c.etc2.ctex"]
 
 [params]
 

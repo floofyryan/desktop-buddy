@@ -1,0 +1,209 @@
+class_name AwardBadge
+extends Control
+## An award's sticker: a round badge in the colour of what it's for, with a
+## little picture in the middle (a key cap for typing, a flame for streaks, a
+## numbered road shield for each trip...) and dots underneath for how far up
+## its ladder it is. Not yet earned, it's a faint dashed outline to fill in.
+## Earned ones sit a little crooked, like stuck on by hand.
+
+## The award (one of Catalog.ACHIEVEMENTS).
+var achievement: Dictionary = {}:
+	set(value):
+		achievement = value
+		queue_redraw()
+var earned := false:
+	set(value):
+		earned = value
+		queue_redraw()
+
+## The colour and picture for each kind of award, by its stat.
+const KINDS := {
+	total_keys = [Color("4f7cc9"), "key"],
+	best_day = [Color("e0a030"), "sun"],
+	streak = [Color("d9573b"), "flame"],
+	max_combo = [Color("c8452f"), "bolt"],
+	pets = [Color("d65c8c"), "heart"],
+	throws = [Color("3f9ea6"), "arrow"],
+	goal_streak = [Color("6b9a3c"), "target"],
+	weeks = [Color("4f9a8c"), "calendar"],
+	roadside = [Color("c98a2e"), "sign"],
+	items_owned = [Color("8a5cc2"), "gift"],
+	trips_seen = [Color("c49a2a"), "star"],
+	states = [Color("3d8f6a"), "pin"],
+	roads = [Color("2f6fb0"), "shield"],
+	souvenirs = [Color("b5487a"), "pennant"],
+	towns = [Color("9a6a3e"), "house"],
+	vehicles_owned = [Color("4b6f8f"), "car"],
+}
+## Each trip's award gets its own colour round this wheel.
+const TRIP_COLOURS := [Color("b4473a"), Color("2e7fa8"), Color("3c7d5a"), Color("7a55a8"),
+		Color("b8752c"), Color("2f9a8f"), Color("a8513a"), Color("3a5f9e"),
+		Color("6f8a32"), Color("9c4a78"), Color("c0892f"), Color("3b8bb0"), Color("a0703a"),
+		Color("4a7a9c"), Color("c46a5a"), Color("3f5f9a")]
+const CREAM := Color("fff8e8")
+const INK := Color("2a2238")
+
+
+func _init() -> void:
+	mouse_filter = Control.MOUSE_FILTER_PASS
+
+
+## The badge's colour and picture: [Color, String], and for a trip's award
+## its number on the road shield.
+static func look_of(ach: Dictionary) -> Array:
+	var stat: String = ach.get("stat", "")
+	if stat.begins_with("drove_"):
+		var index := 0
+		for trip in Route.TRIPS:
+			if "drove_" + trip.id == stat:
+				break
+			index += 1
+		return [TRIP_COLOURS[index % TRIP_COLOURS.size()], "trip", index + 1]
+	var kind: Array = KINDS.get(stat, [Color("777777"), "star"])
+	return [kind[0], kind[1], 0]
+
+
+## How far up the ladder of awards for the same thing this one is (1 for
+## the first), and how many rungs there are.
+static func tier_of(ach: Dictionary) -> Vector2i:
+	var goals := []
+	for each in Catalog.ACHIEVEMENTS:
+		if each.stat == ach.stat:
+			goals.append(each.goal if each.goal > 0 else 1 << 40)
+	goals.sort()
+	var goal: int = ach.goal if ach.goal > 0 else 1 << 40
+	return Vector2i(goals.find(goal) + 1, goals.size())
+
+
+func _draw() -> void:
+	if achievement.is_empty():
+		return
+	var s := minf(size.x, size.y)
+	var c := size / 2.0
+	var r := s * 0.46
+	var look := look_of(achievement)
+	var colour: Color = look[0]
+	if earned:
+		# Stuck on at a slight angle, the same one each time.
+		var tilt := deg_to_rad(float(hash(achievement.id) % 15 - 7))
+		draw_set_transform(c, tilt, Vector2.ONE)
+		draw_circle(Vector2(1.5, 2.5), r, Color(0, 0, 0, 0.25), true, -1.0, true)
+		draw_circle(Vector2.ZERO, r, CREAM, true, -1.0, true)
+		draw_circle(Vector2.ZERO, r * 0.86, colour.darkened(0.25), true, -1.0, true)
+		draw_circle(Vector2.ZERO, r * 0.78, colour, true, -1.0, true)
+		# A shine across the top.
+		draw_arc(Vector2.ZERO, r * 0.66, PI * 1.15, PI * 1.6, 12, Color(1, 1, 1, 0.35), s * 0.04, true)
+		_icon(look, r * 0.56, CREAM)
+	else:
+		draw_set_transform(c, 0.0, Vector2.ONE)
+		var dashes := 20
+		for i in dashes:
+			var a := TAU * i / dashes
+			draw_arc(Vector2.ZERO, r * 0.9, a, a + TAU / dashes * 0.55, 3, Color(UiTheme.DIM_TEXT, 0.6), 1.5, true)
+		_icon(look, r * 0.56, Color(UiTheme.DIM_TEXT, 0.35))
+	var tier := tier_of(achievement)
+	if tier.y > 1:
+		var gap := r * 0.2
+		for i in tier.x:
+			var x := (i - (tier.x - 1) / 2.0) * gap
+			var dot := CREAM if earned else Color(UiTheme.DIM_TEXT, 0.45)
+			draw_circle(Vector2(x, r * 0.66), r * 0.065, dot, true, -1.0, true)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+## The little picture in the middle, about `u` across from the centre.
+func _icon(look: Array, u: float, ink: Color) -> void:
+	var w := maxf(1.5, u * 0.16)
+	var up := Vector2(0, -u * 0.12)
+	match look[1]:
+		"key":
+			var box := Rect2(Vector2(-u * 0.6, -u * 0.7) + up, Vector2(u * 1.2, u * 1.1))
+			draw_rect(box, ink, false, w, true)
+			_text("A", Vector2(0, u * 0.05) + up, u * 0.8, ink)
+		"sun":
+			draw_circle(up, u * 0.35, ink, true, -1.0, true)
+			for i in 8:
+				var d := Vector2.from_angle(TAU * i / 8.0)
+				draw_line(up + d * u * 0.5, up + d * u * 0.75, ink, w, true)
+		"flame":
+			draw_colored_polygon(_shape([[0, -0.85], [0.35, -0.3], [0.5, 0.15], [0.3, 0.5], [0, 0.6],
+					[-0.3, 0.5], [-0.5, 0.15], [-0.3, -0.15], [-0.15, 0.05], [-0.1, -0.4]], u, up), ink)
+		"bolt":
+			draw_colored_polygon(_shape([[0.15, -0.85], [-0.45, 0.1], [-0.05, 0.1], [-0.2, 0.75],
+					[0.45, -0.2], [0.05, -0.2], [0.25, -0.85]], u, up), ink)
+		"heart":
+			draw_circle(up + Vector2(-u * 0.25, -u * 0.2), u * 0.3, ink, true, -1.0, true)
+			draw_circle(up + Vector2(u * 0.25, -u * 0.2), u * 0.3, ink, true, -1.0, true)
+			draw_colored_polygon(_shape([[-0.53, -0.1], [0.53, -0.1], [0, 0.6]], u, up), ink)
+		"arrow":
+			draw_line(up + Vector2(-u * 0.6, u * 0.45), up + Vector2(u * 0.4, -u * 0.45), ink, w * 1.2, true)
+			draw_colored_polygon(_shape([[0.65, -0.7], [0.05, -0.55], [0.5, -0.1]], u, up), ink)
+		"target":
+			for k in [0.7, 0.42]:
+				draw_arc(up, u * k, 0, TAU, 24, ink, w, true)
+			draw_circle(up, u * 0.15, ink, true, -1.0, true)
+		"calendar":
+			var page := Rect2(up + Vector2(-u * 0.6, -u * 0.55), Vector2(u * 1.2, u * 1.15))
+			draw_rect(page, ink, false, w, true)
+			draw_rect(Rect2(page.position, Vector2(page.size.x, u * 0.3)), ink, true)
+			for ring in [-0.3, 0.3]:
+				draw_line(up + Vector2(u * ring, -u * 0.75), up + Vector2(u * ring, -u * 0.45), ink, w, true)
+			draw_line(up + Vector2(-u * 0.3, u * 0.2), up + Vector2(-u * 0.05, u * 0.42), ink, w, true)
+			draw_line(up + Vector2(-u * 0.05, u * 0.42), up + Vector2(u * 0.35, -u * 0.05), ink, w, true)
+		"sign":
+			draw_colored_polygon(_shape([[0, -0.75], [0.6, -0.15], [0, 0.45], [-0.6, -0.15]], u, up), ink)
+			draw_line(up + Vector2(0, u * 0.45), up + Vector2(0, u * 0.8), ink, w, true)
+		"gift":
+			draw_rect(Rect2(up + Vector2(-u * 0.55, -u * 0.3), Vector2(u * 1.1, u * 0.95)), ink, true)
+			var gap := Color(look[0]) if ink.a > 0.9 else Color(0, 0, 0, 0)
+			draw_line(up + Vector2(0, -u * 0.3), up + Vector2(0, u * 0.65), gap, w, true)
+			draw_line(up + Vector2(-u * 0.55, u * 0.05), up + Vector2(u * 0.55, u * 0.05), gap, w, true)
+			draw_arc(up + Vector2(-u * 0.18, -u * 0.45), u * 0.17, 0, TAU, 12, ink, w * 0.8, true)
+			draw_arc(up + Vector2(u * 0.18, -u * 0.45), u * 0.17, 0, TAU, 12, ink, w * 0.8, true)
+		"star":
+			draw_colored_polygon(_star(u * 0.75, u * 0.32, up), ink)
+		"pin":
+			draw_circle(up + Vector2(0, -u * 0.25), u * 0.42, ink, true, -1.0, true)
+			draw_colored_polygon(_shape([[-0.36, -0.05], [0.36, -0.05], [0, 0.75]], u, up), ink)
+			var hole := Color(look[0]) if ink.a > 0.9 else Color(0, 0, 0, 0)
+			draw_circle(up + Vector2(0, -u * 0.25), u * 0.15, hole, true, -1.0, true)
+		"shield", "trip":
+			var shield := _shape([[-0.55, -0.7], [0.55, -0.7], [0.6, -0.1], [0.3, 0.5], [0, 0.7],
+					[-0.3, 0.5], [-0.6, -0.1]], u, up)
+			shield.append(shield[0])
+			draw_polyline(shield, ink, w, true)
+			_text(str(look[2]) if look[1] == "trip" else "#", up + Vector2(0, u * 0.02), u * 0.8, ink)
+		"pennant":
+			draw_line(up + Vector2(-u * 0.55, -u * 0.7), up + Vector2(-u * 0.55, u * 0.75), ink, w, true)
+			draw_colored_polygon(_shape([[-0.5, -0.7], [0.7, -0.4], [-0.5, -0.05]], u, up), ink)
+		"house":
+			draw_colored_polygon(_shape([[-0.7, -0.05], [0, -0.7], [0.7, -0.05]], u, up), ink)
+			draw_rect(Rect2(up + Vector2(-u * 0.5, -u * 0.05), Vector2(u, u * 0.65)), ink, true)
+		"car":
+			draw_rect(Rect2(up + Vector2(-u * 0.75, -u * 0.05), Vector2(u * 1.5, u * 0.45)), ink, true)
+			draw_colored_polygon(_shape([[-0.45, -0.05], [-0.25, -0.45], [0.3, -0.45], [0.5, -0.05]], u, up), ink)
+			draw_circle(up + Vector2(-u * 0.4, u * 0.45), u * 0.18, ink, true, -1.0, true)
+			draw_circle(up + Vector2(u * 0.4, u * 0.45), u * 0.18, ink, true, -1.0, true)
+
+
+func _text(text: String, at: Vector2, height: float, ink: Color) -> void:
+	var font: Font = UiTheme.FONT_BOLD
+	var font_size := maxi(6, roundi(height))
+	var width := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+	var ascent := font.get_ascent(font_size)
+	draw_string(font, at + Vector2(-width / 2.0, ascent * 0.38), text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, ink)
+
+
+static func _shape(points: Array, u: float, at: Vector2) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	for p in points:
+		out.append(at + Vector2(p[0], p[1]) * u)
+	return out
+
+
+static func _star(outer: float, inner: float, at: Vector2) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	for i in 10:
+		var radius := outer if i % 2 == 0 else inner
+		out.append(at + Vector2.from_angle(-PI / 2.0 + TAU * i / 10.0) * radius)
+	return out

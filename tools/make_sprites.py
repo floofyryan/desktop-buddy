@@ -870,8 +870,74 @@ def hat_moose(sp):
         sp.put(s.line([(cx - side * 3.2, 5.4), (cx + side * 3.6, 4.4)], 0.35) & palm, RAMPS["wood"][1])
     sp.fill(s.rect(9, 10.6, 24, 12.4, r=0.6), "brown", mode="hcyl")
 
+def hat_bonnet(sp):
+    """A calico sunbonnet for the Pioneer Trail: a deep hood round the head,
+    sprigged with little flowers, a frilled brim framing the face and ties
+    hanging down at the sides."""
+    s = sp.s
+    hood = s.rect(7.5, 3, 25.5, 15, r=6.5)
+    sp.fill(hood, "blue", mode="vcyl", bias=0.05)
+    for x, y in ((11, 6), (15, 5), (19, 6), (23, 8), (10, 10), (14, 9), (18, 9.5), (22, 11.5)):
+        sp.px([(x, y)], RAMPS["cream"][3])
+    sp.fill(s.rect(6.5, 12.5, 26.5, 15.8, r=1.6), "cream", mode="hcyl")
+    for x in range(8, 26, 2):
+        sp.px([(x, 15)], RAMPS["cream"][1])
+    for x in (8, 25):
+        sp.fill(s.line([(x, 15.5), (x + (0.6 if x < 16 else -0.6), 19.5)], 0.55), "blue", mode="flat", outline=False)
+
+
+def hat_bison(sp):
+    """A shaggy bison cap for Yellowstone: a woolly brown dome with a curly
+    fringe over the brow and a short curved horn on each side."""
+    s = sp.s
+    for side in (-1, 1):
+        horn = s.line([(16.5 + side * 7.5, 8.5), (16.5 + side * 10.5, 6.5), (16.5 + side * 10.8, 3.2)], 1.1)
+        sp.fill(horn, "cream", mode="flat", bias=-0.05)
+        sp.px([(int(16.5 + side * 10.8), 3)], RAMPS["black"][2])
+    dome = s.ellipse(16.5, 9.5, 9.2, 7)
+    sp.fill(dome, "brown", mode="vcyl", bias=0.1, texture=0.45, clump=1.2, seed=360)
+    fringe = s.empty()
+    for x in range(9, 25, 3):
+        fringe |= s.circle(x + 0.5, 13.4, 1.9)
+    sp.fill(fringe, "wood", mode="flat", bias=0.15, texture=0.4, seed=361)
+
+
+def hat_shrimp(sp):
+    """A shrimp cap for the shrimp docks of the Georgia coast: a big pink
+    shrimp curled over the crown, tail fanned at the back, feelers waving."""
+    s = sp.s
+    sp.fill(s.rect(9, 10.6, 24, 12.6, r=0.6), "navy", mode="hcyl")
+    body = s.ellipse(16.5, 8, 7.5, 4.6) & ~s.ellipse(17.5, 10.6, 4.2, 2.6)
+    sp.fill(body, "pink", mode="vcyl", bias=0.05)
+    for x in (12, 15, 18, 21):
+        sp.put(s.line([(x, 4.2), (x + 0.6, 7.2)], 0.3) & body, RAMPS["pink"][1])
+    tail = s.poly([(9.2, 8.5), (6.5, 6), (6.2, 10), (8.5, 10.6)])
+    sp.fill(tail, "orange", mode="flat", bias=0.1)
+    sp.px([(23, 6)], OUTLINE)
+    for dy in (0, 1.4):
+        sp.put(s.line([(23.6, 7 + dy), (27.5, 3 + dy), (29.5, 4 + dy)], 0.3), RAMPS["orange"][2])
+
+
+def hat_motoring(sp):
+    """A motoring cap and goggles for the open road: a tweed flat cap with a
+    short peak, the goggles pushed up on the front."""
+    s = sp.s
+    crown = s.ellipse(16, 9.5, 8.5, 4.8) & s.above(12.6)
+    sp.fill(crown, "brown", mode="vcyl", bias=0.15, texture=0.35, seed=371)
+    sp.fill(s.poly([(20, 11), (28, 11.2), (27.5, 13.2), (20, 13.2)]), "brown", mode="flat", bias=-0.1)
+    sp.fill(s.rect(8, 11.2, 24, 13.4, r=0.6), "wood", mode="hcyl")
+    for cx in (13.5, 19.5):
+        sp.fill(s.circle(cx, 11.6, 2.3), "gold", radius=1, bias=0.2)
+        sp.fill(s.circle(cx, 11.6, 1.4), "glass", radius=1, bias=0.3, outline=False)
+    sp.put(s.line([(15.8, 11.6), (17.2, 11.6)], 0.4), RAMPS["gold"][1])
+
+
 HATS = {
+    "hat_motoring": hat_motoring,
+    "hat_shrimp": hat_shrimp,
     "hat_moose": hat_moose,
+    "hat_bonnet": hat_bonnet,
+    "hat_bison": hat_bison,
     "hat_bigfoot": hat_bigfoot,
     "hat_armadillo": hat_armadillo,
     "hat_ski": hat_ski,
@@ -1314,6 +1380,40 @@ def extra_rod(sp):
     sp.put(s.rect(0, 16.5, 3, 18), RAMPS["white"][3])
 
 
+def extra_lasso(sp):
+    """A coiled rope lasso held at the side, its loop hanging open."""
+    s = sp.s
+    coil = s.empty()
+    for r in (3.6, 2.6):
+        coil |= s.ellipse(25.5, 37.5, r, r * 1.25) & ~s.ellipse(25.5, 37.5, r - 0.7, r * 1.25 - 0.7)
+    sp.fill(coil, "cream", mode="flat", bias=-0.1)
+    loop = s.ellipse(27.5, 30, 3.2, 4.2) & ~s.ellipse(27.5, 30, 2.5, 3.5)
+    sp.fill(loop, "cream", mode="flat", bias=-0.1, outline=False)
+    sp.fill(s.rect(21, 36, 23.5, 39, r=0.8), "skin", mode="flat", outline=False)
+
+
+def extra_basket(sp):
+    """A coiled sweetgrass basket from the Charleston market, held at the side."""
+    s = sp.s
+    bowl = s.ellipse(25.5, 36, 4.6, 3.2) & s.below(34.5)
+    sp.fill(bowl | s.rect(21, 33.4, 30, 35, r=0.8), "cream", mode="flat", bias=-0.05)
+    for y in (35.6, 37.2):
+        sp.put(s.line([(21.5, y), (29.5, y)], 0.3) & bowl, RAMPS["wood"][3])
+    sp.fill(s.rect(21, 34, 23.5, 37, r=0.8), "skin", mode="flat", outline=False)
+
+
+def extra_roadmap(sp):
+    """A road map of the whole route, unfolded in one hand, a red line on it."""
+    s = sp.s
+    page = s.poly([(19.5, 29), (30.5, 28), (31, 36.5), (20, 37.5)])
+    sp.fill(page, "cream", mode="flat", bias=0.05)
+    for x in (23.2, 27):
+        sp.put(s.line([(x, 28.6), (x + 0.3, 37.2)], 0.25) & page, RAMPS["cream"][1])
+    sp.put(s.line([(21, 35.5), (24, 33), (27, 33.8), (30, 30.5)], 0.35) & page, RAMPS["red"][2])
+    sp.put(s.line([(20.5, 31), (25, 31.5)], 0.25) & page, RAMPS["blue"][3])
+    sp.fill(s.rect(21, 34, 23.5, 37, r=0.8), "skin", mode="flat", outline=False)
+
+
 def extra_beads(sp):
     s = sp.s
     colors = ["purple", "green", "gold"]
@@ -1489,8 +1589,25 @@ def extra_paddle(sp):
         sp.put(s.line([(x, y - 2.4), (x, y + 2.4)], 0.3) & blade, RAMPS["gold"][1])
     sp.fill(s.rect(21.5, 30, 24, 33, r=0.8), "skin", mode="flat", outline=False)
 
+def extra_fiddle(sp):
+    """A fiddle held at the side with its bow, for the campfire at night."""
+    s = sp.s
+    body = s.circle(25.5, 36, 2.3) | s.circle(25.5, 40.2, 2.8) | s.rect(24, 36, 27, 40)
+    sp.fill(s.line([(25.5, 34), (25.2, 28.5)], 0.7), "black", mode="flat")
+    sp.fill(s.circle(25.1, 28, 0.9), "wood", mode="flat")
+    sp.fill(body, "wood", mode="vcyl", bias=0.1)
+    sp.put(s.rect(24.7, 37.4, 26.3, 38), RAMPS["black"][2])
+    sp.put(s.line([(24.6, 39.4), (24.4, 41)], 0.25) | s.line([(26.4, 39.4), (26.6, 41)], 0.25), RAMPS["black"][1])
+    sp.put(s.line([(20.5, 33), (29.5, 43.5)], 0.3), RAMPS["cream"][2])
+    sp.fill(s.rect(21, 37, 23.5, 40, r=0.8), "skin", mode="flat", outline=False)
+
+
 EXTRAS = {
     "extra_paddle": extra_paddle,
+    "extra_fiddle": extra_fiddle,
+    "extra_lasso": extra_lasso,
+    "extra_basket": extra_basket,
+    "extra_roadmap": extra_roadmap,
     "extra_coffee": extra_coffee,
     "extra_peaches": extra_peaches,
     "extra_iceaxe": extra_iceaxe,
@@ -1830,6 +1947,95 @@ def decal(kind):
         cables = s.line([(17, 28.6), (28.9, 24.8)], 0.55) | s.line([(28.9, 24.8), (32, 26.8), (35.4, 27.6), (38.8, 26.8), (41.9, 24.8)], 0.55) \
             | s.line([(41.9, 24.8), (59, 28.6)], 0.55)
         sp.fill((towers | deck | cables) & side, "white", mode="flat", bias=0.1)
+    elif kind == "pony":
+        # A Pony Express rider at full gallop, low over the horse's neck.
+        horse = s.ellipse(34, 26.5, 6, 2.6) | s.poly([(38.5, 25), (42.5, 22.2), (44.2, 23.2), (41, 27)])
+        legs = s.line([(29.5, 27.5), (26.8, 30.8)], 0.55) | s.line([(31, 28), (30.2, 31.2)], 0.55) \
+            | s.line([(37.5, 28), (40.5, 30.4)], 0.55) | s.line([(38.5, 27.6), (42, 28.4)], 0.55)
+        tail = s.line([(28.2, 25.8), (25.5, 24.8)], 0.6)
+        rider = s.ellipse(35, 23, 1.7, 1.2) | s.circle(37.2, 21.6, 1.1)
+        sp.fill((horse | legs | tail) & side, "brown", mode="flat", bias=-0.05)
+        sp.fill(rider & side, "black", mode="flat", bias=0.05)
+    elif kind == "chimney":
+        # Chimney Rock: a cone of a hill with the tall thin spire on top.
+        rock = s.poly([(24, 31.5), (31, 27), (33.6, 26.5), (34, 20.5), (35, 19.5), (36, 20.5), (36.4, 26.5), (39, 27), (46, 31.5)])
+        sp.fill(rock & side, "cream", mode="flat", bias=-0.1)
+        sp.put(s.line([(34.6, 21), (34.8, 26)], 0.3) & side, RAMPS["cream"][1])
+    elif kind == "geyser":
+        # A geyser going up: a white plume rising from a little mound.
+        plume = s.poly([(34, 30), (33, 24), (31.5, 19), (33.5, 16), (36, 17.5), (38.5, 16), (40.5, 19.5), (38.5, 24), (38, 30)])
+        sp.fill(plume & side, "white", mode="flat", bias=0.1)
+        sp.fill(s.ellipse(36, 30.8, 5, 1.3) & side, "cream", mode="flat", bias=-0.1, outline=False)
+    elif kind == "liveoak":
+        # A spreading live oak hung with Spanish moss.
+        crown = s.ellipse(36, 24.5, 9, 3.2) | s.ellipse(30, 25.8, 4.5, 2.4) | s.ellipse(42, 25.8, 4.5, 2.4)
+        trunk = s.rect(35, 26.5, 37, 31) | s.line([(36, 27.5), (31, 26)], 0.5) | s.line([(36, 27.5), (41, 26)], 0.5)
+        sp.fill(trunk & side, "wood", mode="flat", bias=0.1)
+        sp.fill(crown & side, "green", mode="flat", bias=-0.1)
+        moss = s.empty()
+        for x in (28.5, 31.5, 34.5, 38.5, 41.5, 44):
+            moss |= s.line([(x, 27), (x + 0.3, 29.5)], 0.35)
+        sp.put(moss & side, "a7b39a")
+    elif kind == "turtle":
+        # A loggerhead sea turtle paddling along.
+        shell = s.ellipse(35, 26.5, 5.2, 3.6)
+        flippers = s.poly([(32, 24), (29, 21.5), (31.5, 24.8)]) | s.poly([(38, 24), (41.5, 21.8), (39, 25)]) \
+            | s.poly([(32, 29), (29.5, 31), (33, 29.8)]) | s.poly([(38, 29), (41, 30.8), (37.5, 29.8)])
+        head = s.circle(41, 26.5, 1.7)
+        sp.fill((flippers | head) & side, "green", mode="flat", bias=0.1)
+        sp.fill(shell & side, "brown", mode="flat", bias=0.05)
+        sp.put(s.line([(31, 26.5), (39, 26.5)], 0.3) & shell & side, RAMPS["brown"][1])
+    elif kind == "kite":
+        # A diamond kite flying high over the dunes, its tail in bows.
+        kite = s.poly([(38, 21), (41.5, 24.5), (38, 29), (34.5, 24.5)])
+        sp.fill(kite & side, "red", mode="flat", bias=0.05)
+        sp.fill(s.poly([(38, 21), (41.5, 24.5), (38, 24.5)]) & side, "gold", mode="flat", outline=False)
+        tail = s.line([(38, 29), (35.5, 30.5), (32, 30), (29, 31)], 0.35)
+        sp.put(tail & side, RAMPS["white"][3])
+        sp.px([(35, 30), (31, 30), (29, 31)], RAMPS["blue"][3])
+    elif kind == "lh":
+        # The highway's marker: red, white and blue bands with a blue L.
+        band = s.rect(31, 21.5, 41, 30.5)
+        sp.fill(band & s.above(24.5) & side, "red", mode="flat", bias=0.05)
+        sp.fill(band & s.below(24.5) & s.above(27.5) & side, "white", mode="flat", bias=0.05, outline=False)
+        sp.fill(band & s.below(27.5) & side, "blue", mode="flat", bias=0.05, outline=False)
+        sp.put((s.rect(34.5, 24.8, 35.6, 27.2) | s.rect(34.5, 26.3, 37.6, 27.2)) & side, RAMPS["blue"][2])
+    elif kind == "corn":
+        # An ear of corn, husks peeled back.
+        ear = s.ellipse(36, 25.5, 2.6, 5.2)
+        husk = s.poly([(36, 31), (31.5, 24.5), (34, 28)]) | s.poly([(36, 31), (40.5, 24.5), (38, 28)])
+        sp.fill(ear & side, "gold", mode="flat", bias=0.15)
+        for y in (22.5, 24.5, 26.5, 28.5):
+            sp.put(s.line([(34, y), (38, y)], 0.25) & ear & side, RAMPS["gold"][2])
+        sp.fill(husk & side, "leaf", mode="flat", bias=0.05)
+    elif kind == "beehive":
+        # A coiled straw beehive with a bee buzzing by.
+        hive = s.ellipse(35, 27, 5, 4.6) & s.above(30.5)
+        sp.fill(hive & side, "gold", mode="flat", bias=0.05)
+        for y in (24.5, 26.5, 28.5):
+            sp.put(s.line([(30, y), (40, y)], 0.3) & hive & side, RAMPS["gold"][1])
+        sp.fill(s.circle(35, 29.4, 0.9) & side, "black", mode="flat", outline=False)
+        sp.fill(s.ellipse(41.8, 22.8, 1.3, 0.9) & side, "gold", mode="flat")
+        sp.px([(42, 23)], OUTLINE)
+    elif kind == "goat":
+        # A mountain goat on a ledge: shaggy and white, with little black horns.
+        body = s.ellipse(35, 26, 4.6, 2.6) | s.poly([(38.5, 24.5), (41.5, 22.5), (42.5, 24), (40, 27)])
+        legs = s.rect(31.5, 27, 32.5, 30.5) | s.rect(33.5, 27, 34.5, 30.5) | s.rect(36.5, 27, 37.5, 30.5) | s.rect(38.5, 27, 39.5, 30.5)
+        sp.fill((body | legs) & side, "white", mode="flat", bias=0.05)
+        sp.put(s.line([(41, 22.6), (40.4, 20.8)], 0.35) & side, RAMPS["black"][1])
+    elif kind == "teton":
+        # Three jagged peaks, the tallest in the middle, snow on their tops.
+        peaks = s.poly([(24, 31), (29, 24), (31, 25), (35, 18.5), (37, 21), (38.5, 20), (42, 25), (44, 24), (48, 31)])
+        sp.fill(peaks & side, "steel", mode="flat", bias=-0.05)
+        sp.fill(s.poly([(33.2, 21.5), (35, 18.5), (37, 21), (36, 22.5), (35, 21.5), (34, 22.8)]) & side, "white", mode="flat", outline=False)
+    elif kind == "wagonwheel":
+        ring = s.circle(36, 26.5, 4.6) & ~s.circle(36, 26.5, 3.6)
+        spokes = s.rect(-2, -2, -1, -1)
+        for i in range(6):
+            a = i * math.pi / 6
+            dx, dy = math.cos(a) * 3.8, math.sin(a) * 3.8
+            spokes |= s.line([(36 - dx, 26.5 - dy), (36 + dx, 26.5 + dy)], 0.35)
+        sp.fill((ring | spokes | s.circle(36, 26.5, 1.1)) & side, "wood", mode="flat", bias=0.1)
     elif kind == "moose":
         body = s.ellipse(33.5, 26, 5.5, 2.7) | s.poly([(37, 23.5), (39.5, 22.8), (40.2, 26), (37.5, 27)])
         head = s.poly([(39.5, 23), (43.5, 24.3), (44, 26.2), (41.5, 26.4), (39.5, 25.6)])
@@ -2160,6 +2366,71 @@ def freighter_front():
     return sp
 
 
+# The covered wagon (the Pioneer Trail): a wooden box on big spoked wheels
+# under a white canvas top on hoops, pulled by an ox in a yoke. Same size and
+# ground line as the car; the box takes the paint. Two frames: the wheels
+# turn and the ox takes a step.
+def wagon_back():
+    sp = Sprite(CAR_W, CAR_H)
+    s = sp.s
+    # The canvas bonnet, puckered at each end, over the box.
+    top = s.poly([(1.5, 24), (0.5, 15), (3, 9), (8, 6.5), (16, 5.5), (24, 6.5), (29.5, 9), (32.5, 15), (32, 24)])
+    sp.fill(top, "cream", mode="vcyl", bias=0.15)
+    for x in (9, 16.5, 24):
+        sp.put(s.line([(x, 6.6), (x + (x - 16.5) * 0.12, 23.5)], 0.45) & top, RAMPS["cream"][1])
+    sp.put(edge(top) & s.below(14) & s.rect(0, 0, 4, 40), RAMPS["cream"][0])
+    return sp
+
+
+def spoked_wheel(sp, cx, cy, r, angle):
+    s = sp.s
+    rim = s.circle(cx, cy, r) & ~s.circle(cx, cy, r - 1.2)
+    spokes = s.rect(-2, -2, -1, -1)
+    for i in range(6):
+        a = angle + i * math.pi / 6
+        dx, dy = math.cos(a) * (r - 0.6), math.sin(a) * (r - 0.6)
+        spokes |= s.line([(cx - dx, cy - dy), (cx + dx, cy + dy)], 0.4)
+    sp.fill(spokes, "wood", mode="flat", bias=-0.05)
+    sp.fill(rim, "wood", mode="flat", bias=-0.15)
+    sp.put(s.circle(cx, cy, r) & ~s.circle(cx, cy, r - 0.5), RAMPS["black"][1])
+    sp.fill(s.circle(cx, cy, 1.3), "black", mode="flat", bias=0.2)
+
+
+def wagon(step):
+    sp = Sprite(CAR_W, CAR_H)
+    s = sp.s
+    turn = step * math.pi / 12
+    # The tongue out to the yoke, and the box with its plank lines.
+    sp.fill(s.line([(32, 29.5), (47.5, 26.5)], 0.7), "wood", mode="flat", bias=-0.1)
+    box = s.poly([(1, 21.5), (34, 21.5), (34, 30), (2.5, 30)])
+    sp.fill(box, "paint", mode="hcyl", radius=3)
+    for y in (24.4, 27.2):
+        sp.put(s.line([(1.8, y), (33.5, y)], 0.3) & box, PAINT[1], paint=True)
+    sp.fill(s.rect(14, 21.5, 15.4, 30), "wood", mode="flat", bias=-0.1, outline=False)
+    spoked_wheel(sp, 9, 32, 8, turn)
+    spoked_wheel(sp, 28.5, 34, 6, turn * 1.3)
+    # The lantern hanging off the front hoop.
+    sp.fill(s.line([(33.2, 15), (36.5, 17.5), (37.5, 20)], 0.35), "black", mode="flat", outline=False)
+    sp.fill(s.rect(36.4, 20.5, 38.6, 24, r=0.5), "gold", mode="vcyl", bias=0.3)
+    # The ox: a big brown body, its legs plodding, head low with short horns, and the yoke over its neck.
+    near = (0, 1.5) if step % 2 == 0 else (1.5, 0)
+    legs = s.rect(-2, -2, -1, -1)
+    for x, lift in ((47, near[0]), (50, near[1]), (57, near[1]), (60, near[0])):
+        legs |= s.rect(x - 0.9, 29, x + 0.9, 39.6 - lift)
+    sp.fill(legs, "brown", mode="flat", bias=-0.2)
+    body = s.ellipse(53.5, 26.5, 8.5, 5.2)
+    sp.fill(body, "brown", mode="vcyl", bias=0.05)
+    sp.fill(s.ellipse(52, 30, 3.5, 1.6) & body, "cream", mode="flat", bias=-0.05, outline=False)
+    head = s.poly([(59, 22.5), (63.5, 25.5), (63.5, 29), (61, 29.5), (59, 27)])
+    sp.fill(head, "brown", mode="flat", bias=0.1)
+    sp.px([(61, 25)], OUTLINE)
+    sp.fill(s.line([(59.6, 22.8), (60.5, 20.2), (62, 19.6)], 0.5), "cream", mode="flat", outline=False)
+    sp.fill(s.line([(46.5, 20.5), (47.5, 27.5)], 0.9) | s.rect(44.5, 20, 50, 21.6, r=0.6), "wood", mode="flat", bias=0.1)
+    sp.fill(s.line([(44.5, 26.8), (43.5, 25)], 0.3), "black", mode="flat", outline=False)
+    sp.put(s.line([(45.5, 26.5), (51, 26)], 0.25), RAMPS["black"][1])
+    return sp
+
+
 # The paddle steamer (Great River Road): a white cabin with two tall
 # stacks behind the pilot, and a red paddle wheel turning at the stern.
 # Same size and waterline as the sailboat, so it shares its little sea.
@@ -2266,6 +2537,75 @@ def offroad(turn):
     return sp
 
 
+
+
+# The touring car (the Lincoln Highway): an open tourer from the brass era,
+# tall and boxy, with wooden spoked wheels, a brass radiator and lamps, and
+# the top folded back behind the seat. Same size and seat as the car.
+TOURING_WHEELS = [(14, 32), (50, 32)]
+
+
+def touring_back():
+    sp = Sprite(CAR_W, CAR_H)
+    s = sp.s
+    # The top folded down behind the seat, its bows sticking up.
+    sp.fill(s.rect(1.5, 12, 11, 17.5, r=2.2), "black", mode="vcyl", bias=0.15)
+    for x in (3.5, 7.5):
+        sp.put(s.line([(x, 12.5), (x + 1.5, 9.5)], 0.45), RAMPS["wood"][2])
+    sp.fill(s.rect(4, 13, 12.5, 24, r=2.5), "black", mode="vcyl", bias=0.25)
+    return sp
+
+
+def wood_wheel(sp, cx, cy, turn, r=7.6):
+    s = sp.s
+    sp.fill(s.circle(cx, cy, r), "rubber", radius=2)
+    sp.fill(s.circle(cx, cy, r - 1.7) & ~s.circle(cx, cy, r - 2.8), "wood", mode="flat", outline=False, bias=0.1)
+    for i in range(6):
+        a = turn + i * math.pi / 6
+        dx, dy = math.cos(a) * (r - 2.2), math.sin(a) * (r - 2.2)
+        sp.put(s.line([(cx - dx, cy - dy), (cx + dx, cy + dy)], 0.4), RAMPS["wood"][3])
+    sp.fill(s.circle(cx, cy, 1.6), "gold", radius=1, bias=0.3)
+
+
+def touring(turn):
+    sp = Sprite(CAR_W, CAR_H)
+    s = sp.s
+    # The body: a tall tub for the seats and a long low hood.
+    tub = s.rect(3, 15, 36, 28, r=2.5)
+    hood = s.poly([(35, 18), (56, 19), (57, 27.5), (35, 28)])
+    body = tub | hood
+    sp.fill(body, "paint", mode="hcyl", radius=4)
+    sp.put(s.line([(36, 18.5), (56, 19.5)], 0.3), PAINT[4], paint=True)
+    sp.put(s.line([(20, 17), (20, 27)]) & body, PAINT[1], paint=True)
+    for x in (41, 44, 47, 50):
+        sp.put(s.line([(x, 21.5), (x, 25.5)], 0.3), PAINT[1], paint=True)
+    # Black fenders arching over the wheels, joined by the running board.
+    for cx, cy in TOURING_WHEELS:
+        fender = (s.circle(cx, cy, 10) & ~s.circle(cx, cy, 8.4)) & s.above(cy + 0.5)
+        sp.fill(fender, "black", mode="flat", bias=0.1)
+    sp.fill(s.rect(22, 28, 42, 29.6, r=0.6), "black", mode="flat", bias=0.1)
+    # The brass radiator, a big headlamp and a little side lamp.
+    radiator = s.rect(56.5, 15.5, 61, 28, r=1)
+    sp.fill(radiator, "gold", mode="vcyl", bias=0.15)
+    for y in range(17, 27, 2):
+        sp.put(s.line([(57.5, y), (60, y)], 0.3) & radiator, RAMPS["gold"][1])
+    sp.fill(s.circle(61.2, 21.5, 2.4), "gold", radius=1.5, bias=0.25)
+    sp.fill(s.circle(61.6, 21.4, 1.4), "cream", radius=1, bias=0.4, outline=False)
+    sp.fill(s.rect(37.5, 15.5, 40, 18.5, r=0.8), "gold", mode="vcyl", bias=0.2)
+    sp.fill(s.rect(1, 17, 3, 21, r=0.6), "red", mode="vcyl", bias=0.2)
+    # The bulb horn on the side, and the steering wheel on its tall column.
+    sp.put(s.line([(52, 17.5), (55.5, 15.5)], 0.4), RAMPS["gold"][2])
+    sp.fill(s.circle(51.5, 17.5, 1.2), "black", mode="flat", outline=False)
+    sp.put(s.line([(31, 22), (34.5, 13)], 0.45), RAMPS["black"][2])
+    sp.fill(s.ellipse(34.5, 12.5, 1.2, 3.0), "wood", mode="flat")
+    # An upright windscreen in a brass frame.
+    frame = s.rect(36, 5.5, 38.4, 18)
+    sp.fill(frame, "glass", mode="vcyl", outline=False)
+    sp.put(edge(frame), RAMPS["gold"][2])
+    sp.put(s.line([(36.9, 16), (36.9, 8)]), WHITE)
+    for cx, cy in TOURING_WHEELS:
+        wood_wheel(sp, cx, cy, turn)
+    return sp
 
 
 # The little steam engine (Colorado): a narrow-gauge park railway engine
@@ -2441,6 +2781,45 @@ def plane(prop_frame):
     else:
         sp.put(s.rect(68.5, 2, 70.5, 29), RAMPS["steel"][3], alpha=0.35)
         sp.fill(s.rect(68, 11, 70.5, 20, r=1), "steel", mode="vcyl")
+    return sp
+
+
+GLIDER_W, GLIDER_H = 80, 52
+
+
+def glider(flex):
+    """A biplane glider like the first ones flown off the dunes at Kitty Hawk:
+    two long fabric wings braced with spruce struts and wires, an elevator
+    out in front, a twin rudder behind and skids to land on. `flex`: the
+    wingtips lifted a little, for a gentle flap in the wind. The pilot sits
+    on the lower wing, between the struts."""
+    sp = Sprite(GLIDER_W, GLIDER_H)
+    s = sp.s
+    upper, lower = 4, 40
+    # Skids under it all.
+    sp.fill(s.line([(16, 50), (62, 50), (67, 46)], 0.8), "wood", mode="flat")
+    for x in (22, 54):
+        sp.put(s.line([(x, lower + 3), (x - 2, 50)], 0.5), RAMPS["wood"][2])
+    # Twin rudder at the back, on its booms.
+    sp.put(s.line([(10, 18), (16, upper + 4)], 0.4) | s.line([(10, 30), (16, lower)], 0.4), RAMPS["wood"][2])
+    sp.fill(s.rect(1, 14, 4.5, 34, r=1) | s.rect(6, 15, 9.5, 33, r=1), "paint", mode="hcyl", bias=0.1)
+    # The wings, seen a little from above: thin slanted planks of fabric.
+    for top in (upper, lower):
+        y0 = top - flex
+        wing = s.poly([(13, y0 + 2.2), (18, y0), (66, y0), (69, y0 + 2.2), (64, y0 + 3.6), (14, y0 + 3.6)])
+        sp.fill(wing, "paint", mode="vcyl", radius=2, bias=0.1)
+        for x in range(20, 64, 6):
+            sp.put(s.line([(x, y0 + 0.6), (x - 0.8, y0 + 3.2)], 0.25) & wing, PAINT[1], paint=True)
+    # Struts and the crossed bracing wires between the wings (none across
+    # the middle bay, where the pilot sits).
+    for x in (16, 28, 52, 64):
+        sp.fill(s.rect(x, upper + 3.6 - flex, x + 1.2, lower - flex), "wood", mode="flat", outline=False)
+    for a, b in ((16, 28), (52, 64)):
+        sp.put(s.line([(a + 0.6, upper + 4 - flex), (b + 0.6, lower - flex)], 0.2)
+               | s.line([(b + 0.6, upper + 4 - flex), (a + 0.6, lower - flex)], 0.2), RAMPS["steel"][2], alpha=0.8)
+    # The elevator out in front, on its booms.
+    sp.put(s.line([(66, upper + 10), (74, 21)], 0.4) | s.line([(66, lower), (74, 24)], 0.4), RAMPS["wood"][2])
+    sp.fill(s.poly([(71, 21), (79, 21.6), (79, 23.4), (71, 24)]), "paint", mode="hcyl", bias=0.15)
     return sp
 
 
@@ -3729,6 +4108,339 @@ def sign_us2():
     # The number is written on in the game (Scenery.SIGN_NUMBERS), in the same font as the rest.
     return sp
 
+# The horse (Big Sky Country): a bay horse trotting along, the buddy up in a
+# western saddle. It's bigger than the car (88x56), so the horse stands tall
+# under its rider. The horse is in the back layer, under the rider; the saddle
+# and its blanket, which takes the paint, are in front, over the rider's legs.
+# Four frames: a trot, the legs moving in diagonal pairs.
+HORSE_W, HORSE_H = 88, 56
+HORSE_K = 1.375  # drawn at the car's 64x40 proportions, scaled up
+HORSE_LEGS = [(-0.25, 0.3), (0.0, 0.0), (0.3, -0.25), (0.0, 0.0)]
+
+
+def _hk(points):
+    return [(x * HORSE_K, y * HORSE_K) for x, y in points]
+
+
+def horse_leg(s, top, swing, lift):
+    """A leg from `top`, swung forward by `swing` (radians), its hoof lifted
+    by `lift` pixels."""
+    x, y = top
+    length = 12.5 - lift
+    knee = (x + math.sin(swing) * 6, y + 6)
+    hoof = (knee[0] + math.sin(swing * (1.6 if lift else 1.0)) * (length - 6), y + length)
+    return s.line(_hk([(x, y), knee, hoof]), 1.35 * HORSE_K), (hoof[0] * HORSE_K, hoof[1] * HORSE_K)
+
+
+def horse_back(step):
+    sp = Sprite(HORSE_W, HORSE_H)
+    s = sp.s
+    k = HORSE_K
+    a, b = HORSE_LEGS[step]
+    lift_a = 1.5 if a > 0.1 else 0.0
+    lift_b = 1.5 if b > 0.1 else 0.0
+    far = s.empty()
+    near = s.empty()
+    hooves = []
+    for top, swing, lift, to in (((19.5, 27), b, lift_b, "far"), ((41, 27), a, lift_a, "far"),
+                                 ((22.5, 27), a, lift_a, "near"), ((44, 27), b, lift_b, "near")):
+        leg, hoof = horse_leg(s, top, swing, lift)
+        hooves.append(hoof)
+        if to == "far":
+            far |= leg
+        else:
+            near |= leg
+    sp.fill(far, "brown", mode="flat", bias=-0.3)
+    sway = (step % 2) * 1.2
+    tail = s.poly(_hk([(17, 18.5), (14, 21), (12.5 - sway, 27), (12 - sway, 32), (14.5 - sway, 31), (16, 25), (18.5, 21)]))
+    sp.fill(tail, "black", mode="flat", bias=0.2, texture=0.3, seed=362)
+    body = s.ellipse(31.5 * k, 22 * k, 14 * k, 7.2 * k)
+    neck = s.poly(_hk([(40, 21), (46, 10), (51, 9.5), (49, 16), (45.5, 25)]))
+    head = s.poly(_hk([(47, 8.5), (50, 6.5), (53.5, 8), (58.5, 13.5), (58, 16), (55, 16.5), (49.5, 13.5)]))
+    sp.fill(body | neck | head, "wood", mode="vcyl", bias=0.05, texture=0.15, seed=363)
+    sp.fill(near, "wood", mode="flat", bias=-0.1)
+    for x, y in hooves[2:]:
+        sp.fill(s.rect(x - 1.6, y - 2.2, x + 1.6, y + 0.4), "black", mode="flat", outline=False)
+    for x, y in hooves[:2]:
+        sp.fill(s.rect(x - 1.6, y - 2.2, x + 1.6, y + 0.4), "black", mode="flat", bias=-0.2, outline=False)
+    mane = s.poly(_hk([(46.5, 9), (49.5, 7), (45, 15), (41, 21), (39.5, 19.5), (43, 13)]))
+    sp.fill(mane, "black", mode="flat", bias=0.2, outline=False)
+    sp.fill(s.poly(_hk([(48.5, 7.5), (49, 3.8), (50.8, 6.8)])), "wood", mode="flat", bias=-0.1)
+    sp.fill(s.poly(_hk([(53, 9.5), (57.5, 13.8), (56.8, 14.6), (52.5, 10.8)])), "white", mode="flat", outline=False)
+    sp.px([(int(52 * k), int(9 * k))], OUTLINE)
+    sp.px([(int(57 * k), int(15 * k))], RAMPS["black"][1])
+    sp.put(s.line(_hk([(50, 8), (54.5, 14.5)]), 0.4) | s.line(_hk([(54.5, 14.5), (57, 14)]), 0.4), RAMPS["black"][1])
+    sp.put(s.line(_hk([(54, 14.5), (44, 15), (37.5, 16.5)]), 0.4), RAMPS["black"][1])
+    return sp
+
+
+def horse_front():
+    sp = Sprite(HORSE_W, HORSE_H)
+    s = sp.s
+    k = HORSE_K
+    blanket = s.poly(_hk([(22, 17), (35, 17), (35.5, 25.5), (22.5, 25.5)]))
+    sp.fill(blanket, "paint", mode="hcyl", radius=2)
+    sp.put(s.rect(22.3 * k, 23.6 * k, 35.3 * k, 24.4 * k) & blanket, PAINT[1], paint=True)
+    seat = s.poly(_hk([(23, 15.5), (24.5, 18), (33, 18), (34.5, 12.5), (36, 12.5), (36, 19), (24, 20.5)]))
+    sp.fill(seat, "brown", mode="vcyl", bias=0.15)
+    skirt = s.rect(25.5 * k, 18 * k, 33.5 * k, 23.5 * k, r=1.6)
+    sp.fill(skirt, "brown", mode="flat", bias=0.05)
+    sp.put(s.line(_hk([(29.5, 23.5), (29.5, 27.5)]), 0.45), RAMPS["black"][1])
+    sp.fill(s.rect(27.8 * k, 27 * k, 31.2 * k, 28.6 * k, r=0.5), "steel", mode="flat")
+    return sp
+
+
+def teton():
+    """The Teton peaks far off: a jagged wall of granite rising straight up
+    from the valley, snow in the gullies."""
+    sp = prop(64, 34)
+    s = sp.s
+    range_ = s.poly([(0, 34), (6, 24), (10, 22), (15, 14), (18, 16), (23, 6), (26, 9), (29, 1.5), (31, 3), (33.5, 8),
+                     (37, 5), (41, 13), (45, 11), (50, 19), (56, 20), (64, 34)])
+    sp.fill(range_, "steel", mode="flat", radius=8, bias=-0.2, texture=0.25, clump=2, seed=364)
+    snow = s.empty()
+    for pts in ([(27.5, 5), (29, 1.5), (31, 3), (32.5, 7), (30.5, 9), (29.5, 6.5), (28, 9)],
+                [(21.5, 10), (23, 6), (26, 9), (24, 12)], [(35.5, 8), (37, 5), (39.5, 10), (37.5, 12)],
+                [(14, 17), (15, 14), (18, 16), (16.5, 19)], [(44, 13.5), (45, 11), (47.5, 15.5)]):
+        snow |= s.poly(pts)
+    sp.fill(snow & range_, "white", mode="flat", outline=False, bias=0.1)
+    sp.put(range_ & s.below(29), RAMPS["green"][1], alpha=0.6)
+    return sp
+
+
+def geyser():
+    """A geyser erupting from its white sinter mound: a column of water and
+    steam billowing up, with a hot pool steaming beside it."""
+    sp = prop(30, 44)
+    s = sp.s
+    mound = s.poly([(2, 44), (7, 39), (12, 37.5), (18, 37.5), (23, 39), (28, 44)])
+    sp.fill(mound, "cream", mode="flat", radius=6, bias=0.15, texture=0.3, seed=365)
+    sp.fill(s.ellipse(22, 42.5, 4, 1.1), "cyan", mode="flat", bias=0.1, outline=False)
+    sp.put(mound & s.below(42.5) & s.rect(0, 0, 9, 44), RAMPS["orange"][2], alpha=0.6)
+    column = s.poly([(13.5, 38), (12.5, 22), (14, 12), (16, 12), (17.5, 22), (16.5, 38)])
+    steam = s.circle(15, 9, 5) | s.circle(10.5, 12, 3.8) | s.circle(19.5, 11.5, 4.2) | s.circle(13, 4.5, 3.6) \
+        | s.circle(18, 5.5, 3.2) | s.circle(11, 20, 2.6) | s.circle(19, 19, 2.4)
+    sp.fill(steam, "white", mode="flat", radius=4, bias=0.05)
+    sp.fill(column, "white", mode="vcyl", bias=0.2, outline=False)
+    sp.put(s.line([(15, 37), (15, 13)], 0.35), RAMPS["cyan"][3], alpha=0.7)
+    return sp
+
+
+def bison():
+    """A bison grazing by the road: a great shaggy hump and head, lean behind."""
+    sp = prop(30, 22)
+    s = sp.s
+    ground_shadow(sp, 15, 11)
+    legs = s.empty()
+    for x in (6, 8.5, 20, 22.5):
+        legs |= s.rect(x, 15, x + 1.6, 22)
+    sp.fill(legs, "brown", mode="flat", bias=-0.25)
+    rear = s.ellipse(20, 12.5, 7.5, 4.6)
+    hump = s.poly([(3, 15), (2, 9), (5, 3.5), (10, 2), (15, 4.5), (17, 9), (16, 16), (8, 17)])
+    head = s.poly([(0.5, 9.5), (4, 8), (5.5, 13), (3.5, 17.5), (0.5, 16.5)])
+    sp.fill(rear, "brown", mode="vcyl", bias=0.05, texture=0.2, seed=366)
+    sp.fill(hump | head, "wood", mode="vcyl", bias=-0.15, texture=0.45, clump=1.2, seed=367)
+    sp.fill(s.poly([(1.5, 15.5), (4, 14.5), (4.5, 19), (2, 19)]), "brown", mode="flat", bias=-0.2, outline=False)
+    sp.put(s.line([(2.5, 8.8), (1.5, 6.8)], 0.45) | s.line([(4.5, 8.2), (5.2, 6.2)], 0.45), RAMPS["cream"][1])
+    sp.px([(2, 11)], OUTLINE)
+    sp.fill(s.line([(27.5, 11), (28.5, 16)], 0.4), "brown", mode="flat", outline=False)
+    return sp
+
+
+def moose():
+    """A moose standing in the willows: long legs, a heavy muzzle and broad
+    flat antlers."""
+    sp = prop(28, 30)
+    s = sp.s
+    ground_shadow(sp, 14, 9)
+    legs = s.empty()
+    for x in (8, 10.5, 19, 21.5):
+        legs |= s.rect(x, 17, x + 1.4, 30)
+    sp.fill(legs, "black", mode="flat", bias=0.15)
+    body = s.ellipse(15.5, 14, 9, 5) | s.poly([(9, 10), (11, 7), (14, 9)])
+    head = s.poly([(8, 9.5), (4, 9), (1, 12), (1, 15), (3.5, 16), (6, 14), (9, 14)])
+    sp.fill(body | head, "brown", mode="vcyl", bias=0.0, texture=0.25, seed=368)
+    sp.fill(s.poly([(6.5, 14.5), (7.5, 19), (8.5, 14.5)]), "brown", mode="flat", bias=-0.2, outline=False)
+    antler = s.poly([(4, 6), (2, 2.5), (3.5, 1), (5, 3), (6, 0.5), (7.5, 2.5), (9, 0.6), (10, 3), (11.5, 1.5), (12, 4.5), (8.5, 8)])
+    sp.fill(antler, "cream", mode="flat", bias=-0.1)
+    sp.px([(5, 11)], OUTLINE)
+    return sp
+
+
+def goat():
+    """A mountain goat on the rocks: shaggy white coat, a beard and short black horns."""
+    sp = prop(22, 24)
+    s = sp.s
+    rock_ = s.poly([(0, 24), (2, 17), (8, 15.5), (15, 16), (20, 18), (22, 24)])
+    sp.fill(rock_, "steel", mode="flat", radius=4, bias=-0.15, texture=0.3, seed=369)
+    legs = s.empty()
+    for x in (5, 7, 13, 15):
+        legs |= s.rect(x, 11, x + 1.3, 16.5)
+    sp.fill(legs, "white", mode="flat", bias=-0.2)
+    body = s.ellipse(11, 9, 6.5, 3.8) | s.poly([(5, 8), (3, 4), (1, 5), (1.5, 8), (4, 11)])
+    sp.fill(body, "white", mode="vcyl", bias=0.05, texture=0.2, seed=370)
+    sp.fill(s.poly([(1.5, 8), (2, 11.5), (3.5, 9)]), "white", mode="flat", bias=-0.1, outline=False)
+    sp.put(s.line([(3, 4.2), (3.6, 1.6)], 0.4) | s.line([(2, 4.6), (2.2, 2)], 0.4), RAMPS["black"][1])
+    sp.px([(2, 6)], OUTLINE)
+    return sp
+
+
+def liveoak():
+    """A live oak, broader than it is tall, its limbs hung with Spanish moss."""
+    sp = prop(48, 34)
+    s = sp.s
+    ground_shadow(sp, 24, 16)
+    trunk = s.poly([(19, 34), (29, 34), (27, 24), (26, 18), (22, 18), (21, 24)])
+    limbs = s.line([(24, 22), (10, 15), (4, 13)], 2.0) | s.line([(25, 21), (38, 14), (45, 13)], 2.0) | s.line([(24, 20), (25, 10)], 1.6)
+    sp.fill(trunk | limbs, "wood", mode="vcyl", texture=0.3, seed=401)
+    leaves(sp, [(10, 10, 7), (24, 7, 8), (38, 10, 7.5), (17, 12, 6), (31, 12, 6), (3, 13, 3.5), (45, 13, 3.5)],
+           ramp="leaf", seed=402, clump=1.6)
+    for i, x in enumerate((4, 8, 12, 16, 21, 28, 33, 37, 41, 45)):
+        length = 5 + (i * 7) % 6
+        y = 14 if x < 14 or x > 34 else 16
+        sp.put(s.line([(x, y), (x + 0.3, y + length)]), "a7b39a")
+        sp.put(s.line([(x + 0.8, y + 1), (x + 1, y + length * 0.7)]), "7d8a6e")
+    return sp
+
+
+def seaoats():
+    """Sea oats on a little dune, their seed heads nodding in the wind."""
+    sp = prop(22, 16)
+    s = sp.s
+    mound = s.ellipse(11, 16, 11, 5)
+    sp.fill(mound, "cream", mode="flat", radius=4, bias=-0.05, texture=0.2, seed=403)
+    for i, x in enumerate((4, 7, 10, 13, 16, 19)):
+        top = 2 + (i % 3)
+        sp.put(s.line([(x, 13), (x + 1.5, top)], 0.35), RAMPS["sage"][3])
+        sp.px([(int(x + 1.5), top), (int(x + 2), top + 1), (int(x + 1), top + 2)], RAMPS["gold"][2])
+    return sp
+
+
+def shrimpboat():
+    """A shrimp boat at the dock, its outriggers up and nets hanging."""
+    sp = prop(44, 30)
+    s = sp.s
+    sp.put(s.rect(0, 27, 44, 30), "3a7fb0", alpha=0.85)
+    hull = s.poly([(2, 21), (42, 19), (39, 28), (6, 28)])
+    sp.fill(hull, "white", mode="flat", radius=3, bias=0.05)
+    sp.put(s.rect(5, 25.5, 41, 27) & hull, RAMPS["red"][2])
+    sp.fill(s.rect(26, 13, 36, 20, r=1), "white", mode="flat")
+    sp.fill(s.rect(28, 14.5, 34, 16.5), "glass", mode="flat", outline=False)
+    sp.fill(s.rect(19, 2, 20.5, 20), "wood", mode="flat")
+    for tip in ((4, 6), (36, 5)):
+        sp.put(s.line([(19.8, 4), tip], 0.6), RAMPS["steel"][2])
+        sp.put(s.line([tip, (tip[0] + 1, tip[1] + 10)], 0.3) | s.line([tip, (tip[0] - 1.5, tip[1] + 9)], 0.3), RAMPS["green"][3], alpha=0.8)
+    return sp
+
+
+def sign_us17():
+    """A US 17 shield on a post, for the Atlantic coast."""
+    sp = prop(18, 28)
+    s = sp.s
+    sp.fill(s.rect(8, 12, 10.5, 28), "wood", mode="vcyl")
+    shield = s.poly([(1, 1), (5, 0), (9, 1.5), (13, 0), (17, 1), (17, 8), (13, 12), (9, 14), (5, 12), (1, 8)])
+    sp.fill(shield, "white", mode="flat")
+    return sp
+
+
+def sign_us89():
+    """A US 89 shield on a post, for Big Sky Country."""
+    sp = prop(18, 28)
+    s = sp.s
+    sp.fill(s.rect(8, 12, 10.5, 28), "wood", mode="vcyl")
+    shield = s.poly([(1, 1), (5, 0), (9, 1.5), (13, 0), (17, 1), (17, 8), (13, 12), (9, 14), (5, 12), (1, 8)])
+    sp.fill(shield, "white", mode="flat")
+    # The number is written on in the game (Scenery.SIGN_NUMBERS), in the same font as the rest.
+    return sp
+
+
+def sign_us30():
+    """A US 30 shield on a post, for the Lincoln Highway."""
+    sp = prop(18, 28)
+    s = sp.s
+    sp.fill(s.rect(8, 12, 10.5, 28), "wood", mode="vcyl")
+    shield = s.poly([(1, 1), (5, 0), (9, 1.5), (13, 0), (17, 1), (17, 8), (13, 12), (9, 14), (5, 12), (1, 8)])
+    sp.fill(shield, "white", mode="flat")
+    # The number is written on in the game (Scenery.SIGN_NUMBERS).
+    return sp
+
+
+def lh_marker():
+    """One of the concrete posts set along the Lincoln Highway in 1928: red,
+    white and blue bands round the top with a blue L, and a little bronze
+    medallion below."""
+    sp = prop(8, 22)
+    s = sp.s
+    post = s.rect(1, 1, 7, 22, r=0.8)
+    sp.fill(post, "cream", mode="vcyl", bias=-0.1)
+    sp.fill(s.rect(1, 2, 7, 4.5) & post, "red", mode="vcyl", outline=False)
+    sp.fill(s.rect(1, 7, 7, 9.5) & post, "blue", mode="vcyl", outline=False)
+    sp.put(s.rect(3, 4.8, 3.9, 6.8) | s.rect(3, 6, 5.2, 6.8), RAMPS["blue"][2])
+    sp.fill(s.circle(4, 13, 1.4), "brown", radius=1, bias=0.2, outline=False)
+    return sp
+
+
+def chimney():
+    """Chimney Rock: a cone of a hill with a tall thin spire of rock on top,
+    off in the distance across the Platte valley."""
+    sp = prop(26, 40)
+    s = sp.s
+    hill = s.poly([(0, 40), (6, 30), (10, 25.5), (11.5, 25), (14.5, 25), (16, 25.5), (20, 30), (26, 40)])
+    spire = s.poly([(11.4, 25.5), (11.8, 8), (12.4, 4), (13.2, 3), (14, 4), (14.4, 8), (14.8, 25.5)])
+    sp.fill(hill | spire, "cream", mode="vcyl", bias=-0.05, texture=0.25, seed=340)
+    for y in (11, 17, 22, 29, 34):
+        sp.put(s.line([(0, y), (26, y + 0.6)], 0.35) & (hill | spire), RAMPS["cream"][1])
+    sp.fill(s.rect(11.6, 2.5, 14.6, 4.5, r=0.8) & spire, "white", mode="flat", outline=False)
+    return sp
+
+
+def covered_wagon():
+    """An old covered wagon left by the roadside, its canvas patched."""
+    sp = prop(30, 22)
+    s = sp.s
+    ground_shadow(sp, 15, 13)
+    top = s.poly([(3, 12), (2, 6), (6, 2.5), (15, 1.5), (24, 2.5), (28, 6), (27, 12)])
+    sp.fill(top, "cream", mode="vcyl", bias=0.1)
+    for x in (9, 15, 21):
+        sp.put(s.line([(x, 1.8), (x, 11.5)], 0.35) & top, RAMPS["cream"][1])
+    sp.fill(s.rect(17, 5, 20, 8), "cream", mode="flat", bias=-0.15, outline=False)
+    sp.fill(s.rect(2.5, 11.5, 27.5, 16, r=0.5), "wood", mode="hcyl", texture=0.3, seed=341)
+    for cx, r in ((7, 5.2), (23, 4.4)):
+        rim = s.circle(cx, 22 - r, r) & ~s.circle(cx, 22 - r, r - 1)
+        spokes = s.rect(-2, -2, -1, -1)
+        for i in range(4):
+            a = i * math.pi / 4
+            spokes |= s.line([(cx - math.cos(a) * r, 22 - r - math.sin(a) * r), (cx + math.cos(a) * r, 22 - r + math.sin(a) * r)], 0.35)
+        sp.fill(rim | spokes, "wood", mode="flat", bias=-0.15)
+    return sp
+
+
+def pronghorn():
+    """A pronghorn, tan with a white rump, its little horns up, out in the sagebrush."""
+    sp = prop(18, 15)
+    s = sp.s
+    ground_shadow(sp, 9, 6, 1)
+    legs = s.rect(4, 8, 5, 15) | s.rect(6, 8, 7, 15) | s.rect(11, 8, 12, 15) | s.rect(13, 8, 14, 15)
+    sp.fill(legs, "orange", mode="flat", bias=-0.25)
+    body = s.ellipse(9, 7.5, 6, 2.8) | s.poly([(13, 6), (15, 1.8), (16.6, 2.6), (15.5, 7)])
+    sp.fill(body, "orange", mode="vcyl", bias=-0.1)
+    sp.fill(s.ellipse(9, 9.3, 4.5, 1.1) & body, "white", mode="flat", outline=False)
+    sp.fill(s.circle(3.6, 7, 1.6) & body, "white", mode="flat", outline=False)
+    sp.fill(s.line([(15.4, 2), (15.1, 0)], 0.35) | s.line([(16.2, 2.2), (16.4, 0.2)], 0.35), "black", mode="flat", outline=False)
+    return sp
+
+
+def sign_us26():
+    """A US 26 shield on a post, for the Pioneer Trail."""
+    sp = prop(18, 28)
+    s = sp.s
+    sp.fill(s.rect(8, 12, 10.5, 28), "wood", mode="vcyl")
+    shield = s.poly([(1, 1), (5, 0), (9, 1.5), (13, 0), (17, 1), (17, 8), (13, 12), (9, 14), (5, 12), (1, 8)])
+    sp.fill(shield, "white", mode="flat")
+    # The number is written on in the game (Scenery.SIGN_NUMBERS), in the same font as the rest.
+    return sp
+
+
 SCENERY = {
     "tree": tree, "fence": fence, "corn": corn, "hay": hay, "barn": barn, "silo": silo,
     "windmill": windmill, "grass": grass, "pumpjack": pumpjack,
@@ -3748,7 +4460,92 @@ SCENERY = {
     "stump": stump, "volcano": volcano, "waterfall": waterfall, "lavarock": lavarock, "sign_us97": sign_us97,
     "longhorn": longhorn, "peach_stand": peach_stand, "ocotillo": ocotillo, "yucca": yucca, "sign_us90": sign_us90,
     "cherry_tree": cherry_tree, "pasty_shack": pasty_shack, "sign_us2": sign_us2,
+    "chimney": chimney, "covered_wagon": covered_wagon, "pronghorn": pronghorn, "sign_us26": sign_us26,
+    "teton": teton, "geyser": geyser, "bison": bison, "moose": moose, "goat": goat, "sign_us89": sign_us89,
+    "liveoak": liveoak, "seaoats": seaoats, "shrimpboat": shrimpboat, "sign_us17": sign_us17,
+    "sign_us30": sign_us30, "lh_marker": lh_marker,
 }
+
+
+# --- Companions ------------------------------------------------------------------
+# A road dog, a barn cat and a raccoon that trot along behind your ride: 28x22
+# image px, facing right, in four poses: sitting, two running frames and asleep.
+
+PETS = {
+    "dog": {"coat": "wood", "belly": "cream", "ear": "brown", "tail": "wood"},
+    "cat": {"coat": "orange", "belly": "cream", "ear": "orange", "tail": "orange"},
+    "raccoon": {"coat": "steel", "belly": "white", "ear": "black", "tail": "steel"},
+}
+
+
+def pet(kind, pose):
+    look = PETS[kind]
+    sp = Sprite(28, 22)
+    s = sp.s
+    ground_shadow(sp, 14, 9)
+    coat, belly = look["coat"], look["belly"]
+    if pose == "sleep":
+        body = s.ellipse(13, 17, 9.5, 4.5)
+        head = s.circle(22, 16, 4.8)
+        tail = s.line([(5, 18), (3, 20.5), (8, 21)], 1.2)
+        sp.fill(tail, look["tail"], mode="flat", bias=-0.1)
+        sp.fill(body, coat, mode="vcyl", bias=0.05)
+        sp.fill(head, coat, mode="vcyl", bias=0.0)
+        sp.put(s.line([(20.5, 16.5), (22.5, 16.5)], 0.35) | s.line([(23.5, 16.5), (24.5, 16.5)], 0.35), OUTLINE)
+        _pet_ears(sp, kind, look, 20.5, 11.5, flat=True)
+        if kind == "raccoon":
+            sp.put(s.rect(19.5, 15.6, 25.5, 17.2) & head, RAMPS["black"][2])
+            sp.put(s.line([(20.5, 16.5), (24.5, 16.5)], 0.35), OUTLINE)
+        return sp
+    sit = pose == "sit"
+    step = {"sit": 0, "run0": 1, "run1": -1}[pose]
+    if sit:
+        body = s.poly([(9, 21), (8, 14), (12, 9), (17, 9.5), (19, 15), (19, 21)])
+        legs = s.rect(15, 15, 17, 21.5) | s.rect(17.5, 15, 19.5, 21.5)
+        tail = s.line([(9, 20), (4, 19), (3, 15)], 1.8) if kind != "raccoon" else s.line([(9, 19.5), (2.5, 19.5)], 2.6)
+        head_at = (18.5, 7.5)
+    else:
+        body = s.ellipse(13, 13, 8.5, 4.2)
+        legs = s.empty()
+        for x, d in ((7, 1), (9.5, -1), (16.5, 1), (19, -1)):
+            reach = 2.5 * step * d
+            legs |= s.line([(x, 15), (x + reach, 20.5)], 1.5)
+        tail = s.line([(5, 12), (1.8, 9 + step), (1.5, 6.5 + step)], 1.8) if kind != "raccoon" else \
+            s.line([(5, 12.5), (1.2, 13.5 + step)], 2.6)
+        head_at = (22, 9 + (0.5 if step else 0))
+    sp.fill(tail, look["tail"], mode="flat", bias=-0.05)
+    if kind == "raccoon":
+        for x0 in (1.5, 3.5, 5.5) if not sit else (3.5, 5.5, 7.5):
+            core = s.line([(9, 19.5), (2.5, 19.5)] if sit else [(5, 12.5), (1.2, 13.5 + step)], 1.6)
+            sp.put(s.rect(x0, 0, x0 + 1, 22) & core, RAMPS["black"][2])
+    sp.fill(legs, coat, mode="flat", bias=-0.2)
+    sp.fill(body, coat, mode="vcyl", bias=0.05, texture=0.25, seed=401)
+    sp.put(s.ellipse(13 if not sit else 15, 15.5 if not sit else 17, 5, 1.6) & body, RAMPS[belly][3])
+    hx, hy = head_at
+    head = s.circle(hx, hy, 4.2)
+    snout = s.ellipse(hx + 3.6, hy + 1.3, 2.6 if kind == "dog" else 1.8, 1.8)
+    sp.fill(head | snout, coat, mode="vcyl", bias=0.05)
+    _pet_ears(sp, kind, look, hx - 1, hy - 3.4)
+    if kind == "raccoon":
+        sp.put(s.rect(hx - 2.5, hy - 1.2, hx + 3, hy + 0.8) & head, RAMPS["black"][2])
+    sp.put(s.ellipse(hx + 3.6, hy + 2.4, 1.6, 0.7) & snout, RAMPS[belly][3])
+    sp.px([(int(hx + 1.5) * 1, int(hy - 0.5))], "ffffff" if kind == "raccoon" else OUTLINE)
+    sp.px([(int(hx + 5.8), int(hy + 0.8))], OUTLINE)
+    if kind == "dog":
+        sp.put(s.rect(hx - 3.6, hy + 3, hx + 0.5, hy + 4.4), "d6404c")  # a red collar
+    return sp
+
+
+def _pet_ears(sp, kind, look, x, y, flat=False):
+    s = sp.s
+    if kind == "dog":
+        ear = s.poly([(x - 1.5, y + 1), (x + 1.8, y), (x + 1, y + 5.5), (x - 1.5, y + 4.5)])
+        sp.fill(ear, look["ear"], mode="flat", bias=-0.15)
+    else:
+        lift = 1.0 if flat else 0.0
+        for dx in (0, 3.5):
+            sp.fill(s.poly([(x - 1.5 + dx, y + 2.5 + lift), (x + dx, y - 1.5 + lift), (x + 1.8 + dx, y + 2.5 + lift)]),
+                    look["ear"], mode="flat", bias=-0.1)
 
 
 def main():
@@ -3764,6 +4561,10 @@ def main():
         for i, sp in enumerate(frames):
             sp.save(os.path.join(VEHICLES, "%s_%s%d" % (name, layer, i)))
 
+    os.makedirs(os.path.join(ROOT, "pets"), exist_ok=True)
+    for kind in PETS:
+        for pose in ("sit", "run0", "run1", "sleep"):
+            pet(kind, pose).save_flat(os.path.join(ROOT, "pets", "%s_%s.png" % (kind, pose)))
     vehicle("skateboard", "front", [skateboard(0), skateboard(1)])
     vehicle("bike", "back", [bike_back(0.0), bike_back(math.pi / 6)])
     vehicle("bike", "front", [bike_front(0), bike_front(1)])
@@ -3772,7 +4573,8 @@ def main():
     for kind in ("stripes", "number", "flames", "wave", "star", "mountain", "paddle", "notes", "fleur", "lobster", "leaf",
                  "bison", "compass", "guitar", "firefly", "dogwood", "flamingo", "palm", "sunset", "stickers", "arch", "lizard", "milkyway",
                  "lighthouse", "whale", "anchor", "columbine", "elk", "aspen", "orca", "volcano", "salmon", "bat", "longhorn", "roadrunner",
-                 "cherry", "bridge", "moose"):
+                 "cherry", "bridge", "moose", "pony", "chimney", "wagonwheel", "geyser", "goat", "teton",
+                 "liveoak", "turtle", "kite", "lh", "corn", "beehive"):
         decal(kind).save_flat(os.path.join(VEHICLES, "decal_%s.png" % kind))
     vehicle("boat", "back", [boat_back()])
     vehicle("airboat", "back", [airboat_back(i) for i in range(3)])
@@ -3786,6 +4588,10 @@ def main():
     vehicle("tube", "front", [tube_front()])
     vehicle("freighter", "back", [freighter_back()])
     vehicle("freighter", "front", [freighter_front()])
+    vehicle("wagon", "back", [wagon_back()])
+    vehicle("wagon", "front", [wagon(0), wagon(1)])
+    vehicle("horse", "back", [horse_back(i) for i in range(4)])
+    vehicle("horse", "front", [horse_front()])
     vehicle("surfboard", "front", [surfboard()])
     vehicle("steamer", "back", [steamer_back()])
     vehicle("steamer", "front", [steamer_front(i) for i in range(3)])
@@ -3793,9 +4599,12 @@ def main():
     vehicle("train", "back", [train_back()])
     vehicle("train", "front", [train(0.0), train(math.pi / 2)])
     vehicle("offroad", "front", [offroad(0.0), offroad(math.pi / 10)])
+    vehicle("touring", "back", [touring_back()])
+    vehicle("touring", "front", [touring(0.0), touring(math.pi / 12)])
     vehicle("snowmobile", "back", [snowmobile_back()])
     vehicle("snowmobile", "front", [snowmobile(0), snowmobile(1)])
     vehicle("plane", "front", [plane(0), plane(1)])
+    vehicle("glider", "front", [glider(0), glider(1)])
     vehicle("carpet", "front", [carpet(i * 2 * math.pi / CARPET_FRAMES) for i in range(CARPET_FRAMES)])
     vehicle("spaceship", "front", [spaceship(0), spaceship(1)])
     vehicle("balloon", "back", [balloon_back()])

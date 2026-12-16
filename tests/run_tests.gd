@@ -23,7 +23,7 @@ func _initialize() -> void:
 		"test_choose_next_trip", "test_long_jump_over_trips", "test_migrate_old_save", "test_remap_after_miles_change", "test_save_round_trip",
 		"test_backup_recovery", "test_rewards_from_earlier_stops", "test_daily_goal_once_a_day",
 		"test_roadside_event", "test_every_trip_is_sound", "test_weather", "test_holidays", "test_year_review",
-		"test_see_the_usa_needs_every_trip", "test_garage_filter", "test_travel_map", "test_states", "test_road_signs", "test_stop_card", "test_change_trip", "test_journal", "test_roads_and_towns", "test_town_signs", "test_award_order", "test_souvenirs", "test_terrain", "test_catalog_unique", "test_trip_runs", "test_export_import", "test_versions", "test_typing_speed", "test_palette", "test_own_trip",
+		"test_see_the_usa_needs_every_trip", "test_garage_filter", "test_travel_map", "test_states", "test_road_signs", "test_stop_card", "test_change_trip", "test_journal", "test_roads_and_towns", "test_town_signs", "test_award_order", "test_souvenirs", "test_terrain", "test_catalog_unique", "test_trip_runs", "test_export_import", "test_versions", "test_typing_speed", "test_palette", "test_own_trip", "test_backwards", "test_award_badges", "test_card_maps", "test_garage_room", "test_autostart_files", "test_volume_setting", "test_photos", "test_weekly", "test_decor", "test_companions", "test_radio",
 	]:
 		_test = test
 		call(test)
@@ -348,7 +348,7 @@ func test_palette() -> void:
 	var tabs := {}
 	for stop in garage.TOUR:
 		tabs[stop[0]] = true
-	check(tabs.size() == 8, "the tour visits all 8 tabs")
+	check(tabs.size() == 9, "the tour visits all 9 tabs")
 
 
 func test_rewards_from_earlier_stops() -> void:
@@ -527,6 +527,14 @@ func test_travel_map() -> void:
 	check(st_louis[-1].distance_to(Vector2(-90.2, 38.63)) < 0.1, "St. Louis's mile ends at St. Louis: %s" % st_louis[-1])
 	var halfway: PackedVector2Array = travel.driven_line(route66, sl + 10 * MILE)
 	check(halfway.size() > st_louis.size() and halfway[-1].x < st_louis[-1].x, "a bit past St. Louis, heading west")
+	# A stretch from part-way along (a drive of your own, or one driven backwards).
+	check(Route.road_between(route66, 0, Route.trip_feet(route66)) == whole, "the stretch from end to end is the whole road")
+	var stretch := Route.road_between(route66, sl, sl + 10 * MILE)
+	check(stretch[0].is_equal_approx(st_louis[-1]) and stretch[-1].is_equal_approx(halfway[-1]),
+			"the stretch from St. Louis runs from there to 10 miles on")
+	check(stretch.size() <= halfway.size() - st_louis.size() + 2, "and leaves out the road before it")
+	var middle := Route.road_between(route66, sl + 2 * MILE, sl + 4 * MILE)
+	check(middle.size() >= 2 and middle[0].distance_to(middle[-1]) > 0.0, "a stretch inside one leg: %s" % middle)
 
 
 func test_road_signs() -> void:
@@ -630,11 +638,11 @@ func test_stop_card() -> void:
 	var text: String = card.summary()
 	check(text.contains("Portland, ME") and text.contains("Lobster Boat"), "the card names the stop and its unlocks")
 	check(text.contains("Next stop: Freeport, ME, 16 miles") and text.contains("US 1"), "the card shows the road on to the next stop")
-	var trip_end: Dictionary = Route.find("duluth")
-	card.fill(trip_end, [], Route.after("greatlakes"))
-	check(card.summary().contains("End of Great Lakes!") and card.summary().contains("Next: Route 66"),
+	var trip_end: Dictionary = Route.find("lincoln_park")
+	card.fill(trip_end, [], Route.after("lincoln"))
+	check(card.summary().contains("End of Lincoln Highway!") and card.summary().contains("Next: Route 66"),
 			"at the end of a trip the card names the next trip")
-	card.fill(trip_end, [], Route.after("greatlakes"), {miles = 645, days = 12, postcards = [5, 5], souvenirs = [4, 6]})
+	card.fill(trip_end, [], Route.after("lincoln"), {miles = 645, days = 12, postcards = [5, 5], souvenirs = [4, 6]})
 	check(card.summary().contains("645 miles in 12 days · 5 of 5 postcards · 4 of 6 souvenirs") and card.summary().contains("Choose another trip"),
 			"the end-of-trip card sums up the trip: %s" % card.summary())
 	card.fill(Route.find("philadelphia"), [])
@@ -939,6 +947,7 @@ func test_own_trip() -> void:
 			"a trip of your own is saved")
 	var ends := []
 	state.stop_reached.connect(func(stop, _drive, _rewards): if state.ends_drive(stop): ends.append(stop.id))
+	state.next_trip_id = "route66"
 	state.add_feet(Route.feet_at(houghton) - state.trip_at + 5 * MILE)
 	check(ends == ["houghton"], "it ends at Houghton: %s" % [ends])
 	check(state.trips_done.get("greatlakes", 0) == 1, "part of a trip doesn't count as driving it")
@@ -954,3 +963,390 @@ func test_own_trip() -> void:
 	check(state.drive_from == "" and state.drive_to == "" and state.trip_at == 0, "an end before the start: the whole trip")
 	state.free()
 	loaded.free()
+
+
+func test_backwards() -> void:
+	_cleanup()
+	var state := fresh()
+	state.trip_id = "greatlakes"
+	state.trip_at = 0
+	var trip := Route.find_trip("greatlakes")
+	var length := Route.trip_feet(trip)
+	state.plan_trip("greatlakes", "", "", true)
+	check(state.next_back and state.next_from == "" and state.next_to == "", "planned backwards for next time")
+	check(state.next_drive_text() == "Great Lakes backwards, from %s to %s" % [trip.stops[-1].name, trip.stops[0].name],
+			state.next_drive_text())
+	state.add_feet(length)
+	check(state.trips_done.get("greatlakes", 0) == 1, "the forward drive counts")
+	check(state.drive_back and state.trip_at == length, "sets off from the far end: %d of %d" % [state.trip_at, length])
+	check(not state.is_part_trip(), "the whole trip backwards isn't part of it")
+	check(state.next_stop().id == trip.stops[-2].id, "the next stop is the one before the end: %s" % state.next_stop().id)
+	check(state.feet_to(state.next_stop()) == length - Route.feet_at(trip.stops[-2]), "distance to it counts down")
+	var seen := []
+	var ends := []
+	state.stop_reached.connect(func(stop, _drive, _rewards):
+		seen.append(stop.id)
+		if state.ends_drive(stop):
+			ends.append(stop.id))
+	state.add_feet(length / 2)
+	check(state.trip_at == length - length / 2, "drives back down the trip: %d" % state.trip_at)
+	check(state.driven_over(length - 10) and not state.driven_over(10), "driven over behind, not ahead")
+	state.save_game()
+	var loaded := fresh()
+	loaded.load_game()
+	check(loaded.drive_back and loaded.trip_at == state.trip_at, "a backwards drive is saved")
+	state.next_trip_id = "route66"
+	state.add_feet(length - (length - state.trip_at) + 3 * MILE)
+	var expected := []
+	for i in range(trip.stops.size() - 2, -1, -1):
+		expected.append(trip.stops[i].id)
+	check(seen == expected, "stops in reverse order: %s" % [seen])
+	check(ends == [trip.stops[0].id], "it ends at the first stop: %s" % [ends])
+	check(state.trips_done.get("greatlakes", 0) == 2, "the whole trip backwards counts as driving it")
+	check(state.trip_runs[-1].part == [trip.stops[-1].id, trip.stops[0].id], "the log says it was backwards: %s" % [state.trip_runs[-1].part])
+	check(not state.drive_back and state.trip_at == 3 * MILE, "then on to the next trip forwards: %s %d" % [state.trip_id, state.trip_at])
+	# Part of a trip backwards, changed to just after setting off.
+	var amarillo := Route.find("amarillo")
+	var tulsa := Route.find("tulsa")
+	check(state.trip_id == "route66" and not amarillo.is_empty() and not tulsa.is_empty(), "on Route 66 with Amarillo and Tulsa")
+	state.plan_trip("route66", "amarillo", "tulsa", true)
+	check(state.drive_back and state.trip_at == Route.feet_at(amarillo), "sets off from Amarillo backwards")
+	check(state.drive_name() == "Route 66 backwards, Amarillo to Tulsa", state.drive_name())
+	check(state.is_part_trip(), "Amarillo to Tulsa is part of the trip")
+	state.plan_trip("route66", "tulsa", "amarillo", true)
+	check(state.drive_back and state.drive_from == "" and state.trip_at == Route.trip_feet(state.trip()),
+			"backwards the wrong way round: the whole trip backwards")
+	state.free()
+	loaded.free()
+
+
+func test_award_badges() -> void:
+	for ach in Catalog.ACHIEVEMENTS:
+		var look := AwardBadge.look_of(ach)
+		check(look[0] != Color("777777"), "%s has a sticker of its own" % ach.id)
+		var tier := AwardBadge.tier_of(ach)
+		check(tier.x >= 1 and tier.x <= tier.y, "%s is on its ladder: %s" % [ach.id, tier])
+	check(AwardBadge.look_of(Catalog.ACHIEVEMENTS.filter(func(a): return a.id == "trip_12")[0])[2] == 12, "the twelfth trip's shield says 12")
+
+
+## The little US maps on the trip cards and the "Where I've been" map fill
+## every state: none is left a hole showing the sea (as Alabama and West
+## Virginia were, their thinned outlines crossing themselves).
+func test_card_maps() -> void:
+	var garage_script = load("res://scripts/garage.gd")
+	for card in [garage_script.TripCard, garage_script.TravelMap]:
+		var outlines: Array = card._outlines()
+		var all_fill := outlines.all(func(o): return not Geometry2D.triangulate_polygon(o).is_empty())
+		check(all_fill, "every outline on the %s fills" % card)
+		for place in [["Alabama", 32.8, -86.8], ["West Virginia", 38.6, -80.6], ["Ohio", 40.3, -82.8]]:
+			var at: Vector2 = card._at(place[2], place[1])
+			check(outlines.any(func(o): return Geometry2D.is_point_in_polygon(at, o)), "%s is filled in" % place[0])
+
+
+## The garage room: every souvenir has a spot of its own, every vehicle a
+## bay, and nothing sits on top of anything else.
+func test_garage_room() -> void:
+	var room: GDScript = load("res://scripts/garage_room.gd")
+	var places: Array = room.souvenir_places()
+	var souvenirs: Array = Souvenirs.reachable()
+	check(places.size() == souvenirs.size(), "a spot for each of the %d souvenirs (%d)" % [souvenirs.size(), places.size()])
+	var whole := Rect2(Vector2.ZERO, room.DESIGN)
+	var things: Array = room.hotspots().map(func(h): return h[1]) + [room.FRAME]
+	var clash := false
+	for i in places.size():
+		var rect: Rect2 = places[i][1]
+		clash = clash or not whole.encloses(rect) or things.any(func(t): return t.intersects(rect))
+		for j in i:
+			clash = clash or rect.intersects(places[j][1])
+	check(not clash, "souvenirs sit apart, clear of the map and the things on the wall")
+	check(room.souvenir_places() == places, "and in the same spots every time")
+	var parked: Array = room.parked()
+	check(parked.size() <= room.BAY_COLUMNS * room.BAY_ROWS.size(), "a bay for every vehicle (%d)" % parked.size())
+	check(not parked.any(func(v): return v.id == "feet"), "your feet don't park")
+	check(whole.encloses(room.bay(parked.size() - 1)), "the last bay is in the garage")
+	check(room.bay(0).end.y <= room.bay(room.BAY_COLUMNS).position.y and room.bay(0).position.y >= room.FLOOR_Y,
+			"the bays are on the floor, row after row")
+	# The newest postcards hang along the top, clear of everything below.
+	var cards := {chicago = "2026-01-02", joliet = "2026-03-05", pontiac = "2026-03-05", springfield_il = "2025-12-30"}
+	for i in 10:
+		cards["nowhere_%d" % i] = "2027-01-01"  # not a stop: skipped
+	var hung: Array = room.postcard_places(cards)
+	check(hung.map(func(p): return p[0].id) == ["joliet", "pontiac", "chicago", "springfield_il"], "newest postcards first")
+	var many := {}
+	for stop in Route.ROUTE_66:
+		many[stop.id] = "2026-01-01"
+	hung = room.postcard_places(many)
+	check(hung.size() == room.POSTCARDS_SHOWN, "only the newest %d hang up" % room.POSTCARDS_SHOWN)
+	check(hung.all(func(p): return p[1].end.y < room.TOP - 4 and not room.WINDOWS.any(func(w): return w.grow(6).intersects(p[1]))),
+			"the postcards hang between the windows, above the beam")
+	for trip in Route.TRIPS:
+		var line: PackedVector2Array = room.trip_line(trip)
+		if not room.MAP.grow(1).has_point(line[0]) or not room.MAP.grow(1).has_point(line[-1]):
+			check(false, "%s is on the wall map" % trip.name)
+
+
+func test_autostart_files() -> void:
+	var args := PackedStringArray(["/Apps/My \"Buddy\"/run $HOME", "--path", "/a b"])
+	var plist := Autostart.mac_plist(args)
+	check(plist.contains("<string>/Apps/My &quot;Buddy&quot;/run $HOME</string>"), "the plist escapes the program's path")
+	check(plist.contains("<key>RunAtLoad</key>") and plist.contains(Autostart.MAC_LABEL), "the plist starts at login")
+	var entry := Autostart.linux_entry(args)
+	check(entry.contains("Exec=\"/Apps/My \\\"Buddy\\\"/run \\$HOME\" \"--path\" \"/a b\""), "the .desktop line quotes each argument")
+	check(entry.begins_with("[Desktop Entry]\nType=Application"), "the .desktop file is a desktop entry")
+	check(Autostart.label() == ("Start with Windows" if OS.get_name() == "Windows" else "Start when I log in"), "the setting's name fits the computer")
+	# The file is written and removed again.
+	var path := OS.get_user_data_dir().path_join("test_autostart/buddy.desktop")
+	check(Autostart._set_file(path, entry, true) and FileAccess.get_file_as_string(path) == entry, "the login file is written")
+	check(Autostart._set_file(path, entry, false) and not FileAccess.file_exists(path), "and removed")
+	check(Autostart._set_file(path, entry, false), "removing it twice is fine")
+	DirAccess.remove_absolute(path.get_base_dir())
+
+
+func test_volume_setting() -> void:
+	var state := fresh()
+	check(state.settings.volume == 1.0, "sounds start at full volume")
+	state.set_setting("volume", 0.4)
+	state.save_game()
+	var loaded := fresh()
+	loaded.load_game()
+	check(is_equal_approx(loaded.settings.volume, 0.4), "the volume is saved")
+	var file := FileAccess.open(TEST_SAVE, FileAccess.READ)
+	var data: Dictionary = JSON.parse_string(file.get_as_text())
+	file.close()
+	data.settings.volume = 7.0
+	file = FileAccess.open(TEST_SAVE, FileAccess.WRITE)
+	file.store_string(JSON.stringify(data))
+	file.close()
+	loaded.free()
+	loaded = fresh()
+	loaded.load_game()
+	check(loaded.settings.volume == 1.0, "a volume out of range is kept in range")
+	state.free()
+	loaded.free()
+
+
+func test_photos() -> void:
+	# Loaded here, not named: Photo uses the GameState autoload, which a test script can't see when it's compiled.
+	var Photo: GDScript = load("res://scripts/photo.gd")
+	check(Photo.file_name("Near Joliet, IL", "2026-12-15", "14-03") == "Near Joliet, IL 2026-12-15 14-03.png", "a photo is named for where and when")
+	check(Photo.file_name("A/B: \"C\"?", "2026-12-15", "09-00") == "A-B C 2026-12-15 09-00.png", "a photo's name has nothing a file name can't")
+	check(Photo.caption_line("Route 66", "2025-07-04") == "Route 66 · Jul 4, 2025", "the caption has the trip and the date")
+	check(Photo.caption_line("", "") == "", "and nothing if there's neither")
+	check(Photo.long_date(_game_state.today()).ends_with(_game_state.today().left(4)), "a photo keeps its year, even this year")
+	check(Photo.size_for(Vector2i(384, 192)) == Vector2i(384 * Photo.ZOOM + Photo.BORDER * 2, 192 * Photo.ZOOM + Photo.BORDER + Photo.CAPTION), "the frame fits the shot")
+	var day: Array = Photo.sky(13.0)
+	var night: Array = Photo.sky(1.0)
+	check(day[0].v > night[0].v, "the sky is lighter by day")
+	var state := fresh()
+	state.trip_id = "route66"
+	state.trip_at = Route.feet_at(Route.find("joliet")) + 2000
+	check(state.place_now() == "At Joliet, IL", "a photo by a stop is taken at it")
+	state.trip_at = Route.feet_at(Route.find("joliet")) + 8 * MILE
+	var off: String = state.place_now()
+	check((off.begins_with("Near ") or off.begins_with("At ")) and off != "At Joliet, IL", "a little way off, it's somewhere else: %s" % off)
+	var taken := []
+	state.photo_taken.connect(func(photo): taken.append(photo))
+	for i in Photo.KEPT + 3:
+		state.add_photo({file = "/photos/%d.png" % i, day = "2026-12-15", time = "10:00", trip = "Route 66", place = "At Joliet, IL"})
+	check(taken.size() == Photo.KEPT + 3, "each photo is announced")
+	check(state.photos.size() == Photo.KEPT and state.photos[0].file == "/photos/3.png", "only the newest photos are kept")
+	state.save_game()
+	var loaded := fresh()
+	loaded.load_game()
+	check(loaded.photos == state.photos, "photos are saved")
+	state.free()
+	loaded.free()
+
+
+func test_weekly() -> void:
+	var Weekly: GDScript = load("res://scripts/weekly.gd")
+	var GarageRoom: GDScript = load("res://scripts/garage_room.gd")
+	check(Weekly.week_of("2026-12-16") == "2026-12-14", "a Wednesday's week starts on the Monday before")
+	check(Weekly.week_of("2026-12-14") == "2026-12-14", "a Monday starts its own week")
+	check(Weekly.week_of("2026-12-20") == "2026-12-14", "a Sunday ends the week")
+	check(Weekly.week_of("2027-01-01") == "2026-12-28", "weeks run over the new year")
+	var days: Array = Weekly.days_of("2026-12-14")
+	check(days.size() == 7 and days[0] == "2026-12-14" and days[6] == "2026-12-20", "seven days: %s" % [days])
+	check(Weekly.days_left("2026-12-14") == 7 and Weekly.days_left("2026-12-20") == 1, "days left in the week")
+	# The same challenge all week, and every kind comes up some week.
+	var kinds := {}
+	var week := "2026-01-05"
+	for i in 60:
+		var challenge: Dictionary = Weekly.pick(week, 2500)
+		check(challenge == Weekly.pick(week, 2500), "the challenge stays put all week")
+		check(challenge.target > 0 and challenge.text != "", "a challenge to do: %s" % [challenge])
+		kinds[challenge.kind] = true
+		week = _game_state.shift_day(week, 7)
+	check(kinds.size() == Weekly.KINDS.size(), "every kind of challenge comes up: %s" % [kinds.keys()])
+	# Progress counts only the days of the week.
+	var history := {"2026-12-13": 9000, "2026-12-14": 3000, "2026-12-15": 400, "2026-12-16": 6000, "2026-12-21": 9000}
+	var goals := {"2026-12-13": true, "2026-12-14": true, "2026-12-16": true}
+	var w := "2026-12-14"
+	check(Weekly.progress({kind = "keys"}, w, history, goals) == 9400, "keys this week")
+	check(Weekly.progress({kind = "goal_days"}, w, history, goals) == 2, "goal days this week")
+	check(Weekly.progress({kind = "busy_days"}, w, history, goals) == 2, "days of 500 keys or more")
+	check(Weekly.progress({kind = "big_day"}, w, history, goals) == 6000, "the week's best day")
+	check(Weekly.progress_text({kind = "goal_days", target = 4}, 2) == "2 of 4 days", "progress text")
+
+	# Doing it: a bonus once a week, an award, and it's saved.
+	_cleanup()
+	var state := fresh()
+	state.achievements.erase("weeks_1")
+	state.settings.daily_goal = 1000
+	var challenge: Dictionary = state.weekly()
+	var bonuses := []
+	state.weekly_done.connect(func(bonus, weeks): bonuses.append([bonus, weeks]))
+	var this_week: Array = Weekly.days_of(challenge.week)
+	for day in this_week:
+		if day < _game_state.today():
+			state.history[day] = 2000
+			state.goal_days[day] = true
+	var needed := {"keys": 5000, "goal_days": 1000, "busy_days": 500, "big_day": 2000}
+	state.add_keys(needed[challenge.kind])
+	if state.weekly().progress >= challenge.target:
+		check(bonuses.size() == 1 and bonuses[0][0] == challenge.bonus and bonuses[0][1] == 1,
+				"the challenge pays out once done: %s %s" % [challenge.kind, bonuses])
+		check(state.achievements.has("weeks_1"), "and wins Challenge Accepted")
+		state.add_keys(5000)
+		check(bonuses.size() == 1, "only once a week")
+		check(state.weekly().done, "marked done")
+	else:
+		# Early in the week a days challenge can't be done in one day.
+		check(bonuses.is_empty() and challenge.kind in ["goal_days", "busy_days"],
+				"not done yet: %s %s" % [challenge.kind, state.weekly().progress])
+		state.weeks_done[challenge.week] = true
+	state.save_game()
+	var loaded := fresh()
+	loaded.load_game()
+	check(loaded.weeks_done.has(challenge.week), "weeks done are saved: %s" % [loaded.weeks_done])
+	check(loaded.stat_value("weeks") == 1, "and counted")
+	state.free()
+	loaded.free()
+	_cleanup()
+	# The share picture is the whole room, with your buddy.
+	var room: Control = load("res://scripts/garage.gd").garage_picture()
+	check(room.size == GarageRoom.DESIGN and room.get_children().filter(func(c): return c is Control).size() == 2, "the garage picture has the room and your buddy")
+	room.free()
+
+
+func test_decor() -> void:
+	var Decor: GDScript = load("res://scripts/decor.gd")
+	var GarageRoom: GDScript = load("res://scripts/garage_room.gd")
+	check(Decor.cleaned(null, 10) == Decor.DEFAULT, "no decor saved: the default")
+	var odd: Dictionary = Decor.cleaned({wall = "marble", floor = "checker", frame = "../etc", spots = {a = 3, b = 3, c = 99}}, 10)
+	check(odd.wall == "planks" and odd.floor == "checker" and odd.frame == "", "unknown looks and frames are dropped: %s" % [odd])
+	check(odd.spots == {"a": 3}, "spots must be real and different: %s" % [odd.spots])
+	check(Decor.unlocked(Decor.find(Decor.WALLS, "brick"), 0, 0), "some looks are there from the start")
+	check(not Decor.unlocked(Decor.find(Decor.WALLS, "logs"), 4, 99) and Decor.unlocked(Decor.find(Decor.WALLS, "logs"), 5, 0),
+			"others take finished trips")
+	check(Decor.hint(Decor.find(Decor.WALLS, "teal")) == "Do a weekly challenge", "and say what it takes")
+	for kind in Decor.KINDS:
+		var ids := {}
+		for look in Decor.KINDS[kind]:
+			check(not ids.has(look.id), "%s looks are unique" % kind)
+			ids[look.id] = true
+		check(Decor.KINDS[kind][0].id == Decor.DEFAULT[kind], "the first %s is the default" % kind)
+	# Moving souvenirs: chosen spots win, the rest fill what's left in order.
+	var list := [{id = "a"}, {id = "b"}, {id = "c"}]
+	var spots: Dictionary = Decor.arrange(list, [5, 6, 7, 8], {"c": 5})
+	check(spots == {"c": 5, "a": 6, "b": 7}, "arranged: %s" % [spots])
+	# The room has a spot for every souvenir with room to spare, and uses the saved spots.
+	var all: Array = GarageRoom.souvenir_spots()
+	check(all.size() >= Souvenirs.reachable().size() + 5, "room on the shelves: %d spots for %d souvenirs" % [all.size(), Souvenirs.reachable().size()])
+	var before: Dictionary = GarageRoom.souvenir_spot_indexes()
+	var first: String = Souvenirs.reachable()[0].id
+	var second: String = Souvenirs.reachable()[1].id
+	var moved := before.duplicate()
+	moved[first] = before[second]
+	moved[second] = before[first]
+	var state: Node = root.get_node("GameState")
+	var saved_decor: Dictionary = state.decor.duplicate(true)
+	state.decor.spots = moved
+	var after: Dictionary = GarageRoom.souvenir_spot_indexes()
+	check(after[first] == before[second] and after[second] == before[first], "two souvenirs swapped places")
+	var used := {}
+	for id in after:
+		check(not used.has(after[id]), "one souvenir to a spot")
+		used[after[id]] = true
+	state.decor = saved_decor
+	check(GarageRoom.souvenir_spot_indexes() == before, "and back again")
+	for spot in all:
+		check(not spot.intersects(GarageRoom.PICTURE) and spot.end.y <= GarageRoom.FLOOR_Y - 8,
+				"souvenir spots clear of the frame and above the floor: %s" % [spot])
+
+
+func test_companions() -> void:
+	var catalog = load("res://scripts/catalog.gd")
+	check(catalog.DEFAULT_LOADOUT.pet == "pet_none" and catalog.find("pet", "pet_none").get("free", false), "no companion to start")
+	for item in catalog.PETS:
+		if item.kind == "":
+			continue
+		check(not Route.stop_for(item.id).is_empty(), "%s is found at a stop" % item.id)
+		for pose in ["sit", "run0", "run1", "sleep"]:
+			check(ResourceLoader.exists("res://art/pets/%s_%s.png" % [item.kind, pose]), "%s has a %s picture" % [item.kind, pose])
+	_cleanup()
+	var state := fresh()
+	state.add_feet(Route.feet_at(Route.find("pontiac")) + 10)
+	check(state.owns("pet_dog"), "the dog comes along at Pontiac")
+	state.equip("pet", "pet_dog")
+	state.save_game()
+	var loaded := fresh()
+	loaded.load_game()
+	check(loaded.loadout.pet == "pet_dog", "and stays with you: %s" % [loaded.loadout])
+	state.free()
+	loaded.free()
+	_cleanup()
+
+
+func test_radio() -> void:
+	var songs = load("res://scripts/radio_songs.gd")
+	# Every scenery region has a station, and only one.
+	var regions := {}
+	for trip in Route.TRIPS:
+		for stop in trip.stops:
+			regions[stop.region] = true
+	for region in regions:
+		var count := 0
+		for station in songs.STATIONS:
+			count += 1 if region in station.regions else 0
+		check(count == 1, "%s is on one station" % region)
+	# Round the dial: off, local, each station, off again.
+	var setting := ""
+	var seen := []
+	for i in songs.STATIONS.size() + 2:
+		setting = songs.next_setting(setting)
+		seen.append(setting)
+	check(seen[0] == "local" and seen.back() == "" and seen.size() == songs.STATIONS.size() + 2, "the dial goes round")
+	# Songs: the same seed gives the same song, another seed another, and each
+	# is a sensible length and never silent.
+	for station in songs.STATIONS:
+		var song: PackedByteArray = songs.song(station, 7)
+		var seconds: float = song.size() / 2.0 / songs.RATE
+		check(seconds > 20.0 and seconds < 70.0, "%s plays for %.0f s" % [station.id, seconds])
+		var loud := 0
+		for i in range(0, song.size(), 2000):
+			loud = maxi(loud, absi(song.decode_s16(i)))
+		check(loud > 5000, "%s isn't silent" % station.id)
+		if station.id == "waltz":
+			check(songs.song(station, 7) == song, "the same seed, the same song")
+			check(songs.song(station, 8) != song, "another seed, another song")
+	# The setting is saved, and a station that's gone is switched off.
+	_cleanup()
+	var state := fresh()
+	state.settings.radio = "bayou"
+	state.save_game()
+	var loaded := fresh()
+	loaded.load_game()
+	check(loaded.settings.radio == "bayou", "the radio station is saved")
+	loaded.settings.radio = "no_such_station"
+	loaded.save_game()
+	var again := fresh()
+	again.load_game()
+	check(again.settings.radio == "", "an unknown station is switched off")
+	for each in [state, loaded, again]:
+		each.free()
+	_cleanup()
+	# The radio sits on the bench clear of the souvenir spots.
+	var room_script = load("res://scripts/garage_room.gd")
+	for spot in room_script.souvenir_spots():
+		check(not spot.intersects(room_script.RADIO), "a souvenir spot is clear of the radio")

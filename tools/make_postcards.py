@@ -15,6 +15,10 @@ import numpy as np
 
 from make_sprites import umbrella as umbrella_art
 from make_sprites import birch, cypress, fern, fir, lighthouse, palm, pumpjack, saguaro, sign66, sign101, windmill
+from make_sprites import covered_wagon, pronghorn, sage
+from make_sprites import bison, geyser, goat, moose
+from make_sprites import glider, liveoak, seaoats, shrimpboat
+from make_sprites import barn, lh_marker, silo, touring
 from spritekit import OUTLINE, RAMPS, Sprite, edge
 
 W, H = 128, 80
@@ -1965,6 +1969,931 @@ def duluth():
     laker(sp, 40, 92, 62, hull="black", seed=833)
     return sp
 
+
+# --- The Pioneer Trail ---------------------------------------------------------
+
+def butte(sp, pts, ramp="cream", seed=0, bands=(), bias=-0.05):
+    """A butte or bluff of pale clay and sandstone, with darker bands across it."""
+    s = sp.s
+    shape = s.poly(pts)
+    sp.fill(shape, ramp, mode="vcyl", bias=bias, outline=False, texture=0.3, clump=1.4, seed=seed)
+    for y in bands:
+        sp.put(s.rect(-1, y, W + 1, y + 1) & shape, RAMPS[ramp][1])
+    return shape
+
+
+def prairie(sp, y, seed=0, ramp="sage"):
+    """Rolling grassland from y down, with a few clumps of sage."""
+    ground(sp, y, ramp, texture=0.4, seed=seed)
+    rng = np.random.RandomState(seed + 1)
+    bush = sage()
+    for _ in range(5):
+        stamp(sp, bush, rng.randint(6, W - 6), rng.randint(y + 6, H))
+
+
+def pioneer_independence():
+    """The courthouse square in Independence, with a covered wagon setting off."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["5b8fd0", "84aee0", "c2d8ee"], 0, 50)
+    cloud(sp, 98, 12, 0.9)
+    ground(sp, 58, "wood", texture=0.3, seed=901)
+    # The red-brick courthouse with its white clock tower.
+    sp.fill(s.rect(30, 26, 98, 58), "red", mode="flat", bias=-0.05)
+    for x in range(36, 94, 8):
+        sp.fill(s.rect(x, 32, x + 4, 39), "glass", mode="flat", outline=False)
+        sp.fill(s.rect(x, 45, x + 4, 52), "glass", mode="flat", outline=False)
+    sp.fill(s.poly([(26, 27), (64, 18), (102, 27)]), "white", mode="flat")
+    sp.fill(s.rect(56, 6, 72, 20), "white", mode="vcyl")
+    sp.fill(s.circle(64, 13, 4), "cream", mode="flat")
+    sp.put(s.line([(64, 13), (64, 10.5)], 0.5) | s.line([(64, 13), (66, 13)], 0.5), OUTLINE)
+    sp.fill(s.poly([(54, 6.5), (64, 0), (74, 6.5)]), "green", mode="flat")
+    sp.fill(s.rect(58, 50, 70, 58), "brown", mode="flat")
+    stamp(sp, covered_wagon(), 18, 74)
+    stamp(sp, covered_wagon(), 112, 70)
+    return sp
+
+
+def pioneer_kearney():
+    """Sandhill cranes in their thousands on the sandbars of the Platte at sunset."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["c46a6a", "e8956a", "f2c27a", "f6e0a8"], 0, 44)
+    sun(sp, 92, 38, 6)
+    ground(sp, 44, "sage", texture=0.35, seed=910)
+    water(sp, 52, H, ["5d6f8c", "8f8fa8", "e8b890"], seed=911)
+    rng = np.random.RandomState(912)
+    for _ in range(10):
+        x = rng.randint(0, W - 20)
+        sp.fill(s.ellipse(x + 10, rng.randint(58, 76), rng.randint(8, 14), 1.6), "cream", mode="flat", outline=False)
+    for _ in range(70):
+        x, y = rng.randint(2, W - 2), rng.randint(54, 78)
+        sp.put(s.rect(x, y - 3, x + 2, y), "6f6f78")
+        sp.px([(x + 1, y - 4)], "c03a3a")
+    for _ in range(14):
+        x, y = rng.randint(4, W - 10), rng.randint(6, 30)
+        sp.put(s.line([(x, y), (x + 3, y - 1.5), (x + 6, y)], 0.45), "4a3a48")
+    return sp
+
+
+def pioneer_chimney_rock():
+    """Chimney Rock standing over the Platte valley, a wagon train going by."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["4a86cf", "78a8df", "b8d4ee", "e6eef4"], 0, 56)
+    cloud(sp, 28, 14, 1.1)
+    butte(sp, [(30, 58), (48, 44), (56, 40), (60, 39.5), (61, 14), (62.5, 6), (64, 4.5), (65.5, 6), (67, 14), (68, 39.5),
+               (72, 40), (80, 44), (100, 58)], seed=920, bands=(18, 26, 34, 48))
+    sp.fill(s.rect(61.5, 4, 66.5, 8), "white", mode="flat", outline=False)
+    prairie(sp, 56, seed=921)
+    for x in (24, 54, 84):
+        stamp(sp, covered_wagon(), x, 72)
+    return sp
+
+
+def pioneer_scotts_bluff():
+    """Scotts Bluff rising over Mitchell Pass, the old trail winding through."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["3e7fcc", "6a9edb", "b0cfee"], 0, 50)
+    cloud(sp, 104, 10, 0.8)
+    butte(sp, [(-1, 60), (-1, 18), (14, 12), (40, 11), (52, 16), (56, 30), (60, 60)], seed=930, bands=(20, 28, 38, 48))
+    butte(sp, [(70, 60), (76, 26), (88, 18), (114, 16), (W + 1, 20), (W + 1, 60)], seed=931, bands=(24, 34, 46))
+    prairie(sp, 58, seed=932)
+    trail = s.poly([(52, 80), (60, 66), (64, 58), (68, 58), (70, 66), (64, 80)])
+    sp.fill(trail, "wood", mode="flat", outline=False, bias=0.2)
+    stamp(sp, covered_wagon(), 64, 66)
+    return sp
+
+
+def pioneer_fort_laramie():
+    """Old Fort Laramie: the white two-storey officers' quarters and the parade ground."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["5a92d4", "8cb6e2", "cfe0ee"], 0, 44)
+    butte(sp, [(-1, 46), (20, 36), (50, 40), (80, 34), (W + 1, 40), (W + 1, 48), (-1, 48)], ramp="sage", seed=940)
+    ground(sp, 46, "sage", texture=0.35, seed=941)
+    sp.fill(s.rect(18, 28, 98, 56), "white", mode="flat", bias=-0.05)
+    sp.fill(s.rect(14, 24, 102, 29), "steel", mode="flat")
+    sp.fill(s.rect(14, 40, 102, 42), "white", mode="flat", bias=-0.2)
+    for x in range(22, 96, 10):
+        sp.fill(s.rect(x, 31, x + 4, 37), "glass", mode="flat", outline=False)
+        sp.fill(s.rect(x, 45, x + 4, 51), "glass", mode="flat", outline=False)
+        sp.fill(s.rect(x - 2, 42, x - 1, 56), "white", mode="flat", bias=-0.2, outline=False)
+    sp.fill(s.rect(110, 6, 111, 56), "steel", mode="flat", outline=False)
+    sp.fill(s.rect(111, 6, 122, 13), "red", mode="flat", outline=False)
+    sp.put(s.rect(111, 6, 116, 9.5), "2a4a8a")
+    for y in (7.5, 10.5, 12.5):
+        sp.put(s.rect(116, y, 122, y + 0.8), "ffffff")
+    ground(sp, 58, "wood", texture=0.25, seed=942)
+    return sp
+
+
+def pioneer_independence_rock():
+    """Independence Rock, a great whale of granite in the sagebrush, names painted on its side."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["3a7ccc", "6ea2dc", "aecbea", "d8e6f0"], 0, 54)
+    cloud(sp, 96, 14, 1.0)
+    rock = s.ellipse(58, 56, 52, 22) & s.above(58)
+    sp.fill(rock, "steel", mode="vcyl", bias=0.15, texture=0.35, clump=1.6, seed=950, outline=False)
+    rng = np.random.RandomState(951)
+    for _ in range(16):
+        x, y = rng.randint(20, 96), rng.randint(42, 56)
+        if rock[y, x]:
+            sp.put(s.rect(x, y, x + rng.randint(3, 7), y + 1), ["fff4d0", "c84a3a", "2a2238"][rng.randint(0, 3)])
+    prairie(sp, 56, seed=952)
+    stamp(sp, pronghorn(), 110, 72)
+    return sp
+
+
+def pioneer_south_pass():
+    """South Pass: a wide, gentle saddle over the Divide, the Wind River peaks off to the north."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["2f6fc4", "5f96d6", "a6c8ea"], 0, 46)
+    peaks = s.poly([(-1, 40), (10, 26), (18, 32), (28, 18), (38, 30), (46, 22), (56, 36), (64, 40), (-1, 44)])
+    sp.fill(peaks, "steel", mode="vcyl", bias=0.05, outline=False)
+    sp.put(peaks & s.above(27), "ffffff")
+    sp.fill(s.poly([(-1, 44), (40, 38), (80, 42), (W + 1, 38), (W + 1, 52), (-1, 52)]), "sage", mode="flat", outline=False,
+            texture=0.35, seed=960)
+    prairie(sp, 50, seed=961)
+    # The marker stone at the summit.
+    sp.fill(s.rect(86, 52, 94, 68, r=1), "cream", mode="vcyl", bias=-0.1)
+    sp.put(s.rect(87.5, 56, 92.5, 57) | s.rect(87.5, 59, 92.5, 60), RAMPS["cream"][1])
+    stamp(sp, covered_wagon(), 46, 70)
+    return sp
+
+
+def pioneer_twin_falls():
+    """Shoshone Falls pouring over a horseshoe of black basalt into the Snake River canyon."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["4886d0", "7cabe0", "c0d8ee"], 0, 22)
+    walls = s.rect(-1, 16, W + 1, H + 1)
+    sp.fill(walls, "black", mode="vcyl", bias=0.25, texture=0.4, clump=1.5, seed=970, outline=False)
+    falls = s.poly([(20, 30), (108, 30), (104, 64), (24, 64)])
+    sp.fill(falls, "white", mode="flat", outline=False, bias=-0.05)
+    rng = np.random.RandomState(971)
+    for _ in range(40):
+        x = rng.randint(24, 104)
+        sp.put(s.rect(x, 30, x + 1, 64) & falls, ["c8dcec", "ffffff"][rng.randint(0, 2)])
+    sp.fill(s.rect(-1, 26, W + 1, 31), "sage", mode="flat", outline=False, texture=0.3, seed=972)
+    water(sp, 64, H, ["1f5f6a", "2f7f7a", "e8f2f4"], seed=973)
+    sp.put(s.ellipse(64, 64, 46, 5), "ffffff", alpha=0.6)
+    return sp
+
+
+def pioneer_boise():
+    """Boise, the city of trees, green along its river under the brown foothills."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["4f8bd2", "86b2e2", "c8dcee"], 0, 40)
+    sp.fill(s.poly([(-1, 34), (30, 22), (62, 28), (96, 18), (W + 1, 26), (W + 1, 46), (-1, 46)]), "wood", mode="flat",
+            outline=False, bias=0.2, texture=0.3, seed=980)
+    # The capitol dome among the trees.
+    sp.fill(s.rect(44, 34, 84, 52), "cream", mode="flat", bias=0.1)
+    sp.fill(s.ellipse(64, 30, 8, 7) & s.above(32), "cream", mode="vcyl", bias=0.1)
+    sp.fill(s.rect(62.5, 18, 65.5, 24), "cream", mode="flat", bias=0.1)
+    for x in range(48, 82, 5):
+        sp.fill(s.rect(x, 38, x + 1.6, 50), "cream", mode="flat", bias=-0.15, outline=False)
+    ground(sp, 52, "green", texture=0.35, seed=981)
+    rng = np.random.RandomState(982)
+    for x in list(range(4, 44, 9)) + list(range(88, 126, 9)):
+        sp.fill(s.circle(x, rng.randint(46, 52), rng.randint(5, 8)), "leaf", mode="flat", outline=False, texture=0.4, seed=x)
+    water(sp, 66, H, ["2c6a8a", "3e86a8", "c6e0ee"], seed=983)
+    return sp
+
+
+def pioneer_baker_city():
+    """Flagstaff Hill above Baker City: the old ruts winding down the sage-covered slope to the valley."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["3f7fcc", "73a6de", "b6d2ec"], 0, 40)
+    peaks = s.poly([(-1, 34), (16, 20), (30, 28), (48, 14), (66, 26), (84, 16), (104, 28), (W + 1, 22), (W + 1, 40), (-1, 40)])
+    sp.fill(peaks, "navy", mode="vcyl", bias=0.25, outline=False)
+    sp.put(peaks & s.above(22), "ffffff")
+    sp.fill(s.rect(-1, 38, W + 1, 50), "green", mode="flat", outline=False, texture=0.4, seed=990)
+    prairie(sp, 48, seed=991)
+    ruts = s.line([(10, 80), (34, 70), (62, 62), (92, 56), (128, 52)], 1.2) | s.line([(14, 80), (38, 71), (64, 63.5), (94, 57.5), (128, 54)], 1.2)
+    sp.put(ruts, RAMPS["wood"][2])
+    return sp
+
+
+def pioneer_the_dalles():
+    """The Columbia River at The Dalles, wide and blue between dry brown hills, Mount Hood beyond."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["4a88d0", "7eaee0", "c2daee"], 0, 40)
+    cone = s.poly([(70, 36), (90, 10), (94, 8), (98, 10), (118, 36)])
+    sp.fill(cone, "steel", mode="vcyl", bias=0.2, outline=False)
+    sp.put(cone & s.above(22), "ffffff")
+    hills = s.poly([(-1, 40), (24, 28), (52, 36), (76, 30), (104, 38), (W + 1, 32), (W + 1, 52), (-1, 52)])
+    sp.fill(hills, "wood", mode="flat", outline=False, bias=0.25, texture=0.35, seed=1000)
+    water(sp, 50, 66, ["2a5c90", "3e78b0", "d0e4f2"], seed=1001)
+    ground(sp, 66, "sage", texture=0.35, seed=1002)
+    # A raft with a wagon on it, floating down the river.
+    sp.fill(s.rect(30, 56, 52, 59), "wood", mode="flat")
+    stamp(sp, covered_wagon(), 41, 58)
+    return sp
+
+
+def pioneer_oregon_city():
+    """Willamette Falls at Oregon City, the end of the trail, firs on the bluffs."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["6c96c8", "98b8dc", "d0e0ec"], 0, 30)
+    cloud(sp, 30, 10, 1.2)
+    sp.fill(s.rect(-1, 22, W + 1, 44), "green", mode="flat", outline=False, texture=0.45, clump=1.4, seed=1010)
+    for x in range(4, 128, 8):
+        pine(sp, x, 30 + (x * 7) % 9, 16, seed=x)
+    falls = s.poly([(-1, 44), (W + 1, 40), (W + 1, 56), (-1, 58)])
+    sp.fill(falls, "white", mode="flat", outline=False, bias=-0.1)
+    rng = np.random.RandomState(1011)
+    for _ in range(50):
+        x = rng.randint(0, W)
+        sp.put(s.rect(x, 40, x + 1, 58) & falls, ["c0d8e8", "ffffff"][rng.randint(0, 2)])
+    sp.fill(s.rect(-1, 40, W + 1, 44), "black", mode="flat", bias=0.3, outline=False)
+    water(sp, 56, H, ["2a5470", "3c7090", "e0eef4"], seed=1012)
+    sp.put(s.rect(-1, 56, W + 1, 60), "ffffff", alpha=0.6)
+    return sp
+
+
+def tetons(sp, y, seed=0, snow=True):
+    """The Teton Range: a wall of jagged grey peaks, the Grand in the middle."""
+    s = sp.s
+    peaks = s.poly([(-1, y), (8, y - 12), (14, y - 9), (24, y - 26), (30, y - 20), (38, y - 38), (42, y - 34), (46, y - 40),
+                    (52, y - 28), (60, y - 32), (70, y - 18), (80, y - 22), (92, y - 8), (104, y - 12), (W + 1, y - 2), (W + 1, y)])
+    sp.fill(peaks, "steel", mode="vcyl", bias=0.0, texture=0.25, clump=1.5, seed=seed, outline=False)
+    if snow:
+        sp.put(peaks & s.above(y - 27), "ffffff", alpha=0.9)
+        for x, h in ((26, 18), (40, 26), (58, 20), (78, 12)):
+            sp.put(s.line([(x, y - h - 4), (x + 3, y - h + 10)], 0.6) & peaks, "f2f6fa")
+    return peaks
+
+
+def bigsky_jackson():
+    """Jackson's town square: an arch of shed elk antlers, the boardwalk and the hills behind."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["3f7ccc", "78a8e0", "c4dcf0"], 0, 44)
+    sp.fill(s.poly([(-1, 44), (20, 26), (40, 34), (70, 20), (100, 32), (W + 1, 24), (W + 1, 48), (-1, 48)]), "leaf",
+            mode="flat", outline=False, texture=0.4, seed=1100)
+    for x0 in (4, 74, 98):
+        sp.fill(s.rect(x0, 40, x0 + 22, 60), "wood", mode="flat", texture=0.3, seed=x0, outline=False)
+        sp.fill(s.rect(x0 - 1, 37, x0 + 23, 41), "brown", mode="flat", outline=False)
+        sp.put(s.rect(x0 + 4, 46, x0 + 9, 53) | s.rect(x0 + 13, 46, x0 + 18, 53), "ffe9a0")
+    ground(sp, 60, "cream", seed=1101)
+    arch = s.empty()
+    for k in range(17):
+        a = math.pi * k / 16
+        arch |= s.circle(50 - math.cos(a) * 18, 64 - math.sin(a) * 26, 3.2)
+    arch &= ~s.ellipse(50, 66, 12, 21)
+    sp.fill(arch, "cream", mode="flat", bias=-0.05, texture=0.45, clump=1.2, seed=1102)
+    return sp
+
+
+def bigsky_jenny_lake():
+    """The Grand Teton rising straight up behind Jenny Lake."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["2f6cc0", "6a9ad8", "b8d4ee"], 0, 46)
+    cloud(sp, 100, 10, 1.0)
+    tetons(sp, 50, seed=1110)
+    sp.fill(s.rect(-1, 46, W + 1, 54), "green", mode="flat", outline=False, texture=0.45, seed=1111)
+    for x in range(2, 128, 7):
+        pine(sp, x, 52 + (x * 5) % 4, 10, seed=x + 1110)
+    water(sp, 56, H, ["1e5a8a", "3a86b8", "d8ecf8"], seed=1112)
+    return sp
+
+
+def bigsky_old_faithful():
+    """Old Faithful going up, white against the blue, the inn's roof in the pines."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["3878c8", "74a4dc", "c0d8ee"], 0, 56)
+    for x in range(0, 128, 6):
+        pine(sp, x, 56, 12 + (x * 3) % 6, seed=x + 1120)
+    sp.fill(s.poly([(92, 50), (104, 38), (116, 50)]), "brown", mode="flat", outline=False)
+    sp.fill(s.rect(94, 50, 114, 56), "wood", mode="flat", outline=False)
+    ground(sp, 56, "cream", seed=1121)
+    plume = s.poly([(42, 64), (40, 40), (34, 24), (38, 12), (46, 6), (54, 10), (58, 22), (54, 40), (52, 64)])
+    sp.fill(plume | s.circle(38, 16, 7) | s.circle(52, 12, 8) | s.circle(30, 26, 5) | s.circle(58, 24, 5), "white",
+            mode="vcyl", bias=0.1, outline=False)
+    sp.fill(s.poly([(44, 64), (45.5, 30), (48.5, 30), (50, 64)]), "white", mode="flat", outline=False, bias=0.2)
+    sp.fill(s.ellipse(47, 65, 18, 4), "cream", mode="flat", outline=False, bias=0.15)
+    stamp(sp, bison(), 92, 64)
+    return sp
+
+
+def bigsky_grand_prismatic():
+    """Grand Prismatic Spring from above: rings of blue, green, yellow and orange in a cloud of steam."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["5a8ccc", "92b8e0", "d4e4f2"], 0, 24)
+    for x in range(0, 128, 7):
+        pine(sp, x, 24, 8, seed=x + 1130)
+    ground(sp, 22, "cream", seed=1131)
+    for (rx, ry), color in zip(((60, 24), (52, 20), (44, 17), (36, 14), (26, 10), (16, 6)),
+                               ("b8502a", "ec8233", "e5c13a", "8cc06a", "3aa0c8", "1f6fae")):
+        sp.put(s.ellipse(64, 52, rx, ry), color)
+    sp.put(s.ellipse(50, 44, 30, 8), "ffffff", alpha=0.5)
+    sp.put(s.ellipse(80, 50, 22, 5), "ffffff", alpha=0.35)
+    return sp
+
+
+def bigsky_canyon():
+    """The Lower Falls dropping into the yellow-walled Grand Canyon of the Yellowstone."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["3c78c8", "76a6dc", "c2d8ee"], 0, 20)
+    for x in range(0, 128, 6):
+        pine(sp, x, 20, 9, seed=x + 1140)
+    left = s.poly([(-1, 18), (40, 18), (50, 40), (54, 80), (-1, 81)])
+    right = s.poly([(W + 1, 18), (80, 18), (72, 40), (70, 80), (W + 1, 81)])
+    sp.fill(left | right, "gold", mode="vcyl", bias=0.1, texture=0.4, clump=1.5, seed=1141, outline=False)
+    sp.put((left | right) & s.rect(-1, 30, W + 1, 34), RAMPS["orange"][2], alpha=0.6)
+    sp.put((left | right) & s.rect(-1, 52, W + 1, 55), RAMPS["cream"][3], alpha=0.6)
+    falls = s.poly([(56, 22), (66, 22), (66, 66), (56, 66)])
+    sp.fill(falls, "white", mode="flat", outline=False)
+    sp.fill(s.poly([(40, 18), (80, 18), (72, 40), (66, 22), (56, 22), (50, 40)]), "green", mode="flat", outline=False, seed=1142, texture=0.4)
+    sp.fill(s.poly([(54, 66), (70, 66), (70, 81), (54, 81)]), "cyan", mode="vcyl", outline=False)
+    sp.put(s.ellipse(61, 68, 10, 3), "ffffff", alpha=0.7)
+    return sp
+
+
+def bigsky_mammoth():
+    """Mammoth Hot Springs: terraces of white travertine stepping down the hill."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["4a84cc", "84b0e0", "c8dcf0"], 0, 30)
+    sp.fill(s.poly([(-1, 30), (30, 16), (70, 24), (100, 12), (W + 1, 22), (W + 1, 34), (-1, 34)]), "sage", mode="flat",
+            outline=False, texture=0.4, seed=1150)
+    sp.fill(s.rect(-1, 33, W + 1, H + 1), "cream", mode="flat", outline=False, bias=-0.1, texture=0.35, seed=1156)
+    for k, (x0, x1, y) in enumerate(((10, 118, 34), (14, 108, 44), (22, 98, 54), (30, 90, 64), (40, 82, 72))):
+        step = s.poly([(x0, y), (x1, y), (x1 + 4, y + 10), (x0 - 4, y + 10)])
+        sp.fill(step, "white", mode="vcyl", bias=0.05, texture=0.2, seed=1151 + k, outline=False)
+        sp.put(s.rect(x0, y + 1, x1, y + 3), ["d9b07a", "e8c088", "c48a5a"][k % 3], alpha=0.8)
+        sp.put(s.rect(x0 + 4, y - 0.5, x1 - 4, y + 1), "7fc8e0", alpha=0.7)
+    sp.put(s.ellipse(40, 30, 14, 5), "ffffff", alpha=0.45)
+    return sp
+
+
+def bigsky_helena():
+    """Helena: the capitol's copper dome and the old cathedral spires under the hills."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["3f78c4", "7aa8dc", "c6dcf0"], 0, 48)
+    sp.fill(s.poly([(-1, 46), (24, 30), (50, 38), (82, 22), (W + 1, 36), (W + 1, 50), (-1, 50)]), "sage", mode="flat",
+            outline=False, texture=0.4, seed=1160)
+    sp.fill(s.rect(-1, 48, W + 1, H + 1), "sage", mode="flat", outline=False, bias=-0.1, texture=0.35, seed=1163)
+    for x in (30, 40):
+        sp.fill(s.poly([(x, 52), (x, 24), (x + 3, 14), (x + 6, 24), (x + 6, 52)]), "steel", mode="vcyl", outline=False)
+    sp.fill(s.rect(64, 44, 112, 62), "cream", mode="vcyl", outline=False)
+    sp.fill(s.rect(80, 34, 96, 44), "cream", mode="vcyl", outline=False)
+    sp.fill(s.ellipse(88, 34, 8, 8) & s.above(34), "green", mode="vcyl", bias=0.1, outline=False)
+    for x in range(67, 110, 5):
+        sp.put(s.rect(x, 48, x + 1.5, 60), RAMPS["cream"][1])
+    building(sp, 2, 50, 24, 64, ramp="brown", seed=1161)
+    ground(sp, 62, "leaf", seed=1162)
+    return sp
+
+
+def bigsky_lake_mcdonald():
+    """Lake McDonald: red, green and blue pebbles under clear water, the peaks beyond."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["3470c0", "6c9cd8", "b8d4ee"], 0, 30)
+    peaks = s.poly([(-1, 30), (14, 14), (26, 22), (44, 6), (60, 20), (78, 10), (96, 22), (112, 12), (W + 1, 24), (W + 1, 32), (-1, 32)])
+    sp.fill(peaks, "steel", mode="vcyl", outline=False, texture=0.3, seed=1170)
+    sp.put(peaks & s.above(14), "ffffff")
+    sp.fill(s.rect(-1, 28, W + 1, 36), "green", mode="flat", outline=False, texture=0.45, seed=1171)
+    water(sp, 36, 52, ["2a6c96", "4a8cb8", "d8ecf8"], seed=1172)
+    sp.put(s.rect(-1, 52, W + 1, H + 1), "6fa9b8")
+    rng = np.random.RandomState(1173)
+    for _ in range(140):
+        x, y = rng.randint(0, W), rng.randint(52, H)
+        r = 1.2 + (y - 52) / 12
+        color = ["b0443a", "4a8a4c", "3a5f9e", "c87a3a", "7a4a8a"][rng.randint(0, 5)]
+        sp.put(s.ellipse(x, y, r * 1.3, r), color)
+    sp.put(s.rect(-1, 52, W + 1, H + 1), "9fd8f0", alpha=0.25)
+    return sp
+
+
+def bigsky_logan_pass():
+    """Logan Pass: a mountain goat on the meadow, the Garden Wall and Going-to-the-Sun Road behind."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["2e68bc", "6496d4", "b0ceec"], 0, 40)
+    cloud(sp, 30, 12, 1.1)
+    wall = s.poly([(-1, 44), (10, 20), (22, 26), (36, 8), (50, 18), (64, 12), (82, 26), (98, 16), (116, 28), (W + 1, 22), (W + 1, 50), (-1, 50)])
+    sp.fill(wall, "steel", mode="vcyl", outline=False, texture=0.3, clump=1.5, seed=1180)
+    sp.put(wall & s.above(18), "ffffff")
+    sp.put(s.line([(-1, 40), (40, 34), (80, 38), (W + 1, 32)], 0.8), "8a8496")
+    ground(sp, 48, "leaf", seed=1181)
+    rng = np.random.RandomState(1182)
+    for _ in range(60):
+        x, y = rng.randint(0, W), rng.randint(50, H)
+        sp.put(s.rect(x, y, x + 1, y + 1), ["fff28a", "f0a0c8", "ffffff", "c8a0f0"][rng.randint(0, 4)])
+    stamp(sp, goat(), 70, 70)
+    return sp
+
+
+def bigsky_st_mary():
+    """Wild Goose Island, a little tuft of trees in the wind-ruffled blue of St. Mary Lake."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["3a74c4", "78a6dc", "c4dcf0"], 0, 40)
+    mts = s.poly([(-1, 42), (16, 18), (30, 28), (50, 10), (70, 26), (90, 14), (110, 30), (W + 1, 24), (W + 1, 44), (-1, 44)])
+    sp.fill(mts, "steel", mode="vcyl", outline=False, texture=0.3, seed=1190)
+    sp.put(mts & s.above(20), "ffffff")
+    sp.put(mts & s.below(34), RAMPS["leaf"][1], alpha=0.7)
+    water(sp, 42, H, ["1f4f86", "2f6aa8", "d0e4f4"], seed=1191)
+    sp.fill(s.ellipse(64, 54, 9, 2.2), "cream", mode="flat", outline=False, bias=-0.1)
+    for x in (58, 62, 66, 70):
+        pine(sp, x, 54, 8 + (x % 3), seed=x + 1192)
+    return sp
+
+
+def atl_dunes(sp, y, seed=0):
+    """A sandy dune line with sea oats along it."""
+    s = sp.s
+    dune = s.poly([(-1, y + 4), (20, y - 2), (44, y + 2), (70, y - 4), (96, y + 1), (W + 1, y - 2), (W + 1, H + 1), (-1, H + 1)])
+    sp.fill(dune, "cream", mode="flat", outline=False, texture=0.35, clump=1.5, seed=seed)
+    return dune
+
+
+def atl_hatteras():
+    """The black-and-white spiral of the Hatteras lighthouse above the dunes."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["3a7cc8", "78aade", "c8e0f2"], 0, 60)
+    cloud(sp, 24, 14, 1.0)
+    cloud(sp, 104, 22, 0.8)
+    water(sp, 54, 70, ["2a6ea8", "3f8cc4", "e8f4fc"], seed=1201)
+    atl_dunes(sp, 62, seed=1202)
+    tower = s.poly([(58, 12), (70, 12), (73, 66), (55, 66)])
+    sp.fill(tower, "white", mode="vcyl", outline=False)
+    for k in range(5):
+        y0 = 14 + k * 11
+        sp.put(s.poly([(50, y0), (78, y0 + 6), (78, y0 + 11), (50, y0 + 5)]) & tower, RAMPS["black"][2])
+    sp.fill(s.rect(57, 6, 71, 12), "gold", mode="flat", outline=False, bias=0.2)
+    sp.fill(s.poly([(56, 6), (64, 1), (72, 6)]), "black", mode="flat", outline=False)
+    sp.fill(s.rect(53, 64, 75, 70), "red", mode="flat", outline=False, bias=-0.1)
+    for x in (12, 26, 96, 112):
+        stamp(sp, seaoats(), x, 72 + x % 5)
+    return sp
+
+
+def atl_kitty_hawk():
+    """A glider over the big sand hill at Kill Devil Hills, the granite monument on top."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["2f72c4", "6ea2da", "bcd8f0"], 0, 72)
+    cloud(sp, 96, 12, 1.1)
+    hill = s.ellipse(44, 80, 62, 30)
+    sp.fill(hill, "leaf", mode="vcyl", outline=False, texture=0.45, seed=1211, bias=0.1)
+    sp.fill(s.poly([(38, 52), (50, 52), (48, 32), (40, 32)]), "white", mode="vcyl", outline=False, bias=-0.1)
+    sp.fill(s.poly([(39, 32), (44, 26), (49, 32)]), "white", mode="flat", outline=False, bias=-0.2)
+    sp.fill(s.rect(-1, 70, W + 1, H + 1), "cream", mode="flat", outline=False, texture=0.35, seed=1212)
+    stamp(sp, glider(0), 94, 44)
+    return sp
+
+
+def atl_beaufort_nc():
+    """Wild ponies on the island across from Beaufort's sailboats."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["4a84cc", "88b2e0", "d4e4f2"], 0, 40)
+    water(sp, 40, 66, ["2a6ea8", "4a8cc0", "e0f0fa"], seed=1221)
+    for x in (24, 60, 98):
+        sp.fill(s.poly([(x - 10, 44), (x + 10, 44), (x + 7, 48), (x - 7, 48)]), "white", mode="flat", outline=False, bias=-0.1)
+        sp.fill(s.poly([(x, 20), (x, 43), (x + 11, 43)]), "white", mode="flat", outline=False)
+        sp.put(s.rect(x - 0.5, 18, x + 0.5, 44), RAMPS["wood"][1])
+    atl_dunes(sp, 58, seed=1222)
+    for x, flip in ((40, 0), (76, 1)):
+        body = s.ellipse(x, 66, 8, 3.6)
+        neck = s.poly([(x + (6 if not flip else -6), 64), (x + (11 if not flip else -11), 57), (x + (14 if not flip else -14), 59), (x + (9 if not flip else -9), 66)])
+        legs = s.rect(x - 6, 68, x - 4.6, 75) | s.rect(x + 4.6, 68, x + 6, 75)
+        sp.fill(body | neck | legs, "brown", mode="vcyl", outline=False, bias=0.05 * flip)
+        sp.put(s.line([(x + (9 if not flip else -9), 58), (x + (5 if not flip else -5), 63)], 0.8), RAMPS["black"][1])
+    return sp
+
+
+def atl_wilmington():
+    """The riverfront at sunset, an old battleship moored across the Cape Fear River."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["3a4a8a", "a0608a", "f0a070", "ffd8a0"], 0, 52)
+    sun(sp, 92, 40, 7)
+    ship = s.poly([(14, 44), (90, 44), (84, 52), (20, 52)])
+    sp.fill(ship, "steel", mode="flat", outline=False, bias=-0.2)
+    sp.fill(s.rect(36, 34, 64, 44) | s.rect(46, 24, 54, 34) | s.rect(49, 14, 51, 24), "steel", mode="flat", outline=False, bias=-0.3)
+    sp.put(s.rect(66, 41, 84, 42) | s.rect(18, 41, 32, 42), RAMPS["steel"][1])
+    water(sp, 52, H, ["5a4a7a", "a06a7a", "ffc890"], seed=1231)
+    sp.fill(s.rect(-1, 66, W + 1, 70), "wood", mode="flat", outline=False, texture=0.4, seed=1232)
+    for x in range(4, 128, 20):
+        sp.fill(s.rect(x, 70, x + 2, H + 1), "brown", mode="flat", outline=False)
+    return sp
+
+
+def atl_myrtle_beach():
+    """The big wheel on the boardwalk and a long, crowded beach."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["2f78cc", "6aa8e0", "c4e0f4"], 0, 48)
+    sun(sp, 18, 14, 6)
+    cx, cy, r = 86, 30, 22
+    ring = s.circle(cx, cy, r) & ~s.circle(cx, cy, r - 2)
+    for k in range(12):
+        a = 2 * math.pi * k / 12
+        ring |= s.line([(cx, cy), (cx + math.cos(a) * r, cy + math.sin(a) * r)], 0.4)
+    sp.put(ring, "f3f1fa")
+    for k in range(12):
+        a = 2 * math.pi * k / 12 + 0.13
+        sp.put(s.rect(cx + math.cos(a) * r - 1.6, cy + math.sin(a) * r, cx + math.cos(a) * r + 1.6, cy + math.sin(a) * r + 3),
+               ["d6404c", "e5a530", "4466cc", "4ba65a"][k % 4])
+    sp.put(s.poly([(cx, cy), (cx - 10, 56), (cx + 10, 56)]) & ~s.poly([(cx, cy + 4), (cx - 7, 56), (cx + 7, 56)]), "c1c4d8")
+    water(sp, 48, 58, ["2a74b0", "48a0d0", "f0fafe"], seed=1241)
+    sp.fill(s.rect(-1, 58, W + 1, H + 1), "cream", mode="flat", outline=False, texture=0.3, seed=1242)
+    rng = np.random.RandomState(1243)
+    for _ in range(9):
+        x, y = rng.randint(4, 124), rng.randint(62, 76)
+        sp.put(s.poly([(x - 5, y), (x, y - 4), (x + 5, y)]), ["d6404c", "e5a530", "4466cc", "e8739a"][rng.randint(0, 4)])
+        sp.put(s.rect(x, y, x + 0.8, y + 4), "6e3a2c")
+    return sp
+
+
+def atl_charleston():
+    """Rainbow Row: pastel houses along the old harbour street."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["3c7cc8", "7aaade", "cce2f4"], 0, 60)
+    cloud(sp, 30, 10, 0.9)
+    colors = ["f7a0bd", "f9d48a", "a3d8c8", "c8b0ec", "f6b994", "9fc8ee", "f3f1fa", "b5ec98"]
+    x = -2
+    for k, c in enumerate(colors):
+        w = 15 + (k * 7) % 5
+        top = 22 + (k * 5) % 9
+        sp.put(s.rect(x, top, x + w, 68), c)
+        sp.put(s.rect(x, top - 2, x + w, top), "6e6a8a")
+        for wy in (top + 5, top + 17, top + 29):
+            for wx in (x + 3, x + w - 6):
+                sp.put(s.rect(wx, wy, wx + 3, wy + 6), "3a3a5a")
+                sp.put(s.rect(wx - 1, wy, wx, wy + 6) | s.rect(wx + 3, wy, wx + 4, wy + 6), "2e7349")
+        x += w
+    sp.fill(s.rect(-1, 68, W + 1, H + 1), "steel", mode="flat", outline=False, texture=0.3, seed=1251)
+    stamp(sp, palm(), 120, 72)
+    return sp
+
+
+def atl_savannah():
+    """A square under live oaks hung with grey moss."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["5a8ccc", "9cc0e4", "e0ecf6"], 0, 62)
+    sp.fill(s.rect(52, 30, 76, 62), "cream", mode="vcyl", outline=False)
+    sp.fill(s.poly([(50, 30), (64, 20), (78, 30)]), "cream", mode="flat", outline=False, bias=-0.2)
+    for x in range(55, 76, 5):
+        sp.put(s.rect(x, 34, x + 1.5, 60), RAMPS["cream"][1])
+    ground(sp, 60, "leaf", seed=1261)
+    sp.fill(s.rect(-1, 66, W + 1, 70), "cream", mode="flat", outline=False, bias=-0.1)
+    canopy = s.ellipse(12, 14, 34, 16) | s.ellipse(116, 12, 32, 16) | s.ellipse(64, 2, 40, 10)
+    sp.fill(canopy, "leaf", mode="vcyl", outline=False, texture=0.55, clump=1.4, seed=1262, bias=-0.15)
+    sp.fill(s.poly([(14, 66), (20, 66), (22, 20), (12, 20)]) | s.poly([(108, 66), (114, 66), (116, 20), (106, 20)]),
+            "brown", mode="vcyl", outline=False, texture=0.3, seed=1263)
+    rng = np.random.RandomState(1264)
+    for _ in range(40):
+        x = rng.randint(0, W)
+        y0 = 10 + rng.randint(0, 14)
+        if canopy[min(H - 1, y0), x]:
+            sp.put(s.line([(x, y0), (x + rng.uniform(-1, 1), y0 + rng.randint(6, 16))], 0.5), "a3ad8e", alpha=0.85)
+    return sp
+
+
+def atl_jekyll_island():
+    """Driftwood Beach: bleached oak trunks lying on the sand at low tide."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["e8a070", "f4c890", "fbe6c0"], 0, 44)
+    sun(sp, 96, 36, 8, color="fff4d0", glow="ffd8a0")
+    water(sp, 44, 54, ["b08a7a", "d8a888", "fff0d8"], seed=1271)
+    sp.fill(s.rect(-1, 54, W + 1, H + 1), "cream", mode="flat", outline=False, texture=0.3, seed=1272, bias=-0.1)
+    trunk = s.poly([(16, 72), (56, 64), (60, 70), (18, 79)])
+    branches = s.line([(40, 70), (34, 46), (28, 34)], 2.4) | s.line([(34, 48), (44, 36)], 1.6) | \
+        s.line([(28, 36), (20, 28)], 1.3) | s.line([(54, 67), (70, 52)], 1.8) | s.line([(70, 52), (78, 46)], 1.2)
+    sp.fill(trunk | branches, "white", mode="vcyl", outline=False, bias=-0.15, texture=0.35, seed=1273)
+    sp.put(s.line([(12, 74), (6, 60)], 1.6) | s.line([(96, 70), (122, 65)], 2.0), RAMPS["white"][2])
+    return sp
+
+
+def atl_st_augustine():
+    """The old stone fort's corner bastion and watchtower over Matanzas Bay."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["3474c4", "74a6dc", "c8e0f2"], 0, 50)
+    cloud(sp, 100, 12, 1.0)
+    water(sp, 44, H, ["2a74a8", "4892c4", "e8f6fc"], seed=1281)
+    wall = s.poly([(-1, 34), (60, 34), (90, 52), (90, 72), (-1, 72)])
+    sp.fill(wall, "cream", mode="vcyl", outline=False, texture=0.5, clump=1.2, seed=1282, bias=-0.05)
+    sp.put(s.rect(-1, 34, 60, 37), RAMPS["cream"][4])
+    for x in range(2, 60, 10):
+        sp.put(s.rect(x, 30, x + 6, 34), RAMPS["cream"][2])
+    sp.fill(s.rect(70, 30, 80, 44), "cream", mode="vcyl", outline=False, bias=-0.1)
+    sp.fill(s.ellipse(75, 30, 6, 3), "cream", mode="flat", outline=False, bias=-0.25)
+    sp.put(s.rect(73, 34, 77, 40), "3a3a5a")
+    sp.put(s.rect(48, 14, 49, 34), RAMPS["wood"][1])
+    sp.put(s.rect(49, 14, 60, 18), "d6404c")
+    sp.put(s.rect(49, 18, 60, 22), "f7cf4a")
+    sp.put(s.rect(49, 22, 60, 26), "d6404c")
+    return sp
+
+
+# --- The Lincoln Highway ----------------------------------------------------------
+
+
+def lh_times_square():
+    """Times Square at dusk: tall towers hung with bright signs, yellow cabs."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["2c2a5a", "5a3f7a", "a2577a", "e48a6a"], 0, 60)
+    rng = np.random.RandomState(1401)
+    for i, (x0, top, x1) in enumerate([(-2, 14, 18), (18, 4, 34), (34, 20, 48), (80, 18, 94), (94, 2, 112), (112, 12, 130)]):
+        building(sp, x0, top, x1, 66, "navy", windows="ffe9a0", seed=1402 + i, lit=0.3)
+    # The signs, in every colour, on the towers either side.
+    colors = ["f24a6a", "ffd23a", "3ad6f2", "6af24a", "f29a3a", "c86af2"]
+    for i, (x0, y0, w, h) in enumerate([(2, 22, 14, 8), (20, 10, 12, 14), (21, 30, 11, 6), (36, 28, 10, 9),
+                                         (82, 26, 10, 7), (96, 8, 14, 10), (97, 22, 12, 12), (114, 18, 12, 9),
+                                         (2, 40, 13, 6), (96, 40, 13, 7)]):
+        c = colors[i % len(colors)]
+        sp.put(s.rect(x0 - 1, y0 - 1, x0 + w + 1, y0 + h + 1), "1a1830")
+        sp.put(s.rect(x0, y0, x0 + w, y0 + h), c)
+        for _ in range(3):
+            x = x0 + rng.randint(1, max(2, w - 3))
+            y = y0 + rng.randint(1, max(2, h - 2))
+            sp.put(s.rect(x, y, x + 2, y + 1), "ffffff")
+    # The far end of the square, the street and the cabs.
+    building(sp, 48, 30, 80, 66, "purple", windows="ffe9a0", seed=1410, lit=0.4)
+    sp.put(s.rect(-1, 66, W + 1, H + 1), "3a3a4a")
+    sp.put(s.rect(-1, 72, W + 1, 73), "e0b23a")
+    for x in (20, 70, 104):
+        cab = s.rect(x, 67, x + 14, 72, r=1.5) | s.rect(x + 3, 64.5, x + 10, 67.5, r=1)
+        sp.fill(cab, "gold", mode="hcyl", bias=0.1)
+        sp.put(s.rect(x + 4, 65.2, x + 9, 66.8), "9ad0ee")
+        for wx in (x + 3, x + 11):
+            sp.put(s.circle(wx, 72.5, 1.6), "1a1830")
+    return sp
+
+
+def lh_lancaster():
+    """Farm country: a horse and buggy passing a stone barn and silos."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["6aa4dc", "9cc4e8", "d6e8f4"], 0, 48)
+    cloud(sp, 30, 12, 1.0)
+    cloud(sp, 96, 8, 0.8)
+    sp.fill(s.ellipse(40, 56, 80, 12), "leaf", mode="flat", outline=False, texture=0.3, seed=1421, bias=0.1)
+    ground(sp, 52, "leaf", seed=1422)
+    # Rows of crops running away up the hill.
+    for i in range(7):
+        sp.put(s.line([(0, 56 + i * 3.4), (W, 54 + i * 3.8)], 0.5), RAMPS["green"][1])
+    stamp(sp, barn(), 84, 54)
+    stamp(sp, silo(), 104, 54)
+    stamp(sp, silo(), 112, 53)
+    # The road, and the buggy: a black box on tall wheels behind a brown horse.
+    sp.put(s.rect(-1, 70, W + 1, 76), "6e6a64")
+    sp.fill(s.rect(30, 56, 46, 68, r=1.5), "black", mode="hcyl", bias=0.2)
+    sp.put(s.rect(32, 58, 38, 63), "3a3a4a")
+    for cx in (33, 44):
+        sp.put(s.circle(cx, 70, 4) & ~s.circle(cx, 70, 3), "1a1828")
+        sp.put(s.line([(cx - 3, 70), (cx + 3, 70)], 0.3) | s.line([(cx, 67), (cx, 73)], 0.3), "4a4a5a")
+    horse = s.ellipse(56, 63, 6, 3.2) | s.poly([(60, 62), (64, 56), (66, 57.5), (63, 63)])
+    horse |= s.rect(51.5, 64, 52.8, 71) | s.rect(54, 64, 55.3, 71) | s.rect(58, 64, 59.3, 71) | s.rect(60, 64, 61.3, 71)
+    sp.fill(horse, "brown", mode="flat", bias=0.05)
+    sp.put(s.line([(46, 62), (52, 62)], 0.4), "2a2228")
+    sp.put(s.rect(-1, 76, W + 1, H + 1), RAMPS["leaf"][2])
+    return sp
+
+
+def lh_gettysburg():
+    """The battlefield: a split-rail fence, a cannon and the monuments on the ridge."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["7aaede", "a8c8ea", "e8eef4"], 0, 46)
+    cloud(sp, 92, 12, 1.1)
+    sp.fill(s.ellipse(64, 50, 90, 8), "green", mode="flat", outline=False, texture=0.3, seed=1431, bias=-0.1)
+    for x in (12, 28, 46, 110, 120):
+        sp.fill(s.ellipse(x, 42, 6, 5) | s.ellipse(x + 4, 44, 5, 4), "green", mode="vcyl", outline=False,
+                texture=0.4, seed=1432 + x, bias=-0.15)
+    # A monument with a figure on top, and a domed one along the ridge.
+    sp.fill(s.rect(70, 26, 76, 46), "cream", mode="vcyl", bias=-0.05)
+    sp.fill(s.rect(68, 44, 78, 48), "cream", mode="vcyl")
+    sp.fill(s.rect(71.5, 20, 74.5, 26) | s.circle(73, 18.5, 1.6), "steel", mode="flat")
+    sp.fill(s.rect(88, 36, 100, 48), "cream", mode="vcyl", bias=-0.1)
+    sp.fill(s.ellipse(94, 36, 6, 4) & s.above(36), "sage", mode="vcyl")
+    ground(sp, 48, "leaf", seed=1433)
+    # The split-rail fence zig-zagging across the field.
+    for i, x in enumerate(range(-4, W + 8, 12)):
+        y = 60 + (i % 2) * 2
+        sp.put(s.line([(x, y), (x + 12, y + (2 if i % 2 == 0 else -2))], 0.6), RAMPS["wood"][2])
+        sp.put(s.line([(x, y - 3), (x + 12, y - 3 + (2 if i % 2 == 0 else -2))], 0.6), RAMPS["wood"][3])
+    # A cannon on its wooden carriage.
+    sp.fill(s.poly([(20, 66), (44, 62), (45, 64.5), (21, 69)]), "black", mode="vcyl", bias=0.2)
+    sp.fill(s.rect(22, 67, 34, 70), "wood", mode="flat")
+    sp.put(s.circle(30, 71, 4.5) & ~s.circle(30, 71, 3.5), RAMPS["wood"][1])
+    sp.put(s.line([(26, 71), (34, 71)], 0.4) | s.line([(30, 67), (30, 75)], 0.4), RAMPS["wood"][2])
+    return sp
+
+
+def lh_pittsburgh():
+    """Three rivers, yellow bridges, and the city's towers on the point."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["5a8ccc", "8cb4e0", "d8e6f2"], 0, 50)
+    cloud(sp, 24, 10, 1.0)
+    # The steep green hill across the river, with the incline running up it.
+    sp.fill(s.poly([(70, 52), (100, 18), (W + 1, 14), (W + 1, 52)]), "green", mode="vcyl", outline=False,
+            texture=0.4, seed=1441, bias=-0.1)
+    sp.put(s.line([(82, 52), (112, 18)], 0.6), RAMPS["steel"][1])
+    sp.fill(s.rect(94, 34, 100, 39), "red", mode="flat")
+    # The towers on the point.
+    for i, (x0, top, x1) in enumerate([(4, 24, 12), (12, 14, 20), (20, 26, 27), (27, 8, 34), (34, 20, 42), (42, 30, 50), (50, 22, 58)]):
+        building(sp, x0, top, x1, 52, "steel" if i % 2 else "navy", windows="eaf6ff", seed=1442 + i, lit=0.3)
+    water(sp, 52, H, ["2e5f7e", "3f7896", "a8cbe4"], seed=1450)
+    # A yellow bridge with its suspension curves.
+    sp.put(s.rect(-1, 58, 80, 60), "e8b830")
+    for x0 in (0, 40):
+        for k in range(21):
+            t = k / 20
+            x = x0 + t * 40
+            y = 58 - 10 * (1 - (2 * t - 1) ** 2)
+            sp.put(s.rect(x, y, x + 1.5, y + 1.2), "e8b830")
+            if k % 4 == 0:
+                sp.put(s.rect(x, y, x + 0.5, 58), "c89820")
+    for x in (0, 40, 80):
+        sp.put(s.rect(x - 1, 44, x + 1.5, 60), "c89820")
+    return sp
+
+
+def lh_ames():
+    """The Iowa prairie: corn to the horizon and a bell tower over the trees."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["5a96d8", "8cb8e6", "dceaf4"], 0, 48)
+    cloud(sp, 20, 14, 1.2)
+    cloud(sp, 74, 8, 0.9)
+    for x in range(-4, W + 4, 9):
+        sp.fill(s.ellipse(x, 46, 7, 4.5), "green", mode="vcyl", outline=False, texture=0.4, seed=1460 + x, bias=-0.2)
+    sp.fill(s.rect(92, 16, 100, 46), "brown", mode="vcyl", bias=0.05)
+    sp.fill(s.poly([(91, 16), (96, 8), (101, 16)]), "sage", mode="flat")
+    sp.put(s.rect(94, 20, 98, 26), "3a2a2a")
+    sp.put(s.circle(96, 30, 2), "fff4d0")
+    ground(sp, 48, "gold", seed=1461)
+    # Rows of corn, tall in the front.
+    rng = np.random.RandomState(1462)
+    for row, y in enumerate((54, 60, 67, 75)):
+        for x in range(-2, W + 2, 4 + row):
+            h = 4 + row * 2.4
+            sp.put(s.line([(x, y), (x + rng.uniform(-0.6, 0.6), y - h)], 0.4 + row * 0.15), RAMPS["leaf"][2 + row % 2])
+            sp.put(s.line([(x, y - h * 0.5), (x + 2 + row, y - h * 0.8)], 0.3), RAMPS["leaf"][3])
+            if row >= 2 and rng.rand() < 0.5:
+                sp.put(s.ellipse(x + 0.8, y - h * 0.55, 0.8, 1.6), RAMPS["gold"][3])
+    return sp
+
+
+def lh_north_platte():
+    """A big rail yard on the plains: long trains under a wide sky at sunset."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["4a5a9a", "9a6a9a", "e8906a", "f8c87a"], 0, 56)
+    sun(sp, 96, 50, 7, color="fff0b0", glow="f8a060")
+    ground(sp, 54, "sage", seed=1471)
+    for y in (60, 66, 73):
+        sp.put(s.rect(-1, y, W + 1, y + 0.6), "6a5a50")
+        sp.put(s.rect(-1, y + 1.4, W + 1, y + 2), "6a5a50")
+    colors = ["a8503a", "3a5a7a", "c89a3a", "5a6a4a", "8a3a3a"]
+    for row, (y, x0) in enumerate(((60, -6), (66, 20), (73, -12))):
+        for k in range(9):
+            x = x0 + k * 17
+            sp.put(s.rect(x, y - 7, x + 15, y, r=0.6), colors[(k + row) % len(colors)])
+            sp.put(s.rect(x, y - 7, x + 15, y - 6), "2a2228", alpha=0.3)
+            sp.put(s.circle(x + 3, y + 0.6, 1) | s.circle(x + 12, y + 0.6, 1), "2a2228")
+    # A tall water tower against the sunset.
+    sp.put(s.rect(20, 34, 21, 54) | s.rect(27, 34, 28, 54), "3a3040")
+    sp.put(s.ellipse(24, 30, 7, 6), "3a3040")
+    return sp
+
+
+def lh_cheyenne():
+    """Frontier days: a rodeo rider on a bucking horse, the grandstand behind."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["4a8ad6", "88b4e4", "d8e8f4"], 0, 42)
+    cloud(sp, 100, 10, 1.0)
+    sp.fill(s.rect(-1, 30, W + 1, 44), "cream", mode="flat", outline=False)
+    for x in range(0, W, 4):
+        sp.put(s.rect(x, 32, x + 2, 42), ["e86a5a", "4a6ad6", "f2d24a", "ffffff"][(x // 4) % 4])
+    sp.put(s.rect(-1, 28, W + 1, 31), "8a3a3a")
+    ground(sp, 44, "wood", seed=1481)
+    sp.put(s.rect(-1, 52, W + 1, 53.5), RAMPS["wood"][4])
+    for x in range(0, W, 10):
+        sp.put(s.rect(x, 44, x + 1.2, 54), RAMPS["wood"][1])
+    # The bucking horse rearing up, and its rider waving a hat.
+    body = s.poly([(50, 64), (70, 52), (74, 56), (54, 68)]) | s.circle(52, 66, 4) | s.circle(72, 54, 4)
+    neck = s.poly([(69, 52), (75, 42), (80, 44), (76, 55)]) | s.ellipse(80, 42, 4.2, 2.6)
+    legs = s.line([(52, 67), (50, 76)], 1.2) | s.line([(56, 68), (57, 76)], 1.2) \
+        | s.line([(72, 57), (78, 61), (81, 57)], 1.1) | s.line([(75, 55), (81, 56), (83, 52)], 1.1)
+    sp.fill(body | neck | legs, "brown", mode="flat", bias=0.05)
+    sp.put(s.line([(49, 63), (44, 69)], 1.0) | s.line([(74, 44), (71, 50)], 0.8), "2a2228")
+    rider = s.rect(59, 42, 65, 54, r=1.5)
+    sp.fill(rider, "blue", mode="flat")
+    sp.put(s.circle(62, 39, 2.6), "f0b890")
+    sp.put(s.line([(64, 44), (69, 34)], 0.8), "f0b890")
+    sp.fill(s.ellipse(70, 32.5, 4, 1.4) | s.rect(68.5, 30, 71.5, 32.5), "wood", mode="flat")
+    sp.put(s.line([(60, 54), (58, 60)], 0.9), "3a4a7a")
+    return sp
+
+
+def lh_salt_lake_city():
+    """The city under the snowy Wasatch, the salt lake shining beyond."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["5a96d8", "8cb8e6", "d8e8f4"], 0, 40)
+    peaks = s.poly([(-2, 44), (14, 20), (26, 30), (40, 12), (56, 28), (72, 16), (90, 30), (104, 18), (130, 40), (130, 50), (-2, 50)])
+    sp.fill(peaks, "steel", mode="vcyl", outline=False, texture=0.3, seed=1491, bias=-0.1)
+    snow = s.poly([(14, 20), (19, 26), (9, 26)]) | s.poly([(40, 12), (47, 21), (33, 21)]) | s.poly([(72, 16), (78, 23), (66, 23)]) \
+        | s.poly([(104, 18), (110, 25), (98, 25)])
+    sp.put(snow & peaks, "f4f6fa")
+    ground(sp, 48, "sage", seed=1492)
+    for i, (x0, top, x1) in enumerate([(34, 36, 42), (42, 30, 50), (50, 38, 56), (60, 34, 68), (68, 40, 74)]):
+        building(sp, x0, top, x1, 56, "steel", windows="eaf6ff", seed=1493 + i, lit=0.25)
+    # A domed hall on the hill, and the lake shining white with salt.
+    sp.fill(s.rect(84, 44, 108, 56), "cream", mode="vcyl")
+    sp.fill(s.ellipse(96, 44, 5, 5) & s.above(44), "cream", mode="vcyl", bias=0.1)
+    sp.put(s.rect(95.5, 36, 96.5, 40), RAMPS["cream"][1])
+    water(sp, 62, H, ["8ab0c8", "b8d4e4", "f4f8fa"], seed=1498)
+    sp.put(s.rect(-1, 60, W + 1, 62), "efeadf")
+    return sp
+
+
+def lh_lake_tahoe():
+    """A deep blue lake in the mountains, granite boulders and pines on the shore."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["4a8ad6", "7eaee2", "cfe2f4"], 0, 40)
+    hills = s.poly([(-2, 42), (20, 22), (44, 34), (70, 16), (96, 32), (116, 20), (130, 30), (130, 44), (-2, 44)])
+    sp.fill(hills, "green", mode="vcyl", outline=False, texture=0.35, seed=1501, bias=-0.2)
+    sp.put(s.poly([(70, 16), (76, 22), (64, 22)]) & hills, "eef2f8")
+    water(sp, 42, H, ["1a4e8a", "2264a8", "6aa6de"], seed=1502)
+    # Granite boulders on the near shore.
+    for x, y, r in ((6, 74, 8), (20, 78, 6), (98, 76, 9), (116, 72, 7)):
+        sp.fill(s.ellipse(x, y, r, r * 0.7), "cream", mode="vcyl", bias=-0.25)
+    for x, h in ((112, 40), (124, 46), (4, 34)):
+        pine(sp, x, 70, h, seed=1503 + x)
+    # A varnished wooden boat out on the water.
+    sp.fill(s.poly([(48, 60), (76, 59), (72, 64), (52, 64)]), "wood", mode="hcyl", bias=0.1)
+    sp.put(s.line([(50, 61), (74, 60.5)], 0.3), RAMPS["cream"][3])
+    sp.put(s.line([(40, 62), (50, 62.5)], 0.4), "e4f0fa")
+    return sp
+
+
+def lh_lincoln_park():
+    """The end of the road: the Golden Gate from the cliffs of Lincoln Park,
+    with one of the highway's red, white and blue posts."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["6a9cd8", "9cc0e6", "dce8f4"], 0, 44)
+    sp.put(s.rect(-1, 30, W + 1, 40), "e8eef4", alpha=0.55)
+    sp.fill(s.poly([(70, 44), (96, 30), (W + 1, 28), (W + 1, 44)]), "green", mode="vcyl", outline=False,
+            texture=0.3, seed=1511, bias=-0.15)
+    water(sp, 44, H, ["2a5a86", "3a72a0", "a8cbe4"], seed=1512)
+    # The bridge: two red towers and the long sweep of cable.
+    red = "c8462e"
+    for x in (20, 70):
+        sp.put(s.rect(x, 14, x + 3, 50), red)
+        sp.put(s.rect(x - 1, 22, x + 4, 23) | s.rect(x - 1, 32, x + 4, 33), red)
+    sp.put(s.rect(-1, 42, 100, 44), red)
+    for k in range(121):
+        x = -10 + k * 0.92
+        if x < 21:
+            y = 40 - 25 * ((x + 10) / 30) ** 2
+        elif x < 71:
+            y = 40 - 25 * ((x - 46) / 25) ** 2
+        else:
+            y = 40 - 25 * ((101 - x) / 30) ** 2
+        sp.put(s.rect(x, y, x + 1.3, y + 1), red)
+        if k % 6 == 0 and y < 41:
+            sp.put(s.rect(x, y, x + 0.5, 42), red, alpha=0.6)
+    # The cliff in front, cypress trees and the marker post.
+    sp.fill(s.poly([(-2, 62), (40, 58), (70, 66), (W + 1, 64), (W + 1, H + 1), (-2, H + 1)]), "leaf", mode="flat",
+            outline=False, texture=0.35, seed=1513)
+    sp.fill(s.ellipse(104, 52, 18, 6) | s.ellipse(116, 48, 12, 5), "green", mode="vcyl", outline=False,
+            texture=0.4, seed=1514, bias=-0.25)
+    sp.put(s.rect(104, 54, 106, 64) | s.rect(114, 52, 116, 64), RAMPS["wood"][1])
+    stamp(sp, lh_marker(), 30, 72)
+    return sp
+
+
 POSTCARDS = {
     "chicago": chicago, "st_louis": st_louis, "okc": oklahoma_city, "amarillo": amarillo,
     "albuquerque": albuquerque, "flagstaff": flagstaff, "santa_monica": santa_monica,
@@ -1986,6 +2915,20 @@ POSTCARDS = {
     "sleeping_bear": sleeping_bear, "traverse_city": traverse_city, "mackinaw_city": mackinaw_city,
     "sault_ste_marie": sault_ste_marie, "tahquamenon_falls": tahquamenon_falls, "munising": munising,
     "copper_harbor": copper_harbor, "duluth": duluth,
+    "independence": pioneer_independence, "kearney": pioneer_kearney, "chimney_rock": pioneer_chimney_rock,
+    "scotts_bluff": pioneer_scotts_bluff, "fort_laramie": pioneer_fort_laramie, "independence_rock": pioneer_independence_rock,
+    "south_pass": pioneer_south_pass, "twin_falls": pioneer_twin_falls, "boise": pioneer_boise,
+    "baker_city": pioneer_baker_city, "the_dalles": pioneer_the_dalles, "oregon_city": pioneer_oregon_city,
+    "jackson": bigsky_jackson, "jenny_lake": bigsky_jenny_lake, "old_faithful": bigsky_old_faithful,
+    "grand_prismatic": bigsky_grand_prismatic, "canyon": bigsky_canyon, "mammoth": bigsky_mammoth,
+    "helena": bigsky_helena, "lake_mcdonald": bigsky_lake_mcdonald, "logan_pass": bigsky_logan_pass,
+    "st_mary": bigsky_st_mary,
+    "hatteras": atl_hatteras, "kitty_hawk": atl_kitty_hawk, "beaufort_nc": atl_beaufort_nc,
+    "wilmington": atl_wilmington, "myrtle_beach": atl_myrtle_beach, "charleston": atl_charleston,
+    "savannah": atl_savannah, "jekyll_island": atl_jekyll_island, "st_augustine": atl_st_augustine,
+    "times_square": lh_times_square, "lancaster": lh_lancaster, "gettysburg": lh_gettysburg,
+    "pittsburgh": lh_pittsburgh, "ames": lh_ames, "north_platte": lh_north_platte, "cheyenne": lh_cheyenne,
+    "salt_lake_city": lh_salt_lake_city, "lake_tahoe": lh_lake_tahoe, "lincoln_park": lh_lincoln_park,
 }
 
 

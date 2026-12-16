@@ -138,8 +138,16 @@ func fill(stop: Dictionary, rewards: Array, next_trip := {}, recap := {}) -> voi
 		road = next_trip.stops[1].get("roads", [[""]])[0][0] if next_trip.stops.size() > 1 else ""
 	else:
 		var next := Route.next_stop(trip, Route.feet_at(stop))
-		next_line = "Next stop: %s, %s miles" % [Route.label(next), Fmt.with_commas(next.miles - stop.miles)]
-		road = next.get("roads", [[""]])[0][0]
+		# The road ahead is the leg into the next stop; driving backwards,
+		# it's the leg into this one, the other way.
+		var leg := next
+		if trip.id == GameState.trip_id and GameState.drive_back:
+			var index: int = trip.stops.find(stop)
+			next = trip.stops[maxi(index - 1, 0)]
+			leg = stop
+		next_line = "Next stop: %s, %s miles" % [Route.label(next), Fmt.with_commas(absi(next.miles - stop.miles))]
+		var roads: Array = leg.get("roads", [[""]])
+		road = (roads[-1] if leg == stop else roads[0])[0]
 	if road != "":
 		var sign := RoadSign.new()
 		sign.road = road

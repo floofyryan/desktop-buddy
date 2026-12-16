@@ -423,20 +423,23 @@ func _card_lines(spot: Dictionary) -> Array:
 		return [[sight[0], LANDMARK, 15, true], ["Sight near the road", Color(INK, 0.6), 11, false],
 				[sight[2], INK, 12, false]]
 	var stop: Dictionary = spot.stop
-	var feet := GameState.trip_at
 	var at := Route.feet_at(stop)
+	var span := GameState.drive_span()
 	var where := "Mile %s" % _thousands(stop.miles)
-	if at <= feet:
+	var visited := GameState.driven_over(at)
+	if visited:
 		where += " · visited"
+	elif at < span[0] or at > span[1]:
+		where += " · not on this drive"
 	elif stop.id == GameState.next_stop().id:
-		where += " · next stop, %s miles to go" % _thousands(ceili(Route.miles(at - feet)))
+		where += " · next stop, %s miles to go" % _thousands(ceili(Route.miles(GameState.feet_to(stop))))
 	else:
-		where += " · %s miles ahead" % _thousands(ceili(Route.miles(at - feet)))
+		where += " · %s miles ahead" % _thousands(ceili(Route.miles(GameState.feet_to(stop))))
 	var lines := [[Route.label(stop), ROAD_OUTLINE, 15, true], [where, Color(INK, 0.6), 11, false],
 			[stop.sight, INK, 12, false]]
 	if not stop.rewards.is_empty():
 		var names: Array = stop.rewards.map(func(id): return Catalog.find_any(id).get("name", id))
-		lines.append([("Unlocked: " if at <= feet else "Unlocks: ") + ", ".join(names), Color("3f7d3a") if at <= feet
+		lines.append([("Unlocked: " if visited else "Unlocks: ") + ", ".join(names), Color("3f7d3a") if visited
 				else ROAD_OUTLINE, 12, true])
 	return lines
 
@@ -547,18 +550,26 @@ func _draw_sheet() -> void:
 		segments.append(_segment(i))
 		for j in segments[i].size() - 1:
 			_draw_dashed(segments[i][j], segments[i][j + 1], Color(INK, 0.55))
-	# A trip of your own starts part-way along: the road before it isn't driven.
-	var from := GameState.drive_start_feet()
+	# The road driven on this drive: from where it set off to here, which
+	# may be part-way along the trip, or back from its end.
+	var start := GameState.drive_start_feet()
+	var lo := mini(start, feet)
+	var hi := maxi(start, feet)
 	var driven := PackedVector2Array()
 	for i in segments.size():
-		if Route.feet_at(_stops[i + 1]) <= from:
+		var a := Route.feet_at(_stops[i])
+		var b := Route.feet_at(_stops[i + 1])
+		if b <= lo or a >= hi:
 			continue
-		if Route.feet_at(_stops[i + 1]) <= feet:
-			driven.append_array(segments[i].slice(0, -1))
-		else:
-			driven.append_array(_part_of(segments[i], _fraction(i, feet), true))
-			break
-	driven.append(here)
+		# The piece of this leg from t0 to t1 of the way along it.
+		var t0 := _fraction(i, lo) if a < lo else 0.0
+		var t1 := _fraction(i, hi) if b > hi else 1.0
+		var part := _part_of(segments[i], t1, false)
+		if t0 > 0.0:
+			part = _part_after(part, t0 / maxf(t1, 0.0001))
+		if not driven.is_empty() and part.size() > 0 and driven[-1].is_equal_approx(part[0]):
+			part = part.slice(1)
+		driven.append_array(part)
 	if driven.size() >= 2:
 		for line in Geometry2D.intersect_polyline_with_polygon(driven, _inset(clip, 3.0)):
 			draw_round_line(_c, line, ROAD_OUTLINE, 6.0)
@@ -567,7 +578,7 @@ func _draw_sheet() -> void:
 	var next := GameState.next_stop()
 	for i in _stops.size():
 		var stop: Dictionary = _stops[i]
-		var visited := Route.feet_at(stop) <= feet and Route.feet_at(stop) >= from
+		var visited := GameState.driven_over(Route.feet_at(stop))
 		var r := 5.0 if stop.get("major", false) else 3.5
 		if not _inside(points[i], r + 2.0):
 			continue
@@ -785,6 +796,15 @@ func _point_along(line: PackedVector2Array, t: float) -> Vector2:
 	return part[-1]
 
 
+## The rest of a line after the first `t` of it.
+func _part_after(line: PackedVector2Array, t: float) -> PackedVector2Array:
+	var reversed := line.duplicate()
+	reversed.reverse()
+	var part := _part_of(reversed, 1.0 - t, false)
+	part.reverse()
+	return part
+
+
 ## The first `t` of a line; without its end point if `open`.
 func _part_of(line: PackedVector2Array, t: float, open: bool) -> PackedVector2Array:
 	var total := 0.0
@@ -846,13 +866,20 @@ func _draw_ferries() -> void:
 		_c.draw_circle(mid, 1.2, Color(FERRY_GREEN, line.a), true, -1.0, true)
 
 
-## e.g. "Route 66 · Chicago to Santa Monica", with "· drive 2" the second time.
+## e.g. "Route 66 · Chicago to Santa Monica" (or where the drive you're on
+## starts and ends), with "· drive 2" the second time.
 ## The map's title. On a narrow map (the Garage's buttons sit top right) a
 ## long one drops its "from ... to ..." so it doesn't run under them.
 func _title(font: Font) -> String:
 	var drive: int = GameState.trips_done.get(_trip.id, 0) + 1
 	var tail := " · drive %d" % drive if drive > 1 else ""
-	var title: String = "%s · %s to %s" % [_trip.name, _trip.from, _trip.to] + tail
+	var from: String = _trip.from
+	var to: String = _trip.to
+	# The drive you're on may be part of the trip, or the trip backwards.
+	if _trip.id == GameState.trip_id:
+		from = GameState.drive_start_stop().name
+		to = GameState.drive_end_stop().name
+	var title: String = "%s · %s to %s" % [_trip.name, from, to] + tail
 	if zoomable and _title_width(font, title) > _area.x - _buttons_width() - 34.0:
 		title = _trip.name + tail
 	return title
@@ -1350,7 +1377,9 @@ func _draw_geography_labels(font: Font) -> void:
 		if not MapGeo.STATE_LABELS.has(state.name):
 			continue
 		if _route_states.has(state.name):
-			_map_label(font, state.name, 11, Color(INK, 0.45), _state_label_spot(state.name))
+			# A state the trip goes through always gets its name, in the
+			# least crowded spot if the road and sights fill it.
+			_label_state(font, state.name, 11, Color(INK, 0.45))
 		else:
 			neighbours.append(state.name)
 	for sea in _trip.seas:
@@ -1380,7 +1409,7 @@ func _draw_geography_labels(font: Font) -> void:
 	if _zoom >= HIGHWAY_NAMES_FROM:
 		_label_highways(font, shapes.highways)
 	for name in neighbours:
-		_map_label(font, name, 10, Color(INK, 0.28), _state_label_spot(name))
+		_label_state(font, name, 10, Color(INK, 0.28))
 
 
 ## Cities near the road, for bearings; each only if its name fits next to it.
@@ -1580,6 +1609,51 @@ func _state_label_spot(name: String) -> Array:
 	return spot
 
 
+## A state's name: at its usual spot if that's clear, or moved round within
+## the state (never over into the next one) to where it covers nothing, or,
+## if the road and the sights fill the state, wherever in it covers least:
+## every state on the map gets its name.
+func _label_state(font: Font, name: String, font_size: int, color: Color) -> void:
+	var pieces := []
+	for i in MapShapes.STATES.size():
+		if MapShapes.STATES[i].name == name:
+			pieces = _shapes().states[i][1]
+			break
+	var spot := _state_label_spot(name)
+	var at: Vector2 = spot[0] if spot.size() == 1 else _place(spot[0], spot[1])
+	var half := _text_size(font, name, font_size) / 2.0
+	var spots := []
+	for radius in [0.0, 8.0, 16.0, 24.0, 32.0, 42.0, 52.0, 64.0, 78.0]:
+		var count := 1 if radius == 0.0 else 12
+		for i in count:
+			var angle := TAU * i / count - PI / 2.0
+			var p := at + Vector2(cos(angle) * radius * 1.6, sin(angle) * radius)
+			if _label_in_state(p, half, pieces):
+				spots.append(p)
+	if spots.is_empty():
+		return
+	_place_label(font, name, font_size, color, spots, true, true)
+
+
+## Whether a name centred at `at`, `half` its size each way, lies within
+## the state's outline (`pieces`, in map units) and on the visible map.
+func _label_in_state(at: Vector2, half: Vector2, pieces: Array) -> bool:
+	if not _inside(at, maxf(half.x, half.y)):
+		return false
+	# Clear of the compass in the bottom right corner.
+	if Rect2(at - half, half * 2.0).intersects(Rect2(_area - Vector2(42, 50), Vector2(36, 44))):
+		return false
+	for corner in [at, at - half, at + half, at + Vector2(half.x, -half.y), at + Vector2(-half.x, half.y)]:
+		var within := false
+		for piece in pieces:
+			if Geometry2D.is_point_in_polygon(corner, piece):
+				within = true
+				break
+		if not within:
+			return false
+	return true
+
+
 ## A little five-pointed star for a sight.
 func _draw_star(at: Vector2, radius: float) -> void:
 	var points := PackedVector2Array()
@@ -1597,14 +1671,14 @@ func _draw_star(at: Vector2, radius: float) -> void:
 ## `radii` are how far it may move from its spot to find room: a region's
 ## name is left off rather than drift far away from what it names.
 func _map_label(font: Font, text: String, font_size: int, color: Color, where: Array,
-		radii := [10.0, 20.0, 30.0, 42.0]) -> void:
+		radii := [10.0, 20.0, 30.0, 42.0], force := false) -> void:
 	var at: Vector2 = where[0] if where.size() == 1 else _place(where[0], where[1])
 	var spots := [at]
 	for radius in radii:
 		for i in 8:
 			var angle := TAU * i / 8.0 - PI / 2.0
 			spots.append(at + Vector2(cos(angle) * radius * 1.6, sin(angle) * radius))
-	_place_label(font, text, font_size, color, spots, true)
+	_place_label(font, text, font_size, color, spots, true, force)
 
 
 ## Centres for a label right next to a point: above, below, right, left,

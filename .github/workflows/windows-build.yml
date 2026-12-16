@@ -1,9 +1,11 @@
-name: Windows build
+name: Build
 
-# Builds a ready-to-run Windows zip: DesktopBuddy.exe (the game) plus
-# key_counter.exe (the keystroke counter, so Python isn't needed).
-# Download it from the run's "Artifacts" section. Pushing a tag like v1.0
-# also publishes it as a GitHub release.
+# Builds ready-to-run zips for Windows, macOS and Linux. The Windows one has
+# DesktopBuddy.exe (the game) plus key_counter.exe (the keystroke counter, so
+# Python isn't needed); the macOS and Linux ones have the game and
+# key_counter.py, which runs with Python. Download them from the run's
+# "Artifacts" section. Pushing a tag like v1.0 also publishes them as a
+# GitHub release.
 
 on:
   push:
@@ -28,7 +30,7 @@ jobs:
           path: |
             ~/godot
             ~/.local/share/godot/export_templates
-          key: godot-${{ env.GODOT_VERSION }}-windows
+          key: godot-${{ env.GODOT_VERSION }}-windows-macos-linux
 
       - name: Download Godot and the Windows export template
         if: steps.cache-godot.outputs.cache-hit != 'true'
@@ -40,7 +42,8 @@ jobs:
           curl -sSfL -o templates.tpz "$base/Godot_v${GODOT_VERSION}-stable_export_templates.tpz"
           dest=~/.local/share/godot/export_templates/${GODOT_VERSION}.stable
           mkdir -p "$dest"
-          unzip -q -j templates.tpz templates/windows_release_x86_64.exe templates/version.txt -d "$dest"
+          unzip -q -j templates.tpz templates/windows_release_x86_64.exe templates/linux_release.x86_64 \
+            templates/macos.zip templates/version.txt -d "$dest"
 
       - name: Export
         run: |
@@ -55,14 +58,29 @@ jobs:
           if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
             sed -i "s|^config/version=.*|config/version=\"${GITHUB_REF_NAME#v}\"|" project.godot
           fi
-          mkdir -p build/windows
+          mkdir -p build/windows build/linux build/macos
           $godot --headless --path . --export-release "Windows Desktop" build/windows/DesktopBuddy.exe
           test -s build/windows/DesktopBuddy.exe
+          $godot --headless --path . --export-release "Linux" build/linux/DesktopBuddy.x86_64
+          test -s build/linux/DesktopBuddy.x86_64
+          # The macOS app comes zipped, signed ad hoc (there's no Apple developer ID).
+          $godot --headless --path . --export-release "macOS" build/macos/DesktopBuddy.zip
+          test -s build/macos/DesktopBuddy.zip
 
       - uses: actions/upload-artifact@v4
         with:
           name: game
           path: build/windows/DesktopBuddy.exe
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: game-linux
+          path: build/linux/DesktopBuddy.x86_64
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: game-macos
+          path: build/macos/DesktopBuddy.zip
 
   build-key-counter:
     name: Build key_counter.exe
@@ -115,22 +133,83 @@ jobs:
           EOF
           (cd DesktopBuddy && zip -qr ../DesktopBuddy-windows.zip .)
 
+          mkdir DesktopBuddy-linux
+          cp parts/game-linux/DesktopBuddy.x86_64 tools/key_counter.py DesktopBuddy-linux/
+          chmod +x DesktopBuddy-linux/DesktopBuddy.x86_64
+          cat > DesktopBuddy-linux/README.txt <<'EOF'
+          Desktop Buddy for Linux
+          =======================
+
+          Run ./DesktopBuddy.x86_64. Type anywhere and your buddy drives along
+          the road trip; right-click the buddy for the Garage and settings.
+
+          key_counter.py counts your keystrokes (only how many, never which
+          keys) so typing moves you along. It needs Python 3 and pynput:
+
+              python3 -m pip install --user pynput
+
+          It works on X11; on Wayland other programs' keys can't be counted.
+          Keep key_counter.py in the same folder as the game.
+          EOF
+          (cd DesktopBuddy-linux && zip -qr ../DesktopBuddy-linux.zip .)
+
+          mkdir DesktopBuddy-macos
+          (cd DesktopBuddy-macos && unzip -q ../parts/game-macos/DesktopBuddy.zip)
+          cp tools/key_counter.py DesktopBuddy-macos/
+          cat > DesktopBuddy-macos/README.txt <<'EOF'
+          Desktop Buddy for macOS
+          =======================
+
+          The app isn't from an identified developer, so the first time,
+          right-click (or Control-click) Desktop Buddy and choose Open, then
+          Open again. Type anywhere and your buddy drives along the road trip;
+          right-click the buddy (or its menu-bar icon) for the Garage.
+
+          key_counter.py counts your keystrokes (only how many, never which
+          keys) so typing moves you along. Keep it next to the app. It needs
+          Python 3 (macOS offers to install it the first time you run python3
+          in Terminal) and pynput:
+
+              python3 -m pip install --user pynput
+
+          Then allow Python under System Settings > Privacy & Security >
+          Input Monitoring, and start Desktop Buddy again.
+          EOF
+          (cd DesktopBuddy-macos && zip -qry ../DesktopBuddy-macos.zip .)
+
       - uses: actions/upload-artifact@v4
         id: upload
         with:
           name: DesktopBuddy-windows
           path: DesktopBuddy
 
+      - uses: actions/upload-artifact@v4
+        id: upload-macos
+        with:
+          name: DesktopBuddy-macos
+          path: DesktopBuddy-macos.zip
+
+      - uses: actions/upload-artifact@v4
+        id: upload-linux
+        with:
+          name: DesktopBuddy-linux
+          path: DesktopBuddy-linux.zip
+
       - name: Say where to download it
         run: |
           {
-            echo "### Windows build ready"
-            echo "Download **[DesktopBuddy-windows](${{ steps.upload.outputs.artifact-url }})** (a zip; you need to be signed in to GitHub),"
-            echo "unzip it anywhere and run \`DesktopBuddy.exe\`."
+            echo "### Builds ready"
+            echo "Download (zips; you need to be signed in to GitHub):"
+            echo "- Windows: **[DesktopBuddy-windows](${{ steps.upload.outputs.artifact-url }})**: unzip it anywhere and run \`DesktopBuddy.exe\`."
+            echo "- macOS: **[DesktopBuddy-macos](${{ steps.upload-macos.outputs.artifact-url }})**: see its README.txt."
+            echo "- Linux: **[DesktopBuddy-linux](${{ steps.upload-linux.outputs.artifact-url }})**: see its README.txt."
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Publish release
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          files: DesktopBuddy-windows.zip
+          files: |
+            DesktopBuddy-windows.zip
+            DesktopBuddy-macos.zip
+            DesktopBuddy-linux.zip

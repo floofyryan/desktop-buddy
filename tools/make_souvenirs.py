@@ -12,7 +12,7 @@ where they come from is scripts/souvenirs.gd.
 import math
 import os
 
-from spritekit import OUTLINE, RAMPS, Sprite
+from spritekit import OUTLINE, RAMPS, WHITE, Sprite
 
 N = 16
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "art", "souvenirs")
@@ -782,6 +782,316 @@ def agate():
     return sp
 
 
+def trail_guide():
+    sp = Sprite(N, N)
+    s = sp.s
+    shadow(sp, 8, 6)
+    book = s.poly([(2.5, 5), (13, 4), (13.5, 14.5), (3, 15)])
+    sp.fill(book, "brown", mode="flat", bias=0.05)
+    sp.fill(s.poly([(3.6, 13.6), (13, 13.2), (13.2, 14.4), (3.8, 14.8)]), "cream", mode="flat", outline=False)
+    sp.put(s.rect(5, 7, 11, 7.6) | s.rect(5, 9, 10, 9.5), RAMPS["gold"][3])
+    sp.fill(s.poly([(11, 4.2), (12.6, 4.1), (12.4, 8.5), (11.8, 7.6), (11.2, 8.5)]), "red", mode="flat", outline=False)
+    return sp
+
+
+def mail_pouch():
+    sp = Sprite(N, N)
+    s = sp.s
+    shadow(sp, 8, 6)
+    bag = s.rect(2.5, 5.5, 13.5, 14.5, r=1.5)
+    sp.fill(bag, "wood", mode="vcyl", bias=0.0)
+    flap = s.poly([(2.5, 5.5), (13.5, 5.5), (13.5, 9), (8, 11), (2.5, 9)])
+    sp.fill(flap, "brown", mode="flat", bias=0.05)
+    sp.fill(s.rect(7, 9.6, 9, 11.6, r=0.4), "gold", mode="flat", bias=0.2)
+    sp.fill(s.line([(3.5, 5.5), (5.5, 1.5), (10.5, 1.5), (12.5, 5.5)], 0.5), "brown", mode="flat", outline=False)
+    return sp
+
+
+def chimney_model():
+    sp = Sprite(N, N)
+    s = sp.s
+    shadow(sp, 8, 7)
+    rock = s.poly([(1, 15), (5, 11), (7, 10), (7.3, 3), (8, 1.5), (8.7, 3), (9, 10), (11, 11), (15, 15)])
+    sp.fill(rock, "cream", mode="vcyl", bias=-0.05)
+    sp.put(s.rect(1, 12.5, 15, 13) & rock, RAMPS["cream"][1])
+    return sp
+
+
+def soda_water():
+    sp = Sprite(N, N)
+    s = sp.s
+    shadow(sp, 8, 4)
+    bottle = s.rect(5, 6.5, 11, 15, r=1.5) | s.rect(6.8, 2, 9.2, 7)
+    sp.fill(bottle, "glass", mode="vcyl", bias=0.0)
+    sp.fill(s.rect(5, 9, 11, 12.5), "cream", mode="flat", outline=False)
+    sp.put(s.rect(6, 10.3, 10, 10.9), RAMPS["red"][2])
+    sp.fill(s.rect(6.5, 1, 9.5, 2.6), "steel", mode="flat", bias=0.1)
+    sp.px([(7, 7), (9, 13), (8, 5)], RAMPS["white"][3])
+    return sp
+
+
+def potato():
+    sp = Sprite(N, N)
+    s = sp.s
+    shadow(sp, 8, 7)
+    spud = s.ellipse(8, 10.5, 7, 4.3)
+    sp.fill(spud, "wood", radius=3, bias=0.2, texture=0.2, seed=61)
+    sp.px([(4, 9), (9, 8), (11, 11), (6, 12)], RAMPS["wood"][1])
+    return sp
+
+
+def huckleberry_jam():
+    sp = Sprite(N, N)
+    s = sp.s
+    shadow(sp, 8, 5)
+    jar = s.rect(3.5, 5, 12.5, 15, r=1.5)
+    sp.fill(jar, "purple", mode="vcyl", bias=-0.1)
+    sp.fill(s.rect(3.5, 8.5, 12.5, 12), "cream", mode="flat", outline=False)
+    sp.fill(s.circle(8, 10.2, 1.1), "purple", mode="flat", outline=False)
+    sp.fill(s.rect(3, 2.5, 13, 5.5, r=0.6), "red", mode="flat", bias=0.05)
+    for x in (4, 6, 8, 10, 12):
+        sp.px([(x, 3)], RAMPS["white"][3])
+    return sp
+
+
+def antler_arch():
+    sp = Sprite(N, N)
+    s = sp.s
+    shadow(sp, 8, 7)
+    arch = s.empty()
+    for k in range(9):
+        a = math.pi * k / 8
+        x, y = 8 - math.cos(a) * 5.5, 14 - math.sin(a) * 10
+        arch |= s.circle(x, y, 1.5)
+    sp.fill(arch & ~s.ellipse(8, 14.5, 3.6, 8.2), "cream", mode="flat", bias=-0.05, texture=0.3, seed=71)
+    return sp
+
+
+def geyser_globe():
+    sp = Sprite(N, N)
+    s = sp.s
+    shadow(sp, 8, 5)
+    sp.fill(s.rect(3.5, 12, 12.5, 15, r=0.8), "wood", mode="vcyl", bias=0.1)
+    globe = s.circle(8, 7.5, 5.2)
+    sp.fill(globe, "glass", mode="vcyl")
+    sp.fill(s.poly([(7.2, 11.5), (7, 6), (6, 3.5), (8, 2.8), (10, 3.6), (9, 6), (8.8, 11.5)]) & globe, "white", mode="flat", outline=False)
+    sp.fill(s.ellipse(8, 11.6, 3.5, 0.9) & globe, "cream", mode="flat", outline=False)
+    sp.px([(5, 6), (11, 8), (6, 9)], RAMPS["white"][4])
+    return sp
+
+
+def bison_plush():
+    sp = Sprite(N, N)
+    s = sp.s
+    shadow(sp, 8, 6)
+    sp.fill(s.ellipse(10, 10.5, 4.5, 3.2), "brown", mode="vcyl", bias=0.1)
+    sp.fill(s.circle(5.5, 8.5, 3.8), "wood", mode="vcyl", bias=-0.05, texture=0.4, seed=72)
+    sp.fill(s.rect(5, 12, 6.5, 15) | s.rect(11, 12.5, 12.5, 15), "brown", mode="flat", bias=-0.2)
+    sp.fill(s.line([(3, 6), (2, 4)], 0.45) | s.line([(7, 5.5), (8, 3.6)], 0.45), "cream", mode="flat", outline=False)
+    sp.px([(4, 9), (6, 9)], OUTLINE)
+    return sp
+
+
+def gold_pan():
+    sp = Sprite(N, N)
+    s = sp.s
+    shadow(sp, 8, 7)
+    pan = s.ellipse(8, 10, 7, 4)
+    sp.fill(pan, "steel", mode="vcyl", bias=0.05)
+    sp.fill(s.ellipse(8, 10.3, 4.6, 2.4), "steel", mode="flat", bias=-0.25, outline=False)
+    sp.px([(7, 10), (9, 11), (8, 9)], RAMPS["gold"][3])
+    return sp
+
+
+def flathead_cherries():
+    sp = Sprite(N, N)
+    s = sp.s
+    shadow(sp, 8, 6)
+    sack = s.poly([(3, 6), (13, 6), (13.5, 15), (2.5, 15)])
+    sp.fill(sack, "cream", mode="vcyl", bias=-0.05)
+    for x, y in ((5.5, 5.5), (8, 4.5), (10.5, 5.5)):
+        sp.fill(s.circle(x, y, 1.8), "red", mode="flat", bias=-0.15)
+    sp.fill(s.line([(8, 3), (9, 0.8)], 0.3), "leaf", mode="flat", outline=False)
+    sp.put(s.rect(4, 10, 12, 11), RAMPS["red"][2])
+    return sp
+
+
+def glacier_pebbles():
+    sp = Sprite(N, N)
+    s = sp.s
+    shadow(sp, 8, 7)
+    for (x, y, r), ramp in zip(((5, 11, 2.3), (9.5, 12, 2.6), (12.5, 9.5, 1.9), (7.5, 8, 2), (11, 6, 1.6)),
+                               ("red", "green", "blue", "rust", "cyan")):
+        sp.fill(s.ellipse(x, y, r, r * 0.8), ramp, mode="vcyl", bias=0.0)
+    return sp
+
+
+def lighthouse_model():
+    sp = Sprite(N, N)
+    s = sp.s
+    shadow(sp, 8, 4)
+    tower = s.poly([(6, 4.5), (10, 4.5), (11, 15), (5, 15)])
+    sp.fill(tower, "white", mode="vcyl")
+    for i in range(3):
+        y0 = 5.5 + i * 3.2
+        stripe = s.poly([(4, y0), (12, y0 + 2.2), (12, y0 + 3.4), (4, y0 + 1.2)]) & s.poly([(6.5, 4.5), (9.5, 4.5), (10.5, 14.5), (5.5, 14.5)])
+        sp.put(stripe, RAMPS["black"][2])
+    sp.fill(s.rect(6.2, 2.5, 9.8, 4.6), "gold", mode="flat")
+    sp.fill(s.poly([(5.5, 2.6), (8, 0.5), (10.5, 2.6)]), "black", mode="flat")
+    sp.fill(s.rect(4.5, 14, 11.5, 15.5), "red", mode="flat", outline=False)
+    return sp
+
+
+def first_flight():
+    sp = Sprite(N, N)
+    s = sp.s
+    shadow(sp, 8, 7)
+    sp.fill(s.rect(7.5, 9, 8.5, 15), "wood", mode="flat")
+    sp.fill(s.rect(4, 14, 12, 15.5), "wood", mode="flat", bias=-0.1)
+    for y in (3, 7):
+        sp.fill(s.rect(0.5, y, 15.5, y + 1.3), "cream", mode="flat")
+    for x in (3, 8, 13):
+        sp.put(s.line([(x, 4.3), (x, 7)], 0.3), RAMPS["wood"][1])
+    sp.fill(s.rect(6, 4.6, 7.4, 6.6), "cream", mode="flat", outline=False)
+    return sp
+
+
+def pirate_flag():
+    sp = Sprite(N, N)
+    s = sp.s
+    shadow(sp, 6, 4)
+    sp.fill(s.rect(3, 1, 4.2, 15), "wood", mode="flat")
+    flag = s.poly([(4.2, 1.5), (14, 2.5), (13.5, 8.5), (4.2, 8)])
+    sp.fill(flag, "black", mode="flat", bias=0.1)
+    sp.fill(s.circle(9, 4.5, 1.6), "white", mode="flat", outline=False)
+    sp.put(s.line([(6.8, 6.8), (11.2, 6.8)], 0.4) & flag, RAMPS["white"][3])
+    sp.px([(8, 4), (10, 4)], OUTLINE)
+    sp.fill(s.rect(1.5, 14, 6, 15.5), "steel", mode="flat")
+    return sp
+
+
+def sweetgrass_rose():
+    sp = Sprite(N, N)
+    s = sp.s
+    shadow(sp, 8, 3)
+    sp.fill(s.line([(8, 7), (8, 15)], 0.6), "sage", mode="flat")
+    sp.fill(s.ellipse(5.5, 11, 2.2, 1), "sage", mode="flat")
+    sp.fill(s.circle(8, 5, 4), "cream", mode="vcyl", bias=-0.25)
+    for r in (2.8, 1.6):
+        sp.put(s.circle(8, 5, r) & ~s.circle(8, 5, r - 0.5), RAMPS["cream"][1])
+    return sp
+
+
+def pralines():
+    sp = Sprite(N, N)
+    s = sp.s
+    shadow(sp, 8, 7)
+    sp.fill(s.rect(1.5, 10, 14.5, 15.5, r=0.6), "white", mode="flat", bias=-0.1)
+    for i, x in enumerate((4, 8, 12)):
+        sp.fill(s.ellipse(x, 10, 2.2, 1.6), "gold", mode="vcyl", bias=-0.2)
+        sp.px([(x - 1, 9), (x + 1, 10)], RAMPS["brown"][2])
+    sp.put(s.rect(1.5, 12.5, 14.5, 13.3), RAMPS["pink"][2])
+    return sp
+
+
+def fort_cannon():
+    sp = Sprite(N, N)
+    s = sp.s
+    shadow(sp, 8, 7)
+    sp.fill(s.poly([(2, 9), (13.5, 6), (14.5, 8.5), (3, 12)]), "gold", mode="vcyl", bias=-0.1)
+    sp.fill(s.circle(3, 10.5, 1.8), "gold", mode="flat", bias=-0.2)
+    sp.fill(s.rect(4, 11, 12, 13.5), "wood", mode="flat")
+    for x in (5.5, 10.5):
+        sp.fill(s.circle(x, 13.5, 2), "wood", mode="flat", bias=-0.2)
+    sp.px([(14, 7)], OUTLINE)
+    return sp
+
+
+def time_ball():
+    sp = Sprite(N, N)
+    s = sp.s
+    shadow(sp, 8, 7)
+    sp.fill(s.rect(6, 12, 10, 15), "black", mode="flat")
+    ball = s.circle(8, 7.5, 5)
+    sp.fill(ball, "glass", mode="vcyl", bias=0.1)
+    for x, y in ((6, 5), (9, 4), (11, 7), (7, 9), (10, 10), (5, 8)):
+        sp.px([(x, y)], WHITE)
+    sp.px([(8, 7), (6, 7)], RAMPS["pink"][3])
+    return sp
+
+
+def stovepipe_hat():
+    sp = Sprite(N, N)
+    s = sp.s
+    shadow(sp, 8, 7)
+    sp.fill(s.ellipse(8, 13.5, 6.5, 1.6), "black", mode="flat", bias=0.15)
+    sp.fill(s.rect(4.5, 2, 11.5, 13.5, r=0.6), "black", mode="hcyl", bias=0.15)
+    sp.put(s.rect(4.5, 10.5, 11.5, 12), RAMPS["steel"][1])
+    return sp
+
+
+def coffee_pot():
+    sp = Sprite(N, N)
+    s = sp.s
+    shadow(sp, 8, 7)
+    pot = s.rect(3.5, 5, 12, 14.5, r=1.5) | s.poly([(4, 5), (6, 2.5), (9.5, 2.5), (11.5, 5)])
+    sp.fill(pot, "steel", mode="hcyl", bias=0.05)
+    sp.fill(s.poly([(12, 7), (15, 5), (15.5, 6), (12, 9.5)]), "steel", mode="flat", bias=-0.1)
+    sp.fill(s.line([(3.5, 6.5), (1.2, 8.5), (3.5, 12)], 0.6), "black", mode="flat", outline=False)
+    sp.fill(s.rect(6.5, 9.5, 9, 14.5), "red", mode="flat", outline=False)
+    sp.fill(s.circle(7.8, 1.8, 0.9), "black", mode="flat", outline=False)
+    return sp
+
+
+def incline_car():
+    sp = Sprite(N, N)
+    s = sp.s
+    shadow(sp, 8, 7)
+    sp.put(s.line([(0.5, 15), (15.5, 7)], 0.5), RAMPS["steel"][1])
+    car = s.poly([(3, 6), (13, 6), (13, 12), (3, 14)])
+    sp.fill(car, "red", mode="hcyl", bias=0.05)
+    for x in (4.5, 8.5):
+        sp.fill(s.rect(x, 7.2, x + 2.8, 9.6), "glass", mode="flat", outline=False)
+    sp.fill(s.rect(2.5, 4.8, 13.5, 6.2), "cream", mode="flat")
+    return sp
+
+
+def highway_post():
+    sp = Sprite(N, N)
+    s = sp.s
+    shadow(sp, 8, 7)
+    post = s.rect(5.5, 1.5, 10.5, 15, r=0.6)
+    sp.fill(post, "cream", mode="hcyl", bias=-0.1)
+    sp.fill(s.rect(5.5, 2.5, 10.5, 4.3) & post, "red", mode="hcyl", outline=False)
+    sp.fill(s.rect(5.5, 6.3, 10.5, 8.1) & post, "blue", mode="hcyl", outline=False)
+    sp.px([(7, 4), (7, 5), (7, 6), (8, 6)], RAMPS["blue"][2])
+    sp.fill(s.circle(8, 11, 1.1), "brown", mode="flat", outline=False)
+    return sp
+
+
+def summit_pennant():
+    sp = Sprite(N, N)
+    s = sp.s
+    shadow(sp, 8, 7)
+    sp.fill(s.rect(1.5, 2, 3, 15), "wood", mode="vcyl")
+    flag = s.poly([(3, 3), (15, 7), (3, 11)])
+    sp.fill(flag, "red", mode="flat", bias=0.05)
+    sp.put(s.poly([(4.5, 9.5), (7, 6.5), (8.5, 8), (10, 7.2)]) & flag, WHITE)
+    return sp
+
+
+def wooden_boat():
+    sp = Sprite(N, N)
+    s = sp.s
+    shadow(sp, 8, 7)
+    hull = s.poly([(1, 9), (15, 8.5), (13, 13.5), (3, 13.5)])
+    sp.fill(hull, "wood", mode="hcyl", bias=0.05)
+    sp.put(s.line([(2, 10.8), (14, 10.4)], 0.3) & hull, RAMPS["cream"][3])
+    sp.fill(s.poly([(8, 8.6), (10.5, 5.8), (11.5, 5.8), (11, 8.6)]), "glass", mode="flat")
+    sp.fill(s.rect(1, 12.5, 15, 15), "blue", mode="flat", outline=False, bias=-0.1)
+    return sp
+
+
 SOUVENIRS = {
     "rocket": rocket, "blue_whale": blue_whale, "spray_can": spray_can, "meteorite": meteorite,
     "petrified_wood": petrified_wood, "ferris_wheel": ferris_wheel, "sea_otter": sea_otter, "cable_car": cable_car,
@@ -796,6 +1106,14 @@ SOUVENIRS = {
     "pumice": pumice, "rose": rose, "obsidian": obsidian, "snow_globe": snow_globe,
     "tin_star": tin_star, "bat": bat, "peach": peach, "lights_jar": lights_jar, "roadrunner": roadrunner,
     "cherry_pie": cherry_pie, "fudge": fudge, "petoskey_stone": petoskey_stone, "pasty": pasty, "agate": agate,
+    "trail_guide": trail_guide, "mail_pouch": mail_pouch, "chimney_model": chimney_model, "soda_water": soda_water,
+    "potato": potato, "huckleberry_jam": huckleberry_jam,
+    "antler_arch": antler_arch, "geyser_globe": geyser_globe, "bison_plush": bison_plush, "gold_pan": gold_pan,
+    "flathead_cherries": flathead_cherries, "glacier_pebbles": glacier_pebbles,
+    "lighthouse_model": lighthouse_model, "first_flight": first_flight, "pirate_flag": pirate_flag,
+    "sweetgrass_rose": sweetgrass_rose, "pralines": pralines, "fort_cannon": fort_cannon,
+    "time_ball": time_ball, "stovepipe_hat": stovepipe_hat, "coffee_pot": coffee_pot, "incline_car": incline_car,
+    "highway_post": highway_post, "summit_pennant": summit_pennant, "wooden_boat": wooden_boat,
 }
 
 

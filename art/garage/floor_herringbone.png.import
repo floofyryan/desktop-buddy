@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://6me0o0gehaw1"
-path="res://.godot/imported/rug.png-375eb1eb7af879c8f19a606a2af07c7c.ctex"
+uid="uid://botbrorguqsqd"
+path="res://.godot/imported/floor_herringbone.png-17b155fe87c4b73e31aaf998fd153b24.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/garage/rug.png"
-dest_files=["res://.godot/imported/rug.png-375eb1eb7af879c8f19a606a2af07c7c.ctex"]
+source_file="res://art/garage/floor_herringbone.png"
+dest_files=["res://.godot/imported/floor_herringbone.png-17b155fe87c4b73e31aaf998fd153b24.ctex"]
 
 [params]
 

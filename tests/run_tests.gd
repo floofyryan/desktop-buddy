@@ -1272,17 +1272,30 @@ func test_weekly() -> void:
 	room.free()
 
 
+func _pixel_art() -> bool:
+	return ResourceLoader.exists("res://art/garage/fixtures.png")
+
+
 func test_decor() -> void:
 	var Decor: GDScript = load("res://scripts/decor.gd")
 	var GarageRoom: GDScript = load("res://scripts/garage_room.gd")
 	check(Decor.cleaned(null, 10) == Decor.DEFAULT, "no decor saved: the default")
 	var odd: Dictionary = Decor.cleaned({wall = "marble", floor = "checker", frame = "../etc", spots = {a = 3, b = 3, c = 99}}, 10)
-	check(odd.wall == "planks" and odd.floor == "checker" and odd.frame == "", "unknown looks and frames are dropped: %s" % [odd])
+	check(odd.wall == "rusty" and odd.floor == "checker" and odd.frame == "", "unknown looks and frames are dropped: %s" % [odd])
 	check(odd.spots == {"a": 3}, "spots must be real and different: %s" % [odd.spots])
-	check(Decor.unlocked(Decor.find(Decor.WALLS, "brick"), 0, 0), "some looks are there from the start")
-	check(not Decor.unlocked(Decor.find(Decor.WALLS, "logs"), 4, 99) and Decor.unlocked(Decor.find(Decor.WALLS, "logs"), 5, 0),
+	check(Decor.unlocked(Decor.find(Decor.WALLS, "rusty"), 0, 0), "a new garage starts rusty")
+	check(not Decor.unlocked(Decor.find(Decor.WALLS, "planks"), 2, 99) and Decor.unlocked(Decor.find(Decor.WALLS, "planks"), 3, 0),
 			"others take finished trips")
-	check(Decor.hint(Decor.find(Decor.WALLS, "teal")) == "Do a weekly challenge", "and say what it takes")
+	check(Decor.hint(Decor.find(Decor.WALLS, "teal")) == "Do 3 weekly challenges", "and say what it takes")
+	check(Decor.grime(0) == 1.0 and Decor.grime(Decor.CLEAN_TRIPS / 2) == 0.5 and Decor.grime(999) == 0.0,
+			"the grime wears off slowly over the trips")
+	for kind in Decor.KINDS:
+		var starters: Array = Decor.KINDS[kind].filter(func(look): return Decor.unlocked(look, 0, 0))
+		check(starters.size() == 1, "a new garage has only the shabby %s" % kind)
+		for look in Decor.KINDS[kind]:
+			check(look.get("trips", 0) == 0 or look.trips >= 2, "%s takes a while to earn" % look.id)
+			if kind in ["wall", "floor", "rug", "left", "right"] and _pixel_art():
+				check(ResourceLoader.exists("res://art/garage/%s_%s.png" % [kind, look.id]), "art for %s %s" % [kind, look.id])
 	for kind in Decor.KINDS:
 		var ids := {}
 		for look in Decor.KINDS[kind]:

@@ -662,7 +662,15 @@ func _show_decor(on: bool) -> void:
 	_decor_panel.add_child(list)
 	var trips := GameState.trips_completed()
 	var weeks := GameState.weeks_done.size()
-	for kind in [["wall", "Walls"], ["floor", "Floor"], ["lamps", "Lamps"], ["curtains", "Curtains"]]:
+	var grime := Decor.grime(trips)
+	var progress := Label.new()
+	progress.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	progress.text = "%d trips finished, %d weekly challenges done. %s" % [trips, weeks,
+			"The garage is clean as a whistle!" if grime <= 0.0
+			else "The grime wears off as you travel: %d%% gone." % roundi((1.0 - grime) * 100.0)]
+	list.add_child(progress)
+	for kind in [["wall", "Walls"], ["floor", "Floor"], ["rug", "Rug"], ["left", "Left of the spot"],
+			["right", "Right of the spot"], ["lamps", "Lamps"], ["curtains", "Curtains"]]:
 		_add_heading(list, kind[1])
 		var group := ButtonGroup.new()
 		for look in Decor.KINDS[kind[0]]:
@@ -674,7 +682,7 @@ func _show_decor(on: bool) -> void:
 			button.button_pressed = GameState.decor[kind[0]] == look.id
 			if not Decor.unlocked(look, trips, weeks):
 				button.disabled = true
-				button.text = "%s (locked)" % look.name
+				button.text = "%s  (%s)" % [look.name, Decor.hint(look).to_lower()]
 				button.tooltip_text = Decor.hint(look)
 			button.pressed.connect(GameState.set_decor.bind(kind[0], look.id))
 			list.add_child(button)

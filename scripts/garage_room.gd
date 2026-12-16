@@ -827,6 +827,7 @@ func _draw() -> void:
 	_draw_floor()
 	if _pixel:
 		_blit("fixtures", Vector2.ZERO)
+		_draw_wear()
 	_draw_map()
 	if not _pixel:
 		_draw_shelves()
@@ -898,6 +899,15 @@ func _blit(name: String, at: Vector2) -> bool:
 		return false
 	draw_texture_rect(texture, Rect2(at * ART, texture.get_size() * ART), false)
 	return true
+
+
+## Cobwebs, rust stains, dust and litter: thick in a new garage, and wearing
+## away over the first trips (Decor.grime).
+func _draw_wear() -> void:
+	var grime := Decor.grime(GameState.trips_completed())
+	var texture := _art_texture("wear")
+	if grime > 0.0 and texture:
+		draw_texture_rect(texture, Rect2(Vector2.ZERO, texture.get_size() * ART), false, Color(1, 1, 1, grime))
 
 
 ## `r` with its edges moved onto the art's pixel grid.
@@ -994,7 +1004,7 @@ func _draw_wall() -> void:
 func _draw_floor() -> void:
 	var look := Decor.find(Decor.FLOORS, GameState.decor.floor)
 	if _pixel and _blit("floor_" + look.id, Vector2(0, FLOOR_Y / ART)):
-		_blit("rug", RUG_AT)
+		_blit("rug_" + Decor.find(Decor.RUGS, GameState.decor.rug).id, RUG_AT)
 		return
 	var back := Color(look.base)
 	var front := Color(look.front)
@@ -1591,7 +1601,11 @@ func _draw_souvenirs() -> void:
 ## The parking spot, with the ride you're on in it (empty on foot), and
 ## what stands round it.
 func _draw_parking() -> void:
-	if not (_pixel and _blit("props", Vector2(0, FLOOR_Y / ART))):
+	var floor_at := Vector2(0, FLOOR_Y / ART)
+	if _pixel:
+		_blit("left_" + Decor.find(Decor.LEFT, GameState.decor.left).id, floor_at)
+		_blit("right_" + Decor.find(Decor.RIGHT, GameState.decor.right).id, floor_at)
+	else:
 		for x in [SPOT.position.x, SPOT.end.x - 4]:
 			draw_rect(Rect2(x, SPOT.position.y, 4, SPOT.size.y), STRIPE)
 	var id: String = GameState.loadout.vehicle
@@ -1826,7 +1840,8 @@ func _draw_window(r: Rect2, hour: float, holiday: String) -> void:
 	hills.append(r.end)
 	var ground := Color("e8eef2") if holiday == "winter" else Color("4a7044")
 	draw_colored_polygon(hills, ground.lerp(Color("1a2430"), dark * 0.8))
-	if _pixel and _blit("window", (r.position / ART).round() - Vector2(2, 2)):
+	var pane := "window_broken" if GameState.trips_completed() < Decor.WINDOW_TRIPS else "window"
+	if _pixel and _blit(pane, (r.position / ART).round() - Vector2(2, 2)):
 		pass
 	else:
 		_draw_window_frame(r)
@@ -1850,10 +1865,23 @@ func _draw_curtains(r: Rect2, dark: float) -> void:
 			if side == 1:
 				drape = PackedVector2Array([Vector2(x0, r.position.y - 6), Vector2(x0 + 34, r.position.y - 6),
 						Vector2(x0 + 26, r.end.y + 2), Vector2(x0 + 12, r.end.y + 2)])
+			if curtain.id == "lace":
+				cloth.a = 0.7
 			draw_colored_polygon(drape, cloth)
-			if curtain.id == "gingham":
-				for k in range(0, 34, 8):
-					draw_line(Vector2(x0 + k, r.position.y - 6), Vector2(x0 + k * 0.6 + 8, r.end.y + 2), Color(1, 1, 1, 0.35), 2.0)
+			match curtain.id:
+				"gingham":
+					for k in range(0, 34, 8):
+						draw_line(Vector2(x0 + k, r.position.y - 6), Vector2(x0 + k * 0.6 + 8, r.end.y + 2), Color(1, 1, 1, 0.35), 2.0)
+				"velvet":
+					# Deep folds and a gold tie-back.
+					for k in range(3, 34, 9):
+						draw_line(Vector2(x0 + k, r.position.y - 6), Vector2(x0 + k * 0.55 + 9, r.end.y + 2), Color(0, 0, 0, 0.3), 3.0)
+						draw_line(Vector2(x0 + k + 3, r.position.y - 6), Vector2(x0 + k * 0.55 + 12, r.end.y + 2), Color(1, 0.7, 0.85, 0.18), 1.5)
+					draw_rect(_snap(Rect2(x0 + 10 + side * 2, r.position.y + r.size.y * 0.55, 16, 3)), UiTheme.GOLD)
+				"lace":
+					for k in range(0, 34, 6):
+						for y in range(int(r.position.y), int(r.end.y), 9):
+							draw_circle(Vector2(x0 + k * (0.6 + 0.4 * (r.end.y - y) / r.size.y) + 6, y + 3), 1.5, Color(1, 1, 1, 0.6))
 		draw_rect(Rect2(r.position.x - 10, r.position.y - 8, r.size.x + 20, 3), WOOD_DARK)
 
 
@@ -1909,6 +1937,18 @@ func _draw_night(hour: float) -> void:
 func _draw_lamps(hour: float) -> void:
 	var on := Scenery.darkness(hour) > 0.25
 	match GameState.decor.lamps:
+		"bare":
+			# A bare bulb on a flex, a bit crooked; one has blown.
+			for i in LAMPS.size():
+				var lamp: Vector2 = LAMPS[i] + Vector2(0, -4)
+				var lit := on and i == 0
+				draw_line(Vector2(lamp.x, 0), lamp - Vector2(-2 if i == 0 else 3, 8), Color("2a2a2a"), 1.5)
+				var bulb := lamp + Vector2(2 if i == 0 else -3, 0)
+				if lit:
+					draw_circle(bulb, 12.0, Color(1, 0.85, 0.5, 0.25))
+				draw_rect(_snap(Rect2(bulb - Vector2(3, 12), Vector2(6, 6))), Color("6a6a6a"))
+				draw_circle(bulb, 6.0, Color("fff2b0") if lit else Color("bcb8a8"))
+				draw_circle(bulb - Vector2(2, 2), 1.5, Color(1, 1, 1, 0.8))
 		"lanterns":
 			for lamp in LAMPS:
 				draw_line(Vector2(lamp.x, 0), lamp - Vector2(0, 12), Color("2a2a2a"), 1.5)

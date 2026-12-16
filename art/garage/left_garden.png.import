@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cchbheo8x4q7k"
-path="res://.godot/imported/props.png-f1c70cc783300c82ff90d6cbcc528244.ctex"
+uid="uid://47xrge5ksgqw"
+path="res://.godot/imported/left_garden.png-a8d13db58b0f50db9d50cc4d4301b702.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/garage/props.png"
-dest_files=["res://.godot/imported/props.png-f1c70cc783300c82ff90d6cbcc528244.ctex"]
+source_file="res://art/garage/left_garden.png"
+dest_files=["res://.godot/imported/left_garden.png-a8d13db58b0f50db9d50cc4d4301b702.ctex"]
 
 [params]
 

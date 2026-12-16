@@ -8,13 +8,18 @@ the souvenirs, the calendar's date, the photos, the vehicles) goes on top.
 
   wall_<id>.png    320 x 152  each wall look (scripts/decor.gd), down to the floor
   floor_<id>.png   320 x 96   each floor look, with the painted parking spot
-  rug.png          the rug in front of the bench, where your buddy stands
+  rug_<id>.png     each rug in front of the bench, where your buddy stands
   fixtures.png     320 x 248  shelves, the bench and what's on it, the map's
                               frame, the calendar, boards, mirror and hooks, plants
   front.png        320 x 248  ivy hanging from the beam, over everything on the wall
-  props.png        320 x 96   what stands on the floor round the parking spot:
-                              a tool chest, a drum, tyres, plants, a reading nook
-  window.png, lamp_on.png, lamp_off.png  a window's frame, a shop lamp
+  left_<id>.png    320 x 96   each look for the floor left of the parking spot
+  right_<id>.png   320 x 96   and right of it (a junk pile, a workshop, a camp...)
+  wear.png         320 x 248  cobwebs, rust and dust, which fade as you travel
+  window.png, window_broken.png, lamp_on.png, lamp_off.png
+                              a window's frame (whole, or cracked), a shop lamp
+
+A new garage starts shabby (rusty tin, cracked concrete, a frayed mat, junk)
+and the nicer looks unlock as you finish trips and weekly challenges.
 
 Run from the project folder: python3 tools/make_garage.py
 """
@@ -36,19 +41,27 @@ FLOOR = 152  # art y of the floor (the room's FLOOR_Y, 456)
 FH = H - FLOOR
 
 WALLS = [
+    {"id": "rusty", "base": "7a7a70", "line": "4a4a44"},
     {"id": "planks", "base": "74503a", "line": "4f3527"},
     {"id": "brick", "base": "86473a", "line": "5e3027"},
     {"id": "pegboard", "base": "a8845a", "line": "7d5f3d"},
     {"id": "teal", "base": "3d7a76", "line": "2c5c59"},
     {"id": "logs", "base": "7a5030", "line": "4f321d"},
     {"id": "stripes", "base": "5f4466", "line": "4a3450"},
+    {"id": "tin", "base": "c84a3a", "line": "8a2e24"},
+    {"id": "floral", "base": "f0d8b8", "line": "c8a888"},
+    {"id": "stone", "base": "9a8a78", "line": "5a4a3e"},
 ]
 FLOORS = [
+    {"id": "cracked", "base": "5e5650", "front": "766c64"},
     {"id": "concrete", "base": "6e6763", "front": "8a817a"},
     {"id": "checker", "base": "2e2c36", "front": "e8e4da"},
     {"id": "boards", "base": "6e4a2e", "front": "8a5e3a"},
     {"id": "redtile", "base": "8a3a32", "front": "a9493e"},
     {"id": "epoxy", "base": "29466e", "front": "3a5f94"},
+    {"id": "herringbone", "base": "7a4a28", "front": "a8703c"},
+    {"id": "diamond", "base": "707688", "front": "9aa0b4"},
+    {"id": "terrazzo", "base": "d8cfc0", "front": "ece4d6"},
 ]
 
 TEAL = ["1f3a3a", "2c5752", "3f7a6e", "5a9a86", "86c0a4"]
@@ -376,15 +389,15 @@ def wall_stripes(look):
 SPOT = (96, 12, 224, 92)  # the parking spot, from the floor's top (the room's SPOT)
 
 
-def spot_paint(sp, back):
+def spot_paint(sp, back, worn=0.36):
     """One big parking spot: chipped yellow lines, a tyre stop, hazard stripes."""
     x0, y0, x1, y1 = SPOT
     s = sp.s
-    worn = noise(W, FH, 2, 81) + noise(W, FH, 6, 82) * 0.5
-    ok = worn < 0.36
+    chips = noise(W, FH, 2, 81) + noise(W, FH, 6, 82) * 0.5
+    ok = chips < worn
     lines = s.rect(x0, y0, x0 + 3, y1) | s.rect(x1 - 3, y0, x1, y1)
     sp.put(lines & ok, STRIPE[2])
-    sp.put(lines & ok & (worn > 0.15), STRIPE[1])
+    sp.put(lines & ok & (chips > worn - 0.21), STRIPE[1])
     sp.put((s.rect(x0, y0, x0 + 1, y1) | s.rect(x1 - 3, y0, x1 - 2, y1)) & ok, STRIPE[3])
     # Hazard stripes across the back, a faded arrow at the front.
     band = s.rect(x0 + 3, y0, x1 - 3, y0 + 4)
@@ -544,7 +557,7 @@ def floor_redtile(look):
 RUG = (88, 152, 232, 163)  # art pixels: x0, y0, x1, y1 (the fringe sticks out)
 
 
-def rug():
+def rug_classic():
     x0, y0, x1, y1 = RUG
     w, h = x1 - x0 + 6, y1 - y0 + 2
     sp = Sprite(w, h)
@@ -1088,32 +1101,6 @@ def front():
     return sp
 
 
-def corner():
-    """For an empty bay: a big potted plant, a palm, crates and a watering can."""
-    w, h = 40, 31
-    sp = Sprite(w, h)
-    s = sp.s
-    base = h - 3
-    R(sp, 2, base, w - 2, base + 2, "120a18", 0.3)
-    crate = s.rect(22, base - 10, 37, base + 1)
-    thing(sp, crate, ["3a1f22", "8a5a34", "b07a44", "c99258", "e0b278"], mode="flat")
-    for y in (base - 7, base - 3):
-        R(sp, 23, y, 36, y + 1, "8a5a34")
-    crate2 = s.rect(25, base - 17, 35, base - 10)
-    thing(sp, crate2, ["3a1f22", "8a5a34", "b07a44", "c99258", "e0b278"], mode="flat")
-    R(sp, 26, base - 14, 34, base - 13, "8a5a34")
-    succulents(sp, 26, base - 17)
-    # A watering can.
-    can = s.rect(14, base - 6, 21, base + 1, r=1)
-    thing(sp, can, TEAL, mode="vcyl")
-    sp.put(s.line([(14, base - 4), (10, base - 8)]), TEAL[1])
-    sp.put(s.line([(16, base - 6), (18, base - 9), (20, base - 6)]), TEAL[0])
-    monstera(sp, 9, base, size=1.15)
-    return sp
-
-
-# --- Main ----------------------------------------------------------------------------
-
 def window():
     """A window's frame and glass; the sky behind it is the room's, by the hour."""
     w, h = 70, 21
@@ -1274,11 +1261,552 @@ def snake_plant(sp, x, base):
     pot(sp, x - 5, base - 6, x + 6, base, ["2a2940", "e8e2d0", "f4efe0", "ffffff", "ffffff"])
 
 
-def props():
-    """What stands round the parking spot."""
+RUST = ["3a1612", "6e2c1a", "a8481e", "d06a2a", "e8955a"]
+
+
+def wall_tin(look, rusty=True):
+    """Corrugated tin: rusted through when you start, painted once you've earned it."""
+    sp = Sprite(W, FLOOR)
+    s = sp.s
+    paint = ramp_of(look["base"])
+    ridge = (s.xs.astype(int) % 5)
+    shade = {0: paint[3], 1: paint[4], 2: paint[3], 3: paint[2], 4: paint[1]}
+    for k, c in shade.items():
+        sp.put((ridge == k), c)
+    # Panels, overlapping, with rows of rivets.
+    for x in range(0, W, 64):
+        R(sp, x, 0, x + 1, FLOOR, paint[0])
+        R(sp, x + 1, 0, x + 3, FLOOR, "120a18", alpha=0.3)
+    for y in (8, 52, 96, 138):
+        for x in range(3, W, 8):
+            P(sp, [(x, y)], paint[0])
+            P(sp, [(x, y - 1)], paint[4])
+    amount = 0.62 if rusty else 0.2
+    n = noise(W, FLOOR, 10, 201) + noise(W, FLOOR, 3, 202) * 0.5
+    rust = n > 0.5 - amount
+    rr = np.where(ridge == 1, 3, np.where(ridge == 4, 1, 2))
+    for k in (1, 2, 3):
+        sp.put(rust & (rr == k), RUST[k])
+    sp.put(rust & (noise(W, FLOOR, 2, 203) > 0.3), RUST[1])
+    sp.put(rust & (noise(W, FLOOR, 2, 204) < -0.35), RUST[4])
+    # Rust running down from every rivet row.
+    drips = streaks(W, FLOOR, 1.2, 26, 205)
+    for y in (8, 52, 96):
+        sp.put((drips > (0.22 if rusty else 0.4)) & (s.ys > y) & (s.ys < y + 10 + 30 * (drips + 0.5)), RUST[2],
+               alpha=0.55)
+    if rusty:
+        # Holes rusted right through, and a patch nailed over one.
+        for hx, hy, r in ((40, 70, 3), (150, 120, 2.5), (276, 40, 3.5), (205, 88, 2)):
+            hole = s.ellipse(hx, hy, r * 1.3, r) & (noise(W, FLOOR, 1.5, hx) > -0.3)
+            sp.put(hole, "120a18")
+            sp.put(edge(s.ellipse(hx, hy, r * 1.3 + 1, r + 1)) & ~hole, RUST[0])
+        patch = s.rect(96, 30, 118, 50)
+        sp.put(patch, "8a8a7a")
+        sp.put(patch & (noise(W, FLOOR, 3, 206) > 0.2), RUST[2])
+        sp.put(edge(patch), "3a3a34")
+        for px, py in ((97, 31), (116, 31), (97, 48), (116, 48)):
+            P(sp, [(px, py)], "d8d8c8")
+    grime(sp, paint, 207, 0.7 if rusty else 0.4, 0.4)
+    conduit(sp)
+    skirting(sp)
+    return sp
+
+
+def wall_floral(look):
+    sp = Sprite(W, FLOOR)
+    r = ramp_of(look["base"])
+    R(sp, 0, 0, W, 100, r[2])
+    rng = np.random.RandomState(211)
+    for row, y in enumerate(range(6, 96, 12)):
+        for x in range((row % 2) * 8, W, 16):
+            # A rose: a pink bloom with two leaves.
+            P(sp, [(x - 2, y + 1), (x + 2, y + 1)], LEAF[2])
+            P(sp, [(x - 1, y + 1), (x + 1, y + 1)], LEAF[3])
+            bloom = sp.s.ellipse(x + 0.5, y + 0.5, 1.6, 1.4)
+            sp.put(bloom, "e8738c")
+            P(sp, [(x, y)], "ffd0e0")
+            P(sp, [(x + 1, y + 1)], "b0476f")
+        for x in range(((row + 1) % 2) * 8 + 4, W, 16):
+            P(sp, [(x, y + 6)], mix(r[2], "fff0d0", 0.4))
+    # Beadboard below a dado rail.
+    cream = ["8a7c66", "c8bba0", "e0d4b8", "f0e6d0", "fffaf0"]
+    R(sp, 0, 100, W, FLOOR, cream[2])
+    for x in range(0, W, 4):
+        R(sp, x, 100, x + 1, FLOOR, cream[1])
+        R(sp, x + 1, 100, x + 2, FLOOR, cream[4])
+    wood = RAMPS["wood"]
+    R(sp, 0, 97, W, 101, wood[2])
+    R(sp, 0, 97, W, 98, wood[4])
+    R(sp, 0, 100, W, 101, wood[0])
+    grime(sp, r, 212, 0.3, 0.2)
+    conduit(sp)
+    skirting(sp)
+    return sp
+
+
+def wall_stone(look):
+    sp = Sprite(W, FLOOR)
+    s = sp.s
+    rng = np.random.RandomState(221)
+    pts = np.stack([rng.rand(170) * W, rng.rand(170) * FLOOR * 1.0], 1)
+    pts[:, 1] = pts[:, 1] * 1.0
+    xs, ys = s.xs.ravel(), s.ys.ravel()
+    d = (xs[:, None] - pts[None, :, 0]) ** 2 + ((ys[:, None] - pts[None, :, 1]) * 1.6) ** 2
+    cell = d.argmin(1).reshape(FLOOR, W)
+    base = look["base"]
+    tones = [mix(base, c, t) for c, t in (("2a1830", 0.25), ("ffd49a", 0.12), ("8a6a4a", 0.3), ("6a7a8a", 0.25), (base, 0))]
+    for k in range(len(pts)):
+        sp.put(cell == k, tones[rng.randint(len(tones))])
+    p = np.pad(cell, 1, mode="edge")
+    border = (p[1:-1, 1:-1] != p[:-2, 1:-1]) | (p[1:-1, 1:-1] != p[1:-1, :-2])
+    below = (p[1:-1, 1:-1] != p[2:, 1:-1])
+    right = (p[1:-1, 1:-1] != p[1:-1, 2:])
+    top = np.roll(border, 1, 0) & ~border
+    sp.put(top, mix(base, "fff0d0", 0.35))
+    sp.put(below | right, mix(base, "1a1020", 0.45))
+    sp.put(border, "4a4038")
+    sp.put(noise(W, FLOOR, 1.3, 222) > 0.38, mix(base, "1a1020", 0.3), alpha=0.5)
+    moss = (noise(W, FLOOR, 5, 223) > 0.3) & border
+    sp.put(moss, LEAF[2])
+    grime(sp, ramp_of(base), 224, 0.4, 0.3)
+    conduit(sp)
+    skirting(sp)
+    return sp
+
+
+def floor_cracked(look):
+    """Where you start: old concrete, cracked and stained, weeds in the cracks, a puddle."""
+    sp = Sprite(W, FH)
+    back, front = look["base"], look["front"]
+    floor_base(sp, back, front, 231)
+    s = sp.s
+    n = noise(W, FH, 9, 232)
+    sp.put(n > 0.25, "3a3028", alpha=0.25)
+    crack = mix(back, "1a1020", 0.6)
+    cracks(sp, [(4, 20, 40), (60, 60, 50), (150, 30, 30), (200, 80, 45), (250, 14, 50), (110, 86, 30), (30, 90, 20)], crack)
+    rng = np.random.RandomState(233)
+    for _ in range(22):
+        x, y = rng.randint(0, W), rng.randint(8, FH - 2)
+        P(sp, [(x, y), (x - 1, y - 1), (x + 1, y - 1)], LEAF[2])
+        P(sp, [(x, y - 2)], LEAF[3])
+    # A puddle from the leaky roof.
+    puddle = s.ellipse(170, 46, 16, 4) | s.ellipse(182, 49, 9, 3)
+    sp.put(puddle, "4a5a6a", alpha=0.75)
+    sp.put(s.ellipse(166, 45, 8, 1.6) & puddle, "9ab4c8", alpha=0.6)
+    sp.put(edge(puddle), "2a3440", alpha=0.6)
+    P(sp, [(174, 46), (175, 46)], "e0f0f8")
+    oil_stains(sp, [(90, 40, 10), (250, 70, 8), (40, 60, 6), (200, 20, 5), (300, 88, 6)])
+    spot_paint(sp, back, worn=0.12)
+    return sp
+
+
+def floor_herringbone(look):
+    sp = Sprite(W, FH)
+    back, front = look["base"], look["front"]
+    rng = np.random.RandomState(241)
+    for cy in range(0, FH, 8):
+        for cx in range(0, W, 8):
+            c = mix(back, front, cy / FH)
+            for k in range(2):
+                tone = mix(c, ["2a1830", "ffd49a", c][rng.randint(3)], 0.14)
+                if (cx // 8 + cy // 8) % 2:
+                    R(sp, cx, cy + k * 4, cx + 8, cy + k * 4 + 4, tone)
+                    R(sp, cx, cy + k * 4, cx + 8, cy + k * 4 + 1, mix(tone, "ffe8c0", 0.2))
+                    R(sp, cx + 7, cy + k * 4, cx + 8, cy + k * 4 + 4, mix(tone, "1a1020", 0.4))
+                else:
+                    R(sp, cx + k * 4, cy, cx + k * 4 + 4, cy + 8, tone)
+                    R(sp, cx + k * 4, cy, cx + k * 4 + 1, cy + 8, mix(tone, "ffe8c0", 0.2))
+                    R(sp, cx + k * 4, cy + 7, cx + k * 4 + 4, cy + 8, mix(tone, "1a1020", 0.4))
+    g = streaks(W, FH, 6, 1.5, 242)
+    sp.put(g > 0.35, mix(back, "1a1020", 0.3), alpha=0.35)
+    R(sp, 0, 0, W, 2, "120a18", alpha=0.4)
+    spot_paint(sp, back)
+    return sp
+
+
+def floor_diamond(look):
+    sp = Sprite(W, FH)
+    back, front = look["base"], look["front"]
+    floor_base(sp, back, front, 251)
+    s = sp.s
+    xi, yi = s.xs.astype(int), s.ys.astype(int)
+    a = ((xi // 4 + yi // 4) % 2 == 0)
+    bump1 = a & ((xi % 4) == (yi % 4)) & ((xi % 4) < 3)
+    bump2 = ~a & ((xi % 4) == 3 - (yi % 4)) & ((yi % 4) < 3)
+    sp.put(bump1 | bump2, mix(front, "ffffff", 0.55))
+    sp.put(np.roll(bump1 | bump2, 1, 0) & ~(bump1 | bump2), mix(back, "1a1020", 0.55))
+    for x in range(0, W, 80):
+        R(sp, x, 2, x + 1, FH, mix(back, "1a1020", 0.5))
+    oil_stains(sp, [(70, 70, 5)])
+    spot_paint(sp, back)
+    return sp
+
+
+def floor_terrazzo(look):
+    sp = Sprite(W, FH)
+    back, front = look["base"], look["front"]
+    floor_base(sp, back, front, 261)
+    rng = np.random.RandomState(262)
+    chips = ["c0603a", "3f7a6e", "e0a040", "6a5a8a", "f4efe0", "2e2a3a", "d8343b"]
+    for _ in range(650):
+        x, y = rng.randint(0, W), rng.randint(0, FH)
+        c = mix(chips[rng.randint(len(chips))], back, 0.25)
+        P(sp, [(x, y)], c)
+        if rng.rand() < 0.3:
+            P(sp, [(x + 1, y)], c)
+    s = sp.s
+    for x in range(-40, W, 60):
+        sp.put(s.halfplane(x, FH, x + 30, 0) & ~s.halfplane(x + 6, FH, x + 36, 0), "ffffff", alpha=0.08)
+    for x in range(0, W, 64):
+        R(sp, x, 2, x + 1, FH, "c9a06a")
+    spot_paint(sp, back)
+    return sp
+
+
+# Rugs: one strip in front of the bench, in a few styles.
+
+def rug_base(kind):
+    x0, y0, x1, y1 = RUG
+    w, h = x1 - x0 + 6, y1 - y0 + 2
+    sp = Sprite(w, h)
+    s = sp.s
+    body = s.rect(3, 0, w - 3, h - 2)
+    return sp, s, body, w, h
+
+
+def rug_finish(sp, s, body, w, h, fringe="ecd8b0", worn=0.12):
+    sp.put(body & (noise(w, h, 3, 271) > 0.3), "f0c090", alpha=worn)
+    if fringe:
+        for y in range(1, h - 3, 2):
+            P(sp, [(1, y), (2, y), (w - 3, y), (w - 2, y)], fringe)
+            P(sp, [(0, y), (w - 1, y)], mix(fringe, "1a1020", 0.2))
+    R(sp, 3, h - 2, w - 3, h - 1, "120a18", alpha=0.45)
+    R(sp, 4, h - 1, w - 4, h, "120a18", alpha=0.25)
+    sp.put(edge(body) & s.below(h - 3), OUTLINE)
+
+
+def rug_mat():
+    """An old, frayed bit of mat: holes, a stain and loose threads."""
+    sp, s, body, w, h = rug_base("mat")
+    body &= ~(s.xs > w - 40)  # shorter
+    body &= ~(s.xs < 30)
+    sp.put(body, "7a5a40")
+    sp.put(body & (noise(w, h, 2, 272) > 0.15), "6a4a34")
+    sp.put(body & (noise(w, h, 2, 273) < -0.3), "8f6e50")
+    for x in range(30, w - 40, 3):
+        P(sp, [(x, 1), (x + 1, h - 4)], "5a3e2a")
+    stain = s.ellipse(60, 5, 7, 2.5)
+    sp.put(stain & body, "4a3424")
+    for hx in (48, 82, 96):
+        sp.erase(s.ellipse(hx, 4 + hx % 3, 1.8, 1.2))
+    sp.put(edge(body), "3a2818")
+    for x in range(32, w - 40, 5):
+        P(sp, [(x, h - 2), (x + 1, h - 1)], "8f6e50")
+    R(sp, 30, h - 2, w - 40, h - 1, "120a18", alpha=0.35)
+    return sp
+
+
+def rug_kilim():
+    sp, s, body, w, h = rug_base("kilim")
+    sp.put(body, "c0603a")
+    cy = (h - 2) / 2
+    zig = np.abs(((s.xs.astype(int) % 8) - 4)) * 0.6
+    sp.put(body & (np.abs(s.ys - cy - 0.5 - zig + 1.2) < 1.0), "3f7a6e")
+    sp.put(body & (np.abs(s.ys - cy - 0.5 + zig - 1.2) < 0.8), "ecd8b0")
+    sp.put(body & ~s.rect(5, 2, w - 5, h - 4), "6e2030")
+    rug_finish(sp, s, body, w, h)
+    return sp
+
+
+def rug_road():
+    """A rug like a road: asphalt, white edge lines and a yellow dashed middle."""
+    sp, s, body, w, h = rug_base("road")
+    sp.put(body, "4a4650")
+    sp.put(body & (noise(w, h, 1.2, 274) > 0.3), "3a3640")
+    sp.put(body & (noise(w, h, 1.2, 275) < -0.35), "5e5a66")
+    R(sp, 5, 1, w - 5, 2, "eef0fa")
+    R(sp, 5, h - 4, w - 5, h - 3, "eef0fa")
+    cy = (h - 2) // 2
+    for x in range(8, w - 10, 10):
+        R(sp, x, cy, x + 6, cy + 1, "f7cf4a")
+    rug_finish(sp, s, body, w, h, fringe=None, worn=0.05)
+    return sp
+
+
+def rug_rainbow():
+    sp, s, body, w, h = rug_base("rainbow")
+    bands = ["d8343b", "ec8233", "f7cf4a", "4ba65a", "4466cc", "7d48a8"]
+    for k, c in enumerate(bands):
+        y0 = 1 + k * (h - 4) / len(bands)
+        sp.put(body & (s.ys >= y0) & (s.ys < y0 + (h - 4) / len(bands) + 0.5), c)
+    sp.put(body & ~s.rect(4, 1, w - 4, h - 3), "fff6e3")
+    rug_finish(sp, s, body, w, h, fringe="fff6e3")
+    return sp
+
+
+def rug_checker():
+    sp, s, body, w, h = rug_base("checker")
+    xi, yi = s.xs.astype(int), s.ys.astype(int)
+    sp.put(body & ((xi // 3 + yi // 3) % 2 == 0), "f4efe0")
+    sp.put(body & ((xi // 3 + yi // 3) % 2 == 1), "2e2a3a")
+    sp.put(body & ~s.rect(5, 2, w - 5, h - 4), "d8343b")
+    rug_finish(sp, s, body, w, h, fringe="2e2a3a", worn=0.06)
+    return sp
+
+
+# Corners: what stands either side of the parking spot.
+
+def cardboard(sp, x0, y0, x1, y1, seed=0, open_top=False):
+    s = sp.s
+    box = s.rect(x0, y0, x1, y1)
+    thing(sp, box, ["4a2e1c", "9a6a3a", "c08a50", "d8a868", "ecc890"], mode="flat")
+    R(sp, x0 + 1, y0 + 1, x1 - 1, y0 + 2, "ecc890")
+    mid = (x0 + x1) // 2
+    R(sp, mid, y0 + 1, mid + 1, y1 - 1, "9a6a3a")
+    R(sp, mid - 3, y0 + 1, mid + 4, y0 + 3, "d8c8a0")  # tape
+    if open_top:
+        sp.put(s.poly([(x0, y0), (x0 - 3, y0 - 4), (x0 + 5, y0 - 3), (x0 + 6, y0)]), "c08a50")
+        sp.put(s.poly([(x1, y0), (x1 + 3, y0 - 4), (x1 - 5, y0 - 3), (x1 - 6, y0)]), "9a6a3a")
+    # A dent.
+    P(sp, [(x0 + 2 + seed % 5, y1 - 3), (x0 + 3 + seed % 5, y1 - 4)], "9a6a3a")
+
+
+def dead_plant(sp, x, base):
+    s = sp.s
+    for dx, dy in ((-4, -6), (3, -8), (-1, -10), (5, -4)):
+        sp.put(s.line([(x, base - 4), (x + dx, base - 4 + dy)]), "6a4a2a")
+        P(sp, [(x + dx, base - 4 + dy), (x + dx + 1, base - 3 + dy)], "8a6a3a")
+    sp.put(s.line([(x - 2, base - 8), (x - 6, base - 5)]), "6a4a2a")
+    pot(sp, x - 4, base - 4, x + 4, base + 1)
+    P(sp, [(x - 2, base - 2), (x + 1, base - 1)], TERRACOTTA[0])  # chipped
+
+
+def old_barrel(sp, x, base):
+    drum(sp, x, base, RUST, ["3a1612", "3a1612", "3a1612"])
+    sp.put(sp.s.rect(x + 2, base - 18, x + 12, base - 2) & (noise(W, FH, 2, x) > 0.2), RUST[1])
+
+
+def junk_corner():
     sp = Sprite(W, FH)
     s = sp.s
-    # Left: a working corner.
+    old_barrel(sp, 6, 56)
+    old_barrel(sp, 22, 58)
+    # Bald tyres, one leaning.
+    for k, (tx, ty) in enumerate(((40, 58), (42, 54))):
+        t = s.rect(tx, ty - 5, tx + 18, ty, r=2)
+        thing(sp, t, "rubber", mode="hcyl")
+        R(sp, tx + 5, ty - 5, tx + 13, ty - 4, "4a4560")
+    wheel = s.circle(70, 48, 8) & ~s.circle(70, 48, 4)
+    thing(sp, wheel, "rubber")
+    sp.put(s.circle(70, 48, 4) & ~s.circle(70, 48, 2), RUST[2])
+    cardboard(sp, 30, 72, 52, 90, 1, open_top=True)
+    cardboard(sp, 8, 78, 26, 92, 2)
+    cardboard(sp, 12, 66, 24, 78, 3)
+    # Scrap: a sheet of tin, a bent pipe, a broken chair.
+    sheet = s.poly([(58, 92), (64, 66), (80, 68), (76, 92)])
+    sp.put(sheet, "8a8a7a")
+    sp.put(sheet & (noise(W, FH, 3, 281) > 0.05), RUST[2])
+    sp.put(edge(sheet), "3a3a34")
+    sp.put(s.line([(56, 76), (66, 72), (70, 62)]), "626380")
+    dead_plant(sp, 86, 90)
+    return sp
+
+
+def couch_corner():
+    """An old couch with a torn cushion, boxes, and a bucket catching a drip."""
+    sp = Sprite(W, FH)
+    s = sp.s
+    fabric = ["2e2a1e", "5a5236", "7a7048", "968a5a", "b0a470"]
+    back = s.rect(246, 30, 300, 50, r=4)
+    thing(sp, back, fabric, texture=0.25)
+    seat = s.rect(246, 46, 300, 58, r=2)
+    thing(sp, seat, fabric, mode="hcyl", texture=0.25)
+    for ax in (240, 296):
+        arm = s.rect(ax, 38, ax + 10, 60, r=3)
+        thing(sp, arm, fabric, texture=0.25)
+    # A tear with stuffing poking out, and a patch.
+    tear = s.ellipse(262, 50, 4, 1.6)
+    sp.put(tear, "f4efe0")
+    P(sp, [(260, 49), (264, 51), (262, 48)], "ffffff")
+    patch = s.rect(282, 36, 290, 42)
+    sp.put(patch, "7a5a8a")
+    sp.put(edge(patch), "3a2840")
+    R(sp, 244, 58, 246, 62, "3a1f22")
+    R(sp, 296, 58, 298, 62, "3a1f22")
+    sp.put(s.rect(300, 60, 302, 62), "3a1f22")
+    # The bucket, and the drip.
+    bucket = s.poly([(232, 80), (243, 80), (242, 90), (233, 90)])
+    thing(sp, bucket, "steel", mode="vcyl")
+    sp.put(s.ellipse(237.5, 80, 5, 1.2), "4a5a6a")
+    P(sp, [(237, 72), (237, 75)], "9ab4c8")
+    cardboard(sp, 290, 70, 312, 90, 4, open_top=True)
+    cardboard(sp, 296, 62, 310, 72, 5)
+    cardboard(sp, 252, 76, 270, 92, 6)
+    dead_plant(sp, 280, 90)
+    return sp
+
+
+def tent(sp, x0, base, w, ramp):
+    s = sp.s
+    cx = x0 + w / 2
+    body = s.poly([(x0, base), (cx, base - w * 0.75), (x0 + w, base)])
+    thing(sp, body, ramp, mode="vcyl")
+    door = s.poly([(cx - w * 0.18, base), (cx, base - w * 0.45), (cx + w * 0.18, base)])
+    sp.put(door, ramp[0])
+    sp.put(s.line([(cx, base - w * 0.75), (cx, base)]) & ~door, ramp[1])
+    sp.put(s.line([(cx, base - w * 0.75), (x0 - 4, base + 1)]), "c9b48f")
+    sp.put(s.line([(cx, base - w * 0.75), (x0 + w + 4, base + 1)]), "c9b48f")
+    flag = s.poly([(cx, base - w * 0.75 - 6), (cx + 5, base - w * 0.75 - 4.5), (cx, base - w * 0.75 - 3)])
+    sp.put(s.line([(cx, base - w * 0.75), (cx, base - w * 0.75 - 6)]), "626380")
+    sp.put(flag, "f7cf4a")
+
+
+def campsite_corner():
+    sp = Sprite(W, FH)
+    s = sp.s
+    tent(sp, 6, 62, 46, RAMPS["orange"])
+    # A folding chair, a cooler with a lantern, a backpack, a pile of logs.
+    for a, b in (((56, 50), (66, 62)), ((66, 50), (56, 62))):
+        sp.put(s.line([a, b]), "626380")
+    seat = s.rect(55, 48, 68, 52)
+    thing(sp, seat, "blue", mode="flat")
+    sp.put(s.rect(56, 40, 67, 48), RAMPS["blue"][3])
+    sp.put(edge(s.rect(56, 40, 67, 48)), RAMPS["blue"][0])
+    cooler = s.rect(60, 78, 82, 90)
+    thing(sp, cooler, "red", mode="flat")
+    lid = s.rect(59, 75, 83, 79)
+    thing(sp, lid, "white", mode="flat")
+    R(sp, 68, 76, 74, 77, "9496b0")
+    lantern = s.rect(68, 67, 74, 75, r=1)
+    sp.put(lantern, "fff2a8")
+    sp.put(edge(lantern), "3a3a3a")
+    R(sp, 68, 66, 74, 67, "2a2940")
+    sp.put(s.ellipse(71, 71, 9, 6), "ffe8a0", alpha=0.18)
+    pack = s.rect(10, 74, 24, 91, r=3)
+    thing(sp, pack, "green")
+    pocket = s.rect(12, 82, 22, 89, r=1.5)
+    thing(sp, pocket, "green", mode="flat")
+    R(sp, 15, 74, 19, 76, "5a2f26")
+    for k, (lx, ly) in enumerate(((30, 88), (38, 88), (34, 83), (46, 88))):
+        log = s.circle(lx, ly, 3.2)
+        thing(sp, log, "wood")
+        sp.put(s.circle(lx, ly, 1.8), "d99d62")
+        P(sp, [(lx, ly)], "9a5636")
+    return sp
+
+
+def garden_corner():
+    sp = Sprite(W, FH)
+    s = sp.s
+    # A potting bench, seedlings on top and a sack of soil under it.
+    top = s.rect(4, 46, 52, 50)
+    thing(sp, top, "wood", mode="hcyl")
+    for lx in (6, 48):
+        R(sp, lx, 50, lx + 2, 64, "6e3a2c")
+    R(sp, 6, 58, 50, 59, "6e3a2c")
+    for k, px in enumerate((10, 22, 34, 44)):
+        pot(sp, px - 3, 42, px + 3, 46)
+        for dx, dy in ((-1, -2), (1, -3), (0, -4)):
+            P(sp, [(px + dx, 42 + dy)], LEAF[3] if k % 2 else LEAF[2])
+        P(sp, [(px, 37)], ["e8739a", "f7cf4a", "ffffff", "e8739a"][k])
+    sack = s.rect(14, 52, 34, 64, r=3)
+    thing(sp, sack, ["3a2a1a", "6a5034", "8a6a44", "a88a5a", "c8aa78"])
+    R(sp, 18, 56, 30, 59, "4ba65a")
+    # A tall fiddle-leaf fig.
+    sp.put(s.line([(66, 62), (67, 30)]), "6e3a2c")
+    for k, (dx, dy, ang) in enumerate(((-5, -30, -0.4), (5, -26, 0.4), (-4, -20, -0.6), (5, -14, 0.5), (0, -36, 1.4),
+                                       (-5, -10, -0.3))):
+        leaf(sp, 66 + dx, 62 + dy, 4.2, 3, ang, ramp=LEAF if k % 2 else LEAF_DARK)
+    pot(sp, 60, 56, 72, 64)
+    # A hose reel, a stack of pots, a watering can and a pot of red flowers.
+    reel = s.circle(20, 82, 8)
+    thing(sp, reel, "green")
+    for r_ in (6, 4.5, 3):
+        sp.put(edge(s.circle(20, 82, r_)), RAMPS["green"][1])
+    sp.put(s.circle(20, 82, 1.5), "eef0fa")
+    for k in range(3):
+        pot(sp, 40 + k, 84 - k * 3, 52 - k, 88 - k * 3)
+    pot(sp, 38, 88, 54, 92)
+    can = s.rect(62, 82, 72, 91, r=1)
+    thing(sp, can, "gold", mode="vcyl")
+    sp.put(s.line([(62, 84), (56, 78)]), RAMPS["gold"][1])
+    for dx, dy in ((-2, -3), (2, -4), (0, -6), (-3, -6), (3, -7)):
+        leaf(sp, 84 + dx, 85 + dy, 1.6, 1.0, dx * 0.3, vein=False)
+    for dx, dy in ((-2, -7), (2, -8), (0, -10)):
+        sp.put(s.circle(84 + dx, 85 + dy, 1.4), "d8343b")
+        P(sp, [(84 + dx, 85 + dy)], "f7cf4a")
+    pot(sp, 80, 85, 88, 91)
+    return sp
+
+
+def gym_corner():
+    sp = Sprite(W, FH)
+    s = sp.s
+    # A punching bag on its stand.
+    for px in (6, 32):
+        R(sp, px, 14, px + 2, 62, "2a2940")
+    R(sp, 6, 12, 34, 15, "2a2940")
+    R(sp, 4, 61, 10, 63, "2a2940")
+    R(sp, 30, 61, 36, 63, "2a2940")
+    sp.put(s.line([(19, 15), (19, 20)]), "9496b0")
+    bag = s.rect(13, 20, 26, 50, r=4)
+    thing(sp, bag, "red", mode="vcyl")
+    R(sp, 13, 25, 26, 26, RAMPS["red"][0])
+    R(sp, 13, 44, 26, 45, RAMPS["red"][0])
+    # A bench with a barbell on its rack.
+    bench_ = s.rect(42, 50, 78, 54, r=1.5)
+    thing(sp, bench_, "black", mode="hcyl")
+    for lx in (46, 72):
+        R(sp, lx, 54, lx + 2, 62, "626380")
+    for ux in (44, 76):
+        R(sp, ux, 30, ux + 2, 52, "9496b0")
+    R(sp, 38, 32, 84, 33, "c1c4d8")
+    for px in (38, 82):
+        plate = s.rect(px - 1.5, 26, px + 1.5, 39, r=1)
+        thing(sp, plate, "black", mode="vcyl")
+    for px in (35, 85):
+        plate = s.rect(px - 1, 28, px + 1, 37, r=0.8)
+        thing(sp, plate, "red", mode="vcyl")
+    # Dumbbells, a kettlebell, a rolled yoga mat, a water bottle.
+    for k, dx in enumerate((8, 22)):
+        R(sp, dx, 87, dx + 10, 88, "c1c4d8")
+        for ex in (dx - 1, dx + 9):
+            b = s.rect(ex, 84, ex + 3, 91, r=0.8)
+            thing(sp, b, "black", mode="vcyl")
+    kb = s.circle(42, 86, 4.5)
+    thing(sp, kb, "black")
+    sp.put(edge(s.circle(42, 80, 2.6)) & s.above(80.5), "433e5e")
+    mat = s.rect(52, 84, 74, 91, r=3.5)
+    thing(sp, mat, "purple", mode="hcyl")
+    sp.put(s.circle(53.5, 87.5, 2.2), RAMPS["purple"][1])
+    sp.put(edge(s.circle(53.5, 87.5, 1.2)), RAMPS["purple"][4])
+    bottle = s.rect(80, 80, 84, 91, r=1)
+    thing(sp, bottle, "cyan", mode="vcyl")
+    R(sp, 81, 78, 83, 80, "eef0fa")
+    return sp
+
+
+def reading_corner():
+    sp = Sprite(W, FH)
+    s = sp.s
+    rug_m = s.ellipse(272, 70, 34, 9)
+    sp.put(rug_m, "6a8a5a")
+    sp.put(s.ellipse(272, 70, 30, 7.5) & ~s.ellipse(272, 70, 27, 6.5), "e0c890")
+    sp.put(s.ellipse(272, 70, 20, 4.5) & ~s.ellipse(272, 70, 17, 3.5), "c0603a")
+    sp.put(s.ellipse(272, 70, 10, 2.2), "e0c890")
+    sp.put(edge(rug_m), "3a4a30")
+    floor_lamp(sp, 244, 66)
+    armchair(sp, 255, 68)
+    side_table(sp, 292, 70)
+    snake_plant(sp, 310, 90)
+    fern(sp, 233, 90)
+    pothos(sp, 300, 52, 5)
+    return sp
+
+
+def workshop_corner():
+    sp = Sprite(W, FH)
+    s = sp.s
     tool_chest(sp, 8, 52)
     drum(sp, 38, 50, RAMPS["blue"], ["d8343b", "d8343b", "2a1d36"])
     tyre_stack(sp, 58, 52)
@@ -1293,20 +1821,208 @@ def props():
     sp.put(s.line([(72, 84), (67, 79)]), TEAL[1])
     sp.put(s.line([(74, 82), (76, 79), (78, 82)]), TEAL[0])
     R(sp, 66, 90, 82, 91, "120a18", alpha=0.3)
-    # Right: a reading nook on a round rug.
-    rug_m = s.ellipse(272, 70, 34, 9)
-    sp.put(rug_m, "6a8a5a")
-    sp.put(s.ellipse(272, 70, 30, 7.5) & ~s.ellipse(272, 70, 27, 6.5), "e0c890")
-    sp.put(s.ellipse(272, 70, 20, 4.5) & ~s.ellipse(272, 70, 17, 3.5), "c0603a")
-    sp.put(s.ellipse(272, 70, 10, 2.2), "e0c890")
-    sp.put(edge(rug_m), "3a4a30")
-    floor_lamp(sp, 244, 66)
-    armchair(sp, 255, 68)
-    side_table(sp, 292, 70)
-    snake_plant(sp, 310, 90)
-    fern(sp, 233, 90)
-    pothos(sp, 300, 52, 5)
-    # Shadows under it all.
+    return sp
+
+
+def arcade_cabinet(sp, x, base, ramp, screen):
+    s = sp.s
+    body = s.poly([(x, base), (x, base - 44), (x + 4, base - 48), (x + 18, base - 48), (x + 18, base - 26),
+                   (x + 22, base - 22), (x + 22, base)])
+    thing(sp, body, ramp, mode="flat")
+    R(sp, x + 1, base - 47, x + 17, base - 46, ramp[4])
+    marquee = s.rect(x + 2, base - 46, x + 17, base - 41)
+    sp.put(marquee, "fff2a8")
+    for k in range(3):
+        R(sp, x + 4 + k * 4, base - 44, x + 6 + k * 4, base - 43, ["d8343b", "4466cc", "4ba65a"][k])
+    scr = s.rect(x + 3, base - 39, x + 16, base - 28)
+    sp.put(scr, "101828")
+    sp.put(edge(scr), "2a2940")
+    # A little game on the screen.
+    for gx, gy in ((5, -37), (8, -37), (11, -37), (6, -35), (10, -35)):
+        P(sp, [(x + gx, base + gy)], screen)
+    R(sp, x + 8, base - 31, x + 11, base - 30, "f7cf4a")
+    sp.put(s.ellipse(x + 9.5, base - 33, 9, 7), screen, alpha=0.12)
+    panel = s.poly([(x + 1, base - 24), (x + 18, base - 26), (x + 21, base - 21), (x + 1, base - 19)])
+    sp.put(panel, ramp[3])
+    sp.put(s.line([(x + 6, base - 22), (x + 6, base - 26)]), "2a2940")
+    sp.put(s.circle(x + 6, base - 26.5, 1.3), "d8343b")
+    for bx in (x + 11, x + 14, x + 17):
+        P(sp, [(bx, base - 22)], "f7cf4a")
+    door = s.rect(x + 7, base - 12, x + 14, base - 4)
+    sp.put(door, ramp[1])
+    P(sp, [(x + 10, base - 9)], "f7cf4a")
+    sp.put(s.ellipse(x + 11, base + 1, 14, 2.2), screen, alpha=0.18)
+
+
+def arcade_corner():
+    sp = Sprite(W, FH)
+    s = sp.s
+    arcade_cabinet(sp, 236, 66, RAMPS["purple"], "6cc0e6")
+    arcade_cabinet(sp, 262, 66, RAMPS["navy"], "f06a5d")
+    beanbag = s.ellipse(300, 64, 12, 8) | s.ellipse(298, 58, 8, 7)
+    thing(sp, beanbag, RAMPS["orange"], texture=0.15)
+    stool = s.rect(244, 80, 254, 83, r=1)
+    thing(sp, stool, "red", mode="hcyl")
+    R(sp, 248, 83, 250, 91, "c1c4d8")
+    R(sp, 245, 90, 253, 91, "9496b0")
+    for k, cx in enumerate((276, 281)):
+        c = s.rect(cx, 84, cx + 4, 91, r=0.6)
+        thing(sp, c, ["red", "cyan"][k], mode="vcyl")
+        R(sp, cx + 1, 84, cx + 3, 85, "eef0fa")
+    crate = s.rect(286, 78, 304, 92)
+    thing(sp, crate, ["3a1f22", "8a5a34", "b07a44", "c99258", "e0b278"], mode="flat")
+    for k in range(5):
+        R(sp, 288 + k * 3, 74, 290 + k * 3, 79, ["d8343b", "4466cc", "f7cf4a", "4ba65a", "7d48a8"][k])
+    snake_plant(sp, 312, 92)
+    return sp
+
+
+def kitchen_corner():
+    sp = Sprite(W, FH)
+    s = sp.s
+    mint = ["1f3a35", "4a8a78", "7ac0a8", "a0dcc4", "d0f4e4"]
+    counter = s.rect(230, 46, 274, 66)
+    thing(sp, counter, mint, mode="flat")
+    for dx in (232, 252):
+        door = s.rect(dx + 1, 50, dx + 19, 64)
+        sp.put(edge(door), mint[1])
+        R(sp, dx + 8, 56, dx + 12, 57, "c1c4d8")
+    top = s.rect(228, 42, 276, 46)
+    thing(sp, top, "cream", mode="hcyl")
+    toaster = s.rect(234, 34, 246, 42, r=2)
+    thing(sp, toaster, "steel", mode="vcyl")
+    R(sp, 237, 34, 240, 35, "2a2940")
+    R(sp, 241, 34, 244, 35, "2a2940")
+    kettle = s.ellipse(256, 38, 5, 4) & s.below(34)
+    thing(sp, kettle, "red")
+    sp.put(s.line([(260, 35), (263, 33)]), RAMPS["red"][1])
+    R(sp, 254, 32, 258, 34, "2a2940")
+    bowl = s.ellipse(268, 41, 5, 2.4) & s.below(39.5)
+    thing(sp, bowl, "white")
+    for fx, c in ((265, "ec8233"), (268, "d8343b"), (271, "f7cf4a")):
+        sp.put(s.circle(fx, 38.5, 1.8), c)
+    fridge = s.rect(280, 28, 302, 66, r=3)
+    thing(sp, fridge, mint, mode="vcyl")
+    R(sp, 281, 44, 301, 45, mint[1])
+    R(sp, 297, 32, 299, 42, "c1c4d8")
+    R(sp, 297, 48, 299, 58, "c1c4d8")
+    P(sp, [(285, 36), (286, 36), (287, 37)], "d8343b")
+    for sx in (244, 266):
+        seat = s.ellipse(sx, 79, 6, 2.2)
+        thing(sp, seat, "red")
+        R(sp, sx - 1, 81, sx + 1, 90, "c1c4d8")
+        R(sp, sx - 4, 90, sx + 4, 91, "9496b0")
+    snake_plant(sp, 306, 92)
+    return sp
+
+
+def music_corner():
+    sp = Sprite(W, FH)
+    s = sp.s
+    # The drum kit: a bass drum on the floor, toms on top, a snare and two cymbals on stands.
+    for cx, cy in ((240, 38), (286, 34)):
+        sp.put(s.line([(cx, cy), (cx, 66)]), "9496b0")
+        sp.put(s.line([(cx - 4, 66), (cx, 61), (cx + 4, 66)]), "9496b0")
+        cym = s.ellipse(cx, cy, 8, 1.6)
+        thing(sp, cym, "gold")
+    bass = s.circle(264, 55, 11)
+    thing(sp, bass, "white", mode="dome")
+    sp.put(edge(bass), "d8343b")
+    sp.put(edge(s.circle(264, 55, 10)), "b0263a")
+    sp.put(s.circle(264, 55, 4.5), "d8343b")
+    P(sp, [(262, 54), (266, 56), (264, 53)], "fff6e3")
+    for tx, ty in ((256, 38), (273, 38)):
+        sp.put(s.line([(tx, ty + 6), (264, 44)]), "9496b0")
+        tom = s.rect(tx - 5, ty, tx + 5, ty + 7, r=1.5)
+        thing(sp, tom, "red", mode="vcyl")
+        sp.put(s.ellipse(tx, ty, 5, 1.2), "f3f1fa")
+    snare = s.rect(242, 50, 252, 57, r=1)
+    thing(sp, snare, "steel", mode="vcyl")
+    sp.put(s.ellipse(247, 50, 5, 1.2), "f3f1fa")
+    sp.put(s.line([(244, 66), (247, 57), (250, 66)]), "9496b0")
+    R(sp, 252, 66, 278, 67, "120a18", alpha=0.35)
+    # An amp and a guitar on its stand.
+    amp = s.rect(290, 46, 312, 66, r=1)
+    thing(sp, amp, "black", mode="flat")
+    grille = s.rect(292, 52, 310, 64)
+    sp.put(grille, "3a3456")
+    sp.put(grille & ((s.xs.astype(int) + s.ys.astype(int)) % 2 == 0), "2a2640")
+    for kx in range(293, 310, 3):
+        P(sp, [(kx, 49)], "c1c4d8")
+    R(sp, 292, 47, 300, 48, "e5a530")
+    gbody = s.circle(240, 82, 6.5) | s.circle(240, 73, 4.8)
+    thing(sp, gbody, "orange")
+    sp.put(s.circle(240, 76, 1.8), "2e1a1e")
+    R(sp, 237, 83, 244, 85, "2e1a1e")
+    sp.put(s.line([(240, 70), (240, 52)], width=1.5), "6e3a2c")
+    for fy in range(54, 70, 3):
+        P(sp, [(240, fy)], "e0c890")
+    R(sp, 238, 48, 243, 53, "2e1a1e")
+    P(sp, [(237, 49), (244, 49), (237, 51), (244, 51)], "c1c4d8")
+    sp.put(s.line([(234, 92), (240, 86), (246, 92)]), "2a2940")
+    # A crate of records.
+    crate = s.rect(270, 80, 290, 92)
+    thing(sp, crate, ["3a1f22", "8a5a34", "b07a44", "c99258", "e0b278"], mode="flat")
+    for k in range(6):
+        R(sp, 272 + k * 3, 75, 274 + k * 3, 81, ["d8343b", "2e2a3a", "f7cf4a", "4466cc", "e8739a", "4ba65a"][k])
+    snake_plant(sp, 310, 92)
+    return sp
+
+
+def wear():
+    """Grime for a garage that's just been opened up: cobwebs, rust streaks,
+    dust. It fades as you drive (see garage_room.gd)."""
+    sp = Sprite(W, H)
+    s = sp.s
+
+    def web(cx, cy, r, flip_x, flip_y):
+        for k in range(5):
+            ang = np.pi / 2 * k / 4
+            dx, dy = np.cos(ang) * r * flip_x, np.sin(ang) * r * flip_y
+            sp.put(s.line([(cx, cy), (cx + dx, cy + dy)]), "e8e4f0", alpha=0.55)
+        for rr in (r * 0.35, r * 0.65, r * 0.95):
+            pts = [(cx + np.cos(np.pi / 2 * k / 8) * rr * flip_x, cy + np.sin(np.pi / 2 * k / 8) * rr * flip_y)
+                   for k in range(9)]
+            sp.put(s.line(pts), "e8e4f0", alpha=0.45)
+
+    for cx, cy, r, fx, fy in ((4, 24, 18, 1, 1), (316, 24, 18, -1, 1), (86, 24, 9, 1, 1), (234, 24, 9, -1, 1),
+                              (4, 146, 10, 1, -1), (316, 146, 10, -1, -1), (86, 125, 7, 1, -1), (234, 125, 7, -1, -1)):
+        web(cx, cy, r, fx, fy)
+    # A spider.
+    P(sp, [(14, 34), (15, 34)], "1a1424")
+    sp.put(s.line([(14, 24), (14, 33)]), "e8e4f0", alpha=0.6)
+    # Rust and water stains running down from the beam.
+    drips = streaks(W, H, 1.2, 30, 291)
+    sp.put((drips > 0.3) & (s.ys > 24) & (s.ys < 40 + 60 * (drips + 0.5)) & (s.ys < 150), RUST[2], alpha=0.35)
+    stain = s.ellipse(160, 26, 20, 5)
+    sp.put(stain, "3a2a20", alpha=0.25)
+    # Dust everywhere.
+    rng = np.random.RandomState(292)
+    for _ in range(500):
+        x, y = rng.randint(0, W), rng.randint(0, H)
+        P(sp, [(x, y)], "c8bca8")
+    sp.put(noise(W, H, 8, 293) > 0.3, "6a5a48", alpha=0.12)
+    # Papers and a crumpled can on the floor.
+    for px, py in ((120, 160), (200, 236), (60, 240)):
+        sheet = s.poly([(px, py), (px + 6, py - 1), (px + 7, py + 3), (px + 1, py + 4)])
+        sp.put(sheet, "e0d8c0")
+        sp.put(edge(sheet), "a8a090")
+    can = s.rect(214, 166, 219, 169, r=1)
+    thing(sp, can, "red", mode="hcyl")
+    return sp
+
+
+def broken_window():
+    """The window with a cracked pane and a bit of cardboard taped over one."""
+    sp = window()
+    s = sp.s
+    for pts in (((12, 3), (16, 8), (14, 12), (19, 16)), ((16, 8), (22, 6)), ((50, 3), (46, 9), (52, 14))):
+        sp.put(s.line(list(pts)), "f4f8ff", alpha=0.8)
+    board = s.rect(38, 10, 50, 17)
+    sp.put(board, "c08a50")
+    sp.put(edge(board), "6a4a2a")
+    R(sp, 38, 10, 41, 11, "d8c8a0")
+    R(sp, 47, 16, 50, 17, "d8c8a0")
     return sp
 
 
@@ -1316,21 +2032,32 @@ def save(sp, name):
 
 def main():
     os.makedirs(OUT, exist_ok=True)
-    makers = {"planks": wall_planks, "brick": wall_brick, "pegboard": wall_pegboard, "teal": wall_teal,
-              "logs": wall_logs, "stripes": wall_stripes}
+    walls = {"rusty": lambda look: wall_tin(look, rusty=True), "planks": wall_planks, "brick": wall_brick,
+             "pegboard": wall_pegboard, "tin": lambda look: wall_tin(look, rusty=False), "teal": wall_teal,
+             "logs": wall_logs, "stripes": wall_stripes, "floral": wall_floral, "stone": wall_stone}
     for look in WALLS:
-        save(makers[look["id"]](look), "wall_" + look["id"])
-    floors = {"concrete": floor_concrete, "checker": floor_checker, "boards": floor_boards,
-              "redtile": floor_redtile, "epoxy": lambda look: floor_concrete(look, epoxy=True)}
+        save(walls[look["id"]](look), "wall_" + look["id"])
+    floors = {"cracked": floor_cracked, "concrete": floor_concrete, "checker": floor_checker, "boards": floor_boards,
+              "redtile": floor_redtile, "epoxy": lambda look: floor_concrete(look, epoxy=True),
+              "herringbone": floor_herringbone, "diamond": floor_diamond, "terrazzo": floor_terrazzo}
     for look in FLOORS:
         save(floors[look["id"]](look), "floor_" + look["id"])
-    save(rug(), "rug")
+    for name, maker in (("mat", rug_mat), ("classic", rug_classic), ("kilim", rug_kilim), ("road", rug_road),
+                        ("rainbow", rug_rainbow), ("checker", rug_checker)):
+        save(maker(), "rug_" + name)
+    for name, maker in (("junk", junk_corner), ("workshop", workshop_corner), ("camping", campsite_corner),
+                        ("garden", garden_corner), ("gym", gym_corner)):
+        save(maker(), "left_" + name)
+    for name, maker in (("boxes", couch_corner), ("reading", reading_corner), ("kitchen", kitchen_corner),
+                        ("arcade", arcade_corner), ("music", music_corner)):
+        save(maker(), "right_" + name)
     save(fixtures(), "fixtures")
     save(front(), "front")
+    save(wear(), "wear")
     save(window(), "window")
+    save(broken_window(), "window_broken")
     save(lamp(True), "lamp_on")
     save(lamp(False), "lamp_off")
-    save(props(), "props")
 
 
 if __name__ == "__main__":

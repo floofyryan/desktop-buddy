@@ -23,7 +23,7 @@ func _initialize() -> void:
 		"test_choose_next_trip", "test_long_jump_over_trips", "test_migrate_old_save", "test_remap_after_miles_change", "test_save_round_trip",
 		"test_backup_recovery", "test_rewards_from_earlier_stops", "test_daily_goal_once_a_day",
 		"test_roadside_event", "test_every_trip_is_sound", "test_weather", "test_holidays", "test_year_review",
-		"test_see_the_usa_needs_every_trip", "test_garage_filter", "test_travel_map", "test_states", "test_road_signs", "test_stop_card", "test_change_trip", "test_journal", "test_roads_and_towns", "test_town_signs", "test_award_order", "test_souvenirs", "test_terrain", "test_catalog_unique", "test_trip_runs", "test_export_import", "test_versions", "test_typing_speed", "test_palette", "test_own_trip", "test_backwards", "test_award_badges", "test_card_maps", "test_garage_room", "test_autostart_files", "test_volume_setting", "test_photos", "test_weekly", "test_decor", "test_companions", "test_radio",
+		"test_see_the_usa_needs_every_trip", "test_garage_filter", "test_travel_map", "test_states", "test_road_signs", "test_stop_card", "test_change_trip", "test_journal", "test_roads_and_towns", "test_town_signs", "test_award_order", "test_souvenirs", "test_terrain", "test_catalog_unique", "test_trip_runs", "test_export_import", "test_versions", "test_typing_speed", "test_palette", "test_own_trip", "test_backwards", "test_award_badges", "test_card_maps", "test_garage_room", "test_autostart_files", "test_volume_setting", "test_photos", "test_weekly", "test_decor", "test_companions", "test_radio", "test_every_item_obtainable", "test_buddy_look",
 	]:
 		_test = test
 		call(test)
@@ -94,10 +94,14 @@ func test_trip_end_starts_next() -> void:
 	state.trip_at = Route.trip_feet(state.trip()) - 100
 	var started := []
 	var reached := []
+	var had_postcard := []
 	state.trip_started.connect(func(trip): started.append(trip.id))
-	state.stop_reached.connect(func(stop, _drive, _rewards): reached.append(stop.id))
+	state.stop_reached.connect(func(stop, _drive, _rewards):
+		reached.append(stop.id)
+		had_postcard.append(state.postcards.has(stop.id)))
 	state.add_feet(1000)
 	check(reached == ["santa_monica"], "Santa Monica reached: %s" % [reached])
+	check(had_postcard == [true], "its postcard is collected by the time its card is shown")
 	check(started == ["pacific"], "then on to the Pacific Coast Highway: %s" % [started])
 	check(state.trip_id == "pacific" and state.trip_at == 900, "900 ft up the coast, at %d" % state.trip_at)
 	check(state.trips_done == {"route66": 1}, "Route 66 counted as driven: %s" % [state.trips_done])
@@ -409,6 +413,36 @@ func test_roadside_event() -> void:
 
 # --- Data -----------------------------------------------------------------------
 
+## Every item can be won exactly once: no stop gives a reward another stop
+## already gives, and nothing that isn't free is left with no way to get it.
+func test_buddy_look() -> void:
+	# Every choice on the Buddy tab sticks, whether it comes from a tile
+	# (PARTS' StringName keys) or a save (Strings).
+	for part in Look.PARTS:
+		for id in Look.PARTS[part]:
+			var picked := Look.cleaned({part: id})
+			check(picked[part] == String(id) and picked[part] is String, "picking %s %s sticks" % [part, id])
+			check(Look.cleaned({part: String(id)})[part] == String(id), "a saved %s %s loads" % [part, id])
+	check(Look.cleaned({hair = "nonsense"}).hair == Look.DEFAULT.hair, "an unknown hair is dropped")
+	for i in 20:
+		var look := Look.random()
+		check(Look.cleaned(look) == Look.cleaned(JSON.parse_string(JSON.stringify(look))), "a random look survives saving")
+
+
+func test_every_item_obtainable() -> void:
+	var given := {}
+	for trip in Route.TRIPS:
+		for stop in trip.stops:
+			for id in stop.rewards:
+				check(not given.has(id), "%s's reward %s isn't also given at %s" % [stop.id, id, given.get(id, "")])
+				given[id] = stop.id
+	for slot in Catalog.SLOTS:
+		for item in Catalog.SLOTS[slot]:
+			if not item.get("free", false):
+				check(given.has(item.id) or not Catalog.achievement_for(item.id).is_empty(),
+						"%s can be won at a stop or for an achievement" % item.id)
+
+
 func test_every_trip_is_sound() -> void:
 	var scenery: GDScript = load("res://scripts/scenery.gd")  # loaded late: it needs the autoloads
 	var seen := {}
@@ -595,7 +629,7 @@ func test_states() -> void:
 	# The New England coast adds four states and ends on top of Cadillac Mountain.
 	var newengland := Route.find_trip("newengland")
 	check(newengland.stops[0].id == "philadelphia" and newengland.stops[1].id == "ne_nyc" and newengland.stops[-1].id == "acadia", "New England runs Philadelphia by New York to Acadia")
-	check(["CT", "RI", "NH", "ME"].all(func(state): return state in Route.all_states()), "New England's states on the map")
+	check(["CT", "RI", "NH", "ME"].all(func(code): return code in Route.all_states()), "New England's states on the map")
 	check(Route.find("portland_me").rewards.has("lobsterboat") and Catalog.find_any("lobsterboat").feet > 0, "the lobster boat at Portland")
 	check(Route.find("acadia").roads[-1][0] == "Cadillac Summit Road", "up the summit road to Acadia's end")
 
@@ -1060,12 +1094,27 @@ func test_garage_room() -> void:
 			clash = clash or rect.intersects(places[j][1])
 	check(not clash, "souvenirs sit apart, clear of the map and the things on the wall")
 	check(room.souvenir_places() == places, "and in the same spots every time")
-	var parked: Array = room.parked()
-	check(parked.size() <= room.BAY_COLUMNS * room.BAY_ROWS.size(), "a bay for every vehicle (%d)" % parked.size())
-	check(not parked.any(func(v): return v.id == "feet"), "your feet don't park")
-	check(whole.encloses(room.bay(parked.size() - 1)), "the last bay is in the garage")
-	check(room.bay(0).end.y <= room.bay(room.BAY_COLUMNS).position.y and room.bay(0).position.y >= room.FLOOR_Y,
-			"the bays are on the floor, row after row")
+	check(whole.encloses(room.SPOT) and room.SPOT.position.y > room.WALK_Y, "the parking spot is on the floor, in front of your buddy")
+	var rides: Array = room.choices()
+	check(rides.size() == Catalog.VEHICLES.size(), "the picker has a spot for every ride")
+	var cells_apart := true
+	for i in rides.size():
+		var cell: Rect2 = room.picker_cell(i)
+		cells_apart = cells_apart and room.PICKER.encloses(cell) and not cell.intersects(room.picker_close()) \
+				and not cell.intersects(room.picker_more())
+		for j in i:
+			cells_apart = cells_apart and not cell.intersects(room.picker_cell(j))
+	check(cells_apart, "the picker's spots fit inside it, apart, clear of its close button")
+	check(whole.encloses(room.PICKER.grow(9)) and room.PICKER.encloses(room.picker_more()), "the picker fits in the garage")
+	for part in room.DECOR_AREAS:
+		var area: Rect2 = room.DECOR_AREAS[part]
+		check(whole.encloses(area) and not area.intersects(room.SPOT), "the %s is in the garage, off the spot" % part)
+		for spot in room.hotspots():
+			check(not area.intersects(spot[1]), "the %s is clear of the %s" % [part, spot[0]])
+		check(Decor.KINDS.has(part) and room.decor_thing(part).rect == area, "clicking the %s does it up" % part)
+	var shelves: Array = room.shelves()
+	check(shelves.all(func(r): return not room.hotspots().any(func(h): return h[1].intersects(r)) and not r.intersects(room.FRAME)),
+			"the shelves (a way to the Collection) are clear of the other things on the wall")
 	# The newest postcards hang along the top, clear of everything below.
 	var cards := {chicago = "2026-01-02", joliet = "2026-03-05", pontiac = "2026-03-05", springfield_il = "2025-12-30"}
 	for i in 10:
@@ -1172,10 +1221,10 @@ func test_weekly() -> void:
 	var kinds := {}
 	var week := "2026-01-05"
 	for i in 60:
-		var challenge: Dictionary = Weekly.pick(week, 2500)
-		check(challenge == Weekly.pick(week, 2500), "the challenge stays put all week")
-		check(challenge.target > 0 and challenge.text != "", "a challenge to do: %s" % [challenge])
-		kinds[challenge.kind] = true
+		var picked: Dictionary = Weekly.pick(week, 2500)
+		check(picked == Weekly.pick(week, 2500), "the challenge stays put all week")
+		check(picked.target > 0 and picked.text != "", "a challenge to do: %s" % [picked])
+		kinds[picked.kind] = true
 		week = _game_state.shift_day(week, 7)
 	check(kinds.size() == Weekly.KINDS.size(), "every kind of challenge comes up: %s" % [kinds.keys()])
 	# Progress counts only the days of the week.
@@ -1229,17 +1278,40 @@ func test_weekly() -> void:
 	room.free()
 
 
+func _pixel_art() -> bool:
+	return ResourceLoader.exists("res://art/garage/fixtures_workshop.png")
+
+
 func test_decor() -> void:
 	var Decor: GDScript = load("res://scripts/decor.gd")
 	var GarageRoom: GDScript = load("res://scripts/garage_room.gd")
 	check(Decor.cleaned(null, 10) == Decor.DEFAULT, "no decor saved: the default")
 	var odd: Dictionary = Decor.cleaned({wall = "marble", floor = "checker", frame = "../etc", spots = {a = 3, b = 3, c = 99}}, 10)
-	check(odd.wall == "planks" and odd.floor == "checker" and odd.frame == "", "unknown looks and frames are dropped: %s" % [odd])
+	check(odd.wall == "rusty" and odd.floor == "checker" and odd.frame == "", "unknown looks and frames are dropped: %s" % [odd])
 	check(odd.spots == {"a": 3}, "spots must be real and different: %s" % [odd.spots])
-	check(Decor.unlocked(Decor.find(Decor.WALLS, "brick"), 0, 0), "some looks are there from the start")
-	check(not Decor.unlocked(Decor.find(Decor.WALLS, "logs"), 4, 99) and Decor.unlocked(Decor.find(Decor.WALLS, "logs"), 5, 0),
+	check(Decor.unlocked(Decor.find(Decor.WALLS, "rusty"), 0, 0), "a new garage starts rusty")
+	check(not Decor.unlocked(Decor.find(Decor.WALLS, "planks"), 2, 99) and Decor.unlocked(Decor.find(Decor.WALLS, "planks"), 3, 0),
 			"others take finished trips")
-	check(Decor.hint(Decor.find(Decor.WALLS, "teal")) == "Do a weekly challenge", "and say what it takes")
+	check(Decor.hint(Decor.find(Decor.WALLS, "teal")) == "Do 3 weekly challenges", "and say what it takes")
+	check(Decor.grime(0) == 1.0 and Decor.grime(Decor.CLEAN_TRIPS / 2) == 0.5 and Decor.grime(999) == 0.0,
+			"the grime wears off slowly over the trips")
+	for kind in Decor.KINDS:
+		var starters: Array = Decor.KINDS[kind].filter(func(look): return Decor.unlocked(look, 0, 0))
+		check(starters.size() == 1, "a new garage has only the shabby %s" % kind)
+		for look in Decor.KINDS[kind]:
+			check(look.get("trips", 0) == 0 or look.trips >= 2, "%s takes a while to earn" % look.id)
+			if kind in ["wall", "floor", "rug", "left", "right"] and _pixel_art():
+				check(ResourceLoader.exists("res://art/garage/%s_%s.png" % [kind, look.id]), "art for %s %s" % [kind, look.id])
+			if kind == "bench" and _pixel_art():
+				check(ResourceLoader.exists("res://art/garage/fixtures_%s.png" % look.id), "art for the %s bench" % look.id)
+	# What you've earned, and what you haven't looked at yet.
+	check(Decor.earned(0, 0).is_empty(), "nothing earned at the start")
+	var at_four: Array = Decor.earned(4, 0)
+	check("wall:planks" in at_four and "bench:workshop" in at_four and "floor:concrete" in at_four and not "wall:brick" in at_four,
+			"four trips earn a few looks: %s" % [at_four])
+	check(Decor.by_key("bench:workshop").name == "Pine Workbench" and Decor.by_key("bench:workshop").kind == "bench", "looks by key")
+	var seen: Dictionary = Decor.cleaned({seen = ["wall:planks", "wall:nope", 5, "moon:x"]}, 10)
+	check(seen.seen == ["wall:planks"], "only real looks are remembered as seen: %s" % [seen.seen])
 	for kind in Decor.KINDS:
 		var ids := {}
 		for look in Decor.KINDS[kind]:

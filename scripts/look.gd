@@ -19,16 +19,17 @@ const CLOTHES_COLORS := ["d6404c", "ec8233", "f5c542", "5cc45a", "2e7349", "3fb5
 		"8a5ad6", "f27ab8", "eeeae0", "9496b0", "3a3550", "9a5636"]
 ## How far (image pixels) hats that sit on the hair, like crowns, are raised
 ## for each hair style.
-const HAT_LIFT := {afro = 6, spiky = 3, curly = 2, buns = 1, short = 1, sidepart = 1}
+const HAT_LIFT := {afro = 6, spiky = 3, curly = 2, buns = 1, short = 1, sidepart = 1, topbun = 5}
 
 ## Each part: id -> name shown in the Garage.
 const PARTS := {
 	"hair": {short = "Short", buzz = "Buzz cut", spiky = "Spiky", mohawk = "Mohawk", sidepart = "Side part",
-			curly = "Curly", afro = "Afro", bob = "Bob", long = "Long", ponytail = "Ponytail", buns = "Space buns",
+			curly = "Curly", afro = "Afro", bob = "Bob", long = "Long", wavy = "Long waves", ponytail = "Ponytail",
+			pigtails = "Pigtails", braid = "Side braid", pixie = "Pixie cut", topbun = "Top knot", buns = "Space buns",
 			bald = "Bald"},
-	"eyes": {dot = "Bright", big = "Big", round = "Round", wide = "Wide", happy = "Happy", sleepy = "Sleepy"},
+	"eyes": {dot = "Bright", big = "Big", round = "Round", wide = "Wide", happy = "Happy", sleepy = "Sleepy", lashes = "Lashes"},
 	"brows": {normal = "Normal", thick = "Thick", arched = "Arched", serious = "Serious", none = "None"},
-	"mouth": {smile = "Smile", grin = "Grin", open = "Open", smirk = "Smirk", neutral = "Neutral"},
+	"mouth": {smile = "Smile", grin = "Grin", open = "Open", smirk = "Smirk", neutral = "Neutral", lips = "Lips"},
 	"beard": {none = "None", stubble = "Stubble", mustache = "Mustache", goatee = "Goatee", beard = "Full beard"},
 	"glasses": {none = "None", round = "Round", square = "Square", shades = "Shades"},
 }
@@ -107,8 +108,10 @@ static func cleaned(look) -> Dictionary:
 		if look.has(key):
 			out[key] = int(look[key])
 	for part in PARTS:
-		if look.get(part) is String and PARTS[part].has(look[part]):
-			out[part] = look[part]
+		# PARTS' keys are StringNames and a save's are Strings: either will do.
+		var value = look.get(part)
+		if (value is String or value is StringName) and PARTS[part].has(StringName(value)):
+			out[part] = String(value)
 	if look.has("blush"):
 		out.blush = bool(look.blush)
 	return out

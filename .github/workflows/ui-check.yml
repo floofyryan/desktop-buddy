@@ -1,0 +1,66 @@
+name: UI check (Windows)
+
+# Runs the game on Windows and clicks through the Garage's tour and a few
+# buttons with the real mouse, to check they respond there. Results show as
+# notices on the run (and screenshots in its artifacts).
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [claude/upbeat-sagan-mec7ap, claude/great-davinci-gjte3y]
+    paths: ["scripts/**", "tools/ci/**", ".github/workflows/ui-check.yml", "project.godot"]
+
+
+jobs:
+  ui-check:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        godot: ["4.4.1", "4.8"]
+        scale: ["0", "1.5"]
+        driver: ["opengl3_angle"]
+    name: Godot ${{ matrix.godot }}, scale ${{ matrix.scale }}, ${{ matrix.driver }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download Godot
+        shell: bash
+        run: |
+          curl -sSfL -o godot.zip "https://github.com/godotengine/godot/releases/download/${{ matrix.godot }}-stable/Godot_v${{ matrix.godot }}-stable_win64.exe.zip"
+          7z x -y -ogodot godot.zip > /dev/null
+          ls godot
+
+      - name: Add the check
+        shell: bash
+        run: |
+          cp tools/ci/ui_check.gd ui_check.gd
+          sed -i 's|^Updates=.*|&\nUiCheck="*res://ui_check.gd"|' project.godot
+          grep -n UiCheck project.godot
+
+      - name: A save with the text size
+        if: matrix.scale != '0'
+        shell: bash
+        run: |
+          dir="$APPDATA/Godot/app_userdata/Desktop Buddy"
+          mkdir -p "$dir"
+          echo '{"settings": {"ui_scale": ${{ matrix.scale }}}}' > "$dir/save.json"
+
+      - name: Import
+        shell: bash
+        run: ./godot/Godot_v${{ matrix.godot }}-stable_win64_console.exe --headless --path . --import || true
+
+      - name: Run and click
+        shell: bash
+        env:
+          DESKTOP_BUDDY_NO_UPDATES: "1"
+          UICHECK_OUT: ${{ github.workspace }}/uicheck
+        run: |
+          timeout 240 ./godot/Godot_v${{ matrix.godot }}-stable_win64_console.exe --path . --rendering-driver ${{ matrix.driver }} 2>&1 | grep -v "^$" | tail -80
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ui-check-${{ matrix.godot }}-${{ matrix.scale }}-${{ matrix.driver }}
+          path: uicheck

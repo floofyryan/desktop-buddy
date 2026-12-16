@@ -20,10 +20,21 @@ enum MenuItem { GARAGE, PAUSE, MUTE, ENGINE, AUTOSTART, QUIT, PHOTO }
 ## Vehicles are laid out on a 48x48 grid; DESIGN_OFFSET centres that grid in
 ## the wider window, leaving room for things like the dragon's fire breath.
 const SCALE := 4.0
-const ART_SIZE := Vector2(96, 48)
+const ART_SIZE := Vector2(112, 48)
 ## Images in art/ have ART_RES pixels per art pixel (see tools/make_sprites.py).
 const ART_RES := 2.0
-const DESIGN_OFFSET := Vector2(24, 0)
+const DESIGN_OFFSET := Vector2((ART_SIZE.x - 48.0) / 2.0, 0)
+## How far in from each side (screen pixels) the scenery fades in.
+const EDGE_FADE := 72.0
+const EDGE_FADE_SHADER := """
+shader_type canvas_item;
+uniform float width = 448.0;
+uniform float fade = 72.0;
+void fragment() {
+	float x = FRAGCOORD.x;
+	COLOR.a *= smoothstep(0.0, fade, x) * smoothstep(0.0, fade, width - x);
+}
+"""
 
 const MAX_THROW_SPEED := 2500.0
 const THROW_SAMPLE_WINDOW := 0.1  # seconds of drag history used to compute throw velocity
@@ -135,6 +146,8 @@ var _town_style := StyleBoxFlat.new()
 var _companion_art := {}
 var _companion_hop := 0.0
 var _last_hitbox := PackedVector2Array()
+## Windows draws only inside the click-through shape (see _update_passthrough).
+var _clips_to_hitbox := OS.get_name() == "Windows"
 
 var _menu := PopupMenu.new()
 var _taking_photo := false
@@ -154,6 +167,13 @@ func _ready() -> void:
 	material = ShaderMaterial.new()
 	material.shader = PAINT_SHADER
 	_scenery_layer.show_behind_parent = true
+	# The road and scenery fade out at the window's sides instead of
+	# stopping at a hard edge.
+	var fade := ShaderMaterial.new()
+	fade.shader = Shader.new()
+	fade.shader.code = EDGE_FADE_SHADER
+	fade.set_shader_parameter("width", ART_SIZE.x * SCALE)
+	_scenery_layer.material = fade
 	_scenery_layer.draw.connect(_draw_scenery)
 	add_child(_scenery_layer)
 	_glow.fill = GradientTexture2D.FILL_RADIAL
@@ -228,6 +248,10 @@ func _ready() -> void:
 	GameState.weekly_done.connect(func(bonus, _weeks):
 		get_tree().create_timer(2.0).timeout.connect(
 				_celebrate.bind("Weekly challenge done! +%s ft" % Fmt.with_commas(bonus), "achievement")))
+	GameState.decor_earned.connect(func(keys: Array):
+		var names := keys.map(func(key): return Decor.by_key(key).name)
+		var text := "New for the garage: %s!" % (names[0] if names.size() == 1 else "%s and %d more" % [names[0], names.size() - 1])
+		get_tree().create_timer(6.0).timeout.connect(_celebrate.bind(text, "unlock")))
 	GameState.daily_bonus_awarded.connect(func(amount): _celebrate("Daily bonus: +%s ft!" % Fmt.with_commas(amount), "coin"))
 	_apply_loadout()
 	var bounds := bounds()
@@ -239,6 +263,17 @@ func _ready() -> void:
 			GameState.update_told = version
 			get_tree().create_timer(2.0).timeout.connect(say.bind(
 					"Desktop Buddy %s is out! The Garage's Settings has the link." % version, 6.0)))
+	# Run from the Godot editor, 4.4 and later show the game inside the
+	# editor's Game tab, where a desktop buddy can't get out onto the desktop
+	# (and its windows don't take clicks properly). Say how to run it properly.
+	if running_in_editor_tab():
+		get_tree().create_timer(0.5).timeout.connect(func(): OS.alert(EMBEDDED_HELP, "Desktop Buddy"))
+	# The Garage opens with the game, so there's always a window to find
+	# (the buddy itself is small, down by the taskbar).
+	if GameState.settings.garage_at_start and DisplayServer.get_name() != "headless":
+		get_tree().create_timer(0.2).timeout.connect(func():
+			open_garage()
+			_garage.say_where_buddy_is())
 	if GameState.recovered_from_backup:
 		get_tree().create_timer(3.0).timeout.connect(say.bind("Our save got damaged, but I had a backup. Phew!", 5.0))
 
@@ -251,8 +286,7 @@ func _process(delta: float) -> void:
 	heat = maxf(heat - HEAT_DECAY * delta, 0.0)
 	paint = GameState.paint_color(anim_time)
 	_update_blink(delta)
-	_squash_velocity += (-_squash * SQUASH_STIFFNESS - _squash_velocity * SQUASH_DAMPING) * delta
-	_squash += _squash_velocity * delta
+	_update_squash(delta)
 	# The engine hums while you type and the buddy is on the move.
 	var engine_on := state == State.ACTIVE and vehicle.is_moving() and heat > 0.05
 	Sfx.set_engine(vehicle.info.id, clampf(heat * 2.0, 0.0, 1.0) if engine_on else 0.0,
@@ -294,6 +328,13 @@ func _process(delta: float) -> void:
 
 
 func _input(event: InputEvent) -> void:
+	if OS.is_debug_build() and event is InputEventMouseButton and event.pressed:
+		print("[click] buddy's window at %s (screen %s)%s" % [event.position, DisplayServer.mouse_get_position(),
+				"" if not _clips_to_hitbox or _mouse_on_body() else ", not on the buddy: ignored"])
+	# On Windows the whole window takes the mouse (see _update_passthrough):
+	# only what's on the buddy counts.
+	if _clips_to_hitbox and event is InputEventMouse and state != State.DRAG and not _mouse_on_body():
+		return
 	var motion := event as InputEventMouseMotion
 	if motion and state != State.DRAG:
 		_pet_rub += motion.relative.length()
@@ -495,6 +536,8 @@ func _on_stop_reached(stop: Dictionary, drive: int, rewards: Array) -> void:
 ## The card by the buddy for a stop just reached (scripts/stop_card.gd).
 ## Passing several stops at once shows the last of them.
 func _show_stop_card(stop: Dictionary, rewards: Array) -> void:
+	if _garage_is_open():
+		return  # it would sit over the Garage's buttons; the Garage shows it all
 	if _stop_card and _stop_card.showing_trip_end() and not GameState.ends_drive(stop):
 		return
 	_make_stop_card()
@@ -530,6 +573,8 @@ func _on_souvenir_found(souvenir: Dictionary) -> void:
 		return
 	if _stop_card and _stop_card.visible:
 		_stop_card.add_souvenir(souvenir)  # picked up at the stop on the card
+		return
+	if _garage_is_open():
 		return
 	_make_stop_card()
 	_stop_card.fill_souvenir(souvenir)
@@ -592,6 +637,26 @@ func _on_any_screen(point: Vector2) -> bool:
 		if rect.grow(64).has_point(point + ART_SIZE * SCALE / 2.0):
 			return true
 	return false
+
+
+const EMBEDDED_HELP := "Desktop Buddy is running inside Godot's Game tab, where it can't drive along your desktop " \
+		+ "and some of its buttons won't respond.\n\nTo run it properly: in Godot's Game tab, click the menu " \
+		+ "next to the Embed button (three dots) and untick \"Embed Game on Next Play\", then press Run again. " \
+		+ "(Or Editor > Editor Settings > Run > Window Placement > Game Embed Mode: Disabled.)"
+
+
+## Whether the game is shown inside the Godot editor's Game tab.
+static func running_in_editor_tab() -> bool:
+	return Engine.has_method("is_embedded_in_editor") and Engine.call("is_embedded_in_editor")
+
+
+## Waves from the road (the Garage's "Where's my buddy?"): a flash, a honk
+## and a hello, so it's easy to spot.
+func wave() -> void:
+	_flash = 1.0
+	queue_redraw()
+	say("Here I am!", 3.0)
+	Sfx.play("honk")
 
 
 func say(text: String, seconds := 3.5) -> void:
@@ -745,14 +810,65 @@ func _update_blink(delta: float) -> void:
 		_next_blink = randf_range(2.0, 5.0)
 
 
-## Only the vehicle's body catches the mouse; the rest of the window is click-through.
-## Rotation is rounded so we don't reshape the window on every frame.
-func _update_passthrough() -> void:
+## Whether the mouse is over another of the game's windows (the Garage, the
+## big map...) where it overlaps the buddy's. The list of windows is looked
+## up now and then, not every frame.
+func _mouse_over_other_window() -> bool:
+	var now := Time.get_ticks_msec()
+	if now - _windows_checked_ms > 1000:
+		_windows_checked_ms = now
+		_other_windows = get_tree().root.find_children("*", "Window", true, false)
+	var mouse := Vector2(DisplayServer.mouse_get_position())
+	var mine := Rect2(Vector2(_window.position), Vector2(_window.size))
+	if not mine.has_point(mouse):
+		return false
+	for window in _other_windows:
+		if is_instance_valid(window) and window.visible and window != _window \
+				and Rect2(Vector2(window.position), Vector2(window.size)).has_point(mouse):
+			return true
+	return false
+
+
+var _other_windows: Array = []
+var _windows_checked_ms := -100000
+
+
+## The vehicle's body, as a shape in the window (screen pixels).
+func _body_shape() -> PackedVector2Array:
 	var t := art_transform(snappedf(vehicle.rotation, PI / 12.0), Vector2.ZERO)
 	var b := vehicle.body
 	var polygon := PackedVector2Array()
 	for corner in [b.position, Vector2(b.end.x, b.position.y), b.end, Vector2(b.position.x, b.end.y)]:
 		polygon.append((t * corner).round())
+	return polygon
+
+
+## Whether the mouse is on the buddy (its vehicle's body, and a little round it).
+func _mouse_on_body() -> bool:
+	var mouse := Vector2(DisplayServer.mouse_get_position() - _window.position)
+	var shape := _body_shape()
+	if Geometry2D.is_point_in_polygon(mouse, shape):
+		return true
+	for i in shape.size():
+		var a := shape[i]
+		var b := shape[(i + 1) % shape.size()]
+		if mouse.distance_to(Geometry2D.get_closest_point_to_segment(mouse, a, b)) < 6.0:
+			return true
+	return false
+
+
+## Only the vehicle's body catches the mouse; the rest of the window is click-through.
+## Rotation is rounded so we don't reshape the window on every frame.
+func _update_passthrough() -> void:
+	var polygon := _body_shape()
+	# On Windows the click-through shape also clips what's drawn: only the
+	# body would show, without the road, the scenery or the speech bubbles.
+	# So there the whole window shows and takes the clicks (those off the
+	# buddy are ignored), except while the mouse is over the Garage or
+	# another of the game's windows where it overlaps: then only the body
+	# does, so the clicks get through to that window.
+	if _clips_to_hitbox and (state == State.DRAG or not _mouse_over_other_window()):
+		polygon = PackedVector2Array()
 	if polygon != _last_hitbox:
 		_last_hitbox = polygon
 		_window.mouse_passthrough_polygon = polygon
@@ -820,6 +936,12 @@ func take_photo() -> Dictionary:
 	var folder := Photo.folder()
 	DirAccess.make_dir_recursive_absolute(folder)
 	var path := folder.path_join(Photo.file_name(photo.place, photo.day, photo.time.replace(":", "-")))
+	# Don't overwrite a photo taken at the same place in the same minute.
+	var copy := 2
+	while FileAccess.file_exists(path):
+		path = folder.path_join(Photo.file_name(photo.place, photo.day,
+				"%s (%d)" % [photo.time.replace(":", "-"), copy]))
+		copy += 1
 	if image == null or image.save_png(path) != OK:
 		say("Couldn't save the photo, sorry.")
 		return {}
@@ -836,7 +958,56 @@ func open_garage() -> void:
 	if _garage == null:
 		_garage = _garage_script().new()
 		add_child(_garage)
+		if OS.is_debug_build():
+			_garage.window_input.connect(_log_click.bind(_garage))
+			_log_setup.call_deferred()
+	# The stop card stays on top of other windows, so it would cover the
+	# Garage's buttons.
+	if _stop_card and _stop_card.visible:
+		_stop_card.hide()
 	_garage.open()
+
+
+## Whether the Garage is open on screen. The stop card isn't shown then: it
+## stays on top, beside the buddy, which is where the Garage's bottom is.
+func _garage_is_open() -> bool:
+	return _garage != null and _garage.visible and _garage.mode != Window.MODE_MINIMIZED
+
+
+## In a debug run (from the Godot editor) every click is noted in the
+## Output panel: which window got it and what was under the pointer. It
+## shows at once whether clicks reach the Garage, land on the buddy's
+## window, or hit something unseen. Nothing is logged in exported games.
+func _log_click(event: InputEvent, window: Window) -> void:
+	var mb := event as InputEventMouseButton
+	if mb == null or not mb.pressed:
+		return
+	var hovered := window.gui_get_hovered_control()
+	print("[click] %s at %s (screen %s) -> %s" % [window.title if window.title != "" else str(window.name),
+			mb.position, DisplayServer.mouse_get_position(),
+			_describe_control(hovered)])
+
+
+static func _describe_control(control: Control) -> String:
+	if control == null:
+		return "nothing"
+	var text := str(control.get("text")) if control.get("text") else ""
+	return "%s%s (%s)" % [control.get_class(), " \"%s\"" % text.left(30) if text != "" else "",
+			str(control.get_path()).get_slice("/", 3) + "/.../" + control.name]
+
+
+func _log_setup() -> void:
+	await get_tree().create_timer(1.0).timeout
+	if _garage == null:
+		return
+	print("[setup] Godot %s, %s on %s; embedded in editor: %s" % [Engine.get_version_info().string,
+			RenderingServer.get_current_rendering_driver_name(), RenderingServer.get_video_adapter_name(),
+			running_in_editor_tab()])
+	print("[setup] screen %s usable %s scale %s dpi %s; text size %s" % [DisplayServer.screen_get_size(),
+			DisplayServer.screen_get_usable_rect(), DisplayServer.screen_get_scale(), DisplayServer.screen_get_dpi(),
+			_garage.content_scale_factor])
+	print("[setup] Garage window %s, buddy window %s" % [Rect2i(_garage.position, _garage.size),
+			Rect2i(_window.position, _window.size)])
 
 
 ## The Garage's script: the one read ahead on another thread if it was.
@@ -1038,6 +1209,18 @@ func companion_texture(kind: String, pose: String) -> Texture2D:
 
 
 ## Scales the vehicle around the bottom middle of its body.
+## The squash springs back in small steps: one big step (a slow frame, like
+## the one the Garage opens in) would make the spring fly apart and stretch
+## the buddy right out of its window.
+func _update_squash(delta: float) -> void:
+	var left := minf(delta, 0.25)
+	while left > 0.0:
+		var step := minf(left, 1.0 / 120.0)
+		_squash_velocity += (-_squash * SQUASH_STIFFNESS - _squash_velocity * SQUASH_DAMPING) * step
+		_squash = clampf(_squash + _squash_velocity * step, -0.3, 0.3)
+		left -= step
+
+
 func _squash_transform() -> Transform2D:
 	if absf(_squash) < 0.01:
 		return Transform2D.IDENTITY

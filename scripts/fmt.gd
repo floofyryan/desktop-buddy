@@ -19,6 +19,11 @@ static func miles_text(feet: int) -> String:
 	return "%s.%d" % [with_commas(tenths / 10), tenths % 10]
 
 
+## A count and its word: 1 -> "1 state", 1200 -> "1,200 states".
+static func count(n: int, word: String, words := "") -> String:
+	return "%s %s" % [with_commas(n), word if n == 1 else (words if words else word + "s")]
+
+
 static func with_commas(n: int) -> String:
 	var s := str(absi(n))
 	var out := ""

@@ -103,6 +103,7 @@ var _trip_log_list: VBoxContainer
 var _trip_log_key := ""
 var _trip_log_window: Window
 var _root: Control
+var _header: VBoxContainer
 var _souvenir_art: TextureRect
 var _souvenir_title: Label
 var _souvenir_note: Label
@@ -203,13 +204,49 @@ func open() -> void:
 	if _stale:
 		_refresh()
 	if not visible:
+		if _header:
+			_header.custom_minimum_size.y = 0  # fits what it says now (see _hold_header_height)
 		UiTheme.fit_window(self, BASE_SIZE, BASE_MIN_SIZE)
 	_keep_wide_enough()
 	show()
 	move_to_center()
+	_keep_clear_of_buddy()
 	grab_focus()
 	if not GameState.settings.tour_done:
 		start_tour()
+
+
+## Keeps the lines above the tabs at the tallest they've been since the
+## Garage opened, so the tabs and buttons below don't jump up and down.
+func _hold_header_height() -> void:
+	if _header:
+		_header.custom_minimum_size.y = maxf(_header.custom_minimum_size.y, _header.get_combined_minimum_size().y)
+
+
+## Moves the Garage up off the buddy's road along the bottom of the screen
+## (and makes it shorter if it has to), so the buddy's window, which stays
+## on top, doesn't sit over the Garage's buttons.
+func _keep_clear_of_buddy() -> void:
+	var buddy := get_parent()
+	if buddy == null or not "_window" in buddy:
+		return
+	# Where the buddy's window sits when it's down on the road (it may still
+	# be dropping onto it as the game starts).
+	var road := Rect2i(buddy._window.position, buddy._window.size)
+	if buddy.has_method("bounds"):
+		road.position.y = maxi(road.position.y, int(buddy.bounds().end.y))
+	var usable := DisplayServer.screen_get_usable_rect(current_screen)
+	var me := Rect2i(position, size)
+	if not me.intersects(road) or road.position.y < usable.position.y + usable.size.y / 2:
+		return  # clear of it already, or it's up the screen
+	var room_above := road.position.y - usable.position.y - 8
+	if room_above < 240:
+		return  # no real room: leave it be
+	# The pages scroll, so the Garage can be shorter than its usual smallest
+	# size; that beats having the buddy's window over its buttons.
+	min_size.y = mini(min_size.y, room_above)
+	size.y = mini(size.y, room_above)
+	position = Vector2i(position.x, usable.position.y + (room_above - size.y) / 2)
 
 
 ## Never lets the window get narrower than its widest page (the tiles two
@@ -228,18 +265,16 @@ func shortcut(event: InputEventKey) -> bool:
 	if event.keycode == KEY_ESCAPE and not ctrl:
 		if _tour and _tour.visible:
 			end_tour()
+		elif _tabs.current_tab != TAB_ROOM:
+			back_to_garage()
+		elif _room.picking:
+			_room.set_picking(false)
 		else:
 			hide()
 		return true
 	if not ctrl:
 		return false
 	match event.keycode:
-		KEY_TAB:
-			_step_tab(-1 if event.shift_pressed else 1)
-		KEY_PAGEDOWN:
-			_step_tab(1)
-		KEY_PAGEUP:
-			_step_tab(-1)
 		KEY_BRACKETRIGHT:
 			_step_page(1)
 		KEY_BRACKETLEFT:
@@ -250,22 +285,15 @@ func shortcut(event: InputEventKey) -> bool:
 				return false
 			search.grab_focus()
 		_:
-			if event.keycode >= KEY_1 and event.keycode < KEY_1 + _tabs.get_tab_count():
-				_set_tab(event.keycode - KEY_1)
-				_focus_tabs()
-			else:
-				return false
+			return false
 	return true
 
 
-func _step_tab(step: int) -> void:
-	_set_tab(posmod(_tabs.current_tab + step, _tabs.get_tab_count()))
-	_focus_tabs()
-
-
-## Puts the keyboard on the tab row, so Tab goes on into the page.
-func _focus_tabs() -> void:
-	_tabs.get_tab_bar().grab_focus()
+## Back to the garage room, from any page; the keys go back to the room.
+func back_to_garage() -> void:
+	Sfx.play("paper")
+	_set_tab(TAB_ROOM)
+	_room.grab_focus()
 
 
 func _step_page(step: int) -> void:
@@ -316,22 +344,25 @@ func open_trip_choice() -> void:
 ## The first time the Garage opens, a card along the bottom shows you round
 ## it, a tab at a time: [tab, title, text].
 const TOUR := [
-	[TAB_ROOM, "Welcome to the Garage!", "This is your garage. Plan the next trip on the map on the wall (click a road to drive it next), "
-			+ "click a vehicle in its bay to ride it, and your souvenirs end up on the shelves. The mirror, coat hooks, "
-			+ "trophy board, calendar, photos, toolbox and paint cans take you to the rest. You can see this tour again from Settings."],
-	[TAB_TRIP, "Trip", "The map of the trip you're on, with your buddy where you are now. Click it for a big map. "
+	[TAB_ROOM, "Welcome to the Garage!", "Your buddy drives along the bottom of your screen, just above the taskbar "
+			+ "(Where's my buddy? makes it wave). This is your garage, and everything starts here: plan the next trip on the map "
+			+ "on the wall (click a road to drive it next), click the parking spot to pick a ride, and your souvenirs end up on "
+			+ "the shelves. The mirror, coat hooks, trophy board, calendar, photos, toolbox and paint cans open the rest; "
+			+ "Back to the garage (or Esc) brings you back. You can see this tour again from Settings."],
+	[TAB_TRIP, "Trip (the map on the wall)", "The map of the trip you're on, with your buddy where you are now. Click it for a big map. "
 			+ "The buttons above the map switch to the stops ahead, the next trip and your trip log."],
-	[TAB_BUDDY, "Buddy", "Change how your buddy looks: skin, hair, eyes, brows, mouth, beard and glasses. "
+	[TAB_BUDDY, "Buddy (the mirror)", "Change how your buddy looks: skin, hair, eyes, brows, mouth, beard and glasses. "
 			+ "Pick a page at the top, then click a face. It's all free."],
-	[TAB_OUTFITS, "Outfits", "Hats, clothes and extras, like an inventory. Click a slot to see it on your buddy, "
+	[TAB_OUTFITS, "Outfits (the coat hooks)", "Hats, clothes and extras, like an inventory. Click a slot to see it on your buddy, "
 			+ "with where it comes from, and Wear it. A padlock means you haven't got it yet."],
-	[TAB_VEHICLES, "Vehicles", "Faster rides take you further for every key. Paint and decals are here too."],
-	[TAB_COLLECTION, "Collection", "The postcards, road signs and souvenirs you pick up along the way, and the photos you take."],
-	[TAB_AWARDS, "Awards", "Awards to earn, the nearest to done first. Some give bonus miles or new things to wear."],
-	[TAB_STATS, "Stats", "How much you've typed and how fast, a chart of the last two weeks, your daily goal, "
+	[TAB_VEHICLES, "Vehicles (the paint cans)", "Faster rides take you further for every key. Paint and decals are here too."],
+	[TAB_COLLECTION, "Collection (the shelves)", "The postcards, road signs and souvenirs you pick up along the way, and the photos you take."],
+	[TAB_AWARDS, "Awards (the trophy board)", "Awards to earn, the nearest to done first. Some give bonus miles or new things to wear."],
+	[TAB_STATS, "Stats (the calendar)", "How much you've typed and how fast, a chart of the last two weeks, your daily goal, "
 			+ "where you've been and a journal of the trip."],
-	[TAB_SETTINGS, "Settings", "Sounds, the trip, text size and colours (high contrast or colour-blind friendly), "
-			+ "updates and your save. Keyboard: Ctrl+1 to 9 or Ctrl+Tab change tab, Ctrl+[ and ] change page, Tab and Enter pick."],
+	[TAB_SETTINGS, "Settings (the toolbox)", "Sounds, the trip, text size and colours (high contrast or colour-blind friendly), "
+			+ "updates and your save. Keyboard: arrows and Enter pick things in the garage, Esc goes back, "
+			+ "Ctrl+[ and ] change page, Tab and Enter pick."],
 ]
 
 
@@ -362,7 +393,12 @@ func _build_tour() -> void:
 	_tour.offset_right = -24
 	_tour.offset_bottom = -56
 	_tour.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	_root.add_sibling(_tour)
+	# On a layer of its own above the rest of the Garage, so its buttons get
+	# the clicks rather than whatever is under the card (the garage room).
+	var layer := CanvasLayer.new()
+	layer.layer = 5
+	_root.add_sibling(layer)
+	layer.add_child(_tour)
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 6)
 	_tour.add_child(column)
@@ -427,9 +463,25 @@ func _build_ui() -> void:
 	add_child(margin)
 	_root = margin
 
+	# If the window is shorter than everything in it (a short screen, or
+	# big text), the whole Garage scrolls rather than losing its bottom.
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.follow_focus = true
+	margin.add_child(scroll)
 	var layout := VBoxContainer.new()
 	layout.add_theme_constant_override("separation", 6)
-	margin.add_child(layout)
+	layout.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	layout.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.add_child(layout)
+
+	# The lines above the tabs. Their text changes as you drive (and wraps
+	# onto more or fewer lines), so they keep their tallest height while the
+	# Garage is open: nothing below them jumps away from the mouse.
+	_header = VBoxContainer.new()
+	_header.add_theme_constant_override("separation", 6)
+	layout.add_child(_header)
+	var header := _header
 
 	_trip_label = Label.new()
 	_trip_label.add_theme_font_override("font", UiTheme.FONT_BOLD)
@@ -437,17 +489,36 @@ func _build_ui() -> void:
 	_trip_label.add_theme_color_override("font_color", UiTheme.GOLD)
 	_trip_label.add_theme_color_override("font_outline_color", UiTheme.OUTLINE)
 	_trip_label.add_theme_constant_override("outline_size", 6)
-	layout.add_child(_trip_label)
+	header.add_child(_trip_label)
 	_summary_label = Label.new()
 	_summary_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	layout.add_child(_summary_label)
+	header.add_child(_summary_label)
 	_status_label = _dim_label("")
 	_status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	layout.add_child(_status_label)
-	_build_holiday_banner(layout)
+	header.add_child(_status_label)
+	_build_holiday_banner(header)
 
+	# Every page is reached from the garage room (the mirror, the calendar,
+	# the toolbox...), so there's no row of tabs: a page has a bar on top
+	# with its name and the way back.
+	_back_bar = HBoxContainer.new()
+	_back_bar.add_theme_constant_override("separation", 12)
+	_back_bar.visible = false
+	layout.add_child(_back_bar)
+	_back_button = Button.new()
+	_back_button.text = "‹  Back to the garage"
+	_back_button.tooltip_text = "Back to the garage (Esc)"
+	_back_button.pressed.connect(back_to_garage)
+	_back_bar.add_child(_back_button)
+	_page_title = Label.new()
+	_page_title.add_theme_font_override("font", UiTheme.FONT_BOLD)
+	_page_title.add_theme_font_size_override("font_size", 20)
+	_page_title.add_theme_color_override("font_color", UiTheme.GOLD)
+	_page_title.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_back_bar.add_child(_page_title)
 	var tabs := TabContainer.new()
 	_tabs = tabs
+	tabs.tabs_visible = false
 	tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	tabs.use_hidden_tabs_for_min_size = true  # as wide as the widest page, whichever is shown
 	layout.add_child(tabs)
@@ -465,6 +536,9 @@ func _build_ui() -> void:
 	_lazy_tab(_add_tab(tabs, "Stats"), _build_stats_tab)
 	_lazy_tab(_add_tab(tabs, "Settings"), _build_settings_tab)
 	tabs.tab_changed.connect(build_tab)
+	tabs.tab_changed.connect(func(index):
+		_back_bar.visible = index != TAB_ROOM
+		_page_title.text = PAGE_TITLES[index])
 
 	var footer := HBoxContainer.new()
 	layout.add_child(footer)
@@ -482,6 +556,14 @@ func _build_ui() -> void:
 		GameState.save_game()
 		get_tree().quit())
 	footer.add_child(quit)
+
+
+var _back_bar: HBoxContainer
+var _back_button: Button
+var _page_title: Label
+## Each page's name, on the bar above it (by tab).
+const PAGE_TITLES := ["Garage", "Trip", "Your buddy's look", "Outfits", "Vehicles, paint and engines", "Collection",
+		"Awards", "Stats", "Settings"]
 
 
 ## The garage room (see GarageRoom): the Garage's home, with a way to
@@ -522,27 +604,71 @@ func _build_room(holder: VBoxContainer) -> void:
 	saved.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	saved.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(saved)
+	_room_note = saved
+	var find := Button.new()
+	find.text = "Where's my buddy?"
+	find.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	find.tooltip_text = "Your buddy drives along the bottom of your screen; this makes it wave"
+	find.pressed.connect(func():
+		if get_parent().has_method("wave"):
+			get_parent().wave())
+	row.add_child(find)
 	var show := Button.new()
 	show.text = "Show in folder"
 	show.visible = false
 	row.add_child(show)
 	var decorate := Button.new()
 	decorate.text = "Decorate"
-	decorate.tooltip_text = "Change the walls, floor, lamps and curtains, frame a picture and arrange your souvenirs"
+	decorate.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	decorate.tooltip_text = "Change the walls, floor, rug, corners, lamps and curtains, frame a picture and arrange your souvenirs"
 	decorate.toggle_mode = true
 	row.add_child(decorate)
 	_decorate_button = decorate
+	_update_decorate_button()
+	GameState.decor_earned.connect(func(_keys): _update_decorate_button())
 	decorate.toggled.connect(_show_decor)
-	_room.decorate_requested.connect(func(): decorate.button_pressed = true)
+	_room.decorate_requested.connect(func(part: String):
+		decorate.button_pressed = true
+		_scroll_decor_to(part))
 	var share := Button.new()
 	share.text = "Share my garage"
+	share.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	share.tooltip_text = "Save a picture of your garage (the map, your vehicles and souvenirs) to share"
 	row.add_child(share)
 	share.pressed.connect(func(): _save_image(garage_picture(), GarageRoom.DESIGN, "My garage.png", saved, show))
 
 
 var _decor_panel: ScrollContainer
+var _decor_headings := {}  # kind -> its heading in the Decorate panel
+var _room_note: Label
+
+
+## Says, under the garage, where your buddy is (when the Garage opens with
+## the game).
+func say_where_buddy_is() -> void:
+	if _room_note:
+		_room_note.text = "Your buddy is driving along the bottom of your screen, just above the taskbar. " \
+				+ "Type anywhere to drive; right-click the buddy for its menu."
 var _decorate_button: Button
+
+
+## "Decorate", or "Decorate ★ 2 new" while there are looks you haven't seen.
+func _update_decorate_button() -> void:
+	var fresh := GameState.decor_new().size()
+	_decorate_button.text = "Decorate" if fresh == 0 else "Decorate  ★ %d new" % fresh
+	if fresh > 0:
+		_decorate_button.add_theme_color_override("font_color", UiTheme.GOLD)
+	else:
+		_decorate_button.remove_theme_color_override("font_color")
+
+
+## Scrolls the Decorate panel to the looks for `part` (a Decor kind), once
+## it's laid out; to the top for anything else.
+func _scroll_decor_to(part: String) -> void:
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var heading: Control = _decor_headings.get(part)
+	_decor_panel.scroll_vertical = int(heading.position.y) if is_instance_valid(heading) else 0
 
 
 ## Shows or hides the Decorate panel beside the room (built fresh each time,
@@ -552,6 +678,7 @@ func _show_decor(on: bool) -> void:
 	for child in _decor_panel.get_children():
 		child.queue_free()
 	_decor_panel.visible = on
+	_decor_headings = {}
 	if not on:
 		return
 	var list := VBoxContainer.new()
@@ -560,8 +687,19 @@ func _show_decor(on: bool) -> void:
 	_decor_panel.add_child(list)
 	var trips := GameState.trips_completed()
 	var weeks := GameState.weeks_done.size()
-	for kind in [["wall", "Walls"], ["floor", "Floor"], ["lamps", "Lamps"], ["curtains", "Curtains"]]:
-		_add_heading(list, kind[1])
+	var grime := Decor.grime(trips)
+	var progress := Label.new()
+	progress.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	progress.text = "%d trips finished, %d weekly challenges done. %s" % [trips, weeks,
+			"The garage is clean as a whistle!" if grime <= 0.0
+			else "The grime wears off as you travel: %d%% gone." % roundi((1.0 - grime) * 100.0)]
+	list.add_child(progress)
+	var fresh := GameState.decor_new()
+	GameState.see_decor()
+	_update_decorate_button()
+	for kind in [["wall", "Walls"], ["floor", "Floor"], ["bench", "Bench and shelves"], ["rug", "Rug"],
+			["left", "Left of the spot"], ["right", "Right of the spot"], ["lamps", "Lamps"], ["curtains", "Curtains"]]:
+		_decor_headings[kind[0]] = _add_heading(list, kind[1])
 		var group := ButtonGroup.new()
 		for look in Decor.KINDS[kind[0]]:
 			var button := Button.new()
@@ -572,12 +710,16 @@ func _show_decor(on: bool) -> void:
 			button.button_pressed = GameState.decor[kind[0]] == look.id
 			if not Decor.unlocked(look, trips, weeks):
 				button.disabled = true
-				button.text = "%s (locked)" % look.name
+				button.text = "%s  (%s)" % [look.name, Decor.hint(look).to_lower()]
 				button.tooltip_text = Decor.hint(look)
+			elif fresh.has("%s:%s" % [kind[0], look.id]):
+				button.text = "★ NEW  " + look.name
+				button.add_theme_color_override("font_color", UiTheme.GOLD)
+				button.tooltip_text = "Just earned!"
 			button.pressed.connect(GameState.set_decor.bind(kind[0], look.id))
 			list.add_child(button)
 
-	_add_heading(list, "Picture frame")
+	_decor_headings.frame = _add_heading(list, "Picture frame")
 	var frame := OptionButton.new()
 	frame.fit_to_longest_item = false
 	frame.clip_text = true
@@ -1292,6 +1434,12 @@ func _build_style_tab(tabs: Container) -> void:
 	scroll.add_child(list)
 	_add_empty_note(list, "style")
 	var pages := _sub_pages(list, ["Hats", "Clothes", "Extras", "Companions"])
+	# The panel by the preview is about what you're wearing from the page shown.
+	for i in OUTFIT_SLOTS.size():
+		var slot: String = OUTFIT_SLOTS[i]
+		pages[i].get_meta("button").toggled.connect(func(on: bool):
+			if on and _detail_slot != slot:
+				_show_details(slot, GameState.equipped(slot)))
 	_add_outfit_groups(pages[0], "hat", Catalog.HATS)
 	var hint := _dim_label("\"Any colour\" clothes come in the colour picked here:")
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -1344,8 +1492,10 @@ func _add_companions(list: Container) -> void:
 			var with_you: bool = GameState.loadout.pet == row.item.id
 			row.button.text = "With you" if with_you else ("Bring along" if owned else "Locked")
 			row.button.disabled = with_you or not owned
-			if not owned:
-				row.about.text = "%s. %s" % [row.item.get("desc", ""), GameState.unlock_hint(row.item.id)]
+			# Says where a locked one is found, and stops saying so once it's yours.
+			var about: String = row.item.get("desc", "Ride on your own.")
+			var hint := "" if owned else GameState.unlock_hint(row.item.id)
+			row.about.text = about + (" %s." % hint if hint else "")
 	refresh.call()
 	GameState.loadout_changed.connect(refresh)
 	GameState.item_unlocked.connect(func(_i): refresh.call())
@@ -2343,7 +2493,11 @@ func _refresh_years() -> void:
 ## As a postcard (`as_postcard`), it's YearPostcard instead: the year on the
 ## back of a postcard of a favourite stop, handy to share.
 func _save_year_card(as_postcard := false) -> void:
-	var card: Control = YearPostcard.new() if as_postcard else YearCard.new()
+	var card: Control
+	if as_postcard:
+		card = YearPostcard.new()
+	else:
+		card = YearCard.new()
 	card.year = _year_card.year
 	var file_name := ("My %d road trip postcard.png" if as_postcard else "My %d road trip.png") % card.year
 	_save_image(card, YearPostcard.CARD_SIZE if as_postcard else YearCard.CARD_SIZE, file_name, _year_saved, _year_show)
@@ -2788,6 +2942,7 @@ func _build_settings_tab(tab: VBoxContainer) -> void:
 	list.add_child(_dim_label("Your daily goal is in the Stats tab."))
 	_add_heading(list, "Buddy")
 	_setting_box(list, "chatty", "Chat now and then (it still talks about stops and rewards)")
+	_setting_box(list, "garage_at_start", "Open the Garage when Desktop Buddy starts")
 	if Autostart.is_supported():
 		_setting_box(list, "autostart", Autostart.label())
 	list = pages[1]
@@ -2817,8 +2972,9 @@ func _build_settings_tab(tab: VBoxContainer) -> void:
 	tour.text = "Show me around"
 	tour.pressed.connect(start_tour)
 	tour_row.add_child(tour)
-	var keys_note := _dim_label("A quick tour of the Garage's tabs. Keyboard: Ctrl+Tab and Ctrl+Shift+Tab change tab, "
-			+ "Ctrl+[ and Ctrl+] change page, Tab moves between buttons, Enter or Space picks, Esc closes.")
+	var keys_note := _dim_label("A quick tour of the Garage. Keyboard: in the garage, the arrow keys move between things "
+			+ "and Enter opens one; on a page, Ctrl+[ and Ctrl+] change page, Tab moves between buttons, Enter or Space "
+			+ "picks, and Esc goes back to the garage (and from the garage, closes it).")
 	keys_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	keys_note.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	tour_row.add_child(keys_note)
@@ -3289,6 +3445,7 @@ func _refresh() -> void:
 		_status_label.text = "The trip is paused (right-click the buddy to set off again)."
 	elif not KeyCounter.connected:
 		_status_label.text = "Key counter isn't connected, so typing won't move you along. See README.md."
+	_hold_header_height.call_deferred()
 
 	_refresh_trip_cards()
 
@@ -3533,7 +3690,9 @@ class DayChart extends Control:
 			if h >= 2.0:
 				draw_rect(Rect2(bar.position, Vector2(bar.size.x, 2)), color.lightened(0.35))
 			if value > 0:
-				var text := str(value) if value < 1000 else "%dk" % (value / 1000)
+				# 1985 -> "2k", 2761 -> "2.8k", 12400 -> "12k": rounded, not cut short.
+				var text := str(value) if value < 1000 else ("%sk" % Fmt.number(snappedf(value / 1000.0, 0.1))
+						if value < 9950 else "%dk" % roundi(value / 1000.0))
 				draw_string(font, Vector2(i * slot, bar.position.y - 4), text, HORIZONTAL_ALIGNMENT_CENTER, slot, 11)
 			draw_string(font, Vector2(i * slot, size.y - 4), days[i].right(2), HORIZONTAL_ALIGNMENT_CENTER, slot, 11,
 					UiTheme.DIM_TEXT)
@@ -3579,9 +3738,9 @@ class CollectionCard extends Control:
 		draw_style_box(page, Rect2(Vector2.ZERO, size))
 		draw_string(bold, Vector2(MARGIN, 46), "My road-trip collection", HORIZONTAL_ALIGNMENT_LEFT, -1, 26, INK)
 		var trips: int = Route.TRIPS.filter(func(t): return GameState.trips_done.get(t.id, 0) > 0).size()
-		var line := "Desktop Buddy · %s miles · %d of %d trips · %d states · %d roads" % [
-				Fmt.with_commas(GameState.feet / Route.FEET_PER_MILE), trips, Route.TRIPS.size(),
-				GameState.states_seen().size(), GameState.roads_driven()]
+		var line := "Desktop Buddy · %s · %d of %d trips · %s · %s" % [
+				Fmt.count(GameState.feet / Route.FEET_PER_MILE, "mile"), trips, Route.TRIPS.size(),
+				Fmt.count(GameState.states_seen().size(), "state"), Fmt.count(GameState.roads_driven(), "road")]
 		draw_string(font, Vector2(MARGIN + 1, 70), line, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(INK, 0.65))
 
 		var y := 104.0
@@ -3849,10 +4008,10 @@ class YearPostcard extends Control:
 		draw_string(font, Vector2(back_x, 72), "road trip", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, INK.lightened(0.3))
 		var miles: int = review.feet / Route.FEET_PER_MILE
 		var lines := [
-			["%s miles" % Fmt.with_commas(miles), "on the road"],
-			["%s keys" % Fmt.with_commas(review.keys), "typed"],
-			["%s towns" % Fmt.with_commas(review.stops), "%d trips finished" % review.trips],
-			["%s postcards" % Fmt.with_commas(review.postcards), ("1 souvenir" if review.souvenirs == 1 else "%s souvenirs" % Fmt.with_commas(review.souvenirs)) + " picked up"],
+			[Fmt.count(miles, "mile"), "on the road"],
+			[Fmt.count(review.keys, "key"), "typed"],
+			[Fmt.count(review.stops, "town"), Fmt.count(review.trips, "trip") + " finished"],
+			[Fmt.count(review.postcards, "postcard"), Fmt.count(review.souvenirs, "souvenir") + " picked up"],
 			[YearCard._ride(review), "favourite ride"],
 		]
 		for i in lines.size():
@@ -3935,11 +4094,11 @@ class TripCard extends Control:
 		draw_rect(MAP, UiTheme.OUTLINE, false, 1.0)
 		var tag := "You're on it" if current else ("Up next" if chosen else "")
 		if tag != "":
-			var font: Font = UiTheme.FONT_BOLD
-			var width := font.get_string_size(tag, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x + 10
+			var tag_font: Font = UiTheme.FONT_BOLD
+			var width := tag_font.get_string_size(tag, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x + 10
 			var pill := Rect2(MAP.end.x - width - 4, MAP.position.y + 4, width, 16)
 			draw_rect(pill, UiTheme.GOLD if chosen else UiTheme.ACCENT)
-			draw_string(font, pill.position + Vector2(5, 12), tag, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, UiTheme.OUTLINE)
+			draw_string(tag_font, pill.position + Vector2(5, 12), tag, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, UiTheme.OUTLINE)
 		# What it is, and what you've got from it.
 		var bold: Font = UiTheme.FONT_BOLD
 		var font := get_theme_default_font()
@@ -4035,9 +4194,10 @@ class TravelMap extends Control:
 		draw_style_box(card, Rect2(Vector2.ZERO, CARD_SIZE))
 		draw_string(bold, Vector2(16, 32), "My road trips", HORIZONTAL_ALIGNMENT_LEFT, -1, 22, UiTheme.GOLD)
 		var seen: int = Route.TRIPS.filter(func(t): return GameState.trips_done.get(t.id, 0) > 0).size()
-		var summary := "%s miles · %d of %d trips · %d states · %d roads · %s towns · %d postcards" % [
-				Fmt.with_commas(GameState.feet / Route.FEET_PER_MILE), seen, Route.TRIPS.size(), GameState.states_seen().size(),
-				GameState.roads_driven(), Fmt.with_commas(GameState.towns_passed()), GameState.postcards.size()]
+		var summary := "%s · %d of %d trips · %s · %s · %s · %s" % [
+				Fmt.count(GameState.feet / Route.FEET_PER_MILE, "mile"), seen, Route.TRIPS.size(),
+				Fmt.count(GameState.states_seen().size(), "state"), Fmt.count(GameState.roads_driven(), "road"),
+				Fmt.count(GameState.towns_passed(), "town"), Fmt.count(GameState.postcards.size(), "postcard")]
 		draw_string(font, Vector2(17, 52), summary, HORIZONTAL_ALIGNMENT_LEFT, CARD_SIZE.x - 30, 13, UiTheme.DIM_TEXT)
 
 		draw_rect(MAP, SEA)
@@ -4177,16 +4337,19 @@ class FocusRing extends Control:
 			draw_rect(Rect2(Vector2.ZERO, size).grow(-1), UiTheme.GOLD, false, 3.0)
 
 
-## Catches the Garage's keys before the buttons do (Ctrl+Tab would otherwise
-## just move between buttons), and lets go of the keyboard's place after a
+## Catches the Garage's keys before the buttons do (Esc would otherwise
+## go to whatever has the keyboard), and lets go of the keyboard's place after a
 ## mouse click, so the gold ring only shows while you use the keyboard.
+## That waits for the mouse button to come back up: a button that loses
+## focus while it's held down cancels its click, so letting go on the
+## press meant no button in the Garage could be clicked.
 class KeyShortcuts extends Node:
 	func _input(event: InputEvent) -> void:
 		var garage := get_parent()
 		if event is InputEventKey and event.pressed and not event.echo:
 			if garage.shortcut(event):
 				get_viewport().set_input_as_handled()
-		elif event is InputEventMouseButton and event.pressed:
+		elif event is InputEventMouseButton and not event.pressed:
 			_let_go.call_deferred()
 
 	func _let_go() -> void:

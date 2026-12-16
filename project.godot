@@ -24,9 +24,17 @@ GameState="*res://scripts/game_state.gd"
 Sfx="*res://scripts/sfx.gd"
 Updates="*res://scripts/updates.gd"
 
+[debug]
+
+gdscript/warnings/integer_division=0
+gdscript/warnings/static_called_on_instance=0
+gdscript/warnings/shadowed_variable=0
+gdscript/warnings/shadowed_variable_base_class=0
+gdscript/warnings/shadowed_global_identifier=0
+
 [display]
 
-window/size/viewport_width=384
+window/size/viewport_width=448
 window/size/viewport_height=192
 window/size/resizable=false
 window/size/borderless=true

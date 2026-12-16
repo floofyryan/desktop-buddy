@@ -1,40 +1,90 @@
 class_name Decor
 extends RefCounted
 ## How you've done up your garage (GameState.decor): the walls, the floor,
-## the lamps, curtains at the windows, a picture in a frame on the bench, and
+## the bench and shelves, the rug, what stands either side of the parking
+## spot, the lamps,
+## curtains at the windows, a picture in a frame on the bench, and
 ## where each souvenir sits. Some looks are there from the start; others come
 ## from finishing trips (`trips`) or doing weekly challenges (`weeks`).
 
+## A new garage is a wreck (the first look of each kind), and doing it up
+## takes a long while: the nicer looks need many trips or weekly challenges.
 const WALLS := [
-	{id = "planks", name = "Plank Wall", base = "5a3f2e", line = "4a3324"},
-	{id = "brick", name = "Red Brick", base = "86473a", line = "5e3027"},
-	{id = "pegboard", name = "Pegboard", base = "a8845a", line = "7d5f3d"},
-	{id = "teal", name = "Diner Teal", base = "3d7a76", line = "2c5c59", weeks = 1},
-	{id = "logs", name = "Log Cabin", base = "7a5030", line = "4f321d", trips = 5},
-	{id = "stripes", name = "Striped Wallpaper", base = "5f4466", line = "4a3450", weeks = 4},
+	{id = "rusty", name = "Rusty Tin", base = "7a7a70", line = "4a4a44"},
+	{id = "planks", name = "Plank Wall", base = "74503a", line = "4f3527", trips = 3},
+	{id = "brick", name = "Red Brick", base = "86473a", line = "5e3027", trips = 6},
+	{id = "pegboard", name = "Pegboard", base = "a8845a", line = "7d5f3d", trips = 10},
+	{id = "teal", name = "Diner Teal", base = "3d7a76", line = "2c5c59", weeks = 3},
+	{id = "tin", name = "Painted Tin", base = "c84a3a", line = "8a2e24", trips = 15},
+	{id = "logs", name = "Log Cabin", base = "7a5030", line = "4f321d", trips = 20},
+	{id = "stripes", name = "Striped Wallpaper", base = "5f4466", line = "4a3450", weeks = 8},
+	{id = "floral", name = "Rose Wallpaper", base = "f0d8b8", line = "c8a888", trips = 30},
+	{id = "stone", name = "Stone Wall", base = "9a8a78", line = "5a4a3e", trips = 40},
 ]
 const FLOORS := [
-	{id = "concrete", name = "Concrete", base = "6b7075", front = "80868b"},
-	{id = "checker", name = "Checkerboard", base = "2e2c36", front = "e8e4da"},
-	{id = "boards", name = "Floorboards", base = "6e4a2e", front = "8a5e3a"},
-	{id = "redtile", name = "Red Tile", base = "8a3a32", front = "a9493e", trips = 10},
-	{id = "epoxy", name = "Racing Blue", base = "29466e", front = "3a5f94", weeks = 8},
+	{id = "cracked", name = "Cracked Concrete", base = "5e5650", front = "766c64"},
+	{id = "concrete", name = "Swept Concrete", base = "6e6763", front = "8a817a", trips = 4},
+	{id = "boards", name = "Floorboards", base = "6e4a2e", front = "8a5e3a", trips = 8},
+	{id = "checker", name = "Checkerboard", base = "2e2c36", front = "e8e4da", weeks = 4},
+	{id = "herringbone", name = "Herringbone", base = "7a4a28", front = "a8703c", trips = 14},
+	{id = "diamond", name = "Diamond Plate", base = "707688", front = "9aa0b4", weeks = 6},
+	{id = "redtile", name = "Red Tile", base = "8a3a32", front = "a9493e", trips = 22},
+	{id = "epoxy", name = "Racing Blue", base = "29466e", front = "3a5f94", weeks = 12},
+	{id = "terrazzo", name = "Terrazzo", base = "d8cfc0", front = "ece4d6", trips = 35},
+]
+const RUGS := [
+	{id = "mat", name = "Frayed Old Mat"},
+	{id = "classic", name = "Red Runner", trips = 2},
+	{id = "kilim", name = "Kilim", trips = 9},
+	{id = "road", name = "Road Rug", weeks = 5},
+	{id = "rainbow", name = "Rainbow Stripes", trips = 18},
+	{id = "checker", name = "Finish Line", weeks = 10},
+]
+const LEFT := [
+	{id = "junk", name = "Junk Pile"},
+	{id = "workshop", name = "Workshop", trips = 5},
+	{id = "camping", name = "Campsite", trips = 12},
+	{id = "garden", name = "Potting Corner", weeks = 7},
+	{id = "gym", name = "Home Gym", trips = 25},
+]
+const RIGHT := [
+	{id = "boxes", name = "Old Couch and Boxes"},
+	{id = "reading", name = "Reading Nook", trips = 7},
+	{id = "kitchen", name = "Kitchenette", weeks = 4},
+	{id = "arcade", name = "Arcade", trips = 16},
+	{id = "music", name = "Band Corner", weeks = 9},
+]
+const BENCHES := [
+	{id = "rusty", name = "Rotten Old Shelving"},
+	{id = "workshop", name = "Pine Workbench", trips = 4},
+	{id = "varnished", name = "Varnished Oak", trips = 12},
+	{id = "steel", name = "Steel Workshop", weeks = 6},
+	{id = "cream", name = "Painted Cream", trips = 25},
 ]
 const LAMPS := [
-	{id = "shop", name = "Shop Lamps"},
-	{id = "lanterns", name = "Lanterns", trips = 3},
-	{id = "bulbs", name = "String of Bulbs", weeks = 2},
+	{id = "bare", name = "Bare Bulbs"},
+	{id = "shop", name = "Shop Lamps", trips = 3},
+	{id = "lanterns", name = "Lanterns", trips = 11},
+	{id = "bulbs", name = "String of Bulbs", weeks = 5},
 ]
 const CURTAINS := [
 	{id = "none", name = "No Curtains"},
-	{id = "gingham", name = "Red Gingham", color = "c8463c"},
-	{id = "sky", name = "Sky Blue", color = "6a9ed6", weeks = 6},
-	{id = "sunflower", name = "Sunflower", color = "e5b030", trips = 15},
+	{id = "gingham", name = "Red Gingham", color = "c8463c", trips = 6},
+	{id = "sky", name = "Sky Blue", color = "6a9ed6", weeks = 7},
+	{id = "velvet", name = "Plum Velvet", color = "6a2048", trips = 20},
+	{id = "lace", name = "Lace", color = "f4efe0", weeks = 11},
+	{id = "sunflower", name = "Sunflower", color = "e5b030", trips = 28},
 ]
-const DEFAULT := {wall = "planks", floor = "concrete", lamps = "shop", curtains = "none", frame = "", spots = {}}
+const DEFAULT := {wall = "rusty", floor = "cracked", bench = "rusty", rug = "mat", left = "junk", right = "boxes",
+		lamps = "bare", curtains = "none", frame = "", spots = {}, seen = []}
+## Trips it takes for the cobwebs, rust stains and dust of a new garage to
+## fade away, and for the cracked window to be fixed.
+const CLEAN_TRIPS := 30
+const WINDOW_TRIPS := 4
 ## More than the garage will ever have spots for souvenirs (the room checks).
 const MAX_SPOTS := 1000
-const KINDS := {wall = WALLS, floor = FLOORS, lamps = LAMPS, curtains = CURTAINS}
+const KINDS := {wall = WALLS, floor = FLOORS, bench = BENCHES, rug = RUGS, left = LEFT, right = RIGHT,
+		lamps = LAMPS, curtains = CURTAINS}
 
 
 ## The look with id `id` from `list` (the first if there's none).
@@ -60,6 +110,29 @@ static func hint(look: Dictionary) -> String:
 	return ""
 
 
+## Every look you've earned, as "kind:id" (not the ones you start with).
+static func earned(trips: int, weeks: int) -> Array:
+	var keys := []
+	for kind in KINDS:
+		for look in KINDS[kind]:
+			if (look.has("trips") or look.has("weeks")) and unlocked(look, trips, weeks):
+				keys.append("%s:%s" % [kind, look.id])
+	return keys
+
+
+## The look a "kind:id" key names, with its kind.
+static func by_key(key: String) -> Dictionary:
+	var parts := key.split(":")
+	var look: Dictionary = find(KINDS[parts[0]], parts[1]).duplicate()
+	look.kind = parts[0]
+	return look
+
+
+## How grimy the garage still is, 1 (new) to 0, after `trips` trips.
+static func grime(trips: int) -> float:
+	return clampf(1.0 - float(trips) / CLEAN_TRIPS, 0.0, 1.0)
+
+
 ## A saved decor, made safe: unknown looks go back to the default, and the
 ## souvenir spots kept only if each is a real, different spot.
 static func cleaned(data, spot_count: int) -> Dictionary:
@@ -69,6 +142,13 @@ static func cleaned(data, spot_count: int) -> Dictionary:
 	for kind in KINDS:
 		var id := str(data.get(kind, decor[kind]))
 		decor[kind] = find(KINDS[kind], id).id
+	var seen = data.get("seen", [])
+	if seen is Array:
+		for key in seen:
+			var parts := str(key).split(":")
+			if parts.size() == 2 and KINDS.has(parts[0]) and find(KINDS[parts[0]], parts[1]).id == parts[1] \
+					and not decor.seen.has(str(key)):
+				decor.seen.append(str(key))
 	var frame := str(data.get("frame", ""))
 	decor.frame = frame if frame.begins_with("postcard:") or frame.begins_with("photo:") else ""
 	var spots = data.get("spots", {})

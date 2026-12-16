@@ -13,6 +13,8 @@ signal loadout_changed
 signal look_changed
 ## The garage was done up differently (see Decor).
 signal decor_changed
+## New garage looks earned by a trip or a weekly challenge ("kind:id" keys).
+signal decor_earned(keys: Array)
 signal settings_changed
 ## After each batch of keystrokes.
 signal keys_counted(keys: int)
@@ -121,7 +123,7 @@ var stats := {throws = 0, max_combo = 0, pets = 0, roadside = 0}
 var settings := {muted = false, paused = false, autostart = false, daily_goal = 2500, engine_sounds = true,
 		chatty = true, roadside = true, weather = true, stop_card = true, town_signs = true, terrain_map = false,
 		ui_scale = 0.0, volume = 1.0, check_updates = true, high_contrast = false, colour_blind = false, tour_done = false,
-		radio = ""}
+		radio = "", garage_at_start = true}
 var last_bonus_day := ""
 ## Postcards from the big stops: stop id -> the day it was collected ("" if unknown).
 var postcards := {}
@@ -368,18 +370,20 @@ func _check_weekly(day: String) -> void:
 	# The week and its challenge are worked out once a day (and when the
 	# daily goal changes), so each batch of keys only adds up seven days.
 	if _week_cache.get("day") != day or _week_cache.get("goal") != settings.daily_goal:
-		var week := Weekly.week_of(day)
-		_week_cache = {day = day, goal = settings.daily_goal, week = week, days = Weekly.days_of(week),
-				challenge = Weekly.pick(week, settings.daily_goal)}
+		var this_week := Weekly.week_of(day)
+		_week_cache = {day = day, goal = settings.daily_goal, week = this_week, days = Weekly.days_of(this_week),
+				challenge = Weekly.pick(this_week, settings.daily_goal)}
 	var week: String = _week_cache.week
 	if weeks_done.has(week):
 		return
 	if Weekly.progress(_week_cache.challenge, week, history, goal_days, _week_cache.days) < _week_cache.challenge.target:
 		return
 	var challenge := weekly()
+	var had := Decor.earned(trips_completed(), weeks_done.size())
 	weeks_done[week] = true
 	_dirty = true
 	weekly_done.emit(challenge.bonus, weeks_done.size())
+	_tell_new_decor(had)
 	add_feet(challenge.bonus)
 
 
@@ -664,8 +668,9 @@ func add_feet(amount: int) -> void:
 					_unlock(id, false)
 					rewards.append(Catalog.find_any(id))
 					trip_run.unlocked.append(id)
-			stop_reached.emit(stop, trips_done.get(trip_id, 0) + 1, rewards)
+			# Collected first, so the stop's card counts its own postcard.
 			_collect_postcard(stop)
+			stop_reached.emit(stop, trips_done.get(trip_id, 0) + 1, rewards)
 		if trip_at == length:
 			_finish_run(had_souvenirs)
 			_start_next_trip()
@@ -776,8 +781,10 @@ func runs_of(id: String) -> Array:
 
 
 func _start_next_trip() -> void:
+	var had := Decor.earned(trips_completed(), weeks_done.size())
 	if not is_part_trip():
 		trips_done[trip_id] = trips_done.get(trip_id, 0) + 1
+	_tell_new_decor(had)
 	_month().trips += 1
 	trip_id = upcoming_trip().id
 	next_trip_id = ""
@@ -1093,6 +1100,26 @@ func set_look(part: String, value) -> void:
 
 
 ## Changes one part of the garage's look (Decor.KINDS, "frame" or "spots").
+## Says which garage looks have just been earned (`had` is what was earned before).
+func _tell_new_decor(had: Array) -> void:
+	var now := Decor.earned(trips_completed(), weeks_done.size()).filter(func(key): return not had.has(key))
+	if not now.is_empty():
+		decor_earned.emit(now)
+
+
+## Garage looks you've earned but not yet seen in Decorate ("kind:id").
+func decor_new() -> Array:
+	return Decor.earned(trips_completed(), weeks_done.size()).filter(func(key): return not decor.seen.has(key))
+
+
+## Marks every look you've earned as seen.
+func see_decor() -> void:
+	if decor_new().is_empty():
+		return
+	decor.seen = Decor.earned(trips_completed(), weeks_done.size())
+	_dirty = true
+
+
 func set_decor(part: String, value) -> void:
 	decor[part] = value
 	decor = Decor.cleaned(decor, Decor.MAX_SPOTS)
@@ -1282,7 +1309,7 @@ func save_game() -> void:
 		update_checked = update_checked,
 		update_latest = update_latest,
 		update_told = update_told,
-		window_position = [window_position.x, window_position.y] if window_position != null else null,
+		window_position = _position_data(),
 	}
 	if _write_safely(JSON.stringify(data, "\t")):
 		_dirty = false
@@ -1576,6 +1603,14 @@ func load_game() -> void:
 
 	look = Look.cleaned(data.get("look"))
 	decor = Decor.cleaned(data.get("decor"), Decor.MAX_SPOTS)
+	var saved_decor = data.get("decor")
+	if saved_decor is Dictionary and not saved_decor.has("seen"):
+		# A save from before garage looks were announced: what's already earned
+		# isn't new, and the bench (new then) starts as the pine one if earned.
+		decor.seen = Decor.earned(trips_completed(), weeks_done.size())
+		if not saved_decor.has("bench") and Decor.unlocked(Decor.find(Decor.BENCHES, "workshop"), trips_completed(),
+				weeks_done.size()):
+			decor.bench = "workshop"
 
 	# Ignore anything in the save that no longer exists in the catalog.
 	var saved_loadout: Dictionary = data.get("loadout", {})
@@ -1606,3 +1641,10 @@ func load_game() -> void:
 			owned[Catalog.ENGINE_LEVELS[level].id] = true  # bought before the road trip
 		elif owns(Catalog.ENGINE_LEVELS[level].id):
 			engine_level = level
+
+
+## The buddy's window position for the save: [x, y], or null if not known.
+func _position_data() -> Variant:
+	if window_position == null:
+		return null
+	return [window_position.x, window_position.y]

@@ -1542,7 +1542,7 @@ const LINCOLN := [
 		region = "prairie", sight = "Out along the Platte River, where sandhill cranes gather each spring", via = [[41.224, -96.088], [41.193, -96.098], [41.137, -96.168], [41.081, -96.278], [41.007, -96.313],
 			[40.91, -96.49], [40.896, -96.667], [40.816, -96.762], [40.821, -98.375]],
 		roads = [["I-80", 0.47]],
-		rewards = ["paint_prairiedusk"]},
+		rewards = ["paint_crane"]},
 	{id = "north_platte", name = "North Platte", state = "NE", miles = 1592, lat = 41.113, lon = -100.773, major = true,
 		region = "trail", sight = "A railroad town with the biggest rail yard in the world", via = [[40.84, -98.533], [40.742, -98.873], [40.7, -99.061], [40.7, -99.236], [40.791, -99.809],
 			[40.888, -100.101], [40.988, -100.309], [41.084, -100.616]],

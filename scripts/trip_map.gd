@@ -168,8 +168,9 @@ func _ready() -> void:
 	_settle.wait_time = SETTLE_AFTER
 	_settle.timeout.connect(queue_redraw)
 	add_child(_settle, false, Node.INTERNAL_MODE_FRONT)
-	for changed in [GameState.feet_changed, GameState.trip_started, GameState.settings_changed]:
+	for changed in [GameState.feet_changed, GameState.settings_changed]:
 		changed.connect(queue_redraw)
+	GameState.trip_started.connect(func(_new_trip): queue_redraw())
 	clip_contents = true
 	if zoomable:
 		mouse_default_cursor_shape = Control.CURSOR_DRAG
@@ -376,9 +377,9 @@ func _click(at: Vector2) -> void:
 		paper.shadow_color = Color(0, 0, 0, 0.25)
 		paper.shadow_size = 4
 		_card.add_theme_stylebox_override("panel", paper)
-		var lines := VBoxContainer.new()
-		lines.add_theme_constant_override("separation", 3)
-		_card.add_child(lines)
+		var column := VBoxContainer.new()
+		column.add_theme_constant_override("separation", 3)
+		_card.add_child(column)
 		add_child(_card)
 	var lines: VBoxContainer = _card.get_child(0)
 	for child in lines.get_children():
@@ -473,7 +474,6 @@ func _clamp_view() -> void:
 
 
 func _draw() -> void:
-	var font := get_theme_default_font()
 	_night = night_level() if terrain_on() else 0.0
 	# Everything below is laid out for a map about 600 wide; a bigger map is
 	# drawn scaled up, with text drawn at its real size so it stays crisp.
@@ -1000,7 +1000,7 @@ func _draw_shield(at: Vector2, scale := 1.0) -> void:
 
 # --- Geography ------------------------------------------------------------------
 
-func _draw_geography(font: Font) -> void:
+func _draw_geography(_font: Font) -> void:
 	var shapes := _shapes()
 	if terrain_on():
 		_draw_terrain_geography(shapes)
@@ -1431,11 +1431,11 @@ func _middle(pieces: Array) -> Vector2:
 	var best: PackedVector2Array = pieces[0]
 	var best_size := 0.0
 	for piece in pieces:
-		var bounds := Rect2(piece[0], Vector2.ZERO)
+		var piece_bounds := Rect2(piece[0], Vector2.ZERO)
 		for p in piece:
-			bounds = bounds.expand(p)
-		if bounds.get_area() > best_size:
-			best_size = bounds.get_area()
+			piece_bounds = piece_bounds.expand(p)
+		if piece_bounds.get_area() > best_size:
+			best_size = piece_bounds.get_area()
 			best = piece
 	var bounds := Rect2(best[0], Vector2.ZERO)
 	for p in best:

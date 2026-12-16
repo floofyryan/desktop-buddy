@@ -624,6 +624,8 @@ func _build_room(holder: VBoxContainer) -> void:
 	decorate.toggle_mode = true
 	row.add_child(decorate)
 	_decorate_button = decorate
+	_update_decorate_button()
+	GameState.decor_earned.connect(func(_keys): _update_decorate_button())
 	decorate.toggled.connect(_show_decor)
 	_room.decorate_requested.connect(func(part: String):
 		decorate.button_pressed = true
@@ -648,6 +650,16 @@ func say_where_buddy_is() -> void:
 		_room_note.text = "Your buddy is driving along the bottom of your screen, just above the taskbar. " \
 				+ "Type anywhere to drive; right-click the buddy for its menu."
 var _decorate_button: Button
+
+
+## "Decorate", or "Decorate ★ 2 new" while there are looks you haven't seen.
+func _update_decorate_button() -> void:
+	var fresh := GameState.decor_new().size()
+	_decorate_button.text = "Decorate" if fresh == 0 else "Decorate  ★ %d new" % fresh
+	if fresh > 0:
+		_decorate_button.add_theme_color_override("font_color", UiTheme.GOLD)
+	else:
+		_decorate_button.remove_theme_color_override("font_color")
 
 
 ## Scrolls the Decorate panel to the looks for `part` (a Decor kind), once
@@ -682,8 +694,11 @@ func _show_decor(on: bool) -> void:
 			"The garage is clean as a whistle!" if grime <= 0.0
 			else "The grime wears off as you travel: %d%% gone." % roundi((1.0 - grime) * 100.0)]
 	list.add_child(progress)
-	for kind in [["wall", "Walls"], ["floor", "Floor"], ["rug", "Rug"], ["left", "Left of the spot"],
-			["right", "Right of the spot"], ["lamps", "Lamps"], ["curtains", "Curtains"]]:
+	var fresh := GameState.decor_new()
+	GameState.see_decor()
+	_update_decorate_button()
+	for kind in [["wall", "Walls"], ["floor", "Floor"], ["bench", "Bench and shelves"], ["rug", "Rug"],
+			["left", "Left of the spot"], ["right", "Right of the spot"], ["lamps", "Lamps"], ["curtains", "Curtains"]]:
 		_decor_headings[kind[0]] = _add_heading(list, kind[1])
 		var group := ButtonGroup.new()
 		for look in Decor.KINDS[kind[0]]:
@@ -697,6 +712,10 @@ func _show_decor(on: bool) -> void:
 				button.disabled = true
 				button.text = "%s  (%s)" % [look.name, Decor.hint(look).to_lower()]
 				button.tooltip_text = Decor.hint(look)
+			elif fresh.has("%s:%s" % [kind[0], look.id]):
+				button.text = "★ NEW  " + look.name
+				button.add_theme_color_override("font_color", UiTheme.GOLD)
+				button.tooltip_text = "Just earned!"
 			button.pressed.connect(GameState.set_decor.bind(kind[0], look.id))
 			list.add_child(button)
 

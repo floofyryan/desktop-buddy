@@ -1279,7 +1279,7 @@ func test_weekly() -> void:
 
 
 func _pixel_art() -> bool:
-	return ResourceLoader.exists("res://art/garage/fixtures.png")
+	return ResourceLoader.exists("res://art/garage/fixtures_workshop.png")
 
 
 func test_decor() -> void:
@@ -1302,6 +1302,16 @@ func test_decor() -> void:
 			check(look.get("trips", 0) == 0 or look.trips >= 2, "%s takes a while to earn" % look.id)
 			if kind in ["wall", "floor", "rug", "left", "right"] and _pixel_art():
 				check(ResourceLoader.exists("res://art/garage/%s_%s.png" % [kind, look.id]), "art for %s %s" % [kind, look.id])
+			if kind == "bench" and _pixel_art():
+				check(ResourceLoader.exists("res://art/garage/fixtures_%s.png" % look.id), "art for the %s bench" % look.id)
+	# What you've earned, and what you haven't looked at yet.
+	check(Decor.earned(0, 0).is_empty(), "nothing earned at the start")
+	var at_four: Array = Decor.earned(4, 0)
+	check("wall:planks" in at_four and "bench:workshop" in at_four and "floor:concrete" in at_four and not "wall:brick" in at_four,
+			"four trips earn a few looks: %s" % [at_four])
+	check(Decor.by_key("bench:workshop").name == "Pine Workbench" and Decor.by_key("bench:workshop").kind == "bench", "looks by key")
+	var seen: Dictionary = Decor.cleaned({seen = ["wall:planks", "wall:nope", 5, "moon:x"]}, 10)
+	check(seen.seen == ["wall:planks"], "only real looks are remembered as seen: %s" % [seen.seen])
 	for kind in Decor.KINDS:
 		var ids := {}
 		for look in Decor.KINDS[kind]:

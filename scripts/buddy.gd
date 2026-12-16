@@ -248,6 +248,10 @@ func _ready() -> void:
 	GameState.weekly_done.connect(func(bonus, _weeks):
 		get_tree().create_timer(2.0).timeout.connect(
 				_celebrate.bind("Weekly challenge done! +%s ft" % Fmt.with_commas(bonus), "achievement")))
+	GameState.decor_earned.connect(func(keys: Array):
+		var names := keys.map(func(key): return Decor.by_key(key).name)
+		var text := "New for the garage: %s!" % (names[0] if names.size() == 1 else "%s and %d more" % [names[0], names.size() - 1])
+		get_tree().create_timer(6.0).timeout.connect(_celebrate.bind(text, "unlock")))
 	GameState.daily_bonus_awarded.connect(func(amount): _celebrate("Daily bonus: +%s ft!" % Fmt.with_commas(amount), "coin"))
 	_apply_loadout()
 	var bounds := bounds()

@@ -1,7 +1,8 @@
 class_name Decor
 extends RefCounted
 ## How you've done up your garage (GameState.decor): the walls, the floor,
-## the rug, what stands either side of the parking spot, the lamps,
+## the bench and shelves, the rug, what stands either side of the parking
+## spot, the lamps,
 ## curtains at the windows, a picture in a frame on the bench, and
 ## where each souvenir sits. Some looks are there from the start; others come
 ## from finishing trips (`trips`) or doing weekly challenges (`weeks`).
@@ -53,6 +54,13 @@ const RIGHT := [
 	{id = "arcade", name = "Arcade", trips = 16},
 	{id = "music", name = "Band Corner", weeks = 9},
 ]
+const BENCHES := [
+	{id = "rusty", name = "Rotten Old Shelving"},
+	{id = "workshop", name = "Pine Workbench", trips = 4},
+	{id = "varnished", name = "Varnished Oak", trips = 12},
+	{id = "steel", name = "Steel Workshop", weeks = 6},
+	{id = "cream", name = "Painted Cream", trips = 25},
+]
 const LAMPS := [
 	{id = "bare", name = "Bare Bulbs"},
 	{id = "shop", name = "Shop Lamps", trips = 3},
@@ -67,16 +75,16 @@ const CURTAINS := [
 	{id = "lace", name = "Lace", color = "f4efe0", weeks = 11},
 	{id = "sunflower", name = "Sunflower", color = "e5b030", trips = 28},
 ]
-const DEFAULT := {wall = "rusty", floor = "cracked", rug = "mat", left = "junk", right = "boxes", lamps = "bare",
-		curtains = "none", frame = "", spots = {}}
+const DEFAULT := {wall = "rusty", floor = "cracked", bench = "rusty", rug = "mat", left = "junk", right = "boxes",
+		lamps = "bare", curtains = "none", frame = "", spots = {}, seen = []}
 ## Trips it takes for the cobwebs, rust stains and dust of a new garage to
 ## fade away, and for the cracked window to be fixed.
 const CLEAN_TRIPS := 30
 const WINDOW_TRIPS := 4
 ## More than the garage will ever have spots for souvenirs (the room checks).
 const MAX_SPOTS := 1000
-const KINDS := {wall = WALLS, floor = FLOORS, rug = RUGS, left = LEFT, right = RIGHT, lamps = LAMPS,
-		curtains = CURTAINS}
+const KINDS := {wall = WALLS, floor = FLOORS, bench = BENCHES, rug = RUGS, left = LEFT, right = RIGHT,
+		lamps = LAMPS, curtains = CURTAINS}
 
 
 ## The look with id `id` from `list` (the first if there's none).
@@ -102,6 +110,24 @@ static func hint(look: Dictionary) -> String:
 	return ""
 
 
+## Every look you've earned, as "kind:id" (not the ones you start with).
+static func earned(trips: int, weeks: int) -> Array:
+	var keys := []
+	for kind in KINDS:
+		for look in KINDS[kind]:
+			if (look.has("trips") or look.has("weeks")) and unlocked(look, trips, weeks):
+				keys.append("%s:%s" % [kind, look.id])
+	return keys
+
+
+## The look a "kind:id" key names, with its kind.
+static func by_key(key: String) -> Dictionary:
+	var parts := key.split(":")
+	var look: Dictionary = find(KINDS[parts[0]], parts[1]).duplicate()
+	look.kind = parts[0]
+	return look
+
+
 ## How grimy the garage still is, 1 (new) to 0, after `trips` trips.
 static func grime(trips: int) -> float:
 	return clampf(1.0 - float(trips) / CLEAN_TRIPS, 0.0, 1.0)
@@ -116,6 +142,13 @@ static func cleaned(data, spot_count: int) -> Dictionary:
 	for kind in KINDS:
 		var id := str(data.get(kind, decor[kind]))
 		decor[kind] = find(KINDS[kind], id).id
+	var seen = data.get("seen", [])
+	if seen is Array:
+		for key in seen:
+			var parts := str(key).split(":")
+			if parts.size() == 2 and KINDS.has(parts[0]) and find(KINDS[parts[0]], parts[1]).id == parts[1] \
+					and not decor.seen.has(str(key)):
+				decor.seen.append(str(key))
 	var frame := str(data.get("frame", ""))
 	decor.frame = frame if frame.begins_with("postcard:") or frame.begins_with("photo:") else ""
 	var spots = data.get("spots", {})

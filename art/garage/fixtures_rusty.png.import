@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c7jo21m6ab2kj"
-path="res://.godot/imported/fixtures.png-74dcd7c431a6fb34a257730be2a0e465.ctex"
+uid="uid://pxqy2ys44sar"
+path="res://.godot/imported/fixtures_rusty.png-d69ae398a94b40514a9b054f590a0682.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/garage/fixtures.png"
-dest_files=["res://.godot/imported/fixtures.png-74dcd7c431a6fb34a257730be2a0e465.ctex"]
+source_file="res://art/garage/fixtures_rusty.png"
+dest_files=["res://.godot/imported/fixtures_rusty.png-d69ae398a94b40514a9b054f590a0682.ctex"]
 
 [params]
 

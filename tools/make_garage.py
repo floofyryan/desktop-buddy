@@ -9,8 +9,9 @@ the souvenirs, the calendar's date, the photos, the vehicles) goes on top.
   wall_<id>.png    320 x 152  each wall look (scripts/decor.gd), down to the floor
   floor_<id>.png   320 x 96   each floor look, with the painted parking spot
   rug_<id>.png     each rug in front of the bench, where your buddy stands
-  fixtures.png     320 x 248  shelves, the bench and what's on it, the map's
-                              frame, the calendar, boards, mirror and hooks, plants
+  fixtures_<id>.png 320 x 248 shelves, the bench and what's on it, the map's
+                              frame, the calendar, boards, mirror and hooks, plants,
+                              with the bench, shelves and board in each material
   front.png        320 x 248  ivy hanging from the beam, over everything on the wall
   left_<id>.png    320 x 96   each look for the floor left of the parking spot
   right_<id>.png   320 x 96   and right of it (a junk pile, a workshop, a camp...)
@@ -623,7 +624,7 @@ def beam(sp):
 
 
 def shelves(sp):
-    wood = RAMPS["wood"]
+    wood = MAT["wood"]
     steel = RAMPS["steel"]
     for x0, x1 in ((A(14) - 1, A(250) + 1), (A(710) - 1, A(946) + 1)):
         # Slotted metal standards behind the shelves.
@@ -654,7 +655,7 @@ def shelves(sp):
 
 
 def bench(sp):
-    wood = RAMPS["wood"]
+    wood = MAT["wood"]
     x0, x1 = A(256), A(704)
     top = A(414)
     # Shadow on the wall behind, and on the floor under it.
@@ -664,9 +665,9 @@ def bench(sp):
     # Legs, a shelf low down, and what's stored there.
     for lx in (x0 + 2, x1 - 6):
         leg = sp.s.rect(lx, top + 3, lx + 4, FLOOR + 1)
-        thing(sp, leg, "wood", mode="vcyl")
+        thing(sp, leg, MAT["wood"], mode="vcyl")
     shelf = sp.s.rect(x0 + 6, 148, x1 - 6, 150)
-    thing(sp, shelf, "wood", mode="hcyl")
+    thing(sp, shelf, MAT["wood"], mode="hcyl")
     # Drawers under the left end.
     cab = sp.s.rect(x0 + 6, top + 4, x0 + 28, 148)
     thing(sp, cab, "rust", mode="flat")
@@ -727,7 +728,7 @@ def bench(sp):
 
 def frame(sp):
     """The map's board: wood with a plank at the top for its title."""
-    wood = ["3a1f22", "6e3a2c", "8a5a34", "a87046", "c99258"]
+    wood = MAT["frame"]
     x0, y0, x1, y1 = A(253), A(69), A(707), A(375)
     board = sp.s.rect(x0, y0, x1, y1)
     sp.put(board, wood[2])
@@ -1081,6 +1082,22 @@ def layer(sp, draw, offsets, alpha, below=None, contact=None):
         dst[sel] = src[sel]
 
 
+# What the bench, the shelves and the map's board are made of: one look per
+# Decor BENCHES entry, from rotten old planks to steel.
+BENCHES = {
+    "rusty": {"wood": ["2a2624", "4e4844", "6e6660", "8c847a", "a69e92"],
+              "frame": ["2a2624", "4a4440", "5e5650", "746c64", "8c847a"], "rust": True},
+    "workshop": {"wood": RAMPS["wood"], "frame": ["3a1f22", "6e3a2c", "8a5a34", "a87046", "c99258"]},
+    "varnished": {"wood": ["240a0c", "54181a", "84301e", "b0502a", "dc8048"],
+                  "frame": ["1e0808", "441214", "6a2418", "8e3a22", "b45a32"]},
+    "steel": {"wood": ["1e2433", "3a4660", "5a6a88", "8494b4", "b4c2dc"],
+              "frame": ["1a1f2c", "2e3850", "46557a", "62749c", "8a9cc0"]},
+    "cream": {"wood": ["6a5a48", "b0a084", "d8c8a8", "ece0c4", "fff6e0"],
+              "frame": ["4a3c30", "8a7a62", "b0a084", "ccbfa2", "e4d8bc"]},
+}
+MAT = dict(BENCHES["workshop"])
+
+
 def fixtures():
     sp = Sprite(W, H)
     shelves(sp)
@@ -1105,6 +1122,27 @@ def fixtures():
         paint_cans(top)
         bench_top(top)
     layer(sp, on_bench, [(2, -1), (3, -1), (2, 0), (3, 0)], 0.3, below=A(414), contact=A(414))
+    return sp
+
+
+def fixtures_in(look):
+    """The fixtures with the bench, shelves and board made of `look`."""
+    global MAT
+    MAT = dict(BENCHES[look])
+    sp = fixtures()
+    s = sp.s
+    solid = sp.filled
+    wood = np.zeros_like(solid)
+    for c in MAT["wood"] + MAT["frame"]:
+        r, g, b, _ = rgba(c)
+        wood |= (sp.lines[..., 0] == r) & (sp.lines[..., 1] == g) & (sp.lines[..., 2] == b)
+    if MAT.get("rust"):
+        # Rotten, rust-stained old planks and brackets.
+        n = noise(W, H, 3, 401) + noise(W, H, 1.2, 402) * 0.5
+        sp.put(wood & (n > 0.55), RUST[1])
+        sp.put(wood & (n > 0.8), RUST[2])
+        sp.put(wood & (noise(W, H, 1, 403) < -0.75), "1a1416")
+    MAT = dict(BENCHES["workshop"])
     return sp
 
 
@@ -2259,7 +2297,8 @@ def main():
     for name, maker in (("boxes", couch_corner), ("reading", reading_corner), ("kitchen", kitchen_corner),
                         ("arcade", arcade_corner), ("music", music_corner)):
         save(shadowed(maker()), "right_" + name)
-    save(fixtures(), "fixtures")
+    for look in BENCHES:
+        save(fixtures_in(look), "fixtures_" + look)
     save(front(), "front")
     save(wear(), "wear")
     save(window(), "window")

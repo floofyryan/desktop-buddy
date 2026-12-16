@@ -862,13 +862,13 @@ func _draw() -> void:
 		var dark := Scenery.darkness(hour) * (1.0 - lit * 0.85)
 		_walker.modulate = Color.WHITE.lerp(Color(0.32, 0.32, 0.55), dark) * Color(1, 1, 1).lerp(Color(1.08, 0.97, 0.85),
 				lit * Scenery.darkness(hour))
-	_pixel = _art_texture("fixtures") != null
+	_pixel = _art_texture("fixtures_workshop") != null
 	if _pixel:
 		_draw_beyond()
 	_draw_wall()
 	_draw_floor()
 	if _pixel:
-		_blit("fixtures", Vector2.ZERO)
+		_blit("fixtures_" + Decor.find(Decor.BENCHES, GameState.decor.get("bench", "")).id, Vector2.ZERO)
 		_draw_wear()
 	_draw_map()
 	if not _pixel:
@@ -1664,7 +1664,7 @@ func _draw_souvenirs() -> void:
 			draw_rect(_snap(Rect2(rect.position.x + 2, rect.end.y - 1, rect.size.x, 3)), Color(0.05, 0.02, 0.08, 0.3))
 			draw_texture_rect(texture, rect, false)
 		else:
-			draw_texture_rect(texture, rect, false, Color(0.12, 0.08, 0.06, 0.45))
+			draw_texture_rect(texture, rect, false, Color(0.12, 0.08, 0.06, 0.16))
 		if _hover.get("kind") == "souvenir" and _hover.souvenir.id == place[0].id:
 			draw_rect(rect.grow(3), UiTheme.GOLD, false, 2.0)
 		if picked == place[0].id:
@@ -1929,12 +1929,55 @@ func _draw_window(r: Rect2, hour: float, holiday: String) -> void:
 	hills.append(r.end)
 	var ground := Color("e8eef2") if holiday == "winter" else Color("4a7044")
 	draw_colored_polygon(hills, ground.lerp(Color("1a2430"), dark * 0.8))
+	var weather := _outside_weather(hour)
+	_draw_window_weather(r, weather, dark)
 	var pane := "window_broken" if GameState.trips_completed() < Decor.WINDOW_TRIPS else "window"
 	if _pixel and _blit(pane, (r.position / ART).round() - Vector2(2, 2)):
 		pass
 	else:
 		_draw_window_frame(r)
+	if weather == "snow":
+		# A little drift of snow on the outside of the sill.
+		draw_rect(Rect2(r.position.x + 2, r.end.y - 3, r.size.x - 4, 3), Color("eef4fa").lerp(Color("7a8696"), dark * 0.6))
 	_draw_curtains(r, dark)
+
+
+func _outside_weather(hour: float) -> String:
+	return Scenery.weather(GameState.current_stop().get("region", ""), hour)
+
+
+## Weather stays outside: rain, storms and snow only ever show through the glass.
+func _draw_window_weather(r: Rect2, weather: String, dark: float) -> void:
+	if weather not in ["rain", "storm", "snow"]:
+		return
+	var now := Time.get_ticks_msec() / 1000.0
+	var dice := RandomNumberGenerator.new()
+	dice.seed = int(r.position.x) * 7 + 3
+	draw_rect(r, Color(0.4, 0.44, 0.52, 0.7 if weather != "snow" else 0.4).lerp(Color(0.05, 0.07, 0.1, 0.5), dark))
+	if weather == "snow":
+		var flake := Color("ffffff").lerp(Color("aab4c4"), dark * 0.6)
+		for k in 26:
+			var speed := dice.randf_range(10.0, 22.0)
+			var y := fposmod(dice.randf() * r.size.y + now * speed, r.size.y)
+			var x := fposmod(dice.randf() * r.size.x + sin(now * 0.8 + k) * 4.0, r.size.x)
+			var size := 1.5 if dice.randf() < 0.6 else 2.5
+			draw_rect(Rect2(r.position + Vector2(x, y), Vector2(size, size)), flake)
+		return
+	if weather == "storm" and fposmod(now, 7.3) < 0.12:
+		draw_rect(r, Color(0.9, 0.92, 1.0, 0.55))
+	var streak := Color("e4eef8").lerp(Color("8090a8"), dark * 0.6)
+	streak.a = 0.9
+	var count := 34 if weather == "storm" else 22
+	for k in count:
+		var speed := dice.randf_range(150.0, 210.0)
+		var y := fposmod(dice.randf() * r.size.y + now * speed, r.size.y + 10.0) - 10.0
+		var x := fposmod(dice.randf() * r.size.x - (now * speed) * 0.25, r.size.x)
+		var top := r.position + Vector2(x, y)
+		var tail := top + Vector2(-3.5, 12.0)
+		top.y = maxf(top.y, r.position.y)
+		tail.y = minf(tail.y, r.end.y)
+		if tail.y > top.y and tail.x > r.position.x:
+			draw_line(top, tail, streak, 1.0)
 
 
 func _draw_window_frame(r: Rect2) -> void:
@@ -1978,6 +2021,9 @@ func _draw_curtains(r: Rect2, dark: float) -> void:
 ## under the lamps, and soft shadow in the corners.
 func _draw_light(hour: float) -> void:
 	var day := 1.0 - Scenery.darkness(hour)
+	# No sunbeams when it's raining or snowing outside: just a soft grey light.
+	if _outside_weather(hour) in ["rain", "storm", "snow"]:
+		day *= 0.25
 	if day > 0.05:
 		var morning := hour < 13.0
 		for window in WINDOWS:

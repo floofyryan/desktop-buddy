@@ -23,7 +23,7 @@ func _initialize() -> void:
 		"test_choose_next_trip", "test_long_jump_over_trips", "test_migrate_old_save", "test_remap_after_miles_change", "test_save_round_trip",
 		"test_backup_recovery", "test_rewards_from_earlier_stops", "test_daily_goal_once_a_day",
 		"test_roadside_event", "test_every_trip_is_sound", "test_weather", "test_holidays", "test_year_review",
-		"test_see_the_usa_needs_every_trip", "test_garage_filter", "test_travel_map", "test_states", "test_road_signs", "test_stop_card", "test_change_trip", "test_journal", "test_roads_and_towns", "test_town_signs", "test_award_order", "test_souvenirs", "test_terrain", "test_catalog_unique", "test_trip_runs", "test_export_import", "test_versions", "test_typing_speed", "test_palette", "test_own_trip", "test_backwards", "test_award_badges", "test_card_maps", "test_garage_room", "test_autostart_files", "test_volume_setting", "test_photos", "test_weekly", "test_decor", "test_companions", "test_radio",
+		"test_see_the_usa_needs_every_trip", "test_garage_filter", "test_travel_map", "test_states", "test_road_signs", "test_stop_card", "test_change_trip", "test_journal", "test_roads_and_towns", "test_town_signs", "test_award_order", "test_souvenirs", "test_terrain", "test_catalog_unique", "test_trip_runs", "test_export_import", "test_versions", "test_typing_speed", "test_palette", "test_own_trip", "test_backwards", "test_award_badges", "test_card_maps", "test_garage_room", "test_autostart_files", "test_volume_setting", "test_photos", "test_weekly", "test_decor", "test_companions", "test_radio", "test_every_item_obtainable",
 	]:
 		_test = test
 		call(test)
@@ -408,6 +408,22 @@ func test_roadside_event() -> void:
 
 
 # --- Data -----------------------------------------------------------------------
+
+## Every item can be won exactly once: no stop gives a reward another stop
+## already gives, and nothing that isn't free is left with no way to get it.
+func test_every_item_obtainable() -> void:
+	var given := {}
+	for trip in Route.TRIPS:
+		for stop in trip.stops:
+			for id in stop.rewards:
+				check(not given.has(id), "%s's reward %s isn't also given at %s" % [stop.id, id, given.get(id, "")])
+				given[id] = stop.id
+	for slot in Catalog.SLOTS:
+		for item in Catalog.SLOTS[slot]:
+			if not item.get("free", false):
+				check(given.has(item.id) or not Catalog.achievement_for(item.id).is_empty(),
+						"%s can be won at a stop or for an achievement" % item.id)
+
 
 func test_every_trip_is_sound() -> void:
 	var scenery: GDScript = load("res://scripts/scenery.gd")  # loaded late: it needs the autoloads

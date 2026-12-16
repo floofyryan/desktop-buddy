@@ -907,8 +907,9 @@ func _draw_map() -> void:
 		draw_polyline(flag, UiTheme.OUTLINE, 1.0)
 		if times > 1:
 			_text(end + Vector2(17, -10), "x%d" % times, 10, Color.WHITE)
-	# A pin where your buddy is.
-	var here: Vector2 = driven[-1]
+	# A pin where your buddy is: the far end of the driven road, which is
+	# its start when driving a trip backwards.
+	var here: Vector2 = driven[0] if GameState.drive_back else driven[-1]
 	draw_line(here, here + Vector2(3, -10), Color("3a3a3a"), 1.5)
 	draw_circle(here + Vector2(3, -12), 5.0, UiTheme.OUTLINE)
 	draw_circle(here + Vector2(3, -12), 4.0, ROAD)
@@ -1059,7 +1060,7 @@ func _draw_trophies() -> void:
 	# where one's still to win.
 	var finished := 0
 	for i in Route.TRIPS.size():
-		var at := r.position + Vector2(12 + (i % 7) * 19.0, 16 + (i / 7) * 32.0)
+		var at := r.position + Vector2(12 + (i % 8) * 16.0, 16 + (i / 8) * 32.0)
 		var c: Color = AwardBadge.TRIP_COLOURS[i % AwardBadge.TRIP_COLOURS.size()]
 		if GameState.trips_done.get(Route.TRIPS[i].id, 0) <= 0:
 			draw_arc(at, 6.5, 0.0, TAU, 16, Color(0.2, 0.12, 0.05, 0.35), 1.2)

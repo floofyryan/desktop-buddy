@@ -820,6 +820,12 @@ func take_photo() -> Dictionary:
 	var folder := Photo.folder()
 	DirAccess.make_dir_recursive_absolute(folder)
 	var path := folder.path_join(Photo.file_name(photo.place, photo.day, photo.time.replace(":", "-")))
+	# Don't overwrite a photo taken at the same place in the same minute.
+	var copy := 2
+	while FileAccess.file_exists(path):
+		path = folder.path_join(Photo.file_name(photo.place, photo.day,
+				"%s (%d)" % [photo.time.replace(":", "-"), copy]))
+		copy += 1
 	if image == null or image.save_png(path) != OK:
 		say("Couldn't save the photo, sorry.")
 		return {}

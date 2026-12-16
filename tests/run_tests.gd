@@ -23,7 +23,7 @@ func _initialize() -> void:
 		"test_choose_next_trip", "test_long_jump_over_trips", "test_migrate_old_save", "test_remap_after_miles_change", "test_save_round_trip",
 		"test_backup_recovery", "test_rewards_from_earlier_stops", "test_daily_goal_once_a_day",
 		"test_roadside_event", "test_every_trip_is_sound", "test_weather", "test_holidays", "test_year_review",
-		"test_see_the_usa_needs_every_trip", "test_garage_filter", "test_travel_map", "test_states", "test_road_signs", "test_stop_card", "test_change_trip", "test_journal", "test_roads_and_towns", "test_town_signs", "test_award_order", "test_souvenirs", "test_terrain", "test_catalog_unique", "test_trip_runs", "test_export_import", "test_versions", "test_typing_speed", "test_palette", "test_own_trip", "test_backwards", "test_award_badges", "test_card_maps", "test_garage_room", "test_autostart_files", "test_volume_setting", "test_photos", "test_weekly", "test_decor", "test_companions", "test_radio", "test_every_item_obtainable", "test_buddy_look",
+		"test_see_the_usa_needs_every_trip", "test_garage_filter", "test_travel_map", "test_states", "test_road_signs", "test_stop_card", "test_change_trip", "test_journal", "test_roads_and_towns", "test_town_signs", "test_award_order", "test_souvenirs", "test_terrain", "test_catalog_unique", "test_trip_runs", "test_export_import", "test_versions", "test_typing_speed", "test_palette", "test_own_trip", "test_backwards", "test_award_badges", "test_card_maps", "test_garage_room", "test_autostart_files", "test_volume_setting", "test_photos", "test_weekly", "test_decor", "test_odometer", "test_companions", "test_radio", "test_every_item_obtainable", "test_buddy_look",
 	]:
 		_test = test
 		call(test)
@@ -1280,6 +1280,19 @@ func test_weekly() -> void:
 
 func _pixel_art() -> bool:
 	return ResourceLoader.exists("res://art/garage/fixtures_workshop.png")
+
+
+func test_odometer() -> void:
+	var Odo: GDScript = load("res://scripts/odometer.gd")
+	check(Odo.reading(1234.0, 0) == [4, 0.0] and Odo.reading(1234.0, 1) == [3, 0.0] and Odo.reading(1234.0, 3) == [1, 0.0],
+			"each wheel shows its digit")
+	check(Odo.reading(1234.5, 0) == [4, 0.5] and Odo.reading(1234.5, 1) == [3, 0.0], "the ones wheel rolls on its own")
+	check(Odo.reading(1299.5, 1) == [9, 0.5] and Odo.reading(1299.5, 2) == [2, 0.5] and Odo.reading(1299.5, 3) == [1, 0.0],
+			"a wheel turns over with the one to its right going from 9 to 0")
+	var odometer: HBoxContainer = Odo.new()
+	odometer.value = 1234567890.0
+	check(odometer.get_children().filter(func(c): return c.custom_minimum_size == Odo.WHEEL).size() == 10, "more wheels for a longer number")
+	odometer.free()
 
 
 func test_decor() -> void:

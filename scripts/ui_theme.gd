@@ -76,8 +76,9 @@ static func make() -> Theme:
 	if _wood():
 		theme.set_stylebox("normal", "Button", _plank("plank"))
 		theme.set_stylebox("hover", "Button", _plank("plank_hover"))
-		theme.set_stylebox("pressed", "Button", _plank("plank_pressed", true))
-		theme.set_stylebox("hover_pressed", "Button", _plank("plank_pressed", true))
+		# Pressed in; a toggle that's on (a chosen look) keeps a gold rim.
+		theme.set_stylebox("pressed", "Button", _plank("plank_on", true))
+		theme.set_stylebox("hover_pressed", "Button", _plank("plank_on", true))
 		theme.set_stylebox("disabled", "Button", _plank("plank_disabled"))
 	else:
 		theme.set_stylebox("normal", "Button", _button(CARD, LIP))
@@ -142,6 +143,28 @@ static func make() -> Theme:
 		theme.set_color("font_pressed_color", type, TEXT)
 		theme.set_color("font_hover_pressed_color", type, Color.WHITE)
 
+	if _wood():
+		# Text boxes are sunk in; tooltips are paper tags in dark ink; a
+		# progress bar is a tape measure in a trough.
+		var sunk := _art("slot", 4, 6, 4, 4, 0)
+		sunk.content_margin_left = 10
+		sunk.content_margin_right = 10
+		sunk.content_margin_top = 7
+		sunk.content_margin_bottom = 5
+		theme.set_stylebox("normal", "LineEdit", sunk)
+		theme.set_stylebox("read_only", "LineEdit", sunk)
+		theme.set_color("font_placeholder_color", "LineEdit", Color(DIM_TEXT, 0.7))
+		var note := _art("paper", 10, 10, 6, 6, 0)
+		note.content_margin_left = 12
+		note.content_margin_right = 10
+		note.content_margin_top = 9
+		note.content_margin_bottom = 8
+		theme.set_stylebox("panel", "TooltipPanel", note)
+		theme.set_color("font_color", "TooltipLabel", INK)
+		theme.set_stylebox("background", "ProgressBar", _art("slot", 4, 6, 4, 4, 0))
+		theme.set_stylebox("fill", "ProgressBar", bar_fill(GOLD))
+		theme.set_stylebox("panel", "PopupMenu", _art("board", 10, 10, 10, 10, 12, true))
+
 	var line := StyleBoxLine.new()
 	line.color = Color(OUTLINE, 0.6)
 	line.thickness = 2
@@ -158,11 +181,72 @@ static func make() -> Theme:
 	theme.set_stylebox("panel", "Tree", _box(BACKGROUND, 2, 6, 4))
 
 	# The right-click menu.
-	theme.set_stylebox("panel", "PopupMenu", _box(PANEL, 2, 6, 6))
+	if not _wood():
+		theme.set_stylebox("panel", "PopupMenu", _box(PANEL, 2, 6, 6))
 	theme.set_stylebox("hover", "PopupMenu", _box(CARD_HOVER, 0, 4))
 	theme.set_color("font_color", "PopupMenu", TEXT)
 	theme.set_color("font_hover_color", "PopupMenu", Color.WHITE)
 	return theme
+
+
+## Dark ink, for words on paper (tooltips).
+const INK := Color("3b2a1e")
+
+
+## An item tile: a cubby with a wooden rim, gold round the one you have on,
+## weathered when it's locked, lighter under the mouse.
+static func cubby(chosen: bool, owned: bool, hover: bool) -> StyleBox:
+	if not _wood():
+		var color := CARD if owned else CARD_DARK
+		if hover:
+			color = CARD_HOVER if owned else CARD_DARK.lerp(CARD, 0.4)
+		var flat := _box(color, 3 if chosen else 2, 8, 6)
+		flat.border_color = GOLD if chosen else OUTLINE
+		return flat
+	var name := "cubby_on" if chosen else "cubby_hover" if hover else "cubby" if owned else "cubby_locked"
+	return _art(name, 8, 8, 8, 8, 8)
+
+
+## A recess to show a picture in (postcards, previews).
+static func recess() -> StyleBox:
+	return _art("cubby", 8, 8, 8, 8, 6) if _wood() else _box(BACKGROUND, 2, 8, 4)
+
+
+## A progress bar's fill: a tape measure in `color` (gold on the way, green done).
+static func bar_fill(color: Color) -> StyleBox:
+	if not _wood():
+		return _box(color, 0, 4)
+	var box := _art("tape", 0, 2, 0, 2, 0)
+	box.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_TILE
+	box.modulate_color = color
+	return box
+
+
+## The sign at the top of the Garage: a slate in a pine frame.
+static func sign_board() -> StyleBox:
+	if not _wood():
+		return _box(PANEL, 2, 8, 10)
+	var box := _art("chalk", 10, 10, 10, 10, 0, true)
+	box.content_margin_left = 16
+	box.content_margin_right = 16
+	box.content_margin_top = 12
+	box.content_margin_bottom = 12
+	return box
+
+
+## A banner of stitched canvas in `color`, for the holidays.
+static func banner(color: Color) -> StyleBox:
+	if not _wood():
+		var flat := _box(color, 2, 6, 6)
+		flat.content_margin_left = 10
+		return flat
+	var box := _art("canvas", 12, 12, 12, 12, 0, true)
+	box.modulate_color = color.lightened(0.15)
+	box.content_margin_left = 18
+	box.content_margin_right = 18
+	box.content_margin_top = 9
+	box.content_margin_bottom = 9
+	return box
 
 
 ## Whether to dress things in the garage's wood and tin (not in high contrast,

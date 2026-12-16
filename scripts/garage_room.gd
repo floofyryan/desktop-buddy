@@ -98,6 +98,13 @@ var _walk_time := 0.0  # how long they've been walking (for the bob of their ste
 var _facing := 1.0
 var _boarding := ""  # the ride your buddy is walking to, to roll it out
 const WALK_Y := 462.0  # where your buddy's feet are
+## The room's pixel art (art/garage, painted by tools/make_garage.py) is a
+## third of the room's size: each pixel is drawn ART units across.
+const ART := 3.0
+const RUG_AT := Vector2(85, 152)  ## where the rug goes, in art pixels
+const TARP_MARGIN := 3.0  ## a tarp's art is this many pixels wider each side (and taller) than its vehicle's
+var _art := {}  # name -> texture (or null when there's no such art)
+var _pixel := false  # whether the room is drawn from its pixel art (see _draw)
 const WALK_SPEED := 260.0
 var _rolling := ""  # the vehicle rolling out of its bay, just picked
 var _rolling_ms := 0
@@ -723,16 +730,22 @@ func _draw() -> void:
 		_reflection.modulate = Color.WHITE.lerp(Color(0.55, 0.55, 0.75), Scenery.darkness(hour))
 	if _walker:
 		_walker.modulate = Color.WHITE.lerp(Color(0.6, 0.6, 0.8), Scenery.darkness(hour))
+	_pixel = _art_texture("fixtures") != null
 	_draw_wall()
 	_draw_floor()
+	if _pixel:
+		_blit("fixtures", Vector2.ZERO)
 	_draw_map()
-	_draw_shelves()
-	_draw_bench()
+	if not _pixel:
+		_draw_shelves()
+		_draw_bench()
 	_draw_hotspots()
 	_draw_souvenirs()
 	_draw_bays()
 	_draw_companion()
 	_draw_top()
+	if _pixel:
+		_blit("front", Vector2.ZERO)
 	_draw_light(hour)
 	_draw_night(hour)
 	# The windows and lights aren't dimmed at night.
@@ -748,6 +761,30 @@ func _font() -> Font:
 	return UiTheme.FONT_BOLD
 
 
+## A picture from art/garage, or null if there's none by that name.
+func _art_texture(name: String) -> Texture2D:
+	if not _art.has(name):
+		var path := "res://art/garage/%s.png" % name
+		_art[name] = load(path) if ResourceLoader.exists(path) else null
+	return _art[name]
+
+
+## Draws art/garage/<name> with its top left at `at` (in art pixels);
+## false if there's no such art.
+func _blit(name: String, at: Vector2) -> bool:
+	var texture := _art_texture(name)
+	if texture == null:
+		return false
+	draw_texture_rect(texture, Rect2(at * ART, texture.get_size() * ART), false)
+	return true
+
+
+## `r` with its edges moved onto the art's pixel grid.
+static func _snap(r: Rect2) -> Rect2:
+	var start := (r.position / ART).round() * ART
+	return Rect2(start, (r.end / ART).round() * ART - start)
+
+
 func _text(at: Vector2, text: String, font_size: int, color: Color, width := -1.0,
 		align := HORIZONTAL_ALIGNMENT_CENTER) -> void:
 	var font := _font()
@@ -760,6 +797,8 @@ func _text(at: Vector2, text: String, font_size: int, color: Color, width := -1.
 
 func _draw_wall() -> void:
 	var look := Decor.find(Decor.WALLS, GameState.decor.wall)
+	if _pixel and _blit("wall_" + look.id, Vector2.ZERO):
+		return
 	var base := Color(look.base)
 	var line := Color(look.line)
 	draw_rect(Rect2(0, 0, DESIGN.x, FLOOR_Y), base)
@@ -833,6 +872,9 @@ func _draw_wall() -> void:
 
 func _draw_floor() -> void:
 	var look := Decor.find(Decor.FLOORS, GameState.decor.floor)
+	if _pixel and _blit("floor_" + look.id, Vector2(0, FLOOR_Y / ART)):
+		_blit("rug", RUG_AT)
+		return
 	var back := Color(look.base)
 	var front := Color(look.front)
 	var depth := DESIGN.y - FLOOR_Y
@@ -966,10 +1008,11 @@ func _draw_clutter() -> void:
 
 func _draw_map() -> void:
 	var font := _font()
-	draw_rect(FRAME.grow(3), WOOD_DARK)
-	draw_rect(FRAME, WOOD)
-	for y in [FRAME.position.y + 4, FRAME.end.y - 6]:
-		draw_line(Vector2(FRAME.position.x + 4, y), Vector2(FRAME.end.x - 4, y), Color(1, 1, 1, 0.12), 1.0)
+	if not _pixel:
+		draw_rect(FRAME.grow(3), WOOD_DARK)
+		draw_rect(FRAME, WOOD)
+		for y in [FRAME.position.y + 4, FRAME.end.y - 6]:
+			draw_line(Vector2(FRAME.position.x + 4, y), Vector2(FRAME.end.x - 4, y), Color(1, 1, 1, 0.12), 1.0)
 	_text(Vector2(MAP.position.x + 2, FRAME.position.y + 24), "Where to next?", 18, UiTheme.GOLD, MAP.size.x / 2.0,
 			HORIZONTAL_ALIGNMENT_LEFT)
 	var upcoming := GameState.upcoming_trip()
@@ -1136,6 +1179,18 @@ func _draw_hotspots() -> void:
 func _draw_radio() -> void:
 	var r := RADIO
 	var on := radio.station != ""
+	if _pixel:
+		# The body's in the art: light the dial, and move its needle.
+		var window := Rect2(615, 387, 15, 9)
+		if on:
+			draw_rect(window, Color("ffd98a"))
+		var tuned := radio.playing()
+		var along := 0.5
+		if not tuned.is_empty():
+			along = (RadioSongs.STATIONS.find(tuned) + 0.5) / RadioSongs.STATIONS.size()
+		draw_rect(_snap(Rect2(window.position.x + along * (window.size.x - 3), window.position.y, 3, window.size.y)), ROAD)
+		_draw_notes(on)
+		return
 	draw_line(r.position + Vector2(r.size.x - 8, 2), r.position + Vector2(r.size.x + 4, -18), Color("9a9a9a"), 1.5)
 	draw_circle(r.position + Vector2(r.size.x + 4, -18), 1.8, Color("9a9a9a"))
 	draw_rect(r.grow(1), UiTheme.OUTLINE)
@@ -1158,19 +1213,25 @@ func _draw_radio() -> void:
 	for k in [Vector2(24, 22), Vector2(31, 22)]:
 		draw_circle(r.position + k, 3.0, Color("2b2140"))
 		draw_circle(r.position + k, 1.2, Color("c9c2b0"))
-	if on:
-		# Notes drifting up from the speaker.
-		for note in [[Vector2(-6, -6), 1.0], [Vector2(-14, -16), 0.7]]:
-			var p: Vector2 = r.position + note[0]
-			draw_circle(p, 2.2 * note[1] + 0.6, Color(LABEL, 0.85))
-			draw_line(p + Vector2(2.2 * note[1], 0), p + Vector2(2.2 * note[1], -7 * note[1]), Color(LABEL, 0.85), 1.2)
+	_draw_notes(on)
+
+
+## Notes drifting up from the radio's speaker while it plays.
+func _draw_notes(on: bool) -> void:
+	if not on:
+		return
+	for note in [[Vector2(-6, -6), 1.0], [Vector2(-14, -16), 0.7]]:
+		var p: Vector2 = RADIO.position + note[0]
+		draw_circle(p, 2.2 * note[1] + 0.6, Color(LABEL, 0.85))
+		draw_line(p + Vector2(2.2 * note[1], 0), p + Vector2(2.2 * note[1], -7 * note[1]), Color(LABEL, 0.85), 1.2)
 
 
 func _draw_calendar() -> void:
 	var r := CALENDAR
-	draw_rect(r.grow(1), UiTheme.OUTLINE)
-	draw_rect(r, Color("fbf6ea"))
-	draw_rect(Rect2(r.position, Vector2(r.size.x, 22)), ROAD)
+	if not _pixel:
+		draw_rect(r.grow(1), UiTheme.OUTLINE)
+		draw_rect(r, Color("fbf6ea"))
+		draw_rect(Rect2(r.position, Vector2(r.size.x, 22)), ROAD)
 	var date := Scenery.date_now()
 	var months := ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"]
 	var font := _font()
@@ -1186,15 +1247,17 @@ func _draw_calendar() -> void:
 		if d < streak:
 			draw_line(box.position + Vector2(1, 4), box.position + Vector2(3, 7), UiTheme.GREEN.darkened(0.2), 2.0)
 			draw_line(box.position + Vector2(3, 7), box.position + Vector2(8, 0), UiTheme.GREEN.darkened(0.2), 2.0)
-	draw_circle(Vector2(r.get_center().x, r.position.y - 2), 2.5, Color("9a9a9a"))
+	if not _pixel:
+		draw_circle(Vector2(r.get_center().x, r.position.y - 2), 2.5, Color("9a9a9a"))
 
 
 func _draw_trophies() -> void:
 	var r := TROPHIES
-	draw_rect(r.grow(3), WOOD_DARK)
-	draw_rect(r, Color("b88a58"))
-	for spot in [Vector2(14, 12), Vector2(60, 30), Vector2(100, 10), Vector2(30, 64), Vector2(118, 70)]:
-		draw_circle(r.position + spot, 1.5, Color("8f6a40"))
+	if not _pixel:
+		draw_rect(r.grow(3), WOOD_DARK)
+		draw_rect(r, Color("b88a58"))
+		for spot in [Vector2(14, 12), Vector2(60, 30), Vector2(100, 10), Vector2(30, 64), Vector2(118, 70)]:
+			draw_circle(r.position + spot, 1.5, Color("8f6a40"))
 	# A ribbon for each trip you've finished, in the trip's colour; a ring
 	# where one's still to win.
 	var finished := 0
@@ -1217,6 +1280,8 @@ func _draw_trophies() -> void:
 
 
 func _draw_mirror() -> void:
+	if _pixel:
+		return
 	var r := MIRROR
 	draw_rect(r, Color("c79a4a"))
 	draw_rect(r.grow(-2), Color("8a6a2a"))
@@ -1229,6 +1294,8 @@ func _draw_mirror() -> void:
 
 
 func _draw_hooks() -> void:
+	if _pixel:
+		return
 	var r := HOOKS
 	draw_rect(Rect2(r.position.x - 2, r.position.y + 4, r.size.x + 4, 8), WOOD)
 	for x in [10.0, 26.0, 42.0]:
@@ -1249,8 +1316,9 @@ func _draw_hooks() -> void:
 
 func _draw_photos() -> void:
 	var r := PHOTOS
-	draw_rect(r.grow(2), WOOD_DARK)
-	draw_rect(r, Color("b88a58"))
+	if not _pixel:
+		draw_rect(r.grow(2), WOOD_DARK)
+		draw_rect(r, Color("b88a58"))
 	var newest := GameState.photos.slice(maxi(0, GameState.photos.size() - 3))
 	newest.reverse()
 	var spots := [Rect2(6, 8, 44, 40), Rect2(52, 14, 44, 40), Rect2(26, 46, 44, 40)]
@@ -1278,6 +1346,8 @@ func _photo_texture(file: String) -> Texture2D:
 
 
 func _draw_toolbox() -> void:
+	if _pixel:
+		return
 	var r := TOOLBOX
 	draw_rect(Rect2(r.position + Vector2(18, -8), Vector2(28, 10)), UiTheme.OUTLINE, false, 3.0)
 	draw_rect(r.grow(1), UiTheme.OUTLINE)
@@ -1287,6 +1357,8 @@ func _draw_toolbox() -> void:
 
 
 func _draw_clipboard() -> void:
+	if _pixel:
+		return
 	var r := CLIPBOARD
 	draw_rect(r.grow(1), UiTheme.OUTLINE)
 	draw_rect(r, Color("a87a4a"))
@@ -1331,10 +1403,11 @@ var _companion_art := {}  # "dog_sit" -> texture (kept, so it isn't freed while 
 
 func _draw_picture() -> void:
 	var r := PICTURE
-	draw_rect(Rect2(r.position + Vector2(4, r.size.y - 2), Vector2(r.size.x - 8, 3)), Color(0, 0, 0, 0.25))
-	draw_rect(r.grow(1), UiTheme.OUTLINE)
-	draw_rect(r, Color("c9a06a"))
-	var inner := r.grow(-5)
+	if not _pixel:
+		draw_rect(Rect2(r.position + Vector2(4, r.size.y - 2), Vector2(r.size.x - 8, 3)), Color(0, 0, 0, 0.25))
+		draw_rect(r.grow(1), UiTheme.OUTLINE)
+		draw_rect(r, Color("c9a06a"))
+	var inner := _snap(r.grow(-6)) if _pixel else r.grow(-5)
 	draw_rect(inner, Color("fbf6ea"))
 	var frame: String = GameState.decor.frame
 	var texture: Texture2D = null
@@ -1357,6 +1430,13 @@ func _draw_paint() -> void:
 	var colours := [GameState.paint_color(Time.get_ticks_msec() / 1000.0), Color("3d7fbf"), Color("e8c040")]
 	for i in 3:
 		var can := Rect2(PAINT.position.x + i * 20, PAINT.position.y + (4 if i == 1 else 0), 18, 28 - (4 if i == 1 else 0))
+		if _pixel:
+			# The cans are in the art; their labels are the colours.
+			var label := _snap(Rect2(can.position.x, can.position.y + 9, can.size.x, can.size.y - 15))
+			draw_rect(label, colours[i])
+			draw_rect(Rect2(label.position, Vector2(label.size.x, 3)), Color(1, 1, 1, 0.3))
+			draw_rect(Rect2(label.position.x, label.end.y - 3, label.size.x, 3), Color(0, 0, 0, 0.25))
+			continue
 		draw_rect(can.grow(1), UiTheme.OUTLINE)
 		draw_rect(can, Color("b8bcc0"))
 		draw_rect(Rect2(can.position.x, can.position.y + 6, can.size.x, can.size.y - 12), colours[i])
@@ -1390,20 +1470,29 @@ func _draw_bays() -> void:
 	var riding: String = GameState.loadout.vehicle
 	var paint := GameState.paint_color(Time.get_ticks_msec() / 1000.0)
 	var rolling := []
+	var painted_bays := _pixel and _art_texture("floor_" + Decor.find(Decor.FLOORS, GameState.decor.floor).id) != null
+	# Bays with nothing in them get a corner of plants and boxes.
+	if _pixel:
+		for i in range(vehicles.size(), BAY_COLUMNS * BAY_ROWS.size()):
+			var empty := bay(i)
+			_blit("corner", (Vector2(empty.position.x, empty.end.y) / ART).round() - Vector2(0, 31))
 	for i in vehicles.size():
 		var item: Dictionary = vehicles[i]
 		var r := bay(i)
-		# The painted lines between the bays, and the bay's number.
-		draw_line(Vector2(r.position.x, r.position.y + 6), Vector2(r.position.x, r.end.y - 4), STRIPE, 2.0)
-		draw_line(Vector2(r.position.x, r.end.y - 4), r.end - Vector2(0, 4), Color(STRIPE, 0.5), 2.0)
-		draw_string(_font(), r.position + Vector2(6, 18), str(i + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, 12,
-				Color(STRIPE, 0.7))
+		# The painted lines between the bays (in the floor's art), and the bay's number.
+		if not painted_bays:
+			draw_line(Vector2(r.position.x, r.position.y + 6), Vector2(r.position.x, r.end.y - 4), STRIPE, 2.0)
+			draw_line(Vector2(r.position.x, r.end.y - 4), r.end - Vector2(0, 4), Color(STRIPE, 0.5), 2.0)
+		if not (_pixel and r.intersects(Rect2(RUG_AT * ART, Vector2(456, 36)))):
+			draw_string(_font(), r.position + Vector2(6, 22), str(i + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, 12,
+					Color(STRIPE, 0.7))
 		# A tyre stop at the back of the bay.
-		var stop := Rect2(r.get_center().x - 16, r.position.y + 4, 32, 6)
-		draw_rect(stop, Color("e0b23a"))
-		draw_rect(Rect2(stop.position.x + 8, stop.position.y, 8, stop.size.y), Color("3a3440"))
-		draw_rect(Rect2(stop.position.x + 24, stop.position.y, 8, stop.size.y), Color("3a3440"))
-		draw_rect(stop, Color(0, 0, 0, 0.4), false, 1.0)
+		if not painted_bays:
+			var stop := Rect2(r.get_center().x - 16, r.position.y + 4, 32, 6)
+			draw_rect(stop, Color("e0b23a"))
+			draw_rect(Rect2(stop.position.x + 8, stop.position.y, 8, stop.size.y), Color("3a3440"))
+			draw_rect(Rect2(stop.position.x + 24, stop.position.y, 8, stop.size.y), Color("3a3440"))
+			draw_rect(stop, Color(0, 0, 0, 0.4), false, 1.0)
 		if item.id == riding:
 			draw_rect(Rect2(r.position.x + 4, r.end.y - 14, r.size.x - 8, 8), Color(UiTheme.GOLD, 0.45))
 		var layers := _layers(item.id)
@@ -1429,7 +1518,7 @@ func _draw_bays() -> void:
 		elif owned:
 			_draw_vehicle(layers, at, paint)
 		else:
-			_draw_tarp(at, TARPS[i % TARPS.size()])
+			_draw_tarp(at, TARPS[i % TARPS.size()], item.id)
 		if _hover.get("kind") == "vehicle" and _hover.item.id == item.id:
 			draw_rect(r.grow(-3), UiTheme.GOLD, false, 2.5)
 		if item.id == riding:
@@ -1465,7 +1554,17 @@ func _layers(id: String) -> Array:
 
 
 ## A tarp over a vehicle still to unlock, the shape of what's under it.
-func _draw_tarp(at: Rect2, cloth: Color) -> void:
+func _draw_tarp(at: Rect2, cloth: Color, id := "") -> void:
+	var sheet := _art_texture("tarp_%s_cloth" % id) if _pixel else null
+	var trim := _art_texture("tarp_%s_lines" % id) if _pixel else null
+	if sheet and trim:
+		# The sheet's art is the vehicle's, plus a margin; drawn the same size.
+		var scale := at.size.x / (sheet.get_width() - TARP_MARGIN * 2.0)
+		var shown := Rect2(at.position.x - TARP_MARGIN * scale, at.end.y - sheet.get_height() * scale,
+				sheet.get_width() * scale, sheet.get_height() * scale)
+		draw_texture_rect(sheet, shown, false, cloth.lightened(0.12))
+		draw_texture_rect(trim, shown, false)
+		return
 	var points := PackedVector2Array()
 	var steps := 14
 	for k in steps + 1:
@@ -1503,9 +1602,10 @@ func _draw_tarp(at: Rect2, cloth: Color) -> void:
 # --- Up high: windows, lamps and postcards -------------------------------------
 
 func _draw_top() -> void:
-	draw_rect(Rect2(0, 0, DESIGN.x, TOP), Color(0, 0, 0, 0.12))
-	draw_rect(Rect2(0, TOP - 6, DESIGN.x, 10), WOOD_DARK)
-	draw_line(Vector2(0, TOP - 5), Vector2(DESIGN.x, TOP - 5), Color(1, 1, 1, 0.1), 1.0)
+	if not _pixel:
+		draw_rect(Rect2(0, 0, DESIGN.x, TOP), Color(0, 0, 0, 0.12))
+		draw_rect(Rect2(0, TOP - 6, DESIGN.x, 10), WOOD_DARK)
+		draw_line(Vector2(0, TOP - 5), Vector2(DESIGN.x, TOP - 5), Color(1, 1, 1, 0.1), 1.0)
 	# The postcard string, and the newest postcards pegged on it.
 	var places := postcard_places(GameState.postcards)
 	if places.is_empty():
@@ -1541,7 +1641,8 @@ func _postcard_texture(id: String) -> Texture2D:
 ## hills (snowy at Christmas) along the bottom.
 func _draw_window(r: Rect2, hour: float, holiday: String) -> void:
 	var dark := Scenery.darkness(hour)
-	draw_rect(r.grow(5), WOOD_DARK)
+	if not (_pixel and _art_texture("window")):
+		draw_rect(r.grow(5), WOOD_DARK)
 	var sky: Array = Photo.sky(hour)
 	draw_polygon(PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)]),
 			PackedColorArray([sky[0], sky[0], sky[1], sky[1]]))
@@ -1572,9 +1673,20 @@ func _draw_window(r: Rect2, hour: float, holiday: String) -> void:
 	hills.append(r.end)
 	var ground := Color("e8eef2") if holiday == "winter" else Color("4a7044")
 	draw_colored_polygon(hills, ground.lerp(Color("1a2430"), dark * 0.8))
+	if _pixel and _blit("window", (r.position / ART).round() - Vector2(2, 2)):
+		pass
+	else:
+		_draw_window_frame(r)
+	_draw_curtains(r, dark)
+
+
+func _draw_window_frame(r: Rect2) -> void:
 	draw_line(Vector2(r.get_center().x, r.position.y), Vector2(r.get_center().x, r.end.y), WOOD_DARK, 3.0)
 	draw_line(Vector2(r.position.x, r.get_center().y), Vector2(r.end.x, r.get_center().y), WOOD_DARK, 3.0)
 	draw_rect(Rect2(r.position.x - 7, r.end.y + 3, r.size.x + 14, 5), WOOD)
+
+
+func _draw_curtains(r: Rect2, dark: float) -> void:
 	var curtain := Decor.find(Decor.CURTAINS, GameState.decor.curtains)
 	if curtain.has("color"):
 		var cloth := Color(curtain.color).lerp(Color("1a2030"), dark * 0.5)
@@ -1677,6 +1789,8 @@ func _draw_lamps(hour: float) -> void:
 				draw_line(Vector2(lamp.x, 0), lamp - Vector2(0, 8), Color("2a2a2a"), 1.5)
 				if on:
 					draw_circle(lamp + Vector2(0, 4), 9.0, Color(1, 0.9, 0.6, 0.35))
+				if _pixel and _blit("lamp_on" if on else "lamp_off", ((lamp - Vector2(21, 9)) / ART).round()):
+					continue
 				draw_colored_polygon(PackedVector2Array([lamp + Vector2(-6, -9), lamp + Vector2(6, -9),
 						lamp + Vector2(15, 2), lamp + Vector2(-15, 2)]), Color("2f5a46"))
 				draw_line(lamp + Vector2(-15, 2), lamp + Vector2(15, 2), Color("1f3a2e"), 1.5)

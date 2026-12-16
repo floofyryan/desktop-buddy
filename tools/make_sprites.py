@@ -317,6 +317,69 @@ def hair_styles():
 
 
 # Which styles show texture lines (strands, curls, stubble) inside the hair.
+# Round parts of a style, shaded as balls: (cx, cy, r).
+HAIR_BALLS = {
+    "buns": [(8.5, 6.5, 4.2), (24.5, 5.5, 4.2)],
+    "topbun": [(14.5, 4.2, 4.3)],
+    "pigtails": [(3.2, 19, 3.4), (2.6, 24.5, 3.0), (29.6, 18.5, 2.6), (30, 23.5, 2.4)],
+}
+
+
+def _hair_depth(mask):
+    """For each hair pixel: rows down from the top of the hair in its column,
+    and whether it's at the bottom of a lock (no hair below)."""
+    h, w = mask.shape
+    depth = np.zeros((h, w), int)
+    for x in range(w):
+        ys = np.nonzero(mask[:, x])[0]
+        if len(ys):
+            depth[:, x] = np.arange(h) - ys[0]
+    tips = mask & ~np.roll(mask, -1, axis=0)
+    return depth, tips
+
+
+def strands(sp, mask, colors):
+    """Straight hair: a glossy band across the crown broken by strands, strand
+    lines running down to darker tips, and shadow at the back and in the
+    lengths."""
+    s = sp.s
+    depth, tips = _hair_depth(mask)
+    xs = np.broadcast_to(np.arange(PILOT_W), mask.shape)
+    ys = np.broadcast_to(np.arange(PILOT_H)[:, None], mask.shape)
+    gap = (xs % 4) == 1  # the gaps between strands
+    # Shadow first: the back of the head, the far side and the lengths
+    # below the ears, in alternating strands so they read as hair.
+    back = mask & (ys >= 14) & ((xs <= 8) | (ys >= 24)) & ((xs + ys // 5) % 3 != 0)
+    sp.put(back, colors[1])
+    sp.put(mask & (ys >= 30) & ((xs + 1) % 3 != 0), colors[1])
+    # The sheen: an arc two or three rows down from the top of the hair.
+    band = mask & (depth >= 2) & (depth <= 3) & (ys <= 14) & ~(gap & (depth == 3) & (xs % 8 == 1))
+    sp.put(band & ~((depth == 3) & ((xs % 5) == 0)), colors[3])
+    sp.put(band & (depth == 2) & (xs >= 8) & (xs <= 15), colors[4])
+    # Strand lines leading into each tip, and the tips themselves darker.
+    lead = np.roll(tips, -1, axis=0) | np.roll(tips, -2, axis=0)
+    sp.put(mask & lead & gap & (ys >= 9), colors[1])
+    sp.put(tips & (ys >= 11), colors[1])
+    sp.put(tips & (ys >= 11) & (xs % 4 == 0) & (ys >= 28), colors[0])
+
+
+def curls(sp, mask, colors):
+    """Curly hair: fat ringlets, each a shaded little C, lit more on top."""
+    s = sp.s
+    sp.put(mask & s.below(16), colors[1])
+    for row, cy in enumerate(np.arange(1.5, 42, 3.6)):
+        for cx in np.arange(1.0 + (row % 2) * 2.2, 33, 4.4):
+            ring = s.circle(cx, cy, 2.5) & mask
+            if ring.sum() < 6:
+                continue
+            sp.put(ring, colors[2])
+            sp.put(ring & ~s.circle(cx - 0.6, cy - 0.8, 2.2), colors[1])
+            if cy < 16:
+                sp.put(ring & s.circle(cx - 0.9, cy - 1.0, 0.9), colors[3])
+            if cy < 9:
+                sp.put(ring & s.circle(cx - 1.1, cy - 1.2, 0.5), colors[4])
+
+
 def hair_sprite(mask, highlights, style, colors=HAIR_GREYS, skull_edge=True, shaved=False):
     """shaved: draw the whole mask as stubble (a mohawk under a hat)."""
     sp = Sprite(PILOT_W, PILOT_H)
@@ -324,28 +387,18 @@ def hair_sprite(mask, highlights, style, colors=HAIR_GREYS, skull_edge=True, sha
     mask = mask & s.rect(1, 1, PILOT_W - 1, PILOT_H - 1)  # leave room for the outline
     if not mask.any():
         return sp
-    # Shaded as one soft volume lit from the top left, so every style has a
-    # lit crown and darker locks underneath. Curly hair is clumpy.
     curly = style in ("curly", "afro")
-    sp.fill(mask, colors, mode="dome", outline=False, radius=4.5, bias=0.06, texture=0.18, clump=3.0, seed=7)
+    sp.put(mask, colors[2])
     if curly:
-        # Ringlets: little round curls packed in rows, each with a shadowed
-        # underside and a glint on top.
-        lit = np.zeros(mask.shape, bool)
-        for row, cy in enumerate(np.arange(1.5, 40, 2.6)):
-            for cx in np.arange(1.0 + (row % 2) * 1.6, 32, 3.2):
-                curl = s.circle(cx, cy, 1.75) & mask
-                if curl.sum() < 4:
-                    continue
-                under = curl & ~s.circle(cx - 0.5, cy - 0.7, 1.6)
-                sp.put(under, colors[1])
-                glint = curl & s.circle(cx - 0.6, cy - 0.7, 0.75)
-                lit |= glint
-        sp.put(lit & mask & s.above(16), colors[3])
-    if style in ("long", "ponytail", "wavy"):
-        # Strands: a few darker lines running down the hair.
-        for x in (4, 7, 10, 28):
-            sp.put(mask & s.rect(x, 22, x + 1, 44) & ~s.rect(0, 0, 32, 22 + (x % 3) * 3), colors[1])
+        curls(sp, mask, colors)
+    elif style not in ("buzz", "mohawk"):
+        strands(sp, mask, colors)
+    # Buns, knots and bunches: shaded as balls of their own, with a crease
+    # where they meet the head.
+    for cx, cy, r in HAIR_BALLS.get(style, []):
+        ball = s.circle(cx, cy, r) & mask
+        sp.fill(ball, colors, mode="dome", outline=False, bias=0.05)
+        sp.put(edge(ball, mask & ~ball) & s.below(cy), colors[1])
     if style == "buzz":
         ys, xs = np.nonzero(mask)
         sp.put(pts_mask([(x, y) for x, y in zip(xs, ys) if (x + y) % 2]), colors[1])
@@ -369,8 +422,6 @@ def hair_sprite(mask, highlights, style, colors=HAIR_GREYS, skull_edge=True, sha
             sp.put(tie & mask, RAMPS["pink"][2])
     if style == "topbun":
         sp.put(mask & s.rect(10, 7.5, 19, 9) & ~SKULL, RAMPS["pink"][2])
-    sp.put(mask & ~np.roll(mask, -1, axis=0) & s.below(12), colors[1])  # under the locks
-    sp.put(pts_mask(highlights) & mask, colors[3])
     skin = SKULL & ~mask
     edge_px = outline_of(mask) & ~SKULL
     if style in ("buzz", "mohawk"):

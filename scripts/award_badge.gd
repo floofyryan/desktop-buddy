@@ -68,13 +68,19 @@ static func look_of(ach: Dictionary) -> Array:
 ## How far up the ladder of awards for the same thing this one is (1 for
 ## the first), and how many rungs there are.
 static func tier_of(ach: Dictionary) -> Vector2i:
+	if _tiers.has(ach.id):
+		return _tiers[ach.id]
 	var goals := []
 	for each in Catalog.ACHIEVEMENTS:
 		if each.stat == ach.stat:
 			goals.append(each.goal if each.goal > 0 else 1 << 40)
 	goals.sort()
 	var goal: int = ach.goal if ach.goal > 0 else 1 << 40
-	return Vector2i(goals.find(goal) + 1, goals.size())
+	_tiers[ach.id] = Vector2i(goals.find(goal) + 1, goals.size())
+	return _tiers[ach.id]
+
+
+static var _tiers := {}  # tier_of, worked out once for each award
 
 
 func _draw() -> void:

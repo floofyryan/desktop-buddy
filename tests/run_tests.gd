@@ -1009,6 +1009,28 @@ func test_catalog_unique() -> void:
 			check(not names.has(item.name), "%s name %s is used once" % [slot, item.name])
 			ids[item.id] = true
 			names[item.name] = true
+	# The lookups kept by id agree with a search through the lists.
+	for slot in catalog.SLOTS:
+		for item in catalog.SLOTS[slot]:
+			check(catalog.find_any(item.id) == item, "find_any finds %s" % item.id)
+			var from := {}
+			for ach in catalog.ACHIEVEMENTS:
+				if ach.get("item", "") == item.id:
+					from = ach
+					break
+			check(catalog.achievement_for(item.id) == from, "achievement_for %s" % item.id)
+			var stop := {}
+			for trip in Route.TRIPS:
+				for each in trip.stops:
+					if stop.is_empty() and item.id in each.rewards:
+						stop = each
+			check(Route.stop_for(item.id) == stop, "stop_for %s" % item.id)
+	for level in catalog.ENGINE_LEVELS:
+		check(catalog.find_any(level.id) == level, "find_any finds %s" % level.id)
+	check(catalog.find_any("no_such_thing").is_empty(), "find_any of nothing")
+	for trip in Route.TRIPS:
+		for each in trip.stops:
+			check(Route.trip_of(each).id == trip.id, "%s is on %s" % [each.id, trip.id])
 
 
 ## Seated in a ride, things in the front hand are held up over its side, and

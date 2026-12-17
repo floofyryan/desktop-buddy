@@ -1037,8 +1037,15 @@ func _build_trip_tab(list: VBoxContainer) -> void:
 		map.custom_minimum_size.y = clampf(spare, least, maxf(least, map.size.x * 0.62))
 	var page_scroll := list.get_parent() as ScrollContainer
 	page_scroll.resized.connect(_fit_small_map)
-	for shown in [page_scroll, map_page]:
-		shown.visibility_changed.connect(func(): _fit_small_map.call_deferred())
+	# Shown (its page, tab or the whole tab row): drawn once it's the right
+	# size, not first at the old one too. Fitted after the page is laid out,
+	# which is put off till then as well.
+	map.visibility_changed.connect(func():
+		map.hold = map.is_visible_in_tree()
+		(func():
+			_fit_small_map.call()
+			map.hold = false
+			map.queue_redraw()).call_deferred.call_deferred())
 
 	_stops_heading = _add_heading(pages[1], "Stops")
 	_stops_list = VBoxContainer.new()
@@ -1980,7 +1987,7 @@ func _refresh_look() -> void:
 func _build_vehicle_tab(tab: VBoxContainer) -> void:
 	tab.add_child(_filter_bar("vehicles", "Search vehicles, paint and decals"))
 	_add_empty_note(tab, "vehicles")
-	var pages := _sub_pages(tab, ["Rides", "Paint and decals", "Engine"])
+	var pages := _sub_pages(tab, ["Rides", "Paint and decals", "Engine"], [_build_paint_page, _build_engine_page])
 	_page_sets["vehicles"] = pages.slice(0, 2)
 	var list: VBoxContainer = pages[0]
 	var heading := _add_heading(list, "Vehicles")
@@ -2000,7 +2007,10 @@ func _build_vehicle_tab(tab: VBoxContainer) -> void:
 			art = _layer_stack(_vehicle_layers(item.id, null), PREVIEW_SIZE)
 		grid.add_child(_tile("vehicle", item, art, "%s ft per key · %s" % [Fmt.number(item.feet), item.desc]))
 
-	list = pages[1]
+
+## The Vehicles tab's paint and decals page: a car to try them on, and
+## a swatch or button for each.
+func _build_paint_page(list: VBoxContainer) -> void:
 	var paint_heading := _add_heading(list, "Paint and decals")
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 14)
@@ -2055,8 +2065,10 @@ func _build_vehicle_tab(tab: VBoxContainer) -> void:
 			_add_choice(button, "decal", item)
 			decals.add_child(button)
 
+
+func _build_engine_page(page: VBoxContainer) -> void:
 	var engine := VBoxContainer.new()
-	pages[2].add_child(engine)
+	page.add_child(engine)
 	_add_heading(engine, "Engine (speeds up every vehicle and multiplies feet per key)")
 	for level in range(1, Catalog.ENGINE_LEVELS.size()):
 		var info: Dictionary = Catalog.ENGINE_LEVELS[level]
@@ -2077,6 +2089,7 @@ func _filter_bar(scope: String, hint: String) -> HBoxContainer:
 	search.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	search.text_changed.connect(func(text: String):
 		_filters[scope].text = text.strip_edges().to_lower()
+		_build_scope(scope)
 		_apply_filters())
 	bar.add_child(search)
 	var picker := OptionButton.new()
@@ -2088,6 +2101,7 @@ func _filter_bar(scope: String, hint: String) -> HBoxContainer:
 		picker.add_item(option)
 	picker.item_selected.connect(func(index: int):
 		_filters[scope].show = index
+		_build_scope(scope)
 		_apply_filters())
 	bar.add_child(picker)
 	return bar
@@ -2232,8 +2246,10 @@ func _refresh_choices(hovered_slot := "", hovered := {}) -> void:
 			var color := UiTheme.BACKGROUND if item.color == "rainbow" else Color(item.color)
 			var box := UiTheme._box(color, 4 if equipped else 2, 8)
 			box.border_color = UiTheme.GOLD if equipped else UiTheme.OUTLINE
+			choice.button.begin_bulk_theme_override()
 			for state in ["normal", "hover", "pressed", "focus"]:
 				choice.button.add_theme_stylebox_override(state, box)
+			choice.button.end_bulk_theme_override()
 		else:
 			choice.button.add_theme_color_override("font_color", UiTheme.GOLD if equipped else UiTheme.TEXT)
 	var decal: Dictionary = _decal_try if _decal_try != null else GameState.equipped("decal")
@@ -2249,7 +2265,8 @@ func _refresh_choices(hovered_slot := "", hovered := {}) -> void:
 
 ## An album of the postcards from the trip's big stops.
 func _build_postcards_tab(tab: VBoxContainer) -> void:
-	var pages := _sub_pages(tab, ["Postcards", "Road signs", "Souvenirs", "Photos", "Diner menu"])
+	var pages := _sub_pages(tab, ["Postcards", "Road signs", "Souvenirs", "Photos", "Diner menu"],
+			[_build_road_signs, _build_souvenirs, _build_photos, _build_menu_page])
 	var list: VBoxContainer = pages[0]
 	var top := HBoxContainer.new()
 	top.add_theme_constant_override("separation", 10)
@@ -2299,17 +2316,18 @@ func _build_postcards_tab(tab: VBoxContainer) -> void:
 		note.custom_minimum_size.x = Postcard.ART.x * Postcard.ZOOM + Postcard.BORDER * 2
 		holder.add_child(note)
 		_postcards.append({view = view, stop = stop, note = note})
-	_build_road_signs(pages[1])
-	_build_souvenirs(pages[2])
-	_build_photos(pages[3])
+
+
+## The diner menu page of the Collection tab: every dish you've had.
+func _build_menu_page(page: VBoxContainer) -> void:
 	var note := _dim_label("Some of the big stops have a diner, and your buddy pulls in for a bite of what the "
 			+ "place is known for. Every dish you've had is chalked up here; hover over one to read about it.")
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	pages[4].add_child(note)
+	page.add_child(note)
 	var board := MenuBoard.new()
 	board.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	pages[4].add_child(board)
-	pages[4].visibility_changed.connect(board.queue_redraw)
+	page.add_child(board)
+	page.visibility_changed.connect(board.queue_redraw)
 	GameState.dish_eaten.connect(func(_d, _f): board.queue_redraw())
 
 
@@ -2548,7 +2566,8 @@ func _refresh_souvenirs() -> void:
 		var trips := " or ".join(Souvenirs.trips_passing(souvenir.id).map(func(trip): return trip.name))
 		row.holder.tooltip_text = "%s\n%s" % [souvenir.name, souvenir.desc] if done \
 				else "%s\nDrive past %s on %s to pick this one up." % [souvenir.name, souvenir.place, trips]
-	_souvenir_count.text = "%d of %d souvenirs. Pick one up each time the road takes you past a famous place; hover over one to see where it's from, or click it for a closer look." % [
+	if _souvenir_count:
+		_souvenir_count.text = "%d of %d souvenirs. Pick one up each time the road takes you past a famous place; hover over one to see where it's from, or click it for a closer look." % [
 			found.size(), _souvenirs.size()]
 
 
@@ -2560,7 +2579,8 @@ func _refresh_road_signs() -> void:
 		# sticker book.
 		row.sign.modulate = Color.WHITE if done else Color(1, 1, 1, 0.22)
 		row.name.add_theme_color_override("font_color", UiTheme.TEXT if done else UiTheme.DIM_TEXT.darkened(0.3))
-	_road_count.text = "%d of %d roads driven. Each road's sign goes in colour the first time you drive on it; hover over one to see which trips take it." % [
+	if _road_count:
+		_road_count.text = "%d of %d roads driven. Each road's sign goes in colour the first time you drive on it; hover over one to see which trips take it." % [
 			driven.size(), _road_signs.size()]
 
 
@@ -3436,6 +3456,28 @@ func _set_tab(index: int) -> void:
 func build_all_tabs() -> void:
 	for index in _tab_builders.keys():
 		build_tab(index)
+	for pages in _page_sets_all:
+		for page in pages:
+			_build_page(page)
+
+
+## Fills a page made by _sub_pages that's waiting to be built.
+func _build_page(page: Control) -> void:
+	if not page.has_meta("build"):
+		return
+	var builder: Callable = page.get_meta("build")
+	page.remove_meta("build")
+	builder.call(page)
+	_refresh()
+	_refresh_look()
+	if visible:
+		_keep_wide_enough()
+
+
+## Fills the pages that a search or "Show" picker in `scope` looks through.
+func _build_scope(scope: String) -> void:
+	for page in _page_sets.get(scope, []):
+		_build_page(page)
 
 
 func _add_tab(tabs: TabContainer, tab_name: String) -> VBoxContainer:
@@ -3453,7 +3495,9 @@ func _add_tab(tabs: TabContainer, tab_name: String) -> VBoxContainer:
 ## Splits a page into short sub-pages, picked with a row of buttons at the
 ## top, so there's less to scroll through. Returns the pages (VBoxContainers);
 ## the first is shown. Each page's button is in its "button" meta.
-func _sub_pages(list: VBoxContainer, names: Array) -> Array:
+## `builders` fill pages after the first (builders[0] for page 1, and so on)
+## the first time they're shown, so a tab opens without waiting for them.
+func _sub_pages(list: VBoxContainer, names: Array, builders := []) -> Array:
 	var bar := HFlowContainer.new()
 	bar.add_theme_constant_override("h_separation", 6)
 	bar.add_theme_constant_override("v_separation", 6)
@@ -3472,9 +3516,13 @@ func _sub_pages(list: VBoxContainer, names: Array) -> Array:
 		page.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		page.visible = i == 0
 		page.set_meta("button", button)
+		if i > 0 and i - 1 < builders.size():
+			page.set_meta("build", builders[i - 1])
 		list.add_child(page)
 		pages.append(page)
 		button.toggled.connect(func(on: bool):
+			if on:
+				_build_page(page)
 			page.visible = on
 			if on:
 				var scroll := page.get_parent()

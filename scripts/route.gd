@@ -2187,11 +2187,12 @@ static func is_trip_end(stop: Dictionary) -> bool:
 
 ## The trip a stop is on.
 static func trip_of(stop: Dictionary) -> Dictionary:
-	for trip in TRIPS:
-		for other in trip.stops:
-			if other.id == stop.id:
-				return trip
-	return TRIPS[0]
+	if _stop_trips.is_empty():
+		for trip in TRIPS:
+			for other in trip.stops:
+				if not _stop_trips.has(other.id):
+					_stop_trips[other.id] = trip
+	return _stop_trips.get(stop.id, TRIPS[0])
 
 
 ## How wide a trip's map is for its height: Route 66 is wide, the coast tall.
@@ -2210,8 +2211,16 @@ static func find(id: String) -> Dictionary:
 
 ## The stop whose rewards include `id`, or {} if it isn't a trip reward.
 static func stop_for(id: String) -> Dictionary:
-	for trip in TRIPS:
-		for stop in trip.stops:
-			if id in stop.rewards:
-				return stop
-	return {}
+	if _reward_stops.is_empty():
+		for trip in TRIPS:
+			for stop in trip.stops:
+				for reward in stop.rewards:
+					if not _reward_stops.has(reward):
+						_reward_stops[reward] = stop
+	return _reward_stops.get(id, {})
+
+
+## Built once, on first use: the stop that gives each reward, and the trip
+## each stop is on (the garage asks these hundreds of times a page).
+static var _reward_stops := {}
+static var _stop_trips := {}

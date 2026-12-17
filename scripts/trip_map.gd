@@ -61,6 +61,9 @@ var _buddy_box := Rect2()
 ## How much bigger than its usual size the map is drawn (it gets more detail
 ## and bigger, sharper text when there's room), and its size before that.
 var _k := 1.0
+## Set while the map's size is about to be changed (it's drawn once that's
+## done).
+var hold := false
 var _area := Vector2.ZERO
 var _shape_cache := {}
 var _base_cache := {}
@@ -474,6 +477,8 @@ func _clamp_view() -> void:
 
 
 func _draw() -> void:
+	if hold:
+		return
 	_night = night_level() if terrain_on() else 0.0
 	# Everything below is laid out for a map about 600 wide; a bigger map is
 	# drawn scaled up, with text drawn at its real size so it stays crisp.
@@ -523,6 +528,10 @@ func _layer(drawing: Callable) -> Control:
 ## Everything on the map: the land and water, the road, the stops, your
 ## buddy and the names.
 func _draw_sheet() -> void:
+	# The map was resized since it was laid out (it's drawn again in a
+	# moment, the same frame): the shapes would be clipped for nothing.
+	if hold or not _area.is_equal_approx(size / _k):
+		return
 	_c = _sheet
 	_c.draw_set_transform(Vector2.ZERO, 0.0, Vector2(_k, _k))
 	var font := get_theme_default_font()
@@ -671,6 +680,8 @@ func _draw_sheet() -> void:
 
 ## Round the map: the paper's edge, the title, the hint and the compass.
 func _draw_frame() -> void:
+	if hold:
+		return
 	_c = _frame
 	_c.draw_set_transform(Vector2.ZERO, 0.0, Vector2(_k, _k))
 	var font := get_theme_default_font()

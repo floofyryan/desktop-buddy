@@ -655,11 +655,24 @@ static func find(slot: String, id: String) -> Dictionary:
 
 
 static func find_any(id: String) -> Dictionary:
-	for slot in SLOTS:
-		var item := find(slot, id)
-		if not item.is_empty():
-			return item
-	return find_engine(id)
+	if _by_id.is_empty():
+		for level in ENGINE_LEVELS:
+			_by_id[level.id] = level
+		# Backwards, so the first slot to list an id wins, as before.
+		var slots := SLOTS.keys()
+		slots.reverse()
+		for slot in slots:
+			var items: Array = SLOTS[slot].duplicate()
+			items.reverse()
+			for item in items:
+				_by_id[item.id] = item
+	return _by_id.get(id, {})
+
+
+## Every item and engine level by id, built on first use; and the
+## achievement that gives each item.
+static var _by_id := {}
+static var _achievement_items := {}
 
 
 static func slot_of(id: String) -> String:
@@ -699,7 +712,9 @@ static func goal_of(achievement: Dictionary) -> int:
 
 ## The achievement that unlocks an item, or {}.
 static func achievement_for(item_id: String) -> Dictionary:
-	for ach in ACHIEVEMENTS:
-		if ach.get("item", "") == item_id:
-			return ach
-	return {}
+	if _achievement_items.is_empty():
+		var achs := ACHIEVEMENTS.duplicate()
+		achs.reverse()
+		for ach in achs:
+			_achievement_items[ach.get("item", "")] = ach
+	return _achievement_items.get(item_id, {})

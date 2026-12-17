@@ -2308,6 +2308,20 @@ def extra_fiddle(sp):
     sp.put(s.line([(29, 30), (30.5, 43.5)], 0.3), RAMPS["wood"][1])
 
 
+def extra_passport(sp):
+    """The road-trip passport, every page stamped, held out in front: navy
+    covers with a gold crest, a pink and a blue stamp showing on the page."""
+    s = sp.s
+    page = s.poly([(21, 30.5), (29, 29.5), (29.8, 35.5), (21.8, 36.6)])
+    sp.fill(page, "cream", mode="flat", bias=0.15)
+    sp.put(s.line([(25, 30), (25.8, 36)], 0.6), RAMPS["navy"][1])
+    sp.px([(22, 32), (23, 33)], RAMPS["pink"][2])
+    sp.px([(27, 31), (28, 32), (27, 33)], RAMPS["blue"][2])
+    cover = s.poly([(20.4, 30.2), (21.4, 30), (22.2, 37), (21.2, 37.2)])
+    sp.fill(cover, "navy", mode="flat")
+    sp.px([(29, 34)], RAMPS["gold"][4])
+
+
 def extra_ukulele(sp):
     """A little koa-wood ukulele from a stand in Nahiku, held by its neck at the side."""
     s = sp.s
@@ -2341,6 +2355,7 @@ EXTRAS = {
     "extra_roadmap": extra_roadmap,
     "extra_goldpan": extra_goldpan,
     "extra_ukulele": extra_ukulele,
+    "extra_passport": extra_passport,
     "extra_bearbell": extra_bearbell,
     "extra_coffee": extra_coffee,
     "extra_peaches": extra_peaches,
@@ -2805,6 +2820,14 @@ def decal(kind):
                        (cx - 1.4, cy - 3.2)])
         sp.fill(leaf & side, "red", mode="flat", bias=0.1)
         sp.put(s.rect(cx - 0.4, cy + 3.2, cx + 0.4, cy + 6.5) & side, RAMPS["red"][1])
+    elif kind == "visa":
+        # A round blue entry stamp, tilted, with a ring and a plane in the middle.
+        ring = s.circle(36, 25.5, 5.2) & ~s.circle(36, 25.5, 4.2)
+        sp.put(ring & side, RAMPS["blue"][2])
+        sp.put(s.circle(36, 25.5, 3.2) & ~s.circle(36, 25.5, 2.6) & side, RAMPS["blue"][2])
+        sp.put((s.line([(34, 26.8), (38.2, 24.2)], 0.6) | s.line([(35.4, 24.4), (36.8, 26.6)], 0.5)) & side, RAMPS["blue"][2])
+        for x in (29.5, 42.5):
+            sp.put(s.rect(x - 0.4, 24.6, x + 0.4, 26.4) & side, RAMPS["blue"][2])
     elif kind == "glacier":
         # A glacier tongue spilling down between two dark peaks.
         rock = s.poly([(27, 31), (32, 20), (36, 25), (40, 19.5), (46, 31)])
@@ -6364,7 +6387,7 @@ def main():
                  "lighthouse", "whale", "anchor", "columbine", "elk", "aspen", "orca", "volcano", "salmon", "bat", "longhorn", "roadrunner",
                  "cherry", "bridge", "moose", "pony", "chimney", "wagonwheel", "geyser", "goat", "teton",
                  "liveoak", "turtle", "kite", "lh", "corn", "beehive",
-                 "milepost", "aurora", "northpole", "gecko", "plumeria", "rainbow", "mapleleaf", "glacier"):
+                 "milepost", "aurora", "northpole", "gecko", "plumeria", "rainbow", "mapleleaf", "glacier", "visa"):
         decal(kind).save_flat(os.path.join(VEHICLES, "decal_%s.png" % kind))
     vehicle("boat", "back", [boat_back()])
     vehicle("airboat", "back", [airboat_back(i) for i in range(3)])

@@ -197,6 +197,7 @@ const EXTRAS := [
 	{id = "extra_goldpan", name = "Gold Pan", texture = "res://art/extra_goldpan.png", hold = "up"},
 	{id = "extra_ukulele", name = "Ukulele", texture = "res://art/extra_ukulele.png", hold = "up"},
 	{id = "extra_bearbell", name = "Bear Bell", texture = "res://art/extra_bearbell.png", hold = "up"},
+	{id = "extra_passport", name = "Passport", texture = "res://art/extra_passport.png", hold = "up"},
 ]
 
 ## Paint applies to whichever vehicle you're using. "rainbow" cycles colours.
@@ -533,6 +534,7 @@ const DECALS := [
 	{id = "decal_rainbow", name = "Maui Rainbow", texture = "res://art/vehicles/decal_rainbow.png"},
 	{id = "decal_mapleleaf", name = "Maple Leaf", texture = "res://art/vehicles/decal_mapleleaf.png"},
 	{id = "decal_glacier", name = "Glacier", texture = "res://art/vehicles/decal_glacier.png"},
+	{id = "decal_visa", name = "Entry Stamp", texture = "res://art/vehicles/decal_visa.png"},
 ]
 
 ## Speeds up every vehicle and multiplies your feet per key, installed as soon
@@ -591,6 +593,8 @@ const ACHIEVEMENTS := [
 	{id = "states_10", name = "State Hopper", desc = "Pass a stop in 10 different states", stat = "states", goal = 10, item = "decal_stickers"},
 	{id = "states_20", name = "Across America", desc = "Pass a stop in 20 different states", stat = "states", goal = 20, item = "paint_atlas"},
 	{id = "states_all", name = "Every State on the Map", desc = "Pass a stop in every state the trips go through", stat = "states", goal = -1, feet = 100000},
+	{id = "passport_page", name = "Full Page", desc = "Fill a whole page of your passport with stamps", stat = "passport_pages", goal = 1, item = "decal_visa"},
+	{id = "passport_book", name = "Well Travelled", desc = "Fill every page of your passport", stat = "passport_pages", goal = -1, item = "extra_passport"},
 	{id = "roads_10", name = "Road Collector", desc = "Drive on 10 different numbered roads", stat = "roads", goal = 10, feet = 10000},
 	{id = "roads_25", name = "Shield Spotter", desc = "Drive on 25 different numbered roads", stat = "roads", goal = 25, item = "paint_interstate"},
 	{id = "souvenirs_10", name = "Gift Shop Regular", desc = "Pick up 10 souvenirs along the road", stat = "souvenirs", goal = 10, feet = 10000},
@@ -681,6 +685,8 @@ static func goal_of(achievement: Dictionary) -> int:
 			return Route.TRIPS.size()
 		"states":
 			return Route.all_states().size()
+		"passport_pages":
+			return Route.passport_pages().size()
 		"souvenirs":
 			return Souvenirs.reachable().size()
 		"roads":

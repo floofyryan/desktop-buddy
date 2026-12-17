@@ -2759,6 +2759,23 @@ func _build_achievements_tab(list: VBoxContainer) -> void:
 	_awards_list = list
 	# The passport: a stamp for every state and province you've been to.
 	_add_heading(list, "Passport")
+	var passport_row := HBoxContainer.new()
+	passport_row.add_theme_constant_override("separation", 10)
+	list.add_child(passport_row)
+	var save_passport := Button.new()
+	save_passport.text = "Save as picture"
+	save_passport.tooltip_text = "Save your passport as a picture in your Pictures folder"
+	passport_row.add_child(save_passport)
+	var passport_show := Button.new()
+	passport_show.text = "Show in folder"
+	passport_show.visible = false
+	passport_row.add_child(passport_show)
+	var passport_note := _dim_label("")
+	passport_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	passport_note.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	passport_row.add_child(passport_note)
+	save_passport.pressed.connect(func(): _save_image(Passport.new(), Vector2(Passport.WIDTH, Passport.HEIGHT),
+			"My road trip passport.png", passport_note, passport_show))
 	var passport := Passport.new()
 	passport.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	list.add_child(passport)

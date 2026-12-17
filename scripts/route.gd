@@ -1958,6 +1958,35 @@ static func all_states() -> Array:
 	return states.keys()
 
 
+## The passport's stamps (see Passport): the states A to Z by name, then
+## Canada's provinces and territories, PASSPORT_PAGE to a page.
+const PASSPORT_CANADA := ["AB", "BC", "YT"]
+const PASSPORT_PAGE := 24
+
+
+static func passport_order() -> Array:
+	var states := all_states()
+	states.sort_custom(func(a, b):
+		if (a in PASSPORT_CANADA) != (b in PASSPORT_CANADA):
+			return b in PASSPORT_CANADA
+		return str(STATE_NAMES.get(a, a)) < str(STATE_NAMES.get(b, b)))
+	return states
+
+
+## The states on each page of the passport, in order.
+static func passport_pages() -> Array:
+	var order := passport_order()
+	var out := []
+	for i in ceili(order.size() / float(PASSPORT_PAGE)):
+		out.append(order.slice(i * PASSPORT_PAGE, (i + 1) * PASSPORT_PAGE))
+	return out
+
+
+## How many of the passport's pages have every stamp, from the states seen.
+static func passport_full_pages(seen: Dictionary) -> int:
+	return passport_pages().filter(func(page): return page.all(func(code): return seen.has(code))).size()
+
+
 ## A trip by its id (the first trip if there's no such trip).
 static func find_trip(id: String) -> Dictionary:
 	for trip in TRIPS:

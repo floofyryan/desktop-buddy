@@ -17,7 +17,6 @@ const INKS := [Color("c0392b"), Color("2856a8"), Color("2e7d4f"), Color("6c3fa0"
 const COLUMNS := 4
 const ROWS := 6
 const TOP := 58.0
-const CANADA := ["AB", "BC", "YT"]
 
 var _states: Array = []  ## state codes, in the order they're stamped in the book
 var _trips := {}  ## state code -> names of the trips through it
@@ -40,12 +39,11 @@ func _ready() -> void:
 
 ## Every state and province on the trips: the states A to Z, then Canada.
 static func book_order() -> Array:
-	var states := Route.all_states()
-	states.sort_custom(func(a, b):
-		if (a in CANADA) != (b in CANADA):
-			return b in CANADA
-		return state_name(a) < state_name(b))
-	return states
+	return Route.passport_order()
+
+
+static func pages() -> Array:
+	return Route.passport_pages()
 
 
 static func state_name(code: String) -> String:
@@ -123,6 +121,42 @@ func _draw() -> void:
 			_draw_stamp(code, cell, days.get(code, ""))
 		else:
 			_draw_blank(code, cell)
+	# A gold seal on each full page, and a ribbon and medal on the book once
+	# every page is.
+	var book := pages()
+	var full := 0
+	for side in book.size():
+		if book[side].all(func(code): return seen.has(code)):
+			full += 1
+			var page := _page_rect(side)
+			_draw_seal(Vector2(page.end.x - 32.0, page.position.y + 30.0), "PAGE\nDONE")
+	if full == book.size():
+		_draw_ribbon()
+
+
+## A gold foil seal with a scalloped edge and two lines of text.
+func _draw_seal(at: Vector2, text: String, radius := 24.0) -> void:
+	var points := PackedVector2Array()
+	for k in 41:
+		var a := TAU * k / 40.0
+		points.append(at + Vector2.from_angle(a) * (radius if k % 2 == 0 else radius - 2.5))
+	draw_colored_polygon(points, GOLD)
+	draw_polyline(points, Color("8a6a22"), 1.0, true)
+	draw_arc(at, radius - 6.0, 0, TAU, 40, Color("fff2c0", 0.8), 1.0, true)
+	var lines := text.split("\n")
+	var size := roundi(radius * 0.36)
+	for i in lines.size():
+		_text_centered(UiTheme.FONT_BOLD, lines[i], at + Vector2(0, (i - (lines.size() - 1) / 2.0) * (size + 1) + size * 0.35),
+				size, Color("5a4210"), radius * 1.5)
+
+
+## A red ribbon bookmark down the middle with a gold medal: every page full.
+func _draw_ribbon() -> void:
+	var x := WIDTH / 2.0
+	draw_colored_polygon(PackedVector2Array([Vector2(x - 7, 0), Vector2(x + 7, 0), Vector2(x + 7, HEIGHT - 20),
+			Vector2(x, HEIGHT - 28), Vector2(x - 7, HEIGHT - 20)]), Color("b8322c"))
+	draw_line(Vector2(x - 4, 0), Vector2(x - 4, HEIGHT - 24), Color(1, 1, 1, 0.2), 1.0)
+	_draw_seal(Vector2(x, HEIGHT / 2.0), "WELL\nTRAVELLED", 34.0)
 
 
 ## A faint dotted ring with the state's code, for a state still to visit.

@@ -31,6 +31,7 @@ const KINDS := {
 	items_owned = [Color("8a5cc2"), "gift"],
 	trips_seen = [Color("c49a2a"), "star"],
 	states = [Color("3d8f6a"), "pin"],
+	passport_pages = [Color("2b4a86"), "book"],
 	roads = [Color("2f6fb0"), "shield"],
 	souvenirs = [Color("b5487a"), "pennant"],
 	towns = [Color("9a6a3e"), "house"],
@@ -174,6 +175,12 @@ func _icon(look: Array, u: float, ink: Color) -> void:
 			shield.append(shield[0])
 			draw_polyline(shield, ink, w, true)
 			_text(str(look[2]) if look[1] == "trip" else "#", up + Vector2(0, u * 0.02), u * 0.8, ink)
+		"book":
+			var cover := Rect2(up + Vector2(-u * 0.5, -u * 0.7), Vector2(u * 1.0, u * 1.3))
+			draw_rect(cover, ink, false, w, true)
+			draw_arc(up + Vector2(0, -u * 0.12), u * 0.28, 0, TAU, 16, ink, w * 0.8, true)
+			draw_line(up + Vector2(-u * 0.28, -u * 0.12), up + Vector2(u * 0.28, -u * 0.12), ink, w * 0.6, true)
+			draw_line(up + Vector2(-u * 0.3, u * 0.38), up + Vector2(u * 0.3, u * 0.38), ink, w * 0.8, true)
 		"pennant":
 			draw_line(up + Vector2(-u * 0.55, -u * 0.7), up + Vector2(-u * 0.55, u * 0.75), ink, w, true)
 			draw_colored_polygon(_shape([[-0.5, -0.7], [0.7, -0.4], [-0.5, -0.05]], u, up), ink)

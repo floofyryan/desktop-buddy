@@ -1385,6 +1385,8 @@ func stat_value(stat: String) -> int:
 			return trips_completed()
 		"states":
 			return states_seen().size()
+		"passport_pages":
+			return Route.passport_full_pages(states_seen())
 		"roads":
 			return roads_driven()
 		"towns":

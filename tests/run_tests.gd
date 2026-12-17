@@ -647,6 +647,16 @@ func test_camp() -> void:
 
 
 func test_passport() -> void:
+	var book := Route.passport_pages()
+	check(book.size() == 2 and book[0].size() == Passport.COLUMNS * Passport.ROWS, "the passport has two pages of stamps")
+	var seen := {}
+	for code in book[0]:
+		seen[code] = true
+	check(Route.passport_full_pages(seen) == 1 and Route.passport_full_pages({}) == 0, "a page counts once every stamp on it is in")
+	for code in book[1]:
+		seen[code] = true
+	check(Route.passport_full_pages(seen) == 2 and Catalog.goal_of(Catalog.ACHIEVEMENTS.filter(func(a): return a.id == "passport_book")[0]) == 2,
+			"and the whole book once every page is")
 	var order := Passport.book_order()
 	check(order.size() == Route.all_states().size(), "a page spot for every state: %d" % order.size())
 	check(order[0] == "AL" and order.slice(order.size() - 2) == ["BC", "YT"], "states A to Z, then Canada: %s" % [order])

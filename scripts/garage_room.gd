@@ -86,6 +86,11 @@ static var _souvenir_places: Array = []
 static var _places_for := -1  # the hash of the decor spots _souvenir_places was made for
 
 var _hover := {}  # what the mouse is over (see _hit)
+## A trip just picked on the wall map: its name, and when, for the
+## "Next trip" flash over the map.
+var _picked_name := ""
+var _picked_ms := -100000
+const PICKED_FLASH_MS := 1800
 ## The radio on the bench: plays while the Garage is open (see listen).
 var radio := Radio.new()
 var _photo_textures := {}  # file -> texture, the newest few photos
@@ -207,6 +212,9 @@ func _process(delta: float) -> void:
 		_place_walker()
 	if _update_pet(delta):
 		busy = true
+	if Time.get_ticks_msec() - _picked_ms < PICKED_FLASH_MS:
+		busy = true
+		queue_redraw()
 	if not busy:
 		set_process(false)
 
@@ -722,6 +730,10 @@ func click(at: Vector2) -> void:
 				go.emit("trip")
 			else:
 				trip_picked.emit(thing.trip)
+				_picked_name = thing.trip.name
+				_picked_ms = Time.get_ticks_msec()
+				Sfx.play("coin")
+				set_process(true)
 		"map":
 			go.emit("trip")
 		"souvenir":
@@ -947,6 +959,7 @@ func _draw() -> void:
 	_draw_glow(hour)
 	_draw_holiday(holiday, hour)
 	_draw_labels()
+	_draw_trip_hover()
 	_draw_picker()
 	_draw_caption()
 	_draw_spotlight()
@@ -1369,6 +1382,86 @@ func _draw_map() -> void:
 	draw_string(font, Vector2(438, y), "Driven", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, LABEL)
 	_draw_dots(PackedVector2Array([Vector2(484, y - 4), Vector2(502, y - 4)]), LABEL)
 	draw_string(font, Vector2(506, y), "Still to drive", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, LABEL)
+
+
+## A little card over the wall map for the trip under the mouse: its
+## first postcard, where it goes, how long it is, what you've collected
+## from it and how many times you've driven it. And, just after you pick
+## one, a gold "Next trip" flash across the map.
+func _draw_trip_hover() -> void:
+	if picking:
+		return
+	var since := Time.get_ticks_msec() - _picked_ms
+	if since < PICKED_FLASH_MS and _picked_name != "":
+		var fade := clampf((PICKED_FLASH_MS - since) / 400.0, 0.0, 1.0)
+		var pop := 1.0 + 0.08 * maxf(0.0, 1.0 - since / 200.0)
+		var band := Rect2(MAP.position.x, MAP.get_center().y - 22 * pop, MAP.size.x, 44 * pop)
+		draw_rect(band, Color(UiTheme.OUTLINE, 0.82 * fade))
+		draw_rect(Rect2(band.position, Vector2(band.size.x, 2)), Color(UiTheme.GOLD, fade))
+		draw_rect(Rect2(band.position + Vector2(0, band.size.y - 2), Vector2(band.size.x, 2)), Color(UiTheme.GOLD, fade))
+		_text(Vector2(MAP.get_center().x, band.position.y + 18), "NEXT TRIP SET", 11, Color(UiTheme.GOLD, fade))
+		_text(Vector2(MAP.get_center().x, band.position.y + 36), _picked_name, 17, Color(1, 1, 1, fade))
+		return
+	if _hover.get("kind") != "trip":
+		return
+	var trip: Dictionary = _hover.trip
+	var line := trip_line(trip)
+	var middle: Vector2 = line[line.size() / 2]
+	var card_size := Vector2(262, 84)
+	# On the side of the map away from the road, so it doesn't hide it.
+	var x := MAP.position.x + 8 if middle.x > MAP.get_center().x else MAP.end.x - card_size.x - 8
+	var y := MAP.position.y + 8 if middle.y > MAP.get_center().y else MAP.end.y - card_size.y - 30
+	var card := Rect2(Vector2(x, y), card_size)
+	draw_rect(Rect2(card.position + Vector2(3, 4), card.size), Color(0, 0, 0, 0.3))
+	draw_rect(card, Color("f6ecd2"))
+	draw_rect(card, UiTheme.OUTLINE, false, 1.5)
+	var picture: Texture2D = null
+	for stop in trip.stops:
+		picture = _postcard_texture(stop.id)
+		if picture:
+			break
+	var photo := Rect2(card.position + Vector2(7, 7), Vector2(80, 50))
+	if picture:
+		draw_rect(photo.grow(2), Color.WHITE)
+		draw_texture_rect(picture, photo, false)
+		draw_rect(photo.grow(2), Color(UiTheme.OUTLINE, 0.4), false, 1.0)
+	var ink := Color("3a2a1e")
+	var left := photo.end.x + 8
+	var width := card.end.x - left - 6
+	_text(Vector2(left, card.position.y + 19), trip.name, _fit(trip.name, 13, width), ink, width, HORIZONTAL_ALIGNMENT_LEFT)
+	var ends := "%s to %s" % [trip.from, trip.to]
+	_text(Vector2(left, card.position.y + 35), ends, _fit(ends, 10, width), Color(ink, 0.75), width, HORIZONTAL_ALIGNMENT_LEFT)
+	_text(Vector2(left, card.position.y + 50), "%s miles" % Fmt.with_commas(Route.trip_feet(trip) / Route.FEET_PER_MILE),
+			10, Color(ink, 0.75), width, HORIZONTAL_ALIGNMENT_LEFT)
+	var rewards := 0
+	var owned := 0
+	for stop in trip.stops:
+		for id in stop.rewards:
+			rewards += 1
+			if GameState.owns(id):
+				owned += 1
+	_text(Vector2(left, card.position.y + 65), "%d of %d rewards" % [owned, rewards], 10,
+			Color("2f7a3a") if owned == rewards else Color(ink, 0.75), width, HORIZONTAL_ALIGNMENT_LEFT)
+	# A tape-measure bar of the rewards collected.
+	var bar := Rect2(Vector2(left, card.position.y + 69), Vector2(width, 4))
+	draw_rect(bar, Color(ink, 0.15))
+	if rewards > 0:
+		draw_rect(Rect2(bar.position, Vector2(bar.size.x * owned / rewards, bar.size.y)), UiTheme.GOLD)
+	var times: int = GameState.trips_done.get(trip.id, 0)
+	var status := "You're on it" if trip.id == GameState.trip_id else ("Up next" if trip.id == GameState.upcoming_trip().id \
+			else "Click to drive it next")
+	if times > 0:
+		status = "Driven %s · %s" % ["once" if times == 1 else "%d times" % times, status]
+	_text(Vector2(card.position.x + 7, card.end.y - 6), status, 10, UiTheme.ACCENT if trip.id == GameState.trip_id else ink,
+			card.size.x - 14, HORIZONTAL_ALIGNMENT_LEFT)
+
+
+## The biggest font size, up to `largest`, that fits `text` in `width`.
+func _fit(text: String, largest: int, width: float) -> int:
+	var font_size := largest
+	while font_size > 8 and _font().get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x > width:
+		font_size -= 1
+	return font_size
 
 
 func _draw_dots(line: PackedVector2Array, color: Color) -> void:

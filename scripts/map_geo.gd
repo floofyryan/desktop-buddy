@@ -68,6 +68,9 @@ const PEAKS := [
 	# The Canadian Rockies along the Icefields Parkway.
 	[51.14, -115.6], [51.36, -116.27], [51.6, -116.5], [51.83, -116.75], [52.15, -117.43], [52.3, -117.3],
 	[52.45, -117.65], [52.68, -117.95], [52.93, -118.13], [51.1, -116.0], [51.95, -116.95], [52.6, -117.6],
+	# The Sierra Nevada over the Owens Valley, the White Mountains and the Panamints.
+	[36.578, -118.292], [36.656, -118.311], [37.094, -118.514], [37.36, -118.66], [37.69, -119.2], [37.9, -119.22],
+	[37.967, -119.32], [37.766, -119.49], [37.634, -118.256], [37.846, -118.35], [36.17, -117.09],
 	# Haleakala, and the West Maui Mountains.
 	[20.71, -156.25], [20.75, -156.17], [20.85, -156.59],
 ]
@@ -248,6 +251,11 @@ const LANDMARKS := [
 	["Moraine Lake", [51.32, -116.18], "A turquoise lake under the Valley of the Ten Peaks, once on the back of the Canadian twenty."],
 	["Athabasca Glacier", [52.19, -117.25], "A tongue of the Columbia Icefield you can walk up to from the road, shrinking a little every year."],
 	["Maligne Canyon", [52.92, -118.0], "A slot canyon 50 metres deep, carved through the limestone just outside Jasper."],
+	["Zabriskie Point", [36.42, -116.81], "Golden badlands folded like crumpled paper, best at sunrise."],
+	["Mount Whitney", [36.578, -118.292], "The highest peak in the lower 48 states, 14,505 feet, less than 90 miles from Badwater."],
+	["Ancient Bristlecone Pines", [37.385, -118.18], "Twisted old trees high in the White Mountains, some nearly five thousand years old."],
+	["Glacier Point", [37.73, -119.574], "A rail on the edge of a 3,200-foot drop, with Half Dome right across the valley."],
+	["Devils Postpile", [37.625, -119.085], "Columns of basalt as neat as a stack of pencils, near Mammoth."],
 	["Cave and Basin", [51.17, -115.6], "The warm springs in a cave where Canada's first national park began in 1885."],
 	["Denali", [63.07, -151.0], "The tallest mountain in North America, 20,310 feet, often hidden in its own clouds."],
 	["Haleakala", [20.71, -156.25], "The great volcano that makes up most of East Maui, 10,023 feet, its summit crater like the surface of the moon."],
@@ -260,7 +268,9 @@ const CITIES := [
 	["Memphis", [35.15, -90.05]], ["Wichita", [37.69, -97.34]], ["Anchorage", [61.22, -149.9]], ["Juneau", [58.3, -134.42]],
 	["Lahaina", [20.88, -156.68]], ["Kihei", [20.76, -156.45]], ["Wailuku", [20.89, -156.5]], ["Makawao", [20.857, -156.313]],
 	["Dawson City", [64.06, -139.43]], ["Canmore", [51.09, -115.36]], ["Golden", [51.3, -116.96]],
-	["Hinton", [53.4, -117.58]], ["Valemount", [52.83, -119.26]], ["Prince George", [53.92, -122.75]], ["Grande Prairie", [55.17, -118.8]],
+	["Hinton", [53.4, -117.58]], ["Valemount", [52.83, -119.26]],
+	["Ridgecrest", [35.62, -117.67]], ["Beatty", [36.91, -116.76]], ["Pahrump", [36.21, -115.98]],
+	["Oakhurst", [37.33, -119.65]], ["Bridgeport", [38.26, -119.23]], ["Prince George", [53.92, -122.75]], ["Grande Prairie", [55.17, -118.8]],
 	["Santa Fe", [35.69, -105.94]], ["Salt Lake City", [40.76, -111.89]], ["Little Rock", [34.75, -92.29]],
 	["Omaha", [41.26, -95.94]], ["Des Moines", [41.59, -93.62]], ["Phoenix", [33.45, -112.07]],
 	["Colorado Springs", [38.83, -104.82]], ["Topeka", [39.05, -95.68]], ["Lincoln", [40.81, -96.7]],

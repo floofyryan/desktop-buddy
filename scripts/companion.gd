@@ -12,6 +12,7 @@ const VOICES := {
 	goose = ["HONK!", "goose"], otter = ["Squeak!", "squeak"], gator = ["Hssss!", "hiss"],
 	bison = ["Mrrph!", "grunt"], pelican = ["Clack!", "clack"], prairiedog = ["Yip yip!", "yip"],
 	husky = ["Awooo!", "howl"], nene = ["Nay-nay!", "nene"], goat = ["Maa-aa-aa!", "bleat"],
+	roadrunner = ["Coo-coo-coo!", "coo"],
 }
 
 ## Clicked TRICK_CLICKS times within TRICK_WINDOW seconds, it does its trick.
@@ -25,6 +26,7 @@ const TRICKS := {
 	bison = ["wiggle", "*shakes off the dust*"], pelican = ["scoop", "*scoops up a fish*"],
 	prairiedog = ["hole", "*pops down a hole*"], husky = ["dash", "*mush! zooms off and back*"],
 	nene = ["flap", "*nay-nay! flap flap*"], goat = ["leap", "*hops up onto a rock*"],
+	roadrunner = ["dash", "*zips off in a puff of dust, and back*"],
 }
 ## How long each move takes, in seconds.
 const MOVE_TIME := {roll = 0.9, spin = 1.0, wiggle = 0.8, leap = 0.8, flap = 0.9, float = 2.2, scoop = 1.5,
@@ -37,11 +39,12 @@ const SWAMPS := ["everglades", "gulf", "keys", "delta", "lowcountry", "trace"]
 const GRASSLAND := ["plains", "prairie", "badlands", "bigsky", "geysers", "tetons", "trail", "sagebrush",
 		"transpecos", "frontrange", "snakeriver", "hillcountry"]
 const PEAKS := ["rockies", "aspens", "alpine", "glacier", "tetons", "frontrange", "cascades", "meadows", "blueridge",
-		"bowvalley", "icefields", "athabasca"]
+		"bowvalley", "icefields", "athabasca", "highsierra"]
 const NORTH := ["peace", "boreal", "northrockies", "yukon", "kluane", "interior", "northwoods", "superior", "glacier",
 		"icefields"]
 const HAWAII := ["northshore", "rainforest", "hanacoast"]
-const DRYLAND := ["desert", "redrock", "canyon", "chihuahuan", "transpecos", "sanddunes", "highdesert"]
+const DRYLAND := ["desert", "redrock", "canyon", "chihuahuan", "transpecos", "sanddunes", "highdesert", "deathvalley",
+		"eastsierra"]
 ## What each does at a big stop in a place it loves: [places, move, what it says].
 const LOVES := {
 	otter = [WATERSIDE, "dive", "*splash!* Otter heaven!"], pelican = [WATERSIDE, "scoop", "*scoops up a fish*"],
@@ -50,6 +53,7 @@ const LOVES := {
 	prairiedog = [GRASSLAND, "hole", "*digs right in*"], marmot = [PEAKS, "leap", "Wheeeet! Mountains!"],
 	jackrabbit = [DRYLAND, "leap", "*zooms off and back*"], husky = [NORTH, "roll", "*rolls in the snow* Awooo!"],
 	nene = [HAWAII, "graze", "*nibbles the ohelo berries*"], goat = [PEAKS, "leap", "*scrambles straight up the rocks!*"],
+	roadrunner = [DRYLAND, "dash", "*races the buggy, and wins*"],
 }
 
 ## The friendship you grow with each companion, by the miles it's come with

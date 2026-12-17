@@ -221,6 +221,14 @@ const EVENTS := [
 	{id = "turquoise_lake", kind = "boost", keys = 200, regions = ["icefields", "bowvalley"], text = "A lake so turquoise it looks painted! Off you go, inspired!"},
 	{id = "rocky_train", kind = "feet", keys = 100, regions = ["bowvalley", "athabasca"], text = "A mile-long freight train winding along the river beside you!"},
 	{id = "rockies_aurora", kind = "feet", keys = 250, regions = ["icefields", "athabasca"], months = [9, 10, 11, 12, 1, 2, 3], text = "Northern lights over the Jasper dark-sky preserve!"},
+	{id = "heat_shimmer", kind = "feet", keys = 100, regions = ["deathvalley"], months = [5, 6, 7, 8, 9], text = "The road ahead is shimmering in the heat! 120 degrees on the big thermometer."},
+	{id = "superbloom", kind = "boost", keys = 200, regions = ["deathvalley"], months = [2, 3, 4], text = "A superbloom! Yellow flowers all across the desert floor. Off you go, cheered up!"},
+	{id = "fighter_jets", kind = "feet", keys = 120, regions = ["deathvalley", "eastsierra"], text = "Two fighter jets scream down the canyon, below the road!"},
+	{id = "sierra_wall", kind = "feet", keys = 200, regions = ["eastsierra"], text = "Mount Whitney and the whole Sierra wall, lit pink at sunrise!"},
+	{id = "hot_spring", kind = "boost", keys = 200, regions = ["eastsierra"], text = "A soak in a hot spring by the road! Back on the road all loose."},
+	{id = "black_bear_sierra", kind = "feet", keys = 150, regions = ["highsierra"], months = [5, 6, 7, 8, 9, 10], text = "A black bear ambling across Tioga Road!"},
+	{id = "climbers", kind = "feet", keys = 120, regions = ["highsierra"], text = "Tiny climbers halfway up a granite wall!"},
+	{id = "firefall", kind = "feet", keys = 250, regions = ["highsierra"], months = [2], text = "The firefall! Horsetail Fall glowing orange in the sunset."},
 ]
 
 

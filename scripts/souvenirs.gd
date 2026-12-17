@@ -220,6 +220,15 @@ const LIST := [
 		desc = "A little stone figure, like the ones stacked up along the trail: someone was here, and this way is good."},
 	{id = "glacier_water", name = "Glacier Water", place = "Columbia Icefield, AB", lat = 52.214, lon = -117.226,
 		desc = "Meltwater from the Athabasca Glacier, ten thousand years in the making."},
+	# Death Valley to Yosemite.
+	{id = "badwater_salt", name = "Badwater Salt", place = "Badwater Basin, CA", lat = 36.23, lon = -116.77,
+		desc = "A shaker of salt from 282 feet below sea level (from the shop, not the flats: they're protected)."},
+	{id = "film_reel", name = "Film Reel", place = "Lone Pine, CA", lat = 36.6, lon = -118.06,
+		desc = "From the film museum: hundreds of westerns were shot out in the Alabama Hills."},
+	{id = "bristlecone_cone", name = "Bristlecone Cone", place = "White Mountains, CA", lat = 37.385, lon = -118.18, near = 20.0,
+		desc = "A sticky little cone from the oldest trees on Earth, some nearly five thousand years old."},
+	{id = "halfdome_globe", name = "Half Dome Snow Globe", place = "Yosemite Valley, CA", lat = 37.745, lon = -119.59,
+		desc = "Shake it and it snows on Half Dome."},
 ]
 
 static var _marks := {}

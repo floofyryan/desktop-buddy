@@ -92,6 +92,10 @@ const PROPS := {
 	"spruce": preload("res://art/scenery/spruce.png"),
 	"sign_hi360": preload("res://art/scenery/sign_hi360.png"),
 	"sign_ab93": preload("res://art/scenery/sign_ab93.png"),
+	"sign_us395": preload("res://art/scenery/sign_us395.png"),
+	"joshua": preload("res://art/scenery/joshua.png"),
+	"tufa": preload("res://art/scenery/tufa.png"),
+	"halfdome": preload("res://art/scenery/halfdome.png"),
 }
 
 ## The numbers on the road signs, written on in the game's font so they're
@@ -114,6 +118,7 @@ const SIGN_NUMBERS := {
 	"sign_akhwy": ["ALCAN", Vector2(12, 6.2), 11, Color("f4e6c4")],
 	"sign_hi360": ["360", Vector2(9, 7.6), 11, Color("1a1228")],
 	"sign_ab93": ["93", Vector2(9, 7.6), 11, Color("1a1228")],
+	"sign_us395": ["395", Vector2(9, 6.6), 10, Color("1a1228")],
 }
 
 ## Which props grow where, with how often each turns up. "sign" is the road
@@ -229,6 +234,13 @@ const REGIONS := {
 	"bowvalley": {spruce = 4, fir = 2, elk = 2, grass = 2, rock = 1, cabin = 1, pole = 1, sign = 1},
 	"icefields": {spruce = 3, fir = 2, icefield = 2, rock = 2, sheep = 1, goat = 1, grizzly = 1, sign = 1},
 	"athabasca": {spruce = 4, fir = 2, waterfall = 1, rock = 1, elk = 1, goat = 1, fireweed = 1, sign = 1},
+	# Death Valley to Yosemite: salt flats, dunes and bare rock below sea
+	# level; then sagebrush and Joshua trees up the Owens Valley under the
+	# Sierra wall, tufa towers at Mono Lake; and over Tioga Pass into the
+	# pines, the granite domes and Half Dome.
+	"deathvalley": {rock = 4, dune = 2, sage = 2, mesa = 1, tumbleweed = 1, pole = 1, sign = 1},
+	"eastsierra": {sage = 4, joshua = 2, rabbitbrush = 2, rock = 2, teton = 1, tufa = 1, fence = 1, pole = 1, sign = 1},
+	"highsierra": {fir = 4, ponderosa = 3, rock = 3, wildflowers = 1, halfdome = 1, waterfall = 1, sign = 1},
 }
 ## On the Keys the road mostly runs on low bridges between the islands, with
 ## the sea on both sides: these stand in the water instead.
@@ -308,6 +320,7 @@ const RAINY := {forest = 0.45, pacific = 0.25, newengland = 0.25, delta = 0.25, 
 		outerbanks = 0.18, lowcountry = 0.22, keystone = 0.3,
 		peace = 0.12, boreal = 0.15, northrockies = 0.2, yukon = 0.12, kluane = 0.15, interior = 0.1,
 		bowvalley = 0.15, icefields = 0.2, athabasca = 0.15,
+		deathvalley = 0.01, eastsierra = 0.05, highsierra = 0.15,
 		northshore = 0.2, rainforest = 0.55, hanacoast = 0.35}
 const SNOWY := {northwoods = 0.7, newengland = 0.55, rockies = 0.7, badlands = 0.4, plains = 0.35, prairie = 0.3,
 		forest = 0.15, blueridge = 0.35, trace = 0.08, redrock = 0.2, canyon = 0.45, seacoast = 0.5,
@@ -317,7 +330,8 @@ const SNOWY := {northwoods = 0.7, newengland = 0.55, rockies = 0.7, badlands = 0
 		trail = 0.4, sagebrush = 0.6, snakeriver = 0.35, tetons = 0.85, geysers = 0.9, bigsky = 0.6, glacier = 0.85,
 		outerbanks = 0.03, lowcountry = 0.01, keystone = 0.45,
 		peace = 0.8, boreal = 0.9, northrockies = 0.95, yukon = 0.9, kluane = 0.95, interior = 0.9,
-		bowvalley = 0.85, icefields = 0.95, athabasca = 0.9}
+		bowvalley = 0.85, icefields = 0.95, athabasca = 0.9,
+		deathvalley = 0.0, eastsierra = 0.35, highsierra = 0.9}
 const WINTER := {12: 1.0, 1: 1.0, 2: 0.9, 11: 0.4, 3: 0.5}
 ## Up the Alaska Highway, where winter comes early and stays late, and the
 ## northern lights dance on clear nights from August to April.
@@ -347,7 +361,7 @@ const BLOOM_CHANCE := 3  ## one ground prop in this many
 const LIGHTNING := Color(0.95, 0.95, 1.0)
 const STRIKE_EVERY := 9.0  ## seconds, give or take
 const THUNDER_EVERY := 3  ## one strike in this many is close enough to hear
-const HOT_REGIONS := ["desert", "everglades", "keys", "redrock", "chihuahuan"]
+const HOT_REGIONS := ["desert", "everglades", "keys", "redrock", "chihuahuan", "deathvalley"]
 ## Trees that change with the seasons (art/scenery/<name>_<season>.png).
 const SEASONAL := ["tree", "birch", "maple"]
 ## Where it's warm all year, the trees stay green (and no snowmen turn up
@@ -386,7 +400,7 @@ const BANK_STONE := Color("a39a8c")
 const HOLIDAY_PROPS := {winter = "snowman", halloween = "pumpkin", fourth = "flag"}
 ## Where it's too warm in December for a snowman by the road.
 const NO_SNOWMEN := ["gulf", "everglades", "keys", "northshore", "rainforest", "hanacoast", "coast", "pacific", "desert",
-		"chihuahuan", "transpecos", "lowcountry"]
+		"chihuahuan", "transpecos", "lowcountry", "deathvalley"]
 const HOLIDAY_CHANCE := 4  ## one prop in this many
 ## String lights in the holidays: red, green, gold and blue bulbs.
 const BULBS := [Color("ff4a4a"), Color("5ee05e"), Color("ffd54a"), Color("5ab4ff")]

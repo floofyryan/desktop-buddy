@@ -52,6 +52,8 @@ const SHELF_YS := [218.0, 255.0, 292.0, 329.0, 366.0, 403.0, 440.0]
 const SHELF_SIDES := [Vector2(14, 250), Vector2(710, 946)]
 const PER_SHELF := 7
 const SOUVENIR_SIZE := 32.0
+## Souvenirs that don't fit on the shelves or the bench stand on the window sills.
+const SILL_SPOTS := 5
 ## The parking spot on the floor, where the ride you're on is parked.
 const SPOT := Rect2(288, 492, 384, 240)
 const PLATE_HEIGHT := 32.0  ## the name plate along the front of the spot
@@ -304,7 +306,8 @@ static func trip_line(trip: Dictionary) -> PackedVector2Array:
 	return _trip_lines[trip.id]
 
 
-## Every spot a souvenir can sit: along the shelves, then on the bench.
+## Every spot a souvenir can sit: along the shelves, then on the bench,
+## then (once all those are full) on the window sills.
 static func souvenir_spots() -> Array:
 	var spots := []
 	for side in SHELF_SIDES:
@@ -319,6 +322,10 @@ static func souvenir_spots() -> Array:
 	while x + SOUVENIR_SIZE <= bench_to:
 		spots.append(Rect2(x, BENCH.position.y - SOUVENIR_SIZE, SOUVENIR_SIZE, SOUVENIR_SIZE))
 		x += SOUVENIR_SIZE + 4
+	for window in WINDOWS:
+		for i in SILL_SPOTS:
+			spots.append(Rect2(window.position.x + 8 + i * (SOUVENIR_SIZE + 6), window.end.y - SOUVENIR_SIZE,
+					SOUVENIR_SIZE, SOUVENIR_SIZE))
 	return spots
 
 
@@ -329,7 +336,8 @@ static func souvenir_places() -> Array:
 	if not _souvenir_places.is_empty() and _places_for == chosen.hash():
 		return _souvenir_places
 	var spots := souvenir_spots()
-	var order := range(spots.size())
+	var sills := WINDOWS.size() * SILL_SPOTS
+	var order := range(spots.size() - sills)
 	var dice := RandomNumberGenerator.new()
 	dice.seed = 66
 	for i in range(order.size() - 1, 0, -1):
@@ -337,6 +345,7 @@ static func souvenir_places() -> Array:
 		var keep = order[i]
 		order[i] = order[j]
 		order[j] = keep
+	order.append_array(range(spots.size() - sills, spots.size()))
 	var places := []
 	var list := Souvenirs.reachable()
 	var valid := {}

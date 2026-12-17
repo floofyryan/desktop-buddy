@@ -15,7 +15,8 @@ const STATIONS := [
 	{id = "desert", name = "Desert Twang", dial = "92.1", tempo = 92, meter = 4, swing = 0.0,
 		scale = [0, 2, 3, 5, 7, 8, 10], lead = "saw", vibrato = 0.35, echo = true, bass = "boom", drums = "train",
 		a = [[0, "min"], [10, "maj"], [8, "maj"], [7, "maj"]], b = [[5, "min"], [0, "min"], [5, "min"], [7, "maj"]],
-		regions = ["desert", "redrock", "transpecos", "chihuahuan", "highdesert", "sagebrush", "canyon", "badlands", "sanddunes"]},
+		regions = ["desert", "redrock", "transpecos", "chihuahuan", "highdesert", "sagebrush", "canyon", "badlands", "sanddunes",
+			"deathvalley", "eastsierra"]},
 	{id = "bayou", name = "Bayou Shuffle", dial = "95.7", tempo = 118, meter = 4, swing = 0.3,
 		scale = [0, 2, 3, 4, 7, 9], lead = "square", vibrato = 0.0, bass = "walk", drums = "shuffle",
 		a = [[0, "7"], [5, "7"], [0, "7"], [0, "7"]], b = [[5, "7"], [5, "7"], [0, "7"], [7, "7"]],
@@ -32,7 +33,7 @@ const STATIONS := [
 		scale = [0, 2, 3, 5, 7, 9, 10], lead = "triangle", vibrato = 0.2, echo = true, arp = true, bass = "long", drums = "soft",
 		a = [[0, "min"], [5, "maj"], [0, "min"], [10, "maj"]], b = [[3, "maj"], [10, "maj"], [5, "maj"], [7, "min"]],
 		regions = ["rockies", "alpine", "aspens", "glacier", "tetons", "cascades", "geysers", "gorge", "superior", "northrockies", "kluane",
-			"bowvalley", "icefields", "athabasca"]},
+			"bowvalley", "icefields", "athabasca", "highsierra"]},
 ]
 
 

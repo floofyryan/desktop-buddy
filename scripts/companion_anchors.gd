@@ -93,4 +93,10 @@ const HEADS := {
 	"pelican_run1": Vector3(17.0, 3.3, 2.8),
 	"pelican_run2": Vector3(16.4, 3.8, 2.8),
 	"pelican_run3": Vector3(15.8, 3.3, 2.8),
+	"roadrunner_sit": Vector3(17.6, 6.8, 2.8),
+	"roadrunner_sleep": Vector3(16.6, 14.4, 2.8),
+	"roadrunner_run0": Vector3(17.6, 6.8, 2.8),
+	"roadrunner_run1": Vector3(18.2, 6.3, 2.8),
+	"roadrunner_run2": Vector3(17.6, 6.8, 2.8),
+	"roadrunner_run3": Vector3(17.0, 6.3, 2.8),
 }

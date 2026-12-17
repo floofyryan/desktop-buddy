@@ -124,7 +124,11 @@ LOCAL = {'acadia': (-68.32, -68.14, 44.28, 44.45), 'pikes_peak': (-105.1, -104.9
          # The Road to Hana, a winding two-lane road round Maui's east end.
          'hana': (-156.50, -155.95, 20.60, 20.97),
          # The Icefields Parkway: the road up to Lake Louise from the village.
-         'lake_louise': (-116.26, -116.15, 51.40, 51.44)}
+         'lake_louise': (-116.26, -116.15, 51.40, 51.44),
+         # Death Valley to Yosemite: Badwater Road, Mammoth's main street and
+         # the roads round Yosemite Valley.
+         'badwater': (-116.90, -116.74, 36.20, 36.47), 'mammoth_lakes': (-119.00, -118.88, 37.62, 37.67),
+         'yosemite_valley': (-119.66, -119.55, 37.70, 37.78)}
 DRIVE = KEEP | {'tertiary', 'unclassified', 'service', 'residential'}
 for key, (x0, x1, y0, y1) in LOCAL.items():
     for n, (p, r) in enumerate((p, rg[0]) for p, rgs in idx.items() for rg in rgs

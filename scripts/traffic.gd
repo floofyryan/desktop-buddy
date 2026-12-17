@@ -23,16 +23,17 @@ const SPEED := Vector2(26.0, 40.0)
 const BUSY := {
 	desert = 0.55, redrock = 0.6, chihuahuan = 0.45, transpecos = 0.45, sanddunes = 0.5, badlands = 0.5,
 	sagebrush = 0.55, highdesert = 0.55, canyon = 0.6, keys = 0.8, everglades = 0.7, outerbanks = 0.8,
+	deathvalley = 0.4, eastsierra = 0.6,
 }
 ## Which vehicles come by, and how often (more RVs by the parks, more rigs
 ## on the plains, logging trucks in the woods).
 const KINDS := {sedan = 30, pickup = 18, van = 10, rv = 8, semi = 10, moto = 6}
 const MORE := {
 	rv = ["redrock", "geysers", "tetons", "glacier", "rockies", "alpine", "canyon", "aspens", "frontrange", "bigsky",
-			"cascades", "sanddunes"],
+			"cascades", "sanddunes", "deathvalley", "highsierra"],
 	semi = ["plains", "prairie", "transpecos", "chihuahuan", "highdesert", "snakeriver"],
 	logs = ["forest", "cascades", "northwoods", "superior", "pacific"],
-	moto = ["blueridge", "badlands", "trail", "bigsky", "hillcountry"],
+	moto = ["blueridge", "badlands", "trail", "bigsky", "hillcountry", "eastsierra"],
 }
 
 const BODIES := [Color("c9564a"), Color("4f7fb8"), Color("e2b84a"), Color("6aa56a"), Color("e8e2d6"),

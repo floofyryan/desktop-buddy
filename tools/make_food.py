@@ -13,7 +13,7 @@ they're called, is scripts/diners.gd.
 import math
 import os
 
-from spritekit import OUTLINE, RAMPS, WHITE, Sprite
+from spritekit import OUTLINE, RAMPS, WHITE, Sprite, edge
 
 N = 16
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "art", "food")
@@ -504,6 +504,36 @@ def edge_of(s, mask):
     return mask & ~inner
 
 
+def sheepherder_bread():
+    sp = Sprite(N, N)
+    s = sp.s
+    plate(sp, "wood")
+    # A round crusty loaf, scored on top, with a slice cut off and buttered.
+    loaf = s.ellipse(7, 8.6, 5.4, 4.2) & s.above(11.6)
+    sp.fill(loaf, "tan", mode="vcyl", radius=3, bias=-0.05, texture=0.3, seed=41)
+    for x in (5, 7.5):
+        sp.put(s.line([(x, 6), (x + 1.4, 9)], 0.35) & loaf, RAMPS["tan"][1])
+    slab = s.rect(11, 7.6, 14, 12.2, r=1)
+    sp.fill(slab, "cream", mode="flat", bias=0.2)
+    sp.put(edge(slab), RAMPS["tan"][1])
+    sp.fill(s.rect(11.6, 7, 13.4, 8.2, r=0.4), "gold", mode="flat", bias=0.35, outline=False)
+    return sp
+
+
+def fish_tacos():
+    sp = Sprite(N, N)
+    s = sp.s
+    plate(sp)
+    for cx in (5.2, 10.8):
+        shell = s.ellipse(cx, 10.4, 3.6, 2.6) & s.below(9.6)
+        sp.fill(shell, "cream", mode="flat", bias=0.15)
+        sp.fill(s.ellipse(cx, 9.4, 3.0, 1.3), "gold", mode="flat", bias=0.1, outline=False, texture=0.4, seed=int(cx * 10))
+        sp.px([(int(cx) - 1, 8), (int(cx) + 1, 9)], RAMPS["leaf"][3])
+        sp.px([(int(cx), 8)], RAMPS["red"][3])
+    sp.fill(s.circle(13.4, 13, 1.2), "leaf", mode="flat", bias=0.3)  # a lime wedge
+    return sp
+
+
 FOOD = {
     "deep_dish": deep_dish, "green_chile_stew": green_chile_stew, "chowder_bowl": chowder_bowl,
     "fish_chips": fish_chips, "juicy_lucy": juicy_lucy, "beignets": beignets, "boston_cream": boston_cream,
@@ -515,6 +545,7 @@ FOOD = {
     "huckleberry_cone": huckleberry_cone, "shrimp_grits": shrimp_grits, "pralines": pralines,
     "shoofly": shoofly, "pierogies": pierogies, "cinnamon_bun": cinnamon_bun, "reindeer_dog": reindeer_dog,
     "shave_ice": shave_ice, "banana_bread": banana_bread, "saskatoon_pie": saskatoon_pie, "poutine": poutine,
+    "sheepherder_bread": sheepherder_bread, "fish_tacos": fish_tacos,
 }
 
 

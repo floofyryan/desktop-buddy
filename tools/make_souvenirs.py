@@ -1276,6 +1276,68 @@ def edge_of(s, mask):
     return mask & ~inner
 
 
+def badwater_salt():
+    sp = Sprite(N, N)
+    s = sp.s
+    shadow(sp, 8, 4)
+    # A little shaker of salt from the lowest place in North America.
+    shaker = s.rect(5, 4.4, 11, 14.6, r=1.8)
+    sp.fill(shaker, "glass", mode="hcyl", bias=0.25)
+    sp.put(s.rect(5.6, 7, 10.4, 14) & shaker, RAMPS["white"][4])
+    sp.fill(s.rect(5, 9, 11, 12, r=0.4), "navy", mode="flat", outline=False)
+    sp.put(s.rect(6, 10.2, 10, 10.8), RAMPS["white"][3])
+    sp.fill(s.ellipse(8, 3.8, 3, 1.6) | s.rect(5, 3.8, 11, 5), "steel", mode="hcyl", bias=0.2)
+    sp.px([(7, 3), (9, 3)], OUTLINE)
+    return sp
+
+
+def film_reel():
+    sp = Sprite(N, N)
+    s = sp.s
+    shadow(sp, 8, 5)
+    reel = s.circle(8, 8.4, 6)
+    sp.fill(reel, "steel", mode="flat", bias=0.1)
+    for a in range(0, 360, 60):
+        r = math.radians(a + 30)
+        sp.fill(s.circle(8 + math.cos(r) * 3.4, 8.4 + math.sin(r) * 3.4, 1.4), "black", mode="flat", outline=False)
+    sp.fill(s.circle(8, 8.4, 1), "white", mode="flat", outline=False)
+    sp.fill(s.rect(10, 12.4, 16, 14.6), "black", mode="flat")
+    for x in (11, 13, 15):
+        sp.px([(x, 13)], RAMPS["white"][3])
+    return sp
+
+
+def bristlecone_cone():
+    sp = Sprite(N, N)
+    s = sp.s
+    shadow(sp, 8, 4)
+    cone = s.ellipse(8, 8.8, 3.6, 5.6)
+    sp.fill(cone, "brown", mode="vcyl", bias=0.05)
+    for y in range(5, 15, 2):
+        for x in (6, 8, 10):
+            if cone[y, x]:
+                sp.px([(x + (y // 2) % 2, y)], RAMPS["wood"][3])
+    sp.put(s.line([(8, 3.4), (8.6, 1.2)], 0.4), RAMPS["wood"][2])
+    for x, y in ((6, 6), (10, 9), (7, 12)):
+        sp.px([(x, y)], RAMPS["white"][3])  # little sticky drops of resin
+    return sp
+
+
+def halfdome_globe():
+    sp = Sprite(N, N)
+    s = sp.s
+    shadow(sp, 8, 5)
+    sp.fill(s.rect(3.4, 12, 12.6, 15, r=0.8), "wood", mode="hcyl")
+    glass = s.circle(8, 7.4, 5.4)
+    sp.fill(glass, "glass", mode="flat", bias=0.2)
+    dome = s.poly([(4.4, 11.4), (5.6, 6.4), (6.8, 4.6), (9, 4.8), (11, 7.4), (11.8, 11.4)]) & glass
+    sp.fill(dome, "steel", mode="flat", outline=False, bias=0.1)
+    sp.put(s.rect(5, 4, 7, 12) & dome, RAMPS["steel"][1])
+    sp.px([(4, 5), (10, 3), (12, 6), (6, 2)], RAMPS["white"][4])
+    sp.put(s.ellipse(5.6, 5.4, 0.8, 1.6) & glass, WHITE, alpha=0.5)
+    return sp
+
+
 SOUVENIRS = {
     "rocket": rocket, "blue_whale": blue_whale, "spray_can": spray_can, "meteorite": meteorite,
     "petrified_wood": petrified_wood, "ferris_wheel": ferris_wheel, "sea_otter": sea_otter, "cable_car": cable_car,
@@ -1302,6 +1364,8 @@ SOUVENIRS = {
     "lei": lei, "mini_surfboard": mini_surfboard, "coconut": coconut, "black_sand": black_sand,
     "survivor_shirt": survivor_shirt,
     "maple_syrup": maple_syrup, "red_canoe": red_canoe, "inukshuk": inukshuk, "glacier_water": glacier_water,
+    "badwater_salt": badwater_salt, "film_reel": film_reel, "bristlecone_cone": bristlecone_cone,
+    "halfdome_globe": halfdome_globe,
 }
 
 

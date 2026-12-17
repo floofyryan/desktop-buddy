@@ -22,6 +22,7 @@ from make_sprites import barn, lh_marker, silo, touring
 from make_sprites import cache, caribou, fireweed, grizzly, pipeline, sheep, signposts, spruce
 from make_sprites import bamboo, banana, eucalyptus, fruit_stand, taro
 from make_sprites import elk
+from make_sprites import joshua, halfdome, ponderosa, tufa
 from spritekit import OUTLINE, RAMPS, Sprite, edge
 
 W, H = 128, 80
@@ -3431,6 +3432,144 @@ def ab_jasper():
     return sp
 
 
+def ca_badwater():
+    """Badwater Basin: white salt flats cracked into hexagons, 282 feet below
+    sea level, the bare brown Panamints across the valley."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["3a7ed6", "6aa0e2", "b8d4ee", "f0e8d8"], 0, 40)
+    sun(sp, 104, 12, 5, color="fffbe8", glow="fff0b8")
+    peaks(sp, 40, [(-1, 34), (18, 22), (36, 28), (54, 16), (74, 24), (96, 14), (114, 26), (W + 1, 30)],
+          "tan", seed=2000)
+    sp.put(s.rect(-1, 38, W + 1, 44), "c8a878", alpha=0.6)
+    sp.fill(s.rect(-1, 44, W + 1, H + 1), "white", mode="flat", outline=False, texture=0.2, seed=2001)
+    # The salt's honeycomb ridges, wider towards you.
+    for row, y in enumerate((48, 53, 59, 66, 74)):
+        w = 6 + row * 4
+        for x in range(-(row % 2) * w // 2, W + w, w):
+            sp.put(s.line([(x, y), (x + w / 2, y - 1.5 - row * 0.6), (x + w, y)], 0.3 + row * 0.08), "d8d0c4")
+    # The boardwalk out onto the salt, and the sea-level sign high on the cliff.
+    sp.put(s.poly([(56, 44), (64, 44), (76, H + 1), (44, H + 1)]), "a8845a")
+    for y in range(47, H, 4):
+        sp.put(s.rect(40, y, 80, y + 0.6) & s.poly([(56, 44), (64, 44), (76, H + 1), (44, H + 1)]), "7a5a3a")
+    return sp
+
+
+def ca_mesquite_dunes():
+    """The Mesquite Flat dunes at sunset, long shadows, a dune buggy cresting one."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["5a5aa8", "c878a0", "f4a878", "fcd898"], 0, 44)
+    sun(sp, 30, 22, 6, color="fff0c0", glow="ffc078")
+    peaks(sp, 44, [(-1, 40), (24, 30), (48, 36), (70, 26), (98, 34), (W + 1, 30)], "purple", seed=2010)
+    for i, pts in enumerate(([(-1, 62), (20, 50), (40, 44), (56, 50), (80, 62), (-1, 66)],
+                             [(40, 66), (70, 48), (88, 40), (100, 42), (116, 52), (W + 1, 56), (W + 1, 68)],
+                             [(-1, 66), (50, 60), (90, 58), (W + 1, 64), (W + 1, H + 1), (-1, H + 1)])):
+        dune = s.poly(pts)
+        sp.fill(dune, "cream", mode="flat", outline=False, bias=0.05 - 0.06 * i, texture=0.2, seed=2011 + i)
+        crest = min(pts, key=lambda p: p[1])
+        sp.put(dune & s.poly([crest, (crest[0] + 40, H + 1), (W + 1, H + 1), (W + 1, crest[1])]), RAMPS["purple"][2],
+               alpha=0.45)
+    # The buggy up on the crest, flag flying.
+    sp.fill(s.poly([(82, 41), (86, 37.5), (96, 37.5), (98, 41)]), "orange", mode="flat")
+    for x in (84, 95):
+        sp.fill(s.circle(x, 41.5, 2), "black", radius=1)
+    sp.put(s.line([(83, 38), (82.5, 31)], 0.3), "2a2238")
+    sp.put(s.poly([(82.5, 31), (86, 32), (82.6, 33)]), "e85a3a")
+    return sp
+
+
+def ca_lone_pine():
+    """The Alabama Hills' round boulders, Mount Whitney and the Sierra wall behind, lit pink at dawn."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["4a6ab8", "8aa0d8", "e8b8c8", "f8dcc0"], 0, 34)
+    peaks(sp, 34, [(-1, 28), (12, 18), (24, 22), (36, 12), (48, 16), (60, 6), (66, 9), (74, 7), (86, 18), (100, 12),
+                   (116, 22), (W + 1, 18)], "steel", snow="fce8ec", seed=2020)
+    sp.put(s.rect(-1, 30, W + 1, 40) & s.below(30), "e8a8a0", alpha=0.25)
+    ground(sp, 52, "tan", seed=2021)
+    sp.put(s.rect(-1, 40, W + 1, 52), "b8a888")
+    for x, y, rx, ry, seed in ((20, 50, 16, 10, 2022), (40, 54, 12, 9, 2023), (96, 50, 20, 12, 2024),
+                               (78, 58, 10, 7, 2025), (114, 58, 12, 8, 2026)):
+        sp.fill(s.ellipse(x, y, rx, ry) & s.above(y + ry * 0.5), "orange", mode="vcyl", radius=6, bias=-0.3,
+                texture=0.4, clump=1.2, seed=seed)
+    # The natural arch the movie cowboys rode past.
+    arch = s.ellipse(62, 60, 12, 9) & ~s.ellipse(62, 63, 6, 5) & s.above(66)
+    sp.fill(arch, "orange", mode="vcyl", radius=4, bias=-0.2, texture=0.4, seed=2027)
+    stamp(sp, sage(), 10, H)
+    stamp(sp, joshua(), 118, H)
+    return sp
+
+
+def ca_bishop():
+    """Bishop Creek in October: aspens gone gold against the dark granite, a fisherman's cabin."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["3c7ed6", "6aa2e4", "b8d6f0"], 0, 34)
+    peaks(sp, 38, [(-1, 26), (20, 10), (40, 18), (58, 6), (80, 20), (104, 8), (W + 1, 22)], "steel", snow="ffffff", seed=2030)
+    ground(sp, 50, "leaf", seed=2031)
+    rng = np.random.RandomState(2032)
+    for x in range(-2, W + 4, 6):
+        h = rng.uniform(16, 24)
+        crown = s.ellipse(x, 52 - h * 0.6, 4, h * 0.45)
+        sp.fill(crown, rng.choice(["gold", "orange", "gold"]), mode="flat", outline=False, texture=0.5, seed=int(x) + 2033,
+                bias=rng.uniform(-0.1, 0.15))
+        sp.put(s.rect(x - 0.5, 52 - h * 0.3, x + 0.5, 54), "f0ece4")
+    water(sp, 62, 70, ["2f6a9a", "4f8fc0", "b8dcf0"], seed=2034)
+    ground(sp, 70, "leaf", seed=2035)
+    sp.fill(s.rect(96, 52, 114, 62), "wood", mode="flat", texture=0.4, seed=2036)
+    sp.fill(s.poly([(94, 53), (105, 46), (116, 53)]), "red", mode="flat")
+    sp.put(s.rect(101, 56, 105, 60), "4a4060")
+    return sp
+
+
+def ca_mono_lake():
+    """Mono Lake at dawn: the tufa towers standing in still water, the Sierra snowy behind."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["5a7ac0", "a8b8e0", "f0c8c0", "fce4c0"], 0, 40)
+    peaks(sp, 38, [(-1, 30), (16, 22), (34, 28), (52, 18), (72, 26), (92, 20), (114, 28), (W + 1, 26)],
+          "navy", snow="fce8ec", seed=2040)
+    water(sp, 40, H, ["4a7ab0", "8ab0d8", "f8e0d0"], seed=2041)
+    sp.put(s.rect(-1, 40, W + 1, 50), "e8c8c0", alpha=0.3)
+    stamp(sp, tufa(), 30, 62)
+    stamp(sp, tufa(), 92, 58)
+    # Their reflections, and a pale shore with the gulls.
+    sp.put(s.rect(14, 62, 46, 68), "b8b0a0", alpha=0.35)
+    sp.put(s.rect(74, 58, 110, 63), "b8b0a0", alpha=0.35)
+    sp.fill(s.rect(-1, 72, W + 1, H + 1), "cream", mode="flat", outline=False, texture=0.3, seed=2042)
+    for x, y in ((60, 30), (66, 27), (73, 31)):
+        sp.put(s.line([(x - 2, y), (x, y - 1), (x + 2, y)], 0.3), "2a2238")
+    return sp
+
+
+def ca_yosemite_valley():
+    """Tunnel View: El Capitan on the left, Bridalveil Fall on the right, Half Dome at the far end."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["3a7ad0", "6aa0e2", "b8d4ee", "d8e4ec"], 0, 56)
+    cloud(sp, 96, 8, 0.8)
+    stamp(sp, halfdome(), 64, 54)
+    sp.put(s.rect(-1, 30, W + 1, 56), "d8e4ec", alpha=0.3)
+    # El Capitan's great wall, and the cliffs across from it.
+    cap = s.poly([(-1, 12), (12, 8), (22, 10), (30, 20), (34, 48), (-1, 52)])
+    sp.fill(cap, "steel", mode="vcyl", radius=8, bias=0.1, texture=0.3, clump=2, seed=2050, outline=False)
+    sp.put(s.poly([(22, 10), (30, 20), (34, 48), (28, 48)]) & cap, RAMPS["steel"][1])
+    right = s.poly([(W + 1, 14), (112, 16), (100, 26), (94, 50), (W + 1, 54)])
+    sp.fill(right, "steel", mode="vcyl", radius=8, bias=-0.05, texture=0.3, clump=2, seed=2051, outline=False)
+    sp.put(s.rect(104, 26, 106, 50) & right, "eef6fa")
+    for y in (44, 47, 50):
+        sp.put(s.circle(105, y, 2.6), "f6fbfd", alpha=0.7)
+    # The valley floor full of pines.
+    rng = np.random.RandomState(2052)
+    for x in range(-2, W + 4, 4):
+        h = rng.uniform(10, 18)
+        tree = s.poly([(x, 66 - h), (x + 3, 66), (x - 3, 66)])
+        sp.fill(tree, "green", mode="flat", outline=False, bias=-0.3 + rng.uniform(-0.08, 0.08))
+    sp.fill(s.rect(-1, 64, W + 1, H + 1), "green", mode="flat", outline=False, bias=-0.45, texture=0.4, seed=2053)
+    return sp
+
+
 POSTCARDS = {
     "chicago": chicago, "st_louis": st_louis, "okc": oklahoma_city, "amarillo": amarillo,
     "albuquerque": albuquerque, "flagstaff": flagstaff, "santa_monica": santa_monica,
@@ -3473,6 +3612,8 @@ POSTCARDS = {
     "hana_town": hi_hana_town, "kipahulu": hi_kipahulu,
     "banff": ab_banff, "lake_louise": ab_lake_louise, "peyto_lake": ab_peyto_lake,
     "columbia_icefield": ab_columbia_icefield, "athabasca_falls": ab_athabasca_falls, "jasper": ab_jasper,
+    "badwater": ca_badwater, "stovepipe_wells": ca_mesquite_dunes, "lone_pine": ca_lone_pine, "bishop": ca_bishop,
+    "mono_lake": ca_mono_lake, "yosemite_valley": ca_yosemite_valley,
 }
 
 

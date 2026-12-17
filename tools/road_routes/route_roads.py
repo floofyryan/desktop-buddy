@@ -59,6 +59,9 @@ PREFER = {
     'hana': [('US:HI', '36'), ('US:HI', '360'), ('US:HI', '31'), ('name', 'Hana Highway'), ('name', 'Piilani Highway')],
     'icefields': [('CA:AB', '93'), ('name', 'Icefields Parkway'), ('CA:AB', '1A'), ('name', 'Bow Valley Parkway'),
                   ('CA:AB', '1'), ('name', 'Trans-Canada Highway'), ('name', 'Lake Louise Drive')],
+    'sierra': [('US:CA', '178'), ('name', 'Badwater Road'), ('US:CA', '190'), US(395), ('US:CA', '136'), ('US:CA', '203'),
+               ('US:CA', '158'), ('US:CA', '120'), ('name', 'Tioga Road'), ('name', 'Big Oak Flat Road'),
+               ('name', 'Northside Drive'), ('name', 'Southside Drive'), ('name', 'Minaret Road'), ('name', 'Main Street')],
     'bigsky': [US(89), US(191), US(26), US(287), ('name', 'Teton Park Road'), ('name', 'Grand Loop Road'),
                ('name', 'Norris Canyon Road'), ('name', 'Dunraven'), US(212), I(90), US(12), US(287), ('US:MT', '200'),
                US(93), ('US:MT', '35'), US(2), ('name', 'Going-to-the-Sun Road'), ('name', 'Going to the Sun Road')],
@@ -71,7 +74,7 @@ PREFERRED = 0.3
 MAX_STUB_KM = 15.0
 # Stops at the end of a road of their own, where going in and back out again
 # is the visit (the Chisos Basin, down its one road from Basin Junction).
-NO_TRIM = {'chisos_basin', 'whitefish_point', 'copper_harbor', 'porcupine_mountains'}
+NO_TRIM = {'chisos_basin', 'whitefish_point', 'copper_harbor', 'porcupine_mountains', 'mammoth_lakes'}
 
 
 def km(a, b):
@@ -204,7 +207,8 @@ def dijkstra(adj, start, goal, box):
 
 # Roads whose ways in OpenStreetMap carry only their names, though they're
 # signed with a number: their numbers, for the sign on the map.
-NUMBERED = {'Icefields Parkway': 'AB 93', 'Bow Valley Parkway': 'AB 1A', 'Trans-Canada Highway': 'AB 1'}
+NUMBERED = {'Icefields Parkway': 'AB 93', 'Bow Valley Parkway': 'AB 1A', 'Trans-Canada Highway': 'AB 1',
+            'Tioga Road': 'CA 120', 'Badwater Road': 'CA 178'}
 
 
 def road_label(prefs, name, refs, good):
@@ -333,7 +337,7 @@ def route_trip(trip_id, tolerance):
 
 # Simplify each leg to vias about a kilometre apart, finer on the Road to
 # Hana, whose whole length is barely half a degree and all curves.
-TOLERANCE = {'hana': 0.003, 'icefields': 0.006}
+TOLERANCE = {'hana': 0.003, 'icefields': 0.006, 'sierra': 0.008}
 
 if __name__ == '__main__':
     out = {}

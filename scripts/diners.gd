@@ -43,6 +43,8 @@ const DISHES := [
 	["shave_ice", "paia", "Shave ice", "Fluffy as snow, soaked in lilikoi, guava and coconut syrups, with ice cream at the bottom."],
 	["saskatoon_pie", "banff", "Saskatoon berry pie", "The prairies' own purple berry, sweeter than a blueberry, in a pie with cream."],
 	["poutine", "jasper", "Poutine", "Fries, squeaky cheese curds and hot gravy: what you want after a day in the mountains."],
+	["sheepherder_bread", "bishop", "Sheepherder bread", "A round crusty loaf from the Basque bakery on Main Street, still warm."],
+	["fish_tacos", "mono_lake", "Fish tacos", "From the famous diner in a gas station at the top of the Tioga road."],
 	["banana_bread", "keanae", "Banana bread", "Still warm from Aunty's oven at the stand by the taro patches: the best on the whole road."],
 ]
 

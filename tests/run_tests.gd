@@ -774,7 +774,10 @@ func test_stop_card() -> void:
 	check(card.summary().contains("End of Road to Hana!") and card.summary().contains("Next: Icefields Parkway"),
 			"at the end of a trip the card names the next trip")
 	card.fill(Route.find("jasper"), [], Route.after("icefields"))
-	check(card.summary().contains("End of Icefields Parkway!") and card.summary().contains("Next: Route 66"),
+	check(card.summary().contains("End of Icefields Parkway!") and card.summary().contains("Next: Death Valley to Yosemite"),
+			"the Icefields Parkway leads on to the Sierra")
+	card.fill(Route.find("yosemite_valley"), [], Route.after("sierra"))
+	check(card.summary().contains("End of Death Valley to Yosemite!") and card.summary().contains("Next: Route 66"),
 			"and after the last trip, Route 66 again")
 	card.fill(trip_end, [], Route.after("hana"), {miles = 645, days = 12, postcards = [5, 5], souvenirs = [4, 6]})
 	check(card.summary().contains("645 miles in 12 days · 5 of 5 postcards · 4 of 6 souvenirs") and card.summary().contains("Choose another trip"),

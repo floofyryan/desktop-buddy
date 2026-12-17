@@ -4,7 +4,9 @@ extends Control
 ## your snapshots taped in by trip (oldest first, a new trip starting a new
 ## page under its name) and where and when written underneath each one.
 ## It opens on the newest page; turn the pages with the corner arrows, and
-## click a photo to open it.
+## click a photo to open it. Click under a photo to write a caption for it,
+## and the souvenirs you picked up on each trip are stuck in as stickers in
+## the bottom corners of its pages.
 
 const WIDTH := 760.0
 const HEIGHT := 496.0
@@ -26,7 +28,18 @@ var _pages: Array = []  ## [{trip, first: bool, photos: [photo dicts]}]
 var _built_for := ""
 var _textures := {}  # file -> Texture2D, for the pages open now (and a few before)
 var _hits: Array = []  ## [Rect2, file] of the photos drawn, for clicks and tooltips
-var _hover := ""  ## "prev", "next" or a photo's file under the mouse
+var _hover := ""  ## "prev", "next", a photo's file, "caption:<file>" or "sticker:<id>" under the mouse
+var _stickers := {}  ## page index -> souvenir ids stuck on it
+var _sticker_art := {}  ## souvenir id -> its picture, scaled up crisp
+var _editor: LineEdit  ## the caption being written, while it is
+var _editing := ""  ## the file of the photo whose caption that is
+## Which spread to open at (-1: the newest), and whether captions can be
+## written (not on a copy drawn to save as a picture).
+var open_at := -1
+var editable := true
+
+const STICKER := 48.0  ## a sticker's picture's size on the page
+const CAPTION_FONT := 15
 
 
 func _ready() -> void:
@@ -46,8 +59,37 @@ func refresh() -> void:
 		return
 	_built_for = key
 	_pages = pages_for(GameState.photos.filter(func(photo): return FileAccess.file_exists(photo.file)))
-	spread = last_spread()
+	_stickers = stickers_for(_pages, GameState.souvenirs_found())
+	spread = clampi(open_at, 0, last_spread()) if open_at >= 0 else last_spread()
 	queue_redraw()
+
+
+## Which souvenirs go on which page: those picked up on each trip, in the
+## order you pass them, two to a page across that trip's pages (the rest
+## don't fit). Page index -> [souvenir id, ...].
+static func stickers_for(pages: Array, found: Dictionary) -> Dictionary:
+	var out := {}
+	var by_trip := {}  # trip name -> its page indices
+	for i in pages.size():
+		if pages[i].get("title", false) or pages[i].trip == "":
+			continue
+		var list: Array = by_trip.get(pages[i].trip, [])
+		list.append(i)
+		by_trip[pages[i].trip] = list
+	for trip in Route.TRIPS:
+		if not by_trip.has(trip.name):
+			continue
+		var ids := []
+		for mark in Souvenirs.marks(trip):
+			if found.has(mark[1]) and not mark[1] in ids:
+				ids.append(mark[1])
+		var slots: Array = by_trip[trip.name]
+		for k in mini(ids.size(), slots.size() * 2):
+			var page: int = slots[k / 2]
+			var on: Array = out.get(page, [])
+			on.append(ids[k])
+			out[page] = on
+	return out
 
 
 ## The album's pages for `photos` (oldest first): the title page, then up to
@@ -78,6 +120,7 @@ func last_spread() -> int:
 
 
 func turn(by: int) -> void:
+	_close_editor(true)
 	var to := clampi(spread + by, 0, last_spread())
 	if to != spread:
 		spread = to
@@ -215,14 +258,124 @@ func _draw_page(page: Dictionary, area: Rect2, index: int) -> void:
 		draw_set_transform_matrix(Transform2D.IDENTITY)
 		_hits.append([Rect2(center - size / 2.0, size), photo.file])
 		y += size.y + 18.0
-		# Where and when, written underneath.
+		# Your caption, if you've written one, then where and when.
+		var caption: String = photo.get("caption", "")
+		var caption_box := Rect2(area.position.x + 24, y - 10, area.size.x - 48, 20)
+		if _editing != photo.file:
+			if caption != "":
+				draw_string(bold, Vector2(area.position.x + 10, y + 6), caption, HORIZONTAL_ALIGNMENT_CENTER, area.size.x - 20,
+						CAPTION_FONT, INK)
+			elif editable and (_hover == photo.file or _hover == "caption:" + photo.file):
+				draw_string(font, Vector2(area.position.x + 10, y + 6), "+ write a caption", HORIZONTAL_ALIGNMENT_CENTER,
+						area.size.x - 20, 13, Color(INK_DIM, 0.75))
+		if editable:
+			_hits.append([caption_box, "caption:" + photo.file])
 		var day: String = Fmt.date_text(photo.day) if photo.get("day", "") != "" else ""
 		var line: String = photo.place + (" · " + day if day != "" else "")
-		draw_string(font, Vector2(area.position.x + 10, y + 6), line, HORIZONTAL_ALIGNMENT_CENTER, area.size.x - 20, 14, INK)
-		y += 22.0
+		draw_string(font, Vector2(area.position.x + 10, y + 22), line, HORIZONTAL_ALIGNMENT_CENTER, area.size.x - 20, 12, INK_DIM)
+		y += 36.0
+	for k in _stickers.get(index, []).size():
+		_draw_sticker(_stickers[index][k], area, k)
 	if index == _pages.size() - 1 and page.photos.size() < PER_PAGE and y < area.end.y - 120:
 		draw_string(font, Vector2(area.position.x, y + 40), "(room for your next photo)", HORIZONTAL_ALIGNMENT_CENTER,
 				area.size.x, 13, Color(INK_DIM, 0.7))
+
+
+## A souvenir stuck on as a sticker in a bottom corner of the page (`slot`
+## 0 left, 1 right), with a white border and a little tilt.
+func _draw_sticker(id: String, area: Rect2, slot: int) -> void:
+	var art := _sticker_texture(id)
+	if art == null:
+		return
+	var center := Vector2(area.position.x + 34.0 if slot == 0 else area.end.x - 34.0, area.end.y - 84.0)
+	var angle := deg_to_rad(float(absi(hash(id)) % 21) - 10.0)
+	draw_set_transform(center + (Vector2(0, -2) if _hover == "sticker:" + id else Vector2.ZERO), angle, Vector2.ONE)
+	var size := art.get_size()
+	draw_texture_rect(art, Rect2(-size / 2.0 + Vector2(1, 2), size), false, Color(0, 0, 0, 0.18))
+	draw_texture_rect(art, Rect2(-size / 2.0, size), false)
+	draw_set_transform_matrix(Transform2D.IDENTITY)
+	_hits.append([Rect2(center - Vector2(STICKER, STICKER) / 2.0, Vector2(STICKER, STICKER)), "sticker:" + id])
+
+
+## A souvenir's picture scaled up with sharp pixels (the album draws
+## smooth), cut out with a white border like a sticker.
+func _sticker_texture(id: String) -> Texture2D:
+	if _sticker_art.has(id):
+		return _sticker_art[id]
+	var source := Souvenirs.texture(id)
+	var image: Image = source.get_image() if source else null
+	if image == null:
+		_sticker_art[id] = null
+		return null
+	image = image.duplicate()
+	if image.is_compressed():
+		image.decompress()
+	image.convert(Image.FORMAT_RGBA8)
+	image.resize(int(STICKER), int(STICKER), Image.INTERPOLATE_NEAREST)
+	const BORDER := 3
+	var out := Image.create(int(STICKER) + BORDER * 2, int(STICKER) + BORDER * 2, false, Image.FORMAT_RGBA8)
+	for y in image.get_height():
+		for x in image.get_width():
+			if image.get_pixel(x, y).a < 0.6:
+				continue
+			for dy in range(-BORDER, BORDER + 1):
+				for dx in range(-BORDER, BORDER + 1):
+					if dx * dx + dy * dy <= BORDER * BORDER + 1:
+						out.set_pixel(x + BORDER + dx, y + BORDER + dy, Color.WHITE)
+	for y in image.get_height():
+		for x in image.get_width():
+			var pixel := image.get_pixel(x, y)
+			if pixel.a >= 0.6:
+				out.set_pixel(x + BORDER, y + BORDER, Color(pixel, 1.0))
+	_sticker_art[id] = ImageTexture.create_from_image(out)
+	return _sticker_art[id]
+
+
+## Opens a box over the caption line to write in.
+func _edit_caption(file: String) -> void:
+	var box := Rect2()
+	for hit in _hits:
+		if hit[1] == "caption:" + file:
+			box = hit[0]
+	var photo: Dictionary = {}
+	for each in GameState.photos:
+		if each.file == file:
+			photo = each
+	if box.size == Vector2.ZERO or photo.is_empty():
+		return
+	_close_editor(true)
+	_editing = file
+	_editor = LineEdit.new()
+	_editor.text = photo.get("caption", "")
+	_editor.placeholder_text = "Write a caption…"
+	_editor.max_length = GameState.CAPTION_LENGTH
+	_editor.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_editor.position = box.position + Vector2(0, -4)
+	_editor.size = Vector2(box.size.x, 28)
+	_editor.text_submitted.connect(func(_text): _close_editor(true))
+	_editor.focus_exited.connect(func(): _close_editor(true))
+	_editor.gui_input.connect(func(event):
+		if event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
+			_close_editor(false)
+			accept_event())
+	add_child(_editor)
+	_editor.grab_focus()
+	_editor.select_all()
+	queue_redraw()
+
+
+## Closes the caption box, keeping what was written (`keep`) or not.
+func _close_editor(keep: bool) -> void:
+	if _editor == null:
+		return
+	var editor := _editor
+	_editor = null
+	if keep:
+		GameState.set_photo_caption(_editing, editor.text)
+		Sfx.play("paper")
+	_editing = ""
+	editor.queue_free()
+	queue_redraw()
 
 
 ## The album's title page, with a little road winding down it.
@@ -271,7 +424,12 @@ func _get_tooltip(at: Vector2) -> String:
 			return "Turn back a page"
 		"next":
 			return "Turn to the next page"
-		_:
+		var part:
+			if part.begins_with("caption:"):
+				return "Click to write a caption"
+			if part.begins_with("sticker:"):
+				var souvenir := Souvenirs.find(part.trim_prefix("sticker:"))
+				return "%s, from %s" % [souvenir.get("name", ""), souvenir.get("place", "")]
 			return "Open this photo"
 
 
@@ -290,6 +448,10 @@ func _gui_input(event: InputEvent) -> void:
 					turn(-1)
 				elif part == "next":
 					turn(1)
+				elif part.begins_with("caption:"):
+					_edit_caption(part.trim_prefix("caption:"))
+				elif part.begins_with("sticker:"):
+					pass
 				elif part != "":
 					OS.shell_open(part)
 				accept_event()

@@ -1341,6 +1341,21 @@ func test_photos() -> void:
 	var loaded := fresh()
 	loaded.load_game()
 	check(loaded.photos == state.photos, "photos are saved")
+	state.set_photo_caption("/photos/5.png", "  Our first stop!  ")
+	state.save_game()
+	loaded = fresh()
+	loaded.load_game()
+	check(loaded.photos[2].caption == "Our first stop!", "a photo's caption is kept, trimmed")
+	state.set_photo_caption("/photos/5.png", "x".repeat(200))
+	check(state.photos[2].caption.length() == state.CAPTION_LENGTH, "and cut to length")
+	var stick_pages := Scrapbook.pages_for([{file = "a", trip = "Route 66"}, {file = "b", trip = "Route 66"},
+			{file = "c", trip = "Route 66"}, {file = "d", trip = "Road to Hana"}])
+	var found := {}
+	for mark in Souvenirs.marks(Route.TRIPS[0]):
+		found[mark[1]] = true
+	var stuck := Scrapbook.stickers_for(stick_pages, found)
+	check(stuck.get(1, []).size() == 2 and stuck.get(2, []).size() == 2 and not stuck.has(3),
+			"each trip's pages get two of its souvenirs as stickers, and other trips' pages none")
 	state.free()
 	loaded.free()
 

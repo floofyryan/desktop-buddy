@@ -2342,9 +2342,31 @@ func _build_photos(list: VBoxContainer) -> void:
 		DirAccess.make_dir_recursive_absolute(Photo.folder())
 		OS.shell_open(Photo.folder()))
 	top.add_child(folder)
+	var save_pages := Button.new()
+	save_pages.text = "Save these pages"
+	save_pages.tooltip_text = "Save the two pages open in the scrapbook as a picture in your Pictures folder"
+	save_pages.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	top.add_child(save_pages)
 	_album = Scrapbook.new()
 	_album.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	list.add_child(_album)
+	var saved_row := HBoxContainer.new()
+	saved_row.add_theme_constant_override("separation", 10)
+	list.add_child(saved_row)
+	var pages_show := Button.new()
+	pages_show.text = "Show in folder"
+	pages_show.visible = false
+	var pages_note := _dim_label("")
+	pages_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	pages_note.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	saved_row.add_child(pages_note)
+	saved_row.add_child(pages_show)
+	save_pages.pressed.connect(func():
+		var copy := Scrapbook.new()
+		copy.open_at = _album.spread
+		copy.editable = false
+		_save_image(copy, Vector2(Scrapbook.WIDTH, Scrapbook.HEIGHT),
+				"Scrapbook pages %d-%d.png" % [_album.spread * 2, _album.spread * 2 + 1], pages_note, pages_show))
 	GameState.photo_taken.connect(func(_photo): _refresh_photos())
 	_refresh_photos()
 
@@ -2358,8 +2380,8 @@ func _refresh_photos() -> void:
 		_photo_note.text = "Your scrapbook. Press Take a photo (or right-click your buddy) to snap them on the road; " \
 				+ "each one is taped in under its trip, and saved in your Pictures folder, under Desktop Buddy."
 	else:
-		_photo_note.text = "%d photo%s, taped in by trip. Turn the pages with the arrows; click a photo to open it." \
-				% [count, "" if count == 1 else "s"]
+		_photo_note.text = ("%d photo%s, taped in by trip. Turn the pages with the arrows; click a photo to open it, " \
+				+ "or under it to write a caption.") % [count, "" if count == 1 else "s"]
 
 
 ## A sticker book of every road's sign: in colour once you've driven on it.

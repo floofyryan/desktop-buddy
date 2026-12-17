@@ -147,6 +147,7 @@ var trip_runs := []
 var trip_run := _new_run()
 ## Photos taken on the road, oldest first: {file, day, time, trip, place}.
 var photos := []
+const CAPTION_LENGTH := 60  ## the longest caption a photo can have
 ## How far each companion has come with you: pet id -> feet.
 var companion_feet := {}
 ## The odometer (feet) when the garage's food bowl was last filled: it's
@@ -1042,8 +1043,19 @@ func place_now() -> String:
 	return ("At %s" if best_gap < Route.FEET_PER_MILE else "Near %s") % best
 
 
+## Writes a caption under a photo in the scrapbook ("" to take it off).
+func set_photo_caption(file: String, caption: String) -> void:
+	for photo in photos:
+		if photo.file == file:
+			photo.caption = caption.strip_edges().left(CAPTION_LENGTH)
+			_dirty = true
+			return
+
+
 ## Remembers a photo just saved (the newest KEPT are kept in the save).
 func add_photo(photo: Dictionary) -> void:
+	if not photo.has("caption"):
+		photo.caption = ""
 	photos.append(photo)
 	if photos.size() > Photo.KEPT:
 		photos = photos.slice(photos.size() - Photo.KEPT)
@@ -1717,7 +1729,8 @@ func load_game() -> void:
 		for photo in saved_photos:
 			if photo is Dictionary and str(photo.get("file", "")) != "":
 				photos.append({file = str(photo.file), day = str(photo.get("day", "")), time = str(photo.get("time", "")),
-						trip = str(photo.get("trip", "")), place = str(photo.get("place", ""))})
+						trip = str(photo.get("trip", "")), place = str(photo.get("place", "")),
+						caption = str(photo.get("caption", "")).left(CAPTION_LENGTH)})
 	var saved_runs = data.get("trip_runs", [])
 	if saved_runs is Array:
 		for run in saved_runs:

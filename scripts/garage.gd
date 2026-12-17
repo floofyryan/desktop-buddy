@@ -66,6 +66,8 @@ var _summary_label: Label
 var _status_label: Label
 var _stats_labels := {}
 var _chart: DayChart
+var _calendar: KeyCalendar
+var _calendar_note: Label
 var _chart_note: Label
 ## Everything that needs refreshing when the trip or the loadout change.
 var _tiles: Array = []  # {tile, slot, item, status, art, hover}: clickable item cards
@@ -2901,7 +2903,7 @@ func _refresh_awards() -> void:
 
 
 func _build_stats_tab(tab: VBoxContainer) -> void:
-	var pages := _sub_pages(tab, ["Today", "Last 14 days", "Where I've been", "Year", "Journal"])
+	var pages := _sub_pages(tab, ["Today", "Last 14 days", "Calendar", "Where I've been", "Year", "Journal"])
 	var list: VBoxContainer = pages[0]
 	_add_heading(list, "Daily goal")
 	var goal_row := HBoxContainer.new()
@@ -2971,6 +2973,15 @@ func _build_stats_tab(tab: VBoxContainer) -> void:
 	list.add_child(_chart_note)
 
 	list = pages[2]
+	_add_heading(list, "A year of typing")
+	_calendar = KeyCalendar.new()
+	_calendar.tooltip_text = " "  # each day says its own (KeyCalendar._get_tooltip)
+	list.add_child(_calendar)
+	_calendar_note = _dim_label("")
+	_calendar_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	list.add_child(_calendar_note)
+
+	list = pages[3]
 	_add_heading(list, "Where I've been")
 	var travel_row := HBoxContainer.new()
 	travel_row.add_theme_constant_override("separation", 10)
@@ -2992,7 +3003,7 @@ func _build_stats_tab(tab: VBoxContainer) -> void:
 	_travel_saved.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	list.add_child(_travel_saved)
 
-	list = pages[3]
+	list = pages[4]
 	_add_heading(list, "Year in review")
 	var year_row := HBoxContainer.new()
 	year_row.add_theme_constant_override("separation", 10)
@@ -3760,6 +3771,8 @@ func _refresh_stats() -> void:
 	for key in values:
 		_stats_labels[key].text = values[key]
 	_chart.queue_redraw()
+	_calendar.queue_redraw()
+	_calendar_note.text = KeyCalendar.summary()
 
 
 static func _wpm_text(wpm: int) -> String:
@@ -3905,6 +3918,127 @@ class DayChart extends Control:
 				draw_string(font, Vector2(i * slot, bar.position.y - 4), text, HORIZONTAL_ALIGNMENT_CENTER, slot, 11)
 			draw_string(font, Vector2(i * slot, size.y - 4), days[i].right(2), HORIZONTAL_ALIGNMENT_CENTER, slot, 11,
 					UiTheme.DIM_TEXT)
+
+
+## The last year of typing, a square a day in weeks across, like a wall
+## calendar: the more you typed, the greener; full green where you met your
+## daily goal. Today has a gold ring, and the days of your streak a gold dot.
+class KeyCalendar extends Control:
+	const WEEKS := 53
+	const LEFT := 34.0  ## room for the weekday names
+	const TOP := 18.0  ## room for the month names
+	const GAP := 2.0
+	const LEGEND := 24.0
+	const MONTHS := ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+
+	func _init() -> void:
+		custom_minimum_size = Vector2(0, TOP + 7 * 15.0 + LEGEND)
+		resized.connect(func(): custom_minimum_size.y = TOP + 7 * cell() + LEGEND)
+
+	func cell() -> float:
+		return clampf(floorf((size.x - LEFT) / WEEKS), 8.0, 22.0)
+
+	## The day in week `week` (0 the oldest) and row `row` (0 Monday).
+	static func day_at(week: int, row: int, today := "") -> String:
+		today = today if today != "" else GameState.today()
+		var weekday: int = Time.get_datetime_dict_from_datetime_string(today + "T12:00:00", true).weekday
+		var monday := GameState.shift_day(today, -((weekday + 6) % 7))
+		return GameState.shift_day(monday, (week - (WEEKS - 1)) * 7 + row)
+
+	## How green a day is, 0 (none) to 4 (goal met).
+	static func level(day: String) -> int:
+		var keys: int = GameState.history.get(day, 0)
+		if keys <= 0:
+			return 0
+		if GameState.goal_days.has(day):
+			return 4
+		var goal: float = maxf(1.0, GameState.settings.daily_goal)
+		return 1 if keys < goal * 0.25 else (2 if keys < goal * 0.6 else 3)
+
+	## Days typed, the longest streak and the best day, over the year shown.
+	static func summary(today := "") -> String:
+		today = today if today != "" else GameState.today()
+		var typed := 0
+		var longest := 0
+		var run := 0
+		var goals := 0
+		for i in range(WEEKS * 7 - 1, -1, -1):
+			var day := GameState.shift_day(today, -i)
+			var keys: int = GameState.history.get(day, 0)
+			typed += 1 if keys > 0 else 0
+			goals += 1 if GameState.goal_days.has(day) else 0
+			run = run + 1 if keys >= GameState.STREAK_MIN_KEYS else 0
+			longest = maxi(longest, run)
+		if typed == 0:
+			return "Each square is a day. Type and they fill in green, full green on days you meet your daily goal."
+		return "%s typed in the last year, %s on goal · longest streak %s · streak now %s (%s+ keys a day)" % [
+				_count(typed), _count(goals), _count(longest), _count(GameState.streak()), Fmt.with_commas(GameState.STREAK_MIN_KEYS)]
+
+	static func _count(n: int) -> String:
+		return "1 day" if n == 1 else "%s days" % Fmt.with_commas(n)
+
+	func _colour(lvl: int) -> Color:
+		if lvl == 0:
+			return Color(1, 1, 1, 0.07)
+		return Color(UiTheme.GREEN, [0.0, 0.3, 0.5, 0.75, 1.0][lvl])
+
+	func _cell_rect(week: int, row: int) -> Rect2:
+		var c := cell()
+		return Rect2(LEFT + week * c, TOP + row * c, c - GAP, c - GAP)
+
+	func _get_tooltip(at: Vector2) -> String:
+		var c := cell()
+		var week := int((at.x - LEFT) / c)
+		var row := int((at.y - TOP) / c)
+		if week < 0 or week >= WEEKS or row < 0 or row > 6:
+			return ""
+		var day := day_at(week, row)
+		if day > GameState.today():
+			return ""
+		var keys: int = GameState.history.get(day, 0)
+		return "%s: %s%s" % [Fmt.date_text(day), "no typing" if keys == 0 else "%s keys" % Fmt.with_commas(keys),
+				", goal met" if GameState.goal_days.has(day) else ""]
+
+	func _draw() -> void:
+		var font := get_theme_default_font()
+		var today := GameState.today()
+		var c := cell()
+		var streak := GameState.streak()
+		var streak_from := GameState.shift_day(today if GameState.history.get(today, 0) >= GameState.STREAK_MIN_KEYS
+				else GameState.shift_day(today, -1), -(streak - 1)) if streak > 0 else "9999"
+		for row in [0, 2, 4]:
+			draw_string(font, Vector2(0, TOP + row * c + c - 3), ["Mon", "", "Wed", "", "Fri"][row],
+					HORIZONTAL_ALIGNMENT_LEFT, LEFT - 4, 11, UiTheme.DIM_TEXT)
+		var last_month := ""
+		for week in WEEKS:
+			var first := day_at(week, 0)
+			if first.substr(5, 2) != last_month:
+				last_month = first.substr(5, 2)
+				if week < WEEKS - 2:
+					draw_string(font, Vector2(LEFT + week * c, TOP - 5), MONTHS[int(last_month) - 1],
+							HORIZONTAL_ALIGNMENT_LEFT, -1, 11, UiTheme.DIM_TEXT)
+			for row in 7:
+				var day := day_at(week, row)
+				if day > today:
+					continue
+				var box := _cell_rect(week, row)
+				draw_rect(box, _colour(level(day)))
+				if day >= streak_from and day <= today and GameState.history.get(day, 0) >= GameState.STREAK_MIN_KEYS:
+					draw_rect(Rect2(box.get_center() - Vector2(1, 1), Vector2(2, 2)), UiTheme.GOLD)
+				if day == today:
+					draw_rect(box.grow(1), UiTheme.GOLD, false, 1.5)
+		# The key: less to more, and goal met.
+		var y := TOP + 7 * c + 6
+		var x := LEFT
+		draw_string(font, Vector2(x, y + 10), "Less", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, UiTheme.DIM_TEXT)
+		x += 30
+		for lvl in 5:
+			draw_rect(Rect2(x, y, 11, 11), _colour(lvl))
+			x += 14
+		draw_string(font, Vector2(x + 2, y + 10), "Goal met", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, UiTheme.DIM_TEXT)
+		x += 66
+		draw_rect(Rect2(x + 4, y + 4, 2, 2), UiTheme.GOLD)
+		draw_string(font, Vector2(x + 12, y + 10), "Your streak", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, UiTheme.DIM_TEXT)
 
 
 ## The whole collection on one page, to save as a picture and share: every

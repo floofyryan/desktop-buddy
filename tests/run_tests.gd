@@ -23,7 +23,7 @@ func _initialize() -> void:
 		"test_choose_next_trip", "test_long_jump_over_trips", "test_migrate_old_save", "test_remap_after_miles_change", "test_save_round_trip",
 		"test_backup_recovery", "test_rewards_from_earlier_stops", "test_daily_goal_once_a_day",
 		"test_roadside_event", "test_every_trip_is_sound", "test_weather", "test_holidays", "test_year_review",
-		"test_see_the_usa_needs_every_trip", "test_garage_filter", "test_travel_map", "test_states", "test_road_signs", "test_stop_card", "test_change_trip", "test_journal", "test_roads_and_towns", "test_town_signs", "test_award_order", "test_souvenirs", "test_terrain", "test_catalog_unique", "test_held_extras", "test_trip_runs", "test_export_import", "test_versions", "test_typing_speed", "test_palette", "test_own_trip", "test_backwards", "test_award_badges", "test_card_maps", "test_garage_room", "test_autostart_files", "test_volume_setting", "test_photos", "test_weekly", "test_decor", "test_odometer", "test_companions", "test_radio", "test_every_item_obtainable", "test_buddy_look",
+		"test_see_the_usa_needs_every_trip", "test_garage_filter", "test_travel_map", "test_states", "test_road_signs", "test_stop_card", "test_change_trip", "test_journal", "test_key_calendar", "test_roads_and_towns", "test_town_signs", "test_award_order", "test_souvenirs", "test_terrain", "test_catalog_unique", "test_held_extras", "test_trip_runs", "test_export_import", "test_versions", "test_typing_speed", "test_palette", "test_own_trip", "test_backwards", "test_award_badges", "test_card_maps", "test_garage_room", "test_autostart_files", "test_volume_setting", "test_photos", "test_weekly", "test_decor", "test_odometer", "test_companions", "test_radio", "test_every_item_obtainable", "test_buddy_look",
 	]:
 		_test = test
 		call(test)
@@ -734,6 +734,30 @@ func test_change_trip() -> void:
 	state.change_trip("route66")
 	check(state.trip_id == "gulf", "so it can't be swapped any more")
 	state.free()
+
+
+func test_key_calendar() -> void:
+	var calendar = load("res://scripts/garage.gd").KeyCalendar  # loaded late: it needs the autoloads
+	var state: Node = root.get_node("GameState")
+	var saved_history: Dictionary = state.history.duplicate()
+	var saved_goals: Dictionary = state.goal_days.duplicate()
+	var saved_goal: int = state.settings.daily_goal
+	# Thursday 17 December 2026: its week is the last column, Monday on top.
+	check(calendar.day_at(calendar.WEEKS - 1, 3, "2026-12-17") == "2026-12-17", "today is in the last week, on its weekday")
+	check(calendar.day_at(calendar.WEEKS - 1, 0, "2026-12-17") == "2026-12-14", "each week starts on a Monday")
+	check(calendar.day_at(0, 0, "2026-12-17") == "2025-12-15", "and the calendar goes back a year")
+	check(calendar.day_at(calendar.WEEKS - 1, 6, "2026-12-20") == "2026-12-20", "a Sunday is the bottom of its week")
+	state.history = {"2026-12-01": 100, "2026-12-02": 900, "2026-12-03": 1500, "2026-12-04": 2500}
+	state.goal_days = {"2026-12-04": true}
+	state.settings.daily_goal = 2000
+	check([calendar.level("2026-11-30"), calendar.level("2026-12-01"), calendar.level("2026-12-02"),
+			calendar.level("2026-12-03"), calendar.level("2026-12-04")] == [0, 1, 2, 3, 4], "greener the more you type, full on the goal")
+	var text: String = calendar.summary("2026-12-17")
+	check(text.contains("4 days typed") and text.contains("1 day on goal") and text.contains("longest streak 3 days"),
+			"the calendar sums up the year: %s" % text)
+	state.history = saved_history
+	state.goal_days = saved_goals
+	state.settings.daily_goal = saved_goal
 
 
 func test_journal() -> void:

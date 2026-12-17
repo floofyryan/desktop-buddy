@@ -300,9 +300,10 @@ func _ready() -> void:
 	# The Garage opens with the game, so there's always a window to find
 	# (the buddy itself is small, down by the taskbar).
 	if GameState.settings.garage_at_start and DisplayServer.get_name() != "headless":
-		get_tree().create_timer(0.2).timeout.connect(func():
-			open_garage()
-			_garage.say_where_buddy_is())
+		# Its code is read on another thread straight away, and the Garage
+		# opens once that's done, so the buddy isn't held up meanwhile.
+		ResourceLoader.load_threaded_request(GARAGE_PATH)
+		_open_garage_when_loaded()
 	if GameState.recovered_from_backup:
 		get_tree().create_timer(3.0).timeout.connect(say.bind("Our save got damaged, but I had a backup. Phew!", 5.0))
 
@@ -1268,6 +1269,17 @@ func _log_setup() -> void:
 
 
 ## The Garage's script: the one read ahead on another thread if it was.
+## Opens the Garage (saying where your buddy is) as soon as its code has
+## been read on its thread, checking every few frames until then.
+func _open_garage_when_loaded() -> void:
+	if ResourceLoader.load_threaded_get_status(GARAGE_PATH) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+		get_tree().create_timer(0.05).timeout.connect(_open_garage_when_loaded)
+		return
+	if _garage == null:
+		open_garage()
+		_garage.say_where_buddy_is()
+
+
 func _garage_script() -> GDScript:
 	if ResourceLoader.load_threaded_get_status(GARAGE_PATH) != ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
 		var script := ResourceLoader.load_threaded_get(GARAGE_PATH) as GDScript

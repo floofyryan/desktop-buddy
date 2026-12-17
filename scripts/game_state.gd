@@ -235,7 +235,12 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_update_combo(delta)
-	update_challenge()
+	if settings.paused and not challenge.is_empty():
+		# The clock stops with the trip: paused, a challenge just waits.
+		challenge.ends += delta
+		challenge.last_key += delta
+	else:
+		update_challenge()
 	_autosave_timer += delta
 	if _dirty and _autosave_timer >= AUTOSAVE_INTERVAL:
 		save_game()
@@ -1455,6 +1460,8 @@ func note_update(version: String) -> void:
 
 func set_setting(key: String, value) -> void:
 	settings[key] = value
+	if key == "challenges" and not value:
+		challenge = {}  # the one on now is called off, neither won nor lost
 	if key in ["high_contrast", "colour_blind"]:
 		UiTheme.apply_palette(settings.high_contrast, settings.colour_blind)
 	_dirty = true

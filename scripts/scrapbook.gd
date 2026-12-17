@@ -54,7 +54,8 @@ func _ready() -> void:
 ## at the newest page when a photo has been added.
 func refresh() -> void:
 	var newest: String = GameState.photos[-1].file if not GameState.photos.is_empty() else ""
-	var key := "%d %s" % [GameState.photos.size(), newest]
+	# Souvenirs found change the stickers, so they're in it too.
+	var key := "%d %s %d" % [GameState.photos.size(), newest, GameState.souvenirs_found().size()]
 	if key == _built_for:
 		return
 	_built_for = key

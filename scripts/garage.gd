@@ -916,7 +916,7 @@ func go_to_place(place: String) -> void:
 	if place == "review":
 		# The year just gone, to look back on.
 		Sfx.play("paper")
-		go_to([TAB_STATS, 3])
+		go_to([TAB_STATS, STATS_YEAR_PAGE])
 		_show_year(GameState.review_due())
 		return
 	if not to.has(place):
@@ -2939,8 +2939,12 @@ func _refresh_awards() -> void:
 		_awards_list.move_child(_awards_done, at)
 
 
+const STATS_PAGES := ["Today", "Last 14 days", "Calendar", "Where I've been", "Year", "Journal"]
+const STATS_YEAR_PAGE := 4  ## "Year", in STATS_PAGES
+
+
 func _build_stats_tab(tab: VBoxContainer) -> void:
-	var pages := _sub_pages(tab, ["Today", "Last 14 days", "Calendar", "Where I've been", "Year", "Journal"])
+	var pages := _sub_pages(tab, STATS_PAGES)
 	var list: VBoxContainer = pages[0]
 	_add_heading(list, "Daily goal")
 	var goal_row := HBoxContainer.new()

@@ -588,6 +588,8 @@ func test_holidays() -> void:
 
 
 func test_garage_filter() -> void:
+	var garage_script: GDScript = load("res://scripts/garage.gd")
+	check(garage_script.STATS_PAGES[garage_script.STATS_YEAR_PAGE] == "Year", "the year in review opens the Year page")
 	var garage: GDScript = load("res://scripts/garage.gd")
 	var options: Array = garage.filter_options()
 	var gulf := 4 + Route.TRIPS.find(Route.find_trip("gulf"))
@@ -1652,6 +1654,19 @@ func test_companions() -> void:
 	state._challenge_keys(5, 1.0)
 	state.update_challenge(5.0)
 	check(ended.back() == ["tunnel", false], "stalled in the tunnel")
+	# Paused, a challenge waits; switched off, it's called off.
+	var count_before := ended.size()
+	state.start_challenge("tunnel", state._now())
+	var ends: float = state.challenge.ends
+	state.settings.paused = true
+	state._autosave_timer = 0.0
+	state._process(5.0)
+	check(not state.challenge.is_empty() and is_equal_approx(state.challenge.ends, ends + 5.0),
+			"a paused challenge waits")
+	state.settings.paused = false
+	state.set_setting("challenges", false)
+	check(state.challenge.is_empty() and ended.size() == count_before, "switched off, it's called off quietly")
+	state.set_setting("challenges", true)
 	for id in Challenges.ALL:
 		check(Challenges.text(id).length() > 10 and Challenges.ALL[id].seconds > 0, "%s says what to do" % id)
 	# The year in review is due at the turn of the year, for a year you drove in.

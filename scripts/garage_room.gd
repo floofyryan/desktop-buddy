@@ -110,6 +110,25 @@ var _pet_in_bed := false  # your companion's gone to its bed
 var _bed_token := 0  # moves on each walk, so an old bedtime timer is ignored
 var _bed_armed := false
 var _boarding := ""  # the ride your buddy is walking to, to roll it out
+## On a rainy day your buddy potters about the garage once left standing a
+## while: [where to stand, what they say there] ("window" says what the
+## weather's doing).
+const POTTERING := [
+	[122.0, "window"],
+	[298.0, "*tightens a few bolts in the toolbox*"],
+	[828.0, "*dusts the souvenirs*"],
+	[480.0, "*traces a sunny-day drive on the map*"],
+	[613.0, "*tunes the radio to the weather*"],
+	[355.0, "*makes a list of places to go*"],
+]
+const POTTER_AFTER := 12.0
+const POTTER_SAY := 4.0
+const POTTER_PAPER := Color("fff8e8")
+var _pottering := -1  # the spot your buddy's pottering over to
+var _potter_next := 0
+var _potter_wait := 0.0
+var _potter_say := 0.0
+var _potter_line := ""
 const WALK_Y := 462.0  # where your buddy's feet are
 ## The room's pixel art (art/garage, painted by tools/make_garage.py) is a
 ## third of the room's size: each pixel is drawn ART units across.
@@ -171,6 +190,7 @@ func _ready() -> void:
 	life.wait_time = LIFE_STEP
 	life.autostart = true
 	life.timeout.connect(_redraw)
+	life.timeout.connect(func(): _potter_tick(LIFE_STEP))
 	add_child(life)
 	set_process(false)
 	mouse_exited.connect(func():
@@ -247,8 +267,77 @@ func _place_walker() -> void:
 func walk_to(x: float) -> void:
 	if _walker == null or _boarding != "":
 		return
+	_stop_pottering()
 	_walk_to = clampf(x, 40.0, DESIGN.x - 40.0)
 	set_process(true)
+
+
+## Whether it's a day for staying in: raining, storming or snowing outside.
+func rainy_day() -> bool:
+	return _outside_weather(Scenery.hour()) in ["rain", "storm", "snow"]
+
+
+func _stop_pottering() -> void:
+	_pottering = -1
+	_potter_wait = 0.0
+	if _potter_line != "":
+		_potter_line = ""
+		queue_redraw()
+
+
+## Pottering about on a rainy day: after POTTER_AFTER seconds standing
+## still, off your buddy goes to the next thing in POTTERING, says what
+## they're up to for POTTER_SAY seconds, and then waits again.
+func _potter_tick(step: float) -> void:
+	if _walker == null or not _walker.visible or picking or _boarding != "" or not visible \
+			or not rainy_day():
+		_stop_pottering()
+		return
+	if absf(_walk_to - _walk_x) > 0.5:
+		return  # still on the way
+	if _pottering >= 0:
+		_potter_line = potter_line(_pottering, _outside_weather(Scenery.hour()))
+		_potter_say = POTTER_SAY
+		_pottering = -1
+		queue_redraw()
+		return
+	if _potter_say > 0.0:
+		_potter_say -= step
+		if _potter_say <= 0.0:
+			_potter_line = ""
+			queue_redraw()
+		return
+	_potter_wait += step
+	if _potter_wait >= POTTER_AFTER:
+		_potter_wait = 0.0
+		_pottering = _potter_next % POTTERING.size()
+		_potter_next += 1
+		_walk_to = POTTERING[_pottering][0]
+		set_process(true)
+
+
+## What your buddy says at pottering spot `index`, in `weather` outside.
+static func potter_line(index: int, weather: String) -> String:
+	var line: String = POTTERING[index][1]
+	if line == "window":
+		return {storm = "*counts the seconds after the lightning*", snow = "*watches the snow come down*"}.get(
+				weather, "*watches the rain run down the glass*")
+	return line
+
+
+func _draw_potter_line() -> void:
+	if _potter_line == "" or _walker == null or not _walker.visible:
+		return
+	var font := _font()
+	var width := font.get_string_size(_potter_line, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
+	var x := clampf(_walk_x, width / 2.0 + 10.0, DESIGN.x - width / 2.0 - 10.0)
+	var box := Rect2(x - width / 2.0 - 7.0, WALK_Y - 126.0, width + 14.0, 22.0)
+	draw_rect(box, Color(POTTER_PAPER, 0.95))
+	draw_rect(box, UiTheme.OUTLINE, false, 2.0)
+	draw_colored_polygon(PackedVector2Array([Vector2(_walk_x - 5, box.end.y), Vector2(_walk_x + 5, box.end.y),
+			Vector2(_walk_x, box.end.y + 7)]), Color(POTTER_PAPER, 0.95))
+	draw_string(font, Vector2(box.position.x + 7.0, box.end.y - 6.0), _potter_line, HORIZONTAL_ALIGNMENT_LEFT, -1, 13,
+			UiTheme.INK)
 
 
 func _redraw() -> void:
@@ -972,6 +1061,7 @@ func _draw() -> void:
 	_draw_trip_hover()
 	_draw_picker()
 	_draw_caption()
+	_draw_potter_line()
 	_draw_spotlight()
 	draw_set_transform(Vector2.ZERO)
 

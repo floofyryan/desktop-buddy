@@ -1258,6 +1258,26 @@ func test_card_maps() -> void:
 ## bay, and nothing sits on top of anything else.
 func test_garage_room() -> void:
 	var room: GDScript = load("res://scripts/garage_room.gd")
+	# A rainy day: left standing, your buddy potters off to the window.
+	OS.set_environment("DESKTOP_BUDDY_WEATHER", "rain")
+	var potter: Control = room.new()
+	potter.set_walker(Control.new())
+	potter._potter_tick(1.0)
+	check(potter._pottering == -1, "no pottering straight away")
+	potter._potter_tick(room.POTTER_AFTER)
+	check(potter._pottering == 0 and potter._walk_to == room.POTTERING[0][0], "then off to the window")
+	potter._walk_x = potter._walk_to
+	potter._potter_tick(0.1)
+	check(potter._potter_line == "*watches the rain run down the glass*", "watching the rain: %s" % potter._potter_line)
+	potter.walk_to(500.0)
+	check(potter._potter_line == "" and potter._pottering == -1, "walking somewhere else stops the pottering")
+	check(room.potter_line(0, "snow") == "*watches the snow come down*" and room.potter_line(1, "rain").begins_with("*"),
+			"what they say depends on the weather")
+	OS.set_environment("DESKTOP_BUDDY_WEATHER", "clear")
+	potter._potter_tick(room.POTTER_AFTER * 2.0)
+	check(potter._pottering == -1, "no pottering on a dry day")
+	OS.unset_environment("DESKTOP_BUDDY_WEATHER")
+	potter.queue_free()
 	var places: Array = room.souvenir_places()
 	var souvenirs: Array = Souvenirs.reachable()
 	check(places.size() == souvenirs.size(), "a spot for each of the %d souvenirs (%d)" % [souvenirs.size(), places.size()])

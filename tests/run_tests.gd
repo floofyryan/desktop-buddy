@@ -1471,6 +1471,19 @@ func test_weekly() -> void:
 		kinds[picked.kind] = true
 		week = _game_state.shift_day(week, 7)
 	check(kinds.size() == Weekly.KINDS.size(), "every kind of challenge comes up: %s" % [kinds.keys()])
+	# Each season names its weeks, and has an award with a paint.
+	check(Weekly.season_of("2026-04-06") == "spring" and Weekly.season_of("2026-07-13") == "summer"
+			and Weekly.season_of("2026-10-05") == "autumn" and Weekly.season_of("2026-12-14") == "winter", "the weeks' seasons")
+	check(Weekly.pick("2026-04-06", 2500).name == "Petal Sprint" and Weekly.pick("2026-12-14", 2500).name == "Snow Day",
+			"a challenge is named for its season")
+	var scenery: GDScript = load("res://scripts/scenery.gd")
+	for month in range(1, 13):
+		check(Weekly.season_of("2026-%02d-01" % month) == scenery.season(month), "month %d is in the same season as outdoors" % month)
+	for season in Weekly.SEASONS:
+		var award: Dictionary = Catalog.achievement_for(Weekly.SEASONS[season].paint)
+		check(award.get("stat", "") == "weeks_" + season, "%s's paint is won by a week in %s" % [season, season])
+	check(Weekly.done_in("winter", {"2026-12-14": true, "2027-01-04": true, "2026-07-13": true}) == 2, "weeks done each season")
+
 	# Progress counts only the days of the week.
 	var history := {"2026-12-13": 9000, "2026-12-14": 3000, "2026-12-15": 400, "2026-12-16": 6000, "2026-12-21": 9000}
 	var goals := {"2026-12-13": true, "2026-12-14": true, "2026-12-16": true}

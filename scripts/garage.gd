@@ -3804,7 +3804,7 @@ func _refresh_goal() -> void:
 
 func _refresh_weekly() -> void:
 	var week := GameState.weekly()
-	_week_label.text = "%s%s" % [week.text, " · Done!" if week.done else ""]
+	_week_label.text = "%s: %s%s" % [week.name, week.text, " · Done!" if week.done else ""]
 	_week_label.add_theme_color_override("font_color", UiTheme.GREEN if week.done else UiTheme.TEXT)
 	_week_bar.value = 100.0 * mini(week.progress, week.target) / week.target
 	_week_bar.add_theme_stylebox_override("fill", UiTheme.bar_fill(UiTheme.GREEN if week.done else UiTheme.GOLD))
@@ -3814,6 +3814,10 @@ func _refresh_weekly() -> void:
 		note += "Done this week, for +%s ft. " % Fmt.with_commas(week.bonus)
 	else:
 		note += "%s left, worth +%s ft. " % [_days(left), Fmt.with_commas(week.bonus)]
+	var season: String = week.season
+	var seasonal: Dictionary = Catalog.find_any(Weekly.SEASONS[season].paint)
+	if Weekly.done_in(season, GameState.weeks_done) == 0:
+		note += "Your first one this %s earns the %s paint. " % [season, seasonal.get("name", "")]
 	_week_note.text = note + "A new challenge every Monday. Weekly challenges done: %d." % GameState.weeks_done.size()
 
 

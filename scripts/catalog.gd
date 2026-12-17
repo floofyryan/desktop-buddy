@@ -489,6 +489,10 @@ const PAINTS := [
 	{id = "paint_tuolumne", name = "Tuolumne Meadows", color = "8aa85a"},
 	{id = "paint_olmsted", name = "Olmsted Granite", color = "b8b2a6"},
 	{id = "paint_halfdome", name = "Half Dome Alpenglow", color = "e8946a"},
+	{id = "paint_petal", name = "Cherry Petal", color = "f4b8c8"},
+	{id = "paint_fairground", name = "Fairground Red", color = "e04a3a"},
+	{id = "paint_leafpile", name = "Leaf Pile", color = "d2782e"},
+	{id = "paint_snowday", name = "Snow Day", color = "cfe0f0"},
 	{id = "paint_rainbow", name = "Rainbow", color = "rainbow"},
 ]
 
@@ -611,6 +615,10 @@ const ACHIEVEMENTS := [
 	{id = "all_trips", name = "See the USA", desc = "Finish every trip at least once", stat = "trips_seen", goal = -1, item = "hat_stars"},
 	{id = "weeks_1", name = "Challenge Accepted", desc = "Do a weekly challenge", stat = "weeks", goal = 1, feet = 10000},
 	{id = "weeks_10", name = "Week After Week", desc = "Do 10 weekly challenges", stat = "weeks", goal = 10, item = "paint_weekender"},
+	{id = "weeks_spring", name = "Petal Sprint", desc = "Do a weekly challenge in the spring (April or May)", stat = "weeks_spring", goal = 1, item = "paint_petal"},
+	{id = "weeks_summer", name = "Fair Tickets", desc = "Do a weekly challenge in the summer (June to August)", stat = "weeks_summer", goal = 1, item = "paint_fairground"},
+	{id = "weeks_autumn", name = "Leaf Pile", desc = "Do a weekly challenge in the autumn (September to November)", stat = "weeks_autumn", goal = 1, item = "paint_leafpile"},
+	{id = "weeks_winter", name = "Snow Day", desc = "Do a weekly challenge in the winter (December to March)", stat = "weeks_winter", goal = 1, item = "paint_snowday"},
 	{id = "states_5", name = "State Line", desc = "Pass a stop in 5 different states", stat = "states", goal = 5, feet = 5000},
 	{id = "states_10", name = "State Hopper", desc = "Pass a stop in 10 different states", stat = "states", goal = 10, item = "decal_stickers"},
 	{id = "states_20", name = "Across America", desc = "Pass a stop in 20 different states", stat = "states", goal = 20, item = "paint_atlas"},

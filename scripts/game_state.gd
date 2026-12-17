@@ -1396,6 +1396,8 @@ func stat_value(stat: String) -> int:
 			return goal_streak()
 		"weeks":
 			return weeks_done.size()
+		var other when other.begins_with("weeks_"):
+			return Weekly.done_in(other.trim_prefix("weeks_"), weeks_done)
 		"items_owned":
 			return owned.keys().filter(func(id): return not id.begins_with("engine_")).size()
 		"trips":

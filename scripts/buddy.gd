@@ -280,7 +280,7 @@ func _ready() -> void:
 		_celebrate(text, "achievement"))
 	GameState.weekly_done.connect(func(bonus, _weeks):
 		get_tree().create_timer(2.0).timeout.connect(
-				_celebrate.bind("Weekly challenge done! +%s ft" % Fmt.with_commas(bonus), "achievement")))
+				_celebrate.bind("%s done! +%s ft" % [GameState.weekly().get("name", "Weekly challenge"), Fmt.with_commas(bonus)], "achievement")))
 	GameState.decor_earned.connect(func(keys: Array):
 		var names := keys.map(func(key): return Decor.by_key(key).name)
 		var text := "New for the garage: %s!" % (names[0] if names.size() == 1 else "%s and %d more" % [names[0], names.size() - 1])

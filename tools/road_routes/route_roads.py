@@ -55,7 +55,7 @@ PREFER = {
                  ('name', 'Virginia Dare Trail'), ('name', 'Croatan Highway')],
     'lincoln': [US(30), ('US:NJ', '27'), US(1), ('US:IL', '38'), ('US:IL', '31'), I(80), US(93), ('US:US:Alternate', '93'),
                 US(50), ('name', 'Lincoln Highway'), ('name', 'Lincoln Way'), ('name', 'Geary'), ('name', 'Lancaster Avenue')],
-    'alaska': [('name', 'Alaska Highway'), ('name', 'Richardson Highway'), ('CA:BC', '97'), ('CA:YT', '1'), ('US:AK', '2')],
+    'alaska': [('CA:BC', '97'), ('CA:YT', '1'), ('US:AK', '2'), ('name', 'Alaska Highway'), ('name', 'Richardson Highway')],
     'bigsky': [US(89), US(191), US(26), US(287), ('name', 'Teton Park Road'), ('name', 'Grand Loop Road'),
                ('name', 'Norris Canyon Road'), ('name', 'Dunraven'), US(212), I(90), US(12), US(287), ('US:MT', '200'),
                US(93), ('US:MT', '35'), US(2), ('name', 'Going-to-the-Sun Road'), ('name', 'Going to the Sun Road')],

@@ -2301,11 +2301,9 @@ func _build_postcards_tab(tab: VBoxContainer) -> void:
 	GameState.dish_eaten.connect(func(_d, _f): board.queue_redraw())
 
 
-## The photos you've taken on the road, newest first.
-var _photo_grid: GridContainer
+## The photos you've taken on the road, taped into a scrapbook by trip.
 var _photo_note: Label
-var _photo_shown := ""  ## the photos the grid was built for: "<count> <newest file>"
-const PHOTOS_SHOWN := 24
+var _album: Scrapbook
 
 
 func _build_photos(list: VBoxContainer) -> void:
@@ -2332,61 +2330,24 @@ func _build_photos(list: VBoxContainer) -> void:
 		DirAccess.make_dir_recursive_absolute(Photo.folder())
 		OS.shell_open(Photo.folder()))
 	top.add_child(folder)
-	_photo_grid = GridContainer.new()
-	_photo_grid.columns = 2
-	_photo_grid.add_theme_constant_override("h_separation", 14)
-	_photo_grid.add_theme_constant_override("v_separation", 14)
-	_photo_grid.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	list.add_child(_photo_grid)
+	_album = Scrapbook.new()
+	_album.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	list.add_child(_album)
 	GameState.photo_taken.connect(func(_photo): _refresh_photos())
 	_refresh_photos()
 
 
 func _refresh_photos() -> void:
-	# Kept to the newest few hundred, so the count can stay the same: go by the newest file.
-	var newest: String = GameState.photos[-1].file if not GameState.photos.is_empty() else ""
-	if _photo_grid == null or _photo_shown == "%d %s" % [GameState.photos.size(), newest]:
+	if _album == null:
 		return
-	_photo_shown = "%d %s" % [GameState.photos.size(), newest]
-	for child in _photo_grid.get_children():
-		child.queue_free()
-	var shown := 0
-	var missing := 0
-	for i in range(GameState.photos.size() - 1, -1, -1):
-		if shown >= PHOTOS_SHOWN:
-			break
-		var photo: Dictionary = GameState.photos[i]
-		var image := Image.load_from_file(photo.file) if FileAccess.file_exists(photo.file) else null
-		if image == null:
-			missing += 1
-			continue
-		shown += 1
-		var holder := VBoxContainer.new()
-		holder.add_theme_constant_override("separation", 2)
-		_photo_grid.add_child(holder)
-		var view := TextureButton.new()
-		view.texture_normal = ImageTexture.create_from_image(image)
-		view.ignore_texture_size = true
-		view.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
-		view.custom_minimum_size = Vector2(300, 300.0 * image.get_height() / image.get_width())
-		view.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-		view.tooltip_text = "Open this photo"
-		view.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-		view.pressed.connect(func(): OS.shell_open(photo.file))
-		holder.add_child(view)
-		var note := _dim_label("%s · %s" % [photo.place, Fmt.date_text(photo.day)] if photo.day else photo.place)
-		note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		note.custom_minimum_size.x = 300
-		holder.add_child(note)
-	if GameState.photos.is_empty():
-		_photo_note.text = "No photos yet. Press Take a photo (or right-click your buddy) to snap them on the road, " \
-				+ "framed with where and when. They're saved in your Pictures folder, under Desktop Buddy."
+	_album.refresh()
+	var count := _album.photo_count()
+	if count == 0:
+		_photo_note.text = "Your scrapbook. Press Take a photo (or right-click your buddy) to snap them on the road; " \
+				+ "each one is taped in under its trip, and saved in your Pictures folder, under Desktop Buddy."
 	else:
-		var count := GameState.photos.size() - missing
-		_photo_note.text = "%d photo%s. Click one to open it." % [count, "" if count == 1 else "s"]
-		if count > shown:
-			_photo_note.text += " The newest %d are here; the rest are in the folder." % shown
+		_photo_note.text = "%d photo%s, taped in by trip. Turn the pages with the arrows; click a photo to open it." \
+				% [count, "" if count == 1 else "s"]
 
 
 ## A sticker book of every road's sign: in colour once you've driven on it.

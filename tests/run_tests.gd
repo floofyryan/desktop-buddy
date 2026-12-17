@@ -23,7 +23,7 @@ func _initialize() -> void:
 		"test_choose_next_trip", "test_long_jump_over_trips", "test_migrate_old_save", "test_remap_after_miles_change", "test_save_round_trip",
 		"test_backup_recovery", "test_rewards_from_earlier_stops", "test_daily_goal_once_a_day",
 		"test_roadside_event", "test_every_trip_is_sound", "test_weather", "test_holidays", "test_year_review",
-		"test_see_the_usa_needs_every_trip", "test_garage_filter", "test_travel_map", "test_states", "test_road_signs", "test_stop_card", "test_change_trip", "test_journal", "test_key_calendar", "test_roads_and_towns", "test_town_signs", "test_award_order", "test_souvenirs", "test_terrain", "test_catalog_unique", "test_held_extras", "test_trip_runs", "test_export_import", "test_versions", "test_typing_speed", "test_palette", "test_own_trip", "test_backwards", "test_award_badges", "test_card_maps", "test_garage_room", "test_autostart_files", "test_volume_setting", "test_photos", "test_weekly", "test_decor", "test_odometer", "test_companions", "test_radio", "test_every_item_obtainable", "test_buddy_look",
+		"test_see_the_usa_needs_every_trip", "test_garage_filter", "test_travel_map", "test_states", "test_road_signs", "test_stop_card", "test_change_trip", "test_journal", "test_key_calendar", "test_roads_and_towns", "test_town_signs", "test_award_order", "test_souvenirs", "test_terrain", "test_catalog_unique", "test_held_extras", "test_trip_runs", "test_export_import", "test_versions", "test_typing_speed", "test_palette", "test_own_trip", "test_backwards", "test_award_badges", "test_card_maps", "test_garage_room", "test_autostart_files", "test_volume_setting", "test_photos", "test_scrapbook", "test_weekly", "test_decor", "test_odometer", "test_companions", "test_radio", "test_every_item_obtainable", "test_buddy_look",
 	]:
 		_test = test
 		call(test)
@@ -1253,6 +1253,19 @@ func test_volume_setting() -> void:
 	check(loaded.settings.volume == 1.0, "a volume out of range is kept in range")
 	state.free()
 	loaded.free()
+
+
+func test_scrapbook() -> void:
+	var photos := []
+	for trip in ["Route 66", "Route 66", "Route 66", "Road to Hana", "Route 66"]:
+		photos.append({file = "/p.png", trip = trip, place = "At Paia, HI", day = "2026-12-15"})
+	var pages := Scrapbook.pages_for(photos)
+	check(pages.size() == 5 and pages[0].get("title", false), "a title page, then the photos' pages")
+	check(pages[1].first and pages[1].photos.size() == Scrapbook.PER_PAGE, "a trip's first page is full before the next")
+	check(not pages[2].first and pages[2].trip == "Route 66", "a trip's later page carries on under it")
+	check(pages[3].first and pages[3].trip == "Road to Hana", "a new trip starts a new page")
+	check(pages[4].first and pages[4].trip == "Route 66", "back on an earlier trip starts a page again")
+	check(Scrapbook.pages_for([]).size() == 1, "an empty album is just the title page")
 
 
 func test_photos() -> void:

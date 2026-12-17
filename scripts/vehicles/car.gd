@@ -11,6 +11,7 @@ func setup() -> void:
 	front = load_frames("car", "front")
 	origin = Vector2(8, 28)
 	pilot_at = Vector2(11, 24)
+	hold_up = Vector2(1, -5)  # the front hand, over the side
 	body = Rect2(8, 27, 32, 21)
 	pivot = Vector2(24, 38)
 	exhaust = Vector2(8, 42)

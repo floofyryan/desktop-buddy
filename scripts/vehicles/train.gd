@@ -14,6 +14,7 @@ func setup() -> void:
 	back = load_frames("train", "back")
 	front = load_frames("train", "front")
 	pilot_at = Vector2(4, 22)
+	hold_up = Vector2(1, -1.5)  # the front hand, over the side
 	exhaust = STACK
 	headlight = Vector2(37.5, 34.75)
 	speed = 60.0

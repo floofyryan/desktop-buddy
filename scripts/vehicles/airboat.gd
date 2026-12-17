@@ -9,6 +9,7 @@ var _spin := 0.0
 
 func setup() -> void:
 	super()
+	hold_up = Vector2.ZERO  # stands up, hands in view
 	back = load_frames("airboat", "back")
 	front = load_frames("airboat", "front")
 	pilot_at = Vector2(26, 20)

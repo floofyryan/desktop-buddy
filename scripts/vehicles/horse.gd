@@ -18,6 +18,7 @@ func setup() -> void:
 	body = Rect2(4, 21, 40, 27)
 	pivot = Vector2(24, 47)
 	pilot_at = Vector2(13, 16)
+	hold_up = Vector2(1, -5)  # the front hand, over the side
 	exhaust = Vector2(12, 47)
 	headlight = Vector2.ZERO
 	speed = 60.0

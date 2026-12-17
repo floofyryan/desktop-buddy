@@ -42,6 +42,10 @@ const DEFAULT := {
 const BLINK := preload("res://art/pilot_blink.png")
 const BODY := preload("res://art/pilot_idle.png")
 const HANDS := preload("res://art/look/hands.png")
+## The back hand alone, and the front one outlined all round, for holding
+## things up while seated (see hold_up in draw_pilot).
+const HAND_BACK := preload("res://art/look/hand_back.png")
+const HAND_UP := preload("res://art/look/hand_up.png")
 
 static var _textures := {}
 
@@ -95,7 +99,9 @@ static func outfit_of(items: Array) -> Dictionary:
 		match slot:
 			"hat": outfit.perch = item.get("perch", false)
 			"suit": outfit.suit_tint = item.get("tint", false)
-			"extra": outfit.extra_behind = item.get("behind", false)
+			"extra":
+				outfit.extra_behind = item.get("behind", false)
+				outfit.extra_hold = item.get("hold", "")
 	return outfit
 
 
@@ -137,9 +143,12 @@ static func random() -> Dictionary:
 ## to front. `body` is the body frame (standing, breathing or walking), drawn
 ## at `at`; everything on the head is drawn at `worn` (which dips when
 ## breathing). outfit: from outfit_of(): {hat, suit, extra: Texture2D,
-## perch, suit_tint, extra_behind: bool}, any of them missing.
+## perch, suit_tint, extra_behind: bool, extra_hold: String}, any of them
+## missing. `hold_up` is where a ride (seated, hiding the hands) wants the
+## front hand: an extra held "up" goes there with it, so it shows over the
+## side, and one that's "stow"ed is put away.
 static func draw_pilot(draw: Callable, look: Dictionary, body: Texture2D, at: Vector2, worn: Vector2,
-		blinking: bool, outfit: Dictionary) -> void:
+		blinking: bool, outfit: Dictionary, hold_up := Vector2.ZERO) -> void:
 	var skin := skin_color(look)
 	var hair := hair_color(look)
 	var white := Color.WHITE
@@ -165,11 +174,19 @@ static func draw_pilot(draw: Callable, look: Dictionary, body: Texture2D, at: Ve
 		draw.call(outfit.suit, worn, clothes_color(look) if outfit.get("suit_tint", false) else white)
 	_part(draw, "glasses_" + look.glasses, worn, white)
 	var held: bool = outfit.get("extra") != null and not outfit.get("extra_behind", false)
-	if held:
-		draw.call(outfit.extra, worn, white)
-	# The hands go over clothes and over anything held, so fingers wrap round it.
-	if outfit.get("suit") or held:
-		draw.call(HANDS, worn, skin)
+	var hold: String = outfit.get("extra_hold", "") if hold_up != Vector2.ZERO else ""
+	if held and hold == "stow":
+		held = false
+	if held and hold == "up":
+		draw.call(HAND_BACK, worn, skin)
+		draw.call(outfit.extra, worn + hold_up, white)
+		draw.call(HAND_UP, worn + hold_up, skin)
+	else:
+		if held:
+			draw.call(outfit.extra, worn, white)
+		# The hands go over clothes and over anything held, so fingers wrap round it.
+		if outfit.get("suit") or held:
+			draw.call(HANDS, worn, skin)
 	_part(draw, "hair_%s%s" % [style, "_hat" if hat and not perch else ""], worn, hair)
 	if hat:
 		var lift: float = HAT_LIFT.get(style, 0) if perch else 0

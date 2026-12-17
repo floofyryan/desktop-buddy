@@ -19,6 +19,7 @@ func setup() -> void:
 	front = load_frames("spaceship", "front")
 	origin = Vector2(8, 18)
 	pilot_at = Vector2(16, 13)
+	hold_up = Vector2(1, -5)  # the front hand, over the side
 	body = Rect2(8, 14, 32, 21)
 	pivot = Vector2(24, 26)
 	exhaust = Vector2(24, 34)

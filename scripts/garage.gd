@@ -4419,6 +4419,14 @@ class TripCard extends Control:
 			for via in stop.get("via", []):
 				road.append(_at(via[1], via[0]))
 			road.append(_at(stop.lon, stop.lat))
+		# A road too short to see at this size (the Road to Hana) gets a
+		# ring round it, so you can find it.
+		var span := Rect2(road[0], Vector2.ZERO)
+		for point in road:
+			span = span.expand(point)
+		if span.size.length() < 10.0:
+			draw_arc(span.get_center(), 8.0, 0.0, TAU, 24, Color(UiTheme.OUTLINE, 0.6), 3.0, true)
+			draw_arc(span.get_center(), 8.0, 0.0, TAU, 24, ROAD, 1.5, true)
 		TripMap.draw_round_line(self, road, Color(UiTheme.OUTLINE, 0.6), 4.0)
 		TripMap.draw_round_line(self, road, ROAD, 2.0)
 		draw_circle(road[0], 3.0, UiTheme.OUTLINE)
@@ -4438,8 +4446,13 @@ class TripCard extends Control:
 		var font := get_theme_default_font()
 		draw_string(bold, Vector2(10, MAP.end.y + 20), trip.name, HORIZONTAL_ALIGNMENT_LEFT, SIZE.x - 20, 14,
 				UiTheme.GOLD if chosen else UiTheme.TEXT)
-		draw_string(font, Vector2(10, MAP.end.y + 37), "%s to %s · %s mi" % [trip.from, trip.to,
-				Fmt.with_commas(trip.stops[-1].miles)], HORIZONTAL_ALIGNMENT_LEFT, SIZE.x - 20, 12, UiTheme.DIM_TEXT)
+		# The ends and the length, smaller if it's a long one, so the miles
+		# are never cut off.
+		var line := "%s to %s · %s mi" % [trip.from, trip.to, Fmt.with_commas(trip.stops[-1].miles)]
+		var line_size := 12
+		while line_size > 9 and font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, line_size).x > SIZE.x - 20:
+			line_size -= 1
+		draw_string(font, Vector2(10, MAP.end.y + 37), line, HORIZONTAL_ALIGNMENT_LEFT, SIZE.x - 20, line_size, UiTheme.DIM_TEXT)
 		var rewards := 0
 		var owned := 0
 		for stop in trip.stops:

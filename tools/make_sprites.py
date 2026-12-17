@@ -179,6 +179,30 @@ def pilot_hands(skin=SKIN_GREYS):
     return sp
 
 
+def pilot_hand_back(skin=SKIN_GREYS):
+    """The back hand alone, for when the front one is raised (see below)."""
+    sp = Sprite(PILOT_W, PILOT_H)
+    u = sp.s
+    torso = u.rect(10, 28, 23.5, 38, r=3)
+    hand = u.circle(10, 36.2, 2)
+    sp.put(hand & ~torso, skin[0])
+    sp.put(outline_of(hand) & ~torso, OUTLINE)
+    return sp
+
+
+def pilot_hand_up(skin=SKIN_GREYS):
+    """The front hand alone, outlined all round, in the same place as in
+    pilot_hands(): seated in a ride, the game draws it raised (with what it
+    holds) so it shows over the door or the rail."""
+    sp = Sprite(PILOT_W, PILOT_H)
+    u = sp.s
+    hand = u.circle(22.9, 36.4, 2.1)
+    sp.put(hand, skin[1])
+    sp.put(hand & u.below(37.4) & u.left_of(23.5), skin[0])
+    sp.put(outline_of(hand), OUTLINE)
+    return sp
+
+
 def pilot(legs=(0, 0), breathe=False, skin=SKIN_GREYS):
     sp = Sprite(PILOT_W, PILOT_H)
     pilot_body(sp, legs, breathe, skin)
@@ -2748,13 +2772,23 @@ SURF_W, SURF_H = 64, 14
 def surfboard():
     sp = Sprite(SURF_W, SURF_H)
     s = sp.s
-    # The fin under the tail, then the board with a pointed nose and a
-    # stripe down the middle.
-    sp.fill(s.poly([(7, 6), (14, 6), (9, 13)]), "rubber", mode="flat")
-    board = s.poly([(4, 1.5), (40, 0.5), (56, 1.5), (63.5, 3.5), (57, 6), (40, 7), (4, 6.5), (1, 4)])
-    sp.fill(board, "paint", mode="hcyl", radius=2)
-    sp.fill(board & s.rect(3, 3, 59, 4.6), "white", mode="flat", outline=False)
-    sp.put(board & s.rect(3, 1.8, 58, 2.6), PAINT[4], paint=True)
+    # The fin under the tail (mostly under the water), then the board: a flat
+    # deck with the nose rocking up at the front, round rails, two stripes
+    # across near the nose, a black traction pad on the tail and its leash
+    # plug.
+    sp.fill(s.poly([(5, 5), (12, 5.5), (8, 13), (6, 12)]), "rubber", mode="flat")
+    board = s.poly([(0.6, 3.6), (3, 2), (12, 1.5), (40, 1.4), (52, 1.6), (58, 1.0), (62, 0.2), (63.8, 0.4),
+                    (63, 2), (58, 4.4), (48, 6.4), (30, 7), (10, 7), (3, 6.4), (0.4, 5)])
+    sp.fill(board, "paint", mode="hcyl", radius=2, bias=0.1)
+    # The rail: the lower edge in shadow, a bright line along the deck.
+    sp.put(board & ~edge(board) & s.halfplane(0, 5.4, 64, 4.6), PAINT[1], paint=True)
+    sp.put(board & ~edge(board) & s.rect(2, 2, 57, 2.8), PAINT[4], paint=True)
+    for x0, w in ((44, 2), (47.5, 1)):
+        sp.put(board & ~edge(board) & s.rect(x0, 0, x0 + w, 8), RAMPS["white"][3])
+    pad = board & ~edge(board) & s.rect(1.5, 2.5, 10.5, 3.6)
+    sp.put(pad, RAMPS["rubber"][3])
+    sp.px([(3, 3), (6, 3), (9, 3)], RAMPS["rubber"][2])
+    sp.px([(2, 4)], RAMPS["steel"][3])
     return sp
 
 
@@ -2917,14 +2951,20 @@ def tube_back():
     s = sp.s
     ring = s.ellipse(26, 33, 17, 6.5) & ~s.ellipse(26, 31.5, 9, 2.6)
     sp.fill(ring, "black", mode="hcyl", radius=4, bias=0.25)
+    # The shine along the far side of the tube.
     sp.put(s.ellipse(22, 28.4, 7, 0.7), RAMPS["black"][3])
-    # The cooler's tube and the cooler sitting in it, its lid and handle.
+    sp.px([(17, 28), (18, 28)], RAMPS["black"][4])
+    # The cooler's tube and the cooler sitting in it: its lid and handle, a
+    # white band with a latch, and the rope tying it on.
     sp.fill(s.ellipse(54, 36, 9, 4), "black", mode="hcyl", radius=3, bias=0.2)
+    sp.put(s.ellipse(52, 33.2, 5, 0.6), RAMPS["black"][3])
     cooler = s.rect(48, 26.5, 60, 34.5, r=1)
     sp.fill(cooler, "paint", radius=3)
+    sp.put(cooler & ~edge(cooler) & s.rect(48, 30, 60, 31), RAMPS["white"][3])
+    sp.put(cooler & ~edge(cooler) & s.rect(58, 28, 59, 34), PAINT[1], paint=True)
     sp.fill(s.rect(47.5, 25, 60.5, 28, r=1), "white", mode="hcyl")
+    sp.fill(s.rect(53, 28.6, 55, 30.6), "steel", mode="flat")
     sp.put(s.rect(52, 23.6, 56, 24.6) | s.rect(52, 23.6, 53, 25.5) | s.rect(55, 23.6, 56, 25.5), RAMPS["steel"][2])
-    # The rope between them.
     sp.put(s.line([(42.5, 33.5), (46, 35.6)], 0.4), RAMPS["wood"][3])
     return sp
 
@@ -2934,7 +2974,15 @@ def tube_front():
     s = sp.s
     near = (s.ellipse(26, 33, 17, 6.5) & ~s.ellipse(26, 31.5, 9, 2.6)) & s.below(31.5)
     sp.fill(near, "black", mode="hcyl", radius=4, bias=0.2)
-    sp.put(s.ellipse(26, 36.5, 11, 0.8) & near, RAMPS["black"][3])
+    # A glint along the near side, the moulding seam, and a red repair patch.
+    sp.put(s.ellipse(24, 35.2, 9, 0.7) & near & ~edge(near), RAMPS["black"][3])
+    sp.px([(17, 35), (18, 35)], RAMPS["black"][4])
+    sp.put(s.ellipse(26, 37.6, 15, 0.6) & s.below(37.6) & near & ~edge(near), RAMPS["black"][1])
+    patch = s.rect(11.5, 34.5, 14.5, 37, r=0.5)
+    sp.fill(patch & near, "red", mode="flat", bias=-0.2)
+    # The buddy's boots hanging over the front of the tube.
+    for cx in (35.5, 39.2):
+        sp.fill(s.ellipse(cx, 31.6, 2, 1.4), "brown", mode="flat", bias=0.1)
     # The valve stem.
     sp.fill(s.rect(36, 34.5, 37.5, 36.2), "steel", mode="flat", outline=False)
     sp.fill(s.ellipse(54, 37.5, 9, 2.6) & s.below(36.5), "black", mode="hcyl", radius=3, bias=0.15)
@@ -3898,6 +3946,22 @@ def bush():
     return sp
 
 
+def bolts(sp, points):
+    """The bolts holding a sign to its post, each with a little rust streak."""
+    for x, y in points:
+        sp.px([(x, y)], RAMPS["steel"][4])
+        sp.put(sp.s.rect(x, y + 1, x + 1, y + 2) & sp.filled, "6b3a2a", alpha=0.35)
+
+
+def post_foot(sp, cx, ramp="leaf"):
+    """Where a sign's post meets the ground: a soft shadow and a tuft of grass."""
+    ground_shadow(sp, cx, 3.2)
+    h = sp.h
+    sp.px([(int(cx) - 2, h - 1), (int(cx) - 1, h - 2), (int(cx) - 1, h - 1), (int(cx) + 2, h - 1),
+           (int(cx) + 2, h - 2), (int(cx) + 3, h - 1)], RAMPS[ramp][2])
+    sp.px([(int(cx) - 1, h - 3), (int(cx) + 2, h - 3)], RAMPS[ramp][3])
+
+
 def us_shield(sp):
     """A US route marker on an 18-wide sign: a white shield on a black plate,
     the way they look by the road. The game writes the number on."""
@@ -3907,6 +3971,8 @@ def us_shield(sp):
                      (5.2, 11.8), (2, 8.4)])
     sp.put(shield, RAMPS["white"][3])
     sp.put(shield & s.rect(0, 0, 4, 20), RAMPS["white"][4])
+    bolts(sp, [(9, 0), (9, 14)])
+    post_foot(sp, 9)
 
 
 def sign66():
@@ -3914,9 +3980,15 @@ def sign66():
     sp = prop(16, 28)
     s = sp.s
     sp.fill(s.rect(7, 12, 9.5, 28), "wood", mode="vcyl")
-    shield = s.poly([(1, 1), (5, 0), (8, 1.5), (11, 0), (15, 1), (15, 8), (12, 12), (8, 14), (4, 12), (1, 8)])
-    sp.fill(shield, "white", mode="flat")
-    sp.fill(s.rect(2.5, 2.5, 13.5, 4.5), "black", mode="flat", outline=False)
+    # The old US 66 shield on its black plate, with the band across the top.
+    sp.fill(s.rect(0, 0, 16, 15.6, r=1), "black", mode="flat", bias=-0.2)
+    shield = s.poly([(1.6, 1.8), (5, 0.9), (8, 2.2), (11, 0.9), (14.4, 1.8), (14.4, 8.4), (11.6, 11.8), (8, 13.6),
+                     (4.4, 11.8), (1.6, 8.4)])
+    sp.put(shield, RAMPS["white"][3])
+    sp.put(shield & s.rect(0, 0, 3.6, 20), RAMPS["white"][4])
+    sp.put(shield & s.rect(2.5, 3, 13.5, 4.6), RAMPS["black"][2])
+    bolts(sp, [(8, 0), (8, 14)])
+    post_foot(sp, 8)
     # The number is written on in the game (Scenery.SIGN_NUMBERS), in the same font as the rest.
     return sp
 
@@ -4033,6 +4105,10 @@ def sign_grr():
         wheel_shape |= s.line([(8 + 2.5 * math.cos(a), 6.5 + 2.5 * math.sin(a)),
                                (8 + 5.2 * math.cos(a), 6.5 + 5.2 * math.sin(a))])
     sp.put(wheel_shape & s.rect(1.5, 0.5, 14.5, 12.5), "ffffff")
+    board = s.rect(1, 0, 15, 13, r=1)
+    sp.put(edge(board & ~edge(board)) & ~wheel_shape, RAMPS["white"][3])
+    bolts(sp, [(8, 1)])
+    post_foot(sp, 8)
     return sp
 
 
@@ -4080,7 +4156,11 @@ def sign90():
     sp.fill(s.rect(8, 12, 10.5, 28), "wood", mode="vcyl")
     shield = s.poly([(1, 1), (5, 0.3), (9, 1.5), (13, 0.3), (17, 1), (17, 7), (14, 11.5), (9, 14), (4, 11.5), (1, 7)])
     sp.fill(shield, "blue", mode="flat")
-    sp.put(shield & s.above(3.5) & ~edge(shield), RAMPS["red"][2])
+    inner = shield & ~edge(shield)
+    sp.put(inner & s.above(4) & ~edge(inner), RAMPS["red"][2])
+    sp.put(edge(inner), RAMPS["white"][4])
+    bolts(sp, [(9, 2), (9, 12)])
+    post_foot(sp, 9)
     # The number is written on in the game (Scenery.SIGN_NUMBERS), in the same font as the rest.
     return sp
 
@@ -4096,6 +4176,9 @@ def sign_brp():
     sp.put(edge(board) & ~s.empty(), RAMPS["brown"][0])
     for y, xs in ((3.5, range(2, 20, 2)), (6.5, range(4, 18, 2))):
         sp.px([(x, int(y)) for x in xs], RAMPS["cream"][3])
+    bolts(sp, [(4, 2), (18, 2)])
+    for x in (4, 18):
+        post_foot(sp, x)
     return sp
 
 
@@ -4125,6 +4208,7 @@ def sign_mm():
     sp.put(edge(board) & ~s.empty(), RAMPS["white"][4])
     sp.px([(2, 3), (3, 3), (4, 3), (5, 3)], WHITE)
     sp.px([(3, 6), (4, 6), (3, 7), (4, 7)], WHITE)
+    post_foot(sp, 4, "sage")
     return sp
 
 
@@ -4328,6 +4412,11 @@ def sign12():
     hive = s.poly([(1, 13), (1.5, 9), (3, 5), (5.5, 2.2), (8, 1), (10.5, 2.2), (13, 5), (14.5, 9), (15, 13)])
     sp.fill(hive, "white", mode="flat")
     sp.put(edge(hive), OUTLINE)
+    # The beehive's courses, faint, and the bolts.
+    for y in (5, 9):
+        sp.put(hive & ~edge(hive) & s.rect(0, y, 16, y + 0.9), RAMPS["white"][2], alpha=0.5)
+    bolts(sp, [(8, 3), (8, 11)])
+    post_foot(sp, 8)
     # The number is written on in the game (Scenery.SIGN_NUMBERS), in the same font as the rest.
     return sp
 
@@ -5093,13 +5182,20 @@ SCENERY = {
 
 
 # --- Companions ------------------------------------------------------------------
-# A road dog, a barn cat and a raccoon that trot along behind your ride: 28x22
-# image px, facing right, in four poses: sitting, two running frames and asleep.
+# Animals that trot along behind your ride: 28x22 image px, facing right,
+# sitting, asleep, and in RUN_FRAMES frames of a bounding run.
+
+RUN_FRAMES = 4
 
 PETS = {
     "dog": {"coat": "wood", "belly": "cream", "ear": "brown", "tail": "wood"},
     "cat": {"coat": "orange", "belly": "cream", "ear": "orange", "tail": "orange"},
     "raccoon": {"coat": "steel", "belly": "white", "ear": "black", "tail": "steel"},
+    "marmot": {"coat": "brown", "belly": "gold", "ear": "brown", "tail": "brown"},
+    "jackrabbit": {"coat": "cream", "belly": "white", "ear": "cream", "tail": "white"},
+    # Birds waddle on two feet (see bird()).
+    "puffin": {"bird": True, "coat": "black", "belly": "white", "beak": "orange", "feet": "orange"},
+    "goose": {"bird": True, "coat": "wood", "belly": "cream", "beak": "black", "feet": "black"},
 }
 
 
@@ -5107,6 +5203,8 @@ def pet(kind, pose):
     """A companion in one pose, chibi style: a big head with a shining eye
     and a blush, a round body, paws, and each one's own tail and ears."""
     look = PETS[kind]
+    if look.get("bird"):
+        return bird(kind, pose)
     sp = Sprite(28, 22)
     s = sp.s
     ground_shadow(sp, 14, 9)
@@ -5118,8 +5216,14 @@ def pet(kind, pose):
         sp.fill(body, coat, radius=4, bias=0.1, texture=0.2, seed=401)
         sp.put(s.ellipse(12.5, 19.6, 6.5, 1.4) & body & ~edge(body), RAMPS[belly][3])
         _pet_marks(sp, kind, body, 12.5, 13)
-        tail = s.line([(4.5, 18), (7, 20.6), (15, 20.8), (18, 19.5)], 3 if kind == "raccoon" else 2)
-        sp.fill(tail, look["tail"], mode="hcyl", bias=0.05)
+        if kind == "jackrabbit":
+            puff = s.circle(4.4, 16.5, 2.4)
+            sp.fill(puff, "white", radius=1)
+            sp.put(puff & ~edge(puff), RAMPS["white"][4])
+        else:
+            tail = s.line([(4.5, 18), (7, 20.6), (15, 20.8), (18, 19.5)] if kind != "marmot" else [(4.5, 18.5), (3, 20.5)],
+                          3 if kind in ("raccoon", "marmot") else 2)
+            sp.fill(tail, look["tail"], mode="hcyl", bias=0.05)
         if kind == "raccoon":
             for x in (8, 12, 16):
                 sp.put(tail & s.rect(x, 0, x + 1.4, 22) & ~edge(tail), RAMPS["black"][2])
@@ -5127,39 +5231,125 @@ def pet(kind, pose):
         _pet_head(sp, kind, look, hx, hy, asleep=True)
         return sp
     sit = pose == "sit"
-    step = {"sit": 0, "run0": 1, "run1": -1}[pose]
+    # Round the run: the legs stretch out and gather in, the body rises
+    # between strides, and the tail swings behind.
+    a = 0.0 if sit else int(pose[3:]) * 2 * math.pi / RUN_FRAMES
+    step = 0 if sit else math.sin(a) * 1.2
+    bob = 0 if sit else -round(abs(math.sin(a)) * 2) / 2
     if sit:
         body = s.ellipse(10.5, 16.8, 5.8, 4.4) | s.ellipse(14.5, 13.8, 3.8, 5.2)
-        tail_pts = [(6, 20), (2.5, 19.5), (2, 15.5)] if kind != "raccoon" else [(6, 19.6), (1.5, 18.5)]
+        tail_pts = {"raccoon": [(6, 19.6), (1.5, 18.5)], "marmot": [(6, 19.6), (3, 19.2)],
+                    "jackrabbit": [(5.6, 18.6)]}.get(kind, [(6, 20), (2.5, 19.5), (2, 15.5)])
         far = s.rect(13.2, 15, 15, 21.2, r=0.6)
         near = s.rect(15.6, 15, 17.6, 21.3, r=0.6)
         hx, hy = 17.2, 8
     else:
-        body = s.ellipse(12.5, 13.6, 8, 4.3)
-        reach = 2.6 * step
-        far = s.line([(17, 15.5), (18.5 + reach, 20.6)], 2) | s.line([(8.5, 15.5), (7 - reach, 20.6)], 2)
-        near = s.line([(18.6, 15.5), (19.5 + reach * 0.4, 20.6)], 2) | s.line([(6.6, 15.5), (5.5 - reach * 0.4, 20.6)], 2)
+        body = s.ellipse(12.5, 13.6 + bob, 8, 4.3)
+        reach, reach2 = 2.6 * math.cos(a), 2.6 * math.cos(a - 1.2)
+        top, foot = 15.5 + bob, 20.6 + bob * 0.5
+        far = s.line([(17, top), (18.5 + reach, foot)], 2) | s.line([(8.5, top), (7 - reach, foot)], 2)
+        near = s.line([(18.6, top), (19.5 + reach2 * 0.6, foot)], 2) | s.line([(6.6, top), (5.5 - reach2 * 0.6, foot)], 2)
         tail_pts = {"dog": [(5, 12), (2.4, 9.5), (2.6, 6 + step)],
                     "cat": [(5, 12.5), (1.8, 11), (1.6, 7.5), (3, 5 + step)],
-                    "raccoon": [(5, 12.5), (0.8, 11.5 + step)]}[kind]
-        hx, hy = 21.2, 9.4 + (0.6 if step < 0 else 0)
-    tail = s.line(tail_pts, 3 if kind == "raccoon" else 2)
+                    "raccoon": [(5, 12.5), (0.8, 11.5 + step)],
+                    "marmot": [(5, 12.5), (2, 12 + step)],
+                    "jackrabbit": [(4.6, 11.5 + step * 0.5)]}[kind]
+        tail_pts = [(x, y + bob) for x, y in tail_pts]
+        hx, hy = 21.2, 9.4 + bob * 0.6
+    if kind == "jackrabbit":
+        # Long hind legs, and a white puff of a tail.
+        if not sit:
+            far = far | s.line([(8.5, top), (6.6 - reach, foot - 0.4)], 2.6)
+        tail = s.circle(*tail_pts[0], 2.5)
+    else:
+        tail = s.line(tail_pts, 3 if kind in ("raccoon", "marmot") else 2)
     sp.fill(far, coat, mode="vcyl", bias=-0.35)
     _pet_paws(sp, far, kind, look)
-    sp.fill(tail, look["tail"], mode="vcyl", bias=0.05, texture=0.2, seed=403)
-    if kind == "raccoon":
+    sp.fill(tail, look["tail"], mode="vcyl", bias=0.4 if kind == "jackrabbit" else 0.05, texture=0.2, seed=403)
+    if kind == "jackrabbit":
+        sp.put(tail & ~edge(tail), RAMPS["white"][4])
+        sp.put(tail & ~edge(tail) & s.below(tail_pts[0][1] + 0.8), RAMPS["cream"][3])
+    elif kind == "marmot":
+        pass
+    elif kind == "raccoon":
         for x in (1.5, 3.5) if not sit else (2.5, 4.5):
             sp.put(tail & s.rect(x, 0, x + 1, 22) & ~edge(tail), RAMPS["black"][2])
     else:
         tip = s.circle(*tail_pts[-1], 1.2) & tail & ~edge(tail)
         sp.put(tip, RAMPS[belly][3] if kind == "dog" else RAMPS[coat][3])
     sp.fill(body, coat, radius=4, bias=0.1, texture=0.2, seed=401)
-    under = s.ellipse(12.5, 17.2, 5.5, 1.5) if not sit else s.ellipse(15, 15.5, 2.2, 3.6)
+    under = s.ellipse(12.5, 17.2 + bob, 5.5, 1.5) if not sit else s.ellipse(15, 15.5, 2.2, 3.6)
     sp.put(under & body & ~edge(body), RAMPS[belly][3])
-    _pet_marks(sp, kind, body, 12 if not sit else 10.5, 10.5 if not sit else 13)
+    _pet_marks(sp, kind, body, 12 if not sit else 10.5, 10.5 + bob if not sit else 13)
     sp.fill(near, coat, mode="vcyl", bias=0.05)
     _pet_paws(sp, near, kind, look)
     _pet_head(sp, kind, look, hx, hy)
+    return sp
+
+
+def bird(kind, pose):
+    """A puffin or a goose, chibi style: a round body on two webbed feet that
+    waddle when it runs, its wings lifting, the head turned to you."""
+    look = PETS[kind]
+    sp = Sprite(28, 22)
+    s = sp.s
+    ground_shadow(sp, 14, 7)
+    coat, belly = look["coat"], look["belly"]
+    asleep = pose == "sleep"
+    run = pose.startswith("run")
+    a = int(pose[3:]) * 2 * math.pi / RUN_FRAMES if run else 0.0
+    sway = round(math.sin(a)) * 0.6 if run else 0.0
+    lift = -0.5 if run and int(pose[3:]) % 2 else 0.0
+    if not asleep:
+        # The feet: the far one first, stepping forward as the near one steps back.
+        for fx, d, near in ((13.5, 1, False), (11, -1, True)):
+            step = (math.cos(a) * 1.6 * d) if run else 0.0
+            foot = s.ellipse(fx + step + 1.2, 20.4, 2.2, 0.9) | s.rect(fx + step - 0.3, 17, fx + step + 0.7, 20.4)
+            sp.fill(foot, look["feet"], mode="flat", bias=0.05 if near else -0.3)
+    if kind == "puffin":
+        cx, cy = 12 + sway, (16.5 if asleep else 13.2) + lift
+        body = s.ellipse(cx, cy, 5.6 if not asleep else 7, 6.4 if not asleep else 4.6)
+        sp.fill(body, coat, radius=4, bias=0.15)
+        sp.put(s.ellipse(cx + 2, cy + 1.4, 3.4, 4.6 if not asleep else 3) & body & ~edge(body), RAMPS[belly][3])
+        sp.put(s.ellipse(cx + 2.6, cy + 2.2, 1.6, 3) & body & ~edge(body), RAMPS[belly][4])
+        hx, hy = cx + 3.4 + (0 if not asleep else 2), cy - (6.4 if not asleep else 2.4)
+    else:
+        cx, cy = 11 + sway, (17 if asleep else 14.6) + lift
+        body = s.ellipse(cx, cy, 7, 4.4)
+        sp.put(s.poly([(cx - 6.4, cy - 1.6), (cx - 9.2, cy - 3.4), (cx - 8.4, cy - 0.4)]), RAMPS["black"][2])
+        sp.fill(body, coat, radius=4, bias=0.15, texture=0.15, seed=411)
+        sp.put(s.ellipse(cx + 1, cy + 2.4, 5, 1.6) & body & ~edge(body), RAMPS[belly][3])
+        if not asleep:
+            neck = s.line([(cx + 4.4, cy - 1.6), (cx + 6.4, cy - 6.4), (cx + 6.8, cy - 9)], 2.6)
+            sp.fill(neck, "black", mode="vcyl", bias=0.1)
+            hx, hy = cx + 7.4, cy - 10
+        else:
+            hx, hy = cx + 5, cy - 3
+    # The wing, lifting off the side as it runs.
+    flap = (abs(math.sin(a)) * 2.2) if run else 0.0
+    wing = s.ellipse(cx - 1.4, cy - 0.4 - flap * 0.5, 3.4, 2.6 if not flap else 2.2) & ~s.halfplane(cx - 6, cy + 3, cx + 4, cy - 4 - flap)
+    sp.fill(wing, coat, mode="flat", bias=-0.25)
+    sp.put(edge(wing) & body & ~edge(body), RAMPS[coat][0])
+    # The head.
+    head = s.circle(hx, hy, 3.6 if kind == "puffin" else 2.8)
+    sp.fill(head, "black" if kind == "goose" else coat, radius=3, bias=0.2)
+    if kind == "puffin":
+        sp.put(s.ellipse(hx + 0.8, hy + 0.4, 2.4, 2.4) & head & ~edge(head), RAMPS["white"][3])
+        beak = s.poly([(hx + 2.4, hy - 1.4), (hx + 6, hy + 0.6), (hx + 2.4, hy + 2.6)])
+        sp.fill(beak, look["beak"], mode="flat", bias=0.2)
+        sp.put(beak & s.rect(hx + 2.4, hy - 2, hx + 3.4, hy + 3), RAMPS["gold"][3])
+        sp.put(beak & s.rect(hx + 4.4, hy - 2, hx + 6, hy + 3) & ~edge(beak), RAMPS["red"][2])
+    else:
+        # The white chinstrap and a black bill.
+        sp.put(s.ellipse(hx - 0.2, hy + 1, 1.4, 1.6) & head & ~edge(head), RAMPS["white"][4])
+        sp.fill(s.ellipse(hx + 3, hy + 0.6, 1.8, 0.9), "black", mode="flat", bias=0.3)
+    ex, ey = int(hx + 0.6), int(hy - 1)
+    if asleep:
+        sp.px([(ex, ey + 1), (ex + 1, ey + 1)], OUTLINE)
+    else:
+        sp.px([(ex, ey), (ex, ey + 1)], OUTLINE)
+        sp.px([(ex, ey)], WHITE)
+    sp.px([(ex - 1, ey + 2)], RAMPS["pink"][3])
     return sp
 
 
@@ -5180,8 +5370,11 @@ def _pet_marks(sp, kind, body, x, y):
             sp.put(s.line([(x + dx, y), (x + dx - 0.6, y + 2.6)], 1) & inner, RAMPS["orange"][1])
     elif kind == "dog":
         sp.put(s.ellipse(x - 1.5, y + 0.8, 3, 1.8) & inner, RAMPS["brown"][2])
-    else:
+    elif kind == "raccoon":
         sp.put(s.ellipse(x, y + 0.2, 5, 1.4) & inner, RAMPS["steel"][1])
+    elif kind == "marmot":
+        # Grizzled: light flecks along the back.
+        sp.px([(int(x + dx), int(y + (dx % 2))) for dx in (-4, -2, 0, 2, 4)], RAMPS["cream"][2])
 
 
 def _pet_head(sp, kind, look, hx, hy, asleep=False):
@@ -5193,10 +5386,20 @@ def _pet_head(sp, kind, look, hx, hy, asleep=False):
             ear = s.poly([(bx - 2, hy - 2.4), (bx, hy - 7), (bx + 2, hy - 2.4)])
             sp.fill(ear, coat, mode="flat", bias=bias)
             sp.px([(int(bx), int(hy - 4))], RAMPS["pink"][2])
-    elif kind == "raccoon":
+    elif kind in ("raccoon", "marmot"):
         for ex, ey in ((hx - 2.4, hy - 4), (hx + 1.6, hy - 4.4)):
-            sp.fill(s.circle(ex, ey, 1.8), "black", radius=1, bias=0.2)
-            sp.px([(int(ex), int(ey - 1))], RAMPS["white"][3])
+            sp.fill(s.circle(ex, ey, 1.8 if kind == "raccoon" else 1.4), look["ear"], radius=1, bias=0.2)
+            sp.px([(int(ex), int(ey - 1))], RAMPS["white"][3] if kind == "raccoon" else RAMPS["brown"][3])
+    elif kind == "jackrabbit":
+        # Great long ears standing up (laid flat along the back when asleep),
+        # pink inside, with black tips.
+        for bx, lean, bias in ((hx - 2.4, -3.4, -0.3), (hx - 0.2, -2.2, 0.05)):
+            tip = (bx - 7 + lean * 0.3, hy - 2.6) if asleep else (bx + lean, hy - 10)
+            ear = s.line([(bx, hy - 3), tip], 3.4)
+            sp.fill(ear, "cream", mode="flat", bias=bias)
+            mid = (bx + (tip[0] - bx) * 0.8, hy - 3 + (tip[1] - hy + 3) * 0.8)
+            sp.put(s.line([(bx, hy - 3.6), mid], 1) & ear & ~edge(ear), RAMPS["pink"][3])
+            sp.put(s.circle(*tip, 1.1) & ear, RAMPS["black"][2])
     head = s.circle(hx, hy, 4.6)
     snout_len = 3 if kind == "dog" else 2.2
     snout = s.ellipse(hx + 3.4, hy + 1.6, snout_len, 2)
@@ -5242,7 +5445,7 @@ def main():
 
     os.makedirs(os.path.join(ROOT, "pets"), exist_ok=True)
     for kind in PETS:
-        for pose in ("sit", "run0", "run1", "sleep"):
+        for pose in ["sit", "sleep"] + ["run%d" % i for i in range(RUN_FRAMES)]:
             pet(kind, pose).save_flat(os.path.join(ROOT, "pets", "%s_%s.png" % (kind, pose)))
     vehicle("skateboard", "front", [skateboard(0), skateboard(1)])
     vehicle("bike", "back", [bike_back(0.0), bike_back(math.pi / 6)])
@@ -5313,6 +5516,8 @@ def main():
             look("%s_%s" % (kind, name), sp)
     look("blush", blush())
     look("hands", pilot_hands())
+    look("hand_back", pilot_hand_back())
+    look("hand_up", pilot_hand_up())
 
     # Tray icon: the default character's head and shoulders.
     front, _, highlights = styles["short"]

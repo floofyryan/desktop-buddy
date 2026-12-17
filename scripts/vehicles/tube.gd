@@ -12,6 +12,7 @@ func setup() -> void:
 	back = load_frames("tube", "back")
 	front = load_frames("tube", "front")
 	pilot_at = Vector2(14, 22)
+	hold_up = Vector2(1, -2)  # the front hand, over the side
 	exhaust = Vector2(40, 40)
 	speed = 34.0
 

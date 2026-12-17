@@ -20,6 +20,9 @@ enum MenuItem { GARAGE, PAUSE, MUTE, ENGINE, AUTOSTART, QUIT, PHOTO }
 ## Vehicles are laid out on a 48x48 grid; DESIGN_OFFSET centres that grid in
 ## the wider window, leaving room for things like the dragon's fire breath.
 const SCALE := 4.0
+## A companion runs in this many frames (art/pets/<kind>_run0.png on), this fast.
+const PET_RUN_FRAMES := 4
+const PET_RUN_FPS := 11.0
 const ART_SIZE := Vector2(112, 48)
 ## Images in art/ have ART_RES pixels per art pixel (see tools/make_sprites.py).
 const ART_RES := 2.0
@@ -1163,7 +1166,7 @@ func draw_pilot(at: Vector2, body: Texture2D = null) -> void:
 	var worn := at + Vector2(0, 1.0 / ART_RES) if breathe else at
 	var frame: Texture2D = body if body else (PILOT_BREATHE if breathe else PILOT_IDLE)
 	Look.draw_pilot(draw_art, GameState.look, frame, at, worn, _blink > 0.0 or state != State.ACTIVE,
-			_outfit)
+			_outfit, vehicle.hold_up if vehicle else Vector2.ZERO)
 
 
 ## Your companion, on the ground just behind your ride: sitting, trotting
@@ -1180,7 +1183,7 @@ func _draw_companion() -> void:
 	if state == State.ASLEEP:
 		pose = "sleep"
 	elif vehicle.is_moving():
-		pose = "run%d" % (int(anim_time * 8.0) % 2)
+		pose = "run%d" % (int(anim_time * PET_RUN_FPS) % PET_RUN_FRAMES)
 	var texture := companion_texture(kind, pose)
 	if texture == null:
 		return
@@ -1199,7 +1202,7 @@ func _draw_companion() -> void:
 	draw_texture_rect(texture, Rect2(Vector2.ZERO, art_size), false)
 
 
-## A companion's picture: `kind` ("dog") in `pose` ("sit", "run0", "run1", "sleep").
+## A companion's picture: `kind` ("dog") in `pose` ("sit", "run0" to "run3", "sleep").
 func companion_texture(kind: String, pose: String) -> Texture2D:
 	var key := kind + "_" + pose
 	if not _companion_art.has(key):

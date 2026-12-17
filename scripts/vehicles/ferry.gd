@@ -19,6 +19,7 @@ func setup() -> void:
 	back = load_frames("ferry", "back")
 	front = load_frames("ferry", "front")
 	pilot_at = Vector2(22, 22)
+	hold_up = Vector2(1, -5)  # the front hand, over the side
 	exhaust = STACK
 	speed = 62.0
 

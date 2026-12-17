@@ -11,6 +11,7 @@ func setup() -> void:
 	back = load_frames("freighter", "back")
 	front = load_frames("freighter", "front")
 	pilot_at = Vector2(22, 22)
+	hold_up = Vector2(1, -5)  # the front hand, over the side
 	speed = 40.0
 
 

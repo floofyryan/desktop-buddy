@@ -1615,7 +1615,7 @@ func _draw_companion() -> void:
 	var kind: String = GameState.equipped("pet").get("kind", "")
 	if kind == "" or _walker == null or not _walker.visible:
 		return
-	var pose := "run%d" % (int(_walk_time * 8.0) % 2) if _walk_time > 0.0 else "sit"
+	var pose := "run%d" % (int(_walk_time * Buddy.PET_RUN_FPS) % Buddy.PET_RUN_FRAMES) if _walk_time > 0.0 else "sit"
 	var key := kind + "_" + pose
 	if not _companion_art.has(key):
 		_companion_art[key] = load("res://art/pets/%s.png" % key)

@@ -14,6 +14,7 @@ func setup() -> void:
 	back = load_frames("lobsterboat", "back")
 	front = load_frames("lobsterboat", "front")
 	pilot_at = Vector2(22, 22)
+	hold_up = Vector2(1, -4.5)  # the front hand, over the side
 	exhaust = Vector2(26, 6)
 	speed = 70.0
 

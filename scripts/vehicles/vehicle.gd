@@ -25,6 +25,9 @@ var info: Dictionary
 # Layout in art pixels, facing right. Set these in setup().
 var origin := Vector2.ZERO  ## top-left of the vehicle sprites
 var pilot_at := Vector2.ZERO  ## top-left of the pilot canvas (16x22 art px)
+## Where the front hand and anything it holds move to, seated, so they show
+## over the side of the ride rather than hide behind it (zero: stays put).
+var hold_up := Vector2.ZERO
 var body := Rect2()  ## visible area: keeps it on screen and is the clickable area
 var pivot := Vector2(24, 24)  ## rotation centre
 var exhaust := Vector2.ZERO  ## where smoke and boost flames come out

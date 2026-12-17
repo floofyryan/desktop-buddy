@@ -149,7 +149,9 @@ const SUITS := [
 	{id = "suit_puffer", name = "Puffer Jacket", texture = "res://art/suit_puffer.png"},
 ]
 
-## Accessories. "behind" ones are drawn behind the pilot.
+## Accessories. "behind" ones are drawn behind the pilot. `hold` is for things
+## in the front hand, seated in a ride that would hide them: "up" ones are
+## held up over its side, "stow" ones (that hang from the hand) are put away.
 const EXTRAS := [
 	{id = "extra_none", name = "Nothing", free = true, texture = ""},
 	{id = "extra_bowtie", name = "Bow Tie", free = true, texture = "res://art/extra_bowtie.png"},
@@ -163,26 +165,26 @@ const EXTRAS := [
 	{id = "extra_binoculars", name = "Binoculars", texture = "res://art/extra_binoculars.png"},
 	{id = "extra_rod", name = "Fishing Rod", texture = "res://art/extra_rod.png", behind = true},
 	{id = "extra_beads", name = "Mardi Gras Beads", texture = "res://art/extra_beads.png"},
-	{id = "extra_canteen", name = "Canteen", texture = "res://art/extra_canteen.png"},
-	{id = "extra_lantern", name = "Lantern", texture = "res://art/extra_lantern.png"},
+	{id = "extra_canteen", name = "Canteen", texture = "res://art/extra_canteen.png", hold = "stow"},
+	{id = "extra_lantern", name = "Lantern", texture = "res://art/extra_lantern.png", hold = "stow"},
 	{id = "extra_snorkel", name = "Snorkel", texture = "res://art/extra_snorkel.png"},
 	{id = "extra_floatie", name = "Duck Float", texture = "res://art/extra_floatie.png"},
-	{id = "extra_map", name = "Trail Map", texture = "res://art/extra_map.png"},
+	{id = "extra_map", name = "Trail Map", texture = "res://art/extra_map.png", hold = "up"},
 	{id = "extra_bolo", name = "Bolo Tie", texture = "res://art/extra_bolo.png"},
-	{id = "extra_buoy", name = "Lobster Buoy", texture = "res://art/extra_buoy.png"},
-	{id = "extra_blueberries", name = "Blueberry Pail", texture = "res://art/extra_blueberries.png"},
-	{id = "extra_stick", name = "Walking Stick", texture = "res://art/extra_stick.png"},
+	{id = "extra_buoy", name = "Lobster Buoy", texture = "res://art/extra_buoy.png", hold = "up"},
+	{id = "extra_blueberries", name = "Blueberry Pail", texture = "res://art/extra_blueberries.png", hold = "up"},
+	{id = "extra_stick", name = "Walking Stick", texture = "res://art/extra_stick.png", hold = "up"},
 	{id = "extra_banjo", name = "Banjo", texture = "res://art/extra_banjo.png", behind = true},
 	{id = "extra_skis", name = "Skis", texture = "res://art/extra_skis.png", behind = true},
 	{id = "extra_sandboard", name = "Sandboard", texture = "res://art/extra_sandboard.png", behind = true},
-	{id = "extra_coffee", name = "Coffee Cup", texture = "res://art/extra_coffee.png"},
+	{id = "extra_coffee", name = "Coffee Cup", texture = "res://art/extra_coffee.png", hold = "up"},
 	{id = "extra_iceaxe", name = "Ice Axe", texture = "res://art/extra_iceaxe.png", behind = true},
-	{id = "extra_peaches", name = "Peach Basket", texture = "res://art/extra_peaches.png"},
+	{id = "extra_peaches", name = "Peach Basket", texture = "res://art/extra_peaches.png", hold = "up"},
 	{id = "extra_paddle", name = "Kayak Paddle", texture = "res://art/extra_paddle.png", behind = true},
-	{id = "extra_fiddle", name = "Fiddle", texture = "res://art/extra_fiddle.png"},
-	{id = "extra_lasso", name = "Lasso", texture = "res://art/extra_lasso.png"},
-	{id = "extra_basket", name = "Sweetgrass Basket", texture = "res://art/extra_basket.png"},
-	{id = "extra_roadmap", name = "Road Map", texture = "res://art/extra_roadmap.png"},
+	{id = "extra_fiddle", name = "Fiddle", texture = "res://art/extra_fiddle.png", hold = "up"},
+	{id = "extra_lasso", name = "Lasso", texture = "res://art/extra_lasso.png", hold = "up"},
+	{id = "extra_basket", name = "Sweetgrass Basket", texture = "res://art/extra_basket.png", hold = "up"},
+	{id = "extra_roadmap", name = "Road Map", texture = "res://art/extra_roadmap.png", hold = "up"},
 ]
 
 ## Paint applies to whichever vehicle you're using. "rainbow" cycles colours.
@@ -542,6 +544,10 @@ const PETS := [
 	{id = "pet_dog", name = "Road Dog", kind = "dog", desc = "A friendly mutt with a red collar, found waiting by a filling station on Route 66."},
 	{id = "pet_cat", name = "Riverboat Cat", kind = "cat", desc = "A ginger cat who hopped off a riverboat at Hannibal and decided to come along."},
 	{id = "pet_raccoon", name = "Raccoon", kind = "raccoon", desc = "A masked bandit from the north woods, very interested in your snacks."},
+	{id = "pet_puffin", name = "Atlantic Puffin", kind = "puffin", desc = "A little puffin with a bright striped beak, who waddled up the dock at Bar Harbor."},
+	{id = "pet_marmot", name = "Whistling Marmot", kind = "marmot", desc = "A plump yellow-bellied marmot who whistled hello from the rocks on Trail Ridge Road."},
+	{id = "pet_jackrabbit", name = "Jackrabbit", kind = "jackrabbit", desc = "A long-eared jackrabbit from the desert grass outside Marfa, quick as anything."},
+	{id = "pet_goose", name = "Farm Goose", kind = "goose", desc = "A Canada goose off a farm pond in Iowa, loud but loyal."},
 ]
 
 const SLOTS := {

@@ -23,7 +23,7 @@ func _initialize() -> void:
 		"test_choose_next_trip", "test_long_jump_over_trips", "test_migrate_old_save", "test_remap_after_miles_change", "test_save_round_trip",
 		"test_backup_recovery", "test_rewards_from_earlier_stops", "test_daily_goal_once_a_day",
 		"test_roadside_event", "test_every_trip_is_sound", "test_weather", "test_holidays", "test_year_review",
-		"test_see_the_usa_needs_every_trip", "test_garage_filter", "test_travel_map", "test_states", "test_road_signs", "test_stop_card", "test_change_trip", "test_journal", "test_roads_and_towns", "test_town_signs", "test_award_order", "test_souvenirs", "test_terrain", "test_catalog_unique", "test_trip_runs", "test_export_import", "test_versions", "test_typing_speed", "test_palette", "test_own_trip", "test_backwards", "test_award_badges", "test_card_maps", "test_garage_room", "test_autostart_files", "test_volume_setting", "test_photos", "test_weekly", "test_decor", "test_odometer", "test_companions", "test_radio", "test_every_item_obtainable", "test_buddy_look",
+		"test_see_the_usa_needs_every_trip", "test_garage_filter", "test_travel_map", "test_states", "test_road_signs", "test_stop_card", "test_change_trip", "test_journal", "test_roads_and_towns", "test_town_signs", "test_award_order", "test_souvenirs", "test_terrain", "test_catalog_unique", "test_held_extras", "test_trip_runs", "test_export_import", "test_versions", "test_typing_speed", "test_palette", "test_own_trip", "test_backwards", "test_award_badges", "test_card_maps", "test_garage_room", "test_autostart_files", "test_volume_setting", "test_photos", "test_weekly", "test_decor", "test_odometer", "test_companions", "test_radio", "test_every_item_obtainable", "test_buddy_look",
 	]:
 		_test = test
 		call(test)
@@ -926,6 +926,34 @@ func test_catalog_unique() -> void:
 			names[item.name] = true
 
 
+## Seated in a ride, things in the front hand are held up over its side, and
+## ones that hang from it are put away; nothing else moves.
+func test_held_extras() -> void:
+	var catalog = load("res://scripts/catalog.gd")
+	for item in catalog.EXTRAS:
+		var hold: String = item.get("hold", "")
+		check(hold in ["", "up", "stow"], "%s holds %s" % [item.id, hold])
+		check(hold == "" or not item.get("behind", false), "%s is held in front" % item.id)
+	var drawn := func(extra: String, hold_up: Vector2) -> Array:
+		var calls := []
+		var record := func(tex: Texture2D, at: Vector2, _c: Color) -> void:
+			calls.append([tex, at])
+		var outfit := Look.outfit_of([catalog.find("extra", extra)])
+		Look.draw_pilot(record, Look.DEFAULT,
+				Look.BODY, Vector2.ZERO, Vector2.ZERO, false, outfit, hold_up)
+		var at := []
+		for c in calls:
+			if c[0] == outfit.extra:
+				at.append(c[1])
+		return at
+	var up := Vector2(1, -5)
+	check(drawn.call("extra_coffee", Vector2.ZERO) == [Vector2.ZERO], "coffee in the hand on foot")
+	check(drawn.call("extra_coffee", up) == [up], "coffee held up in a ride")
+	check(drawn.call("extra_lantern", up) == [], "the lantern is put away in a ride")
+	check(drawn.call("extra_lantern", Vector2.ZERO) == [Vector2.ZERO], "and carried on foot")
+	check(drawn.call("extra_camera", up) == [Vector2.ZERO], "a camera round the neck stays put")
+
+
 ## Each finished drive goes in the trip log, and keeps across a save.
 func test_trip_runs() -> void:
 	_cleanup()
@@ -1370,7 +1398,7 @@ func test_companions() -> void:
 		if item.kind == "":
 			continue
 		check(not Route.stop_for(item.id).is_empty(), "%s is found at a stop" % item.id)
-		for pose in ["sit", "run0", "run1", "sleep"]:
+		for pose in ["sit", "sleep"] + range(Buddy.PET_RUN_FRAMES).map(func(i): return "run%d" % i):
 			check(ResourceLoader.exists("res://art/pets/%s_%s.png" % [item.kind, pose]), "%s has a %s picture" % [item.kind, pose])
 	_cleanup()
 	var state := fresh()

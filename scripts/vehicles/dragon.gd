@@ -23,6 +23,7 @@ func setup() -> void:
 	front = load_frames("dragon", "front")
 	origin = Vector2(4, 18)
 	pilot_at = Vector2(12, 11)
+	hold_up = Vector2(1, -5)  # the front hand, over the side
 	body = Rect2(4, 13, 40, 26)
 	pivot = Vector2(24, 28)
 	exhaust = MOUTH

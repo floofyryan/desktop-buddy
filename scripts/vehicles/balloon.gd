@@ -16,6 +16,7 @@ func setup() -> void:
 	front = load_frames("balloon", "front")
 	origin = Vector2(12, 4)
 	pilot_at = Vector2(16, 22)
+	hold_up = Vector2(1, -5)  # the front hand, over the side
 	body = Rect2(12, 4, 24, 40)
 	pivot = Vector2(24, 24)
 	exhaust = Vector2(24, 25)

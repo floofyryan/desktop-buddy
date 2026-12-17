@@ -1146,13 +1146,22 @@ func test_garage_room() -> void:
 	var rides: Array = room.choices()
 	check(rides.size() == Catalog.VEHICLES.size(), "the picker has a spot for every ride")
 	var cells_apart := true
-	for i in rides.size():
-		var cell: Rect2 = room.picker_cell(i)
-		cells_apart = cells_apart and room.PICKER.encloses(cell) and not cell.intersects(room.picker_close()) \
-				and not cell.intersects(room.picker_more())
-		for j in i:
-			cells_apart = cells_apart and not cell.intersects(room.picker_cell(j))
-	check(cells_apart, "the picker's spots fit inside it, apart, clear of its close button")
+	var paged := []
+	for page in room.picker_pages():
+		var on_page: Array = room.picker_range(page)
+		paged.append_array(on_page)
+		check(on_page.size() <= room.PICKER_PAGE, "page %d holds at most a page of rides" % page)
+		for i in on_page:
+			var cell: Rect2 = room.picker_cell(i)
+			cells_apart = cells_apart and room.PICKER.encloses(cell) and not cell.intersects(room.picker_close()) \
+					and not cell.intersects(room.picker_more()) and not cell.intersects(room.picker_turn(-1)) \
+					and not cell.intersects(room.picker_turn(1))
+			for j in on_page:
+				cells_apart = cells_apart and (j >= i or not cell.intersects(room.picker_cell(j)))
+	check(paged == range(rides.size()), "the picker's pages show every ride once, in order")
+	check(cells_apart, "the picker's spots fit inside it, apart, clear of its buttons")
+	check(not room.picker_turn(-1).intersects(room.picker_turn(1)) and not room.picker_turn(1).intersects(room.picker_more()),
+			"the page buttons sit apart, beside the button to every vehicle")
 	check(whole.encloses(room.PICKER.grow(9)) and room.PICKER.encloses(room.picker_more()), "the picker fits in the garage")
 	for part in room.DECOR_AREAS:
 		var area: Rect2 = room.DECOR_AREAS[part]

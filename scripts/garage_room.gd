@@ -60,6 +60,8 @@ const PICKER := Rect2(96, 56, 768, 632)
 const PICKER_COLUMNS := 7
 const PICKER_CELL := Vector2(108, 122)
 const PICKER_TOP := 76.0  ## from the picker's top to its first row
+const PICKER_ROWS := 4  ## rows on a page of the picker
+const PICKER_PAGE := PICKER_COLUMNS * PICKER_ROWS  ## rides on a page
 const VIEW := [-125.0, -66.5, 49.6, 24.0]  ## the map's [west, east, north, south]
 
 const WALL := Color("5a3f2e")
@@ -122,6 +124,7 @@ var _pixel := false  # whether the room is drawn from its pixel art (see _draw)
 const WALK_SPEED := 260.0
 var _rolling := ""  # the vehicle rolling out of its spot, just picked
 var picking := false  # the ride picker is open
+var picker_page := 0  # the page of the picker that's showing
 var _night: Texture2D = null
 var _night_key := ""
 var _rolling_ms := 0
@@ -378,8 +381,25 @@ static func choices() -> Array:
 	return Catalog.VEHICLES
 
 
-## The picker's spot for choice `index`.
+## How many pages the picker has.
+static func picker_pages() -> int:
+	return maxi(1, ceili(choices().size() / float(PICKER_PAGE)))
+
+
+## The choices (as indexes into choices()) on page `page`.
+static func picker_range(page: int) -> Array:
+	return range(page * PICKER_PAGE, mini((page + 1) * PICKER_PAGE, choices().size()))
+
+
+## The buttons to turn the picker's pages: -1 back, 1 on.
+static func picker_turn(dir: int) -> Rect2:
+	var more := picker_more()
+	return Rect2(more.position.x - (124.0 if dir < 0 else 48.0), more.position.y, 36, more.size.y)
+
+
+## The picker's spot for choice `index` (on its own page).
 static func picker_cell(index: int) -> Rect2:
+	index = index % PICKER_PAGE
 	var columns := PICKER_COLUMNS
 	var left := PICKER.position.x + (PICKER.size.x - PICKER_CELL.x * columns) / 2.0
 	return Rect2(left + PICKER_CELL.x * (index % columns), PICKER.position.y + PICKER_TOP + PICKER_CELL.y * (index / columns),
@@ -406,6 +426,10 @@ static func shelves() -> Array:
 ## out of sight while it's open, as they'd be drawn over it.
 func set_picking(on: bool) -> void:
 	picking = on
+	if on:
+		# Open on the page with the ride you're on.
+		var at := choices().map(func(item): return item.id).find(GameState.loadout.vehicle)
+		picker_page = clampi(maxi(at, 0) / PICKER_PAGE, 0, picker_pages() - 1)
 	_hover = {}
 	_focused = {}
 	if _walker:
@@ -442,8 +466,11 @@ func hit(at: Vector2) -> Dictionary:
 			return {kind = "close"}
 		if picker_more().has_point(at):
 			return {kind = "more", place = "vehicles"}
+		for dir in [-1, 1]:
+			if picker_pages() > 1 and picker_turn(dir).has_point(at):
+				return {kind = "turn", dir = dir}
 		var all := choices()
-		for i in all.size():
+		for i in picker_range(picker_page):
 			if picker_cell(i).has_point(at):
 				return {kind = "choice", item = all[i]}
 		return {kind = "panel"} if PICKER.has_point(at) else {kind = "outside"}
@@ -551,8 +578,11 @@ func targets() -> Array:
 	var list := []
 	if picking:
 		var all := choices()
-		for i in all.size():
+		for i in picker_range(picker_page):
 			list.append({thing = {kind = "choice", item = all[i]}, at = picker_cell(i).get_center(), rect = picker_cell(i)})
+		if picker_pages() > 1:
+			for dir in [-1, 1]:
+				list.append({thing = {kind = "turn", dir = dir}, at = picker_turn(dir).get_center(), rect = picker_turn(dir)})
 		list.append({thing = {kind = "more", place = "vehicles"}, at = picker_more().get_center(), rect = picker_more()})
 		list.append({thing = {kind = "close"}, at = picker_close().get_center(), rect = picker_close()})
 		return list
@@ -646,6 +676,8 @@ static func _same(a: Dictionary, b: Dictionary) -> bool:
 			return a.stop.id == b.stop.id
 		"choice":
 			return a.item.id == b.item.id
+		"turn":
+			return a.dir == b.dir
 		"spot":
 			return a.index == b.index
 	return a.get("place") == b.get("place")
@@ -712,6 +744,10 @@ func click(at: Vector2) -> void:
 		"more":
 			set_picking(false)
 			go.emit("vehicles")
+		"turn":
+			picker_page = posmod(picker_page + thing.dir, picker_pages())
+			_hover = {}
+			Sfx.play("paper")
 		"panel":
 			pass
 		"choice":
@@ -852,6 +888,8 @@ func tip(thing: Dictionary) -> String:
 			return text + "\nClick to ride it."
 		"close":
 			return "Close (Esc)"
+		"turn":
+			return "Page %d of %d" % [posmod(picker_page + thing.dir, picker_pages()) + 1, picker_pages()]
 		"more":
 			return "Every vehicle with how to unlock it, and paint, decals and engines"
 		"panel", "outside":
@@ -1967,7 +2005,7 @@ func _draw_picker() -> void:
 	draw_line(close.position + Vector2(9, 9), close.end - Vector2(9, 9), Color.WHITE, 3.0)
 	draw_line(Vector2(close.end.x - 9, close.position.y + 9), Vector2(close.position.x + 9, close.end.y - 9), Color.WHITE, 3.0)
 	var paint := GameState.paint_color(Time.get_ticks_msec() / 1000.0)
-	for i in all.size():
+	for i in picker_range(picker_page):
 		var item: Dictionary = all[i]
 		var cell := picker_cell(i)
 		var mine := GameState.owns(item.id)
@@ -2006,8 +2044,20 @@ func _draw_picker() -> void:
 			_text(Vector2(cell.get_center().x, cell.position.y + 18), "Riding", 12, UiTheme.GOLD)
 		elif hovered:
 			draw_rect(cell.grow(3), Color.WHITE, false, 2.5)
+	var paged := picker_pages() > 1
 	_text(Vector2(p.position.x + 24, p.end.y - 16), "Finish trips and weekly challenges to unlock more rides · Esc closes",
-			12, Color(LABEL, 0.7), p.size.x - 320, HORIZONTAL_ALIGNMENT_LEFT)
+			12, Color(LABEL, 0.7), p.size.x - (460 if paged else 320), HORIZONTAL_ALIGNMENT_LEFT)
+	if paged:
+		for dir in [-1, 1]:
+			var turn := picker_turn(dir)
+			var on: bool = _hover.get("kind") == "turn" and _hover.dir == dir
+			draw_rect(turn.grow(2), UiTheme.OUTLINE)
+			draw_rect(turn, Color("5a4a6a") if on else Color("44384f"))
+			draw_rect(Rect2(turn.position, Vector2(turn.size.x, 2)), Color(1, 1, 1, 0.15))
+			_text(Vector2(turn.get_center().x, turn.position.y + 19), "‹" if dir < 0 else "›", 20,
+					UiTheme.GOLD if on else LABEL)
+		_text(Vector2((picker_turn(-1).end.x + picker_turn(1).position.x) / 2.0, picker_turn(1).position.y + 18),
+				"%d/%d" % [picker_page + 1, picker_pages()], 12, LABEL)
 	var more := picker_more()
 	var lit: bool = _hover.get("kind") == "more"
 	draw_rect(more.grow(2), UiTheme.OUTLINE)

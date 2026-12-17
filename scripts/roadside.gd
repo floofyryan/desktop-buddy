@@ -214,6 +214,13 @@ const EVENTS := [
 	{id = "whales_breaching", kind = "feet", keys = 250, regions = ["northshore", "hanacoast"], months = [12, 1, 2, 3, 4], text = "Humpback whales breaching off the coast!"},
 	{id = "shave_ice", kind = "boost", keys = 150, regions = ["northshore"], text = "Rainbow shave ice! Brain freeze, then floor it!"},
 	{id = "coconut_stand", kind = "feet", keys = 150, regions = ["rainforest", "hanacoast"], text = "Fresh coconut water, cracked open with a machete!"},
+	{id = "elk_jam", kind = "feet", keys = 120, regions = ["bowvalley", "athabasca"], text = "An elk jam! A big bull's standing in the middle of the road."},
+	{id = "bighorns", kind = "feet", keys = 120, regions = ["icefields"], text = "Bighorn sheep licking the salt off the road!"},
+	{id = "bear_jam", kind = "feet", keys = 150, regions = ["bowvalley", "icefields", "athabasca"], months = [5, 6, 7, 8, 9], text = "A bear jam! A black bear's eating dandelions on the verge."},
+	{id = "icefield_view", kind = "feet", keys = 200, regions = ["icefields"], text = "The Athabasca Glacier spilling down off the Columbia Icefield!"},
+	{id = "turquoise_lake", kind = "boost", keys = 200, regions = ["icefields", "bowvalley"], text = "A lake so turquoise it looks painted! Off you go, inspired!"},
+	{id = "rocky_train", kind = "feet", keys = 100, regions = ["bowvalley", "athabasca"], text = "A mile-long freight train winding along the river beside you!"},
+	{id = "rockies_aurora", kind = "feet", keys = 250, regions = ["icefields", "athabasca"], months = [9, 10, 11, 12, 1, 2, 3], text = "Northern lights over the Jasper dark-sky preserve!"},
 ]
 
 

@@ -57,6 +57,8 @@ PREFER = {
                 US(50), ('name', 'Lincoln Highway'), ('name', 'Lincoln Way'), ('name', 'Geary'), ('name', 'Lancaster Avenue')],
     'alaska': [('CA:BC', '97'), ('CA:YT', '1'), ('US:AK', '2'), ('name', 'Alaska Highway'), ('name', 'Richardson Highway')],
     'hana': [('US:HI', '36'), ('US:HI', '360'), ('US:HI', '31'), ('name', 'Hana Highway'), ('name', 'Piilani Highway')],
+    'icefields': [('CA:AB', '93'), ('name', 'Icefields Parkway'), ('CA:AB', '1A'), ('name', 'Bow Valley Parkway'),
+                  ('CA:AB', '1'), ('name', 'Trans-Canada Highway'), ('name', 'Lake Louise Drive')],
     'bigsky': [US(89), US(191), US(26), US(287), ('name', 'Teton Park Road'), ('name', 'Grand Loop Road'),
                ('name', 'Norris Canyon Road'), ('name', 'Dunraven'), US(212), I(90), US(12), US(287), ('US:MT', '200'),
                US(93), ('US:MT', '35'), US(2), ('name', 'Going-to-the-Sun Road'), ('name', 'Going to the Sun Road')],
@@ -200,6 +202,11 @@ def dijkstra(adj, start, goal, box):
     return path, share, runs
 
 
+# Roads whose ways in OpenStreetMap carry only their names, though they're
+# signed with a number: their numbers, for the sign on the map.
+NUMBERED = {'Icefields Parkway': 'AB 93', 'Bow Valley Parkway': 'AB 1A', 'Trans-Canada Highway': 'AB 1'}
+
+
 def road_label(prefs, name, refs, good):
     """The road's name for its sign: "I-15", "US 89", "UT 12", or the name of
     a road that has no number (a parkway); None for an unnumbered street."""
@@ -221,7 +228,7 @@ def road_label(prefs, name, refs, good):
     for pref in prefs:
         if pref[0] == 'name':
             if pref[1] in name and good:
-                return pref[1]
+                return NUMBERED.get(pref[1], pref[1])
             continue
         for net, ref in refs:
             if net == pref[0] and (pref[1] is None or ref == pref[1]) and fmt(net, ref):
@@ -326,7 +333,7 @@ def route_trip(trip_id, tolerance):
 
 # Simplify each leg to vias about a kilometre apart, finer on the Road to
 # Hana, whose whole length is barely half a degree and all curves.
-TOLERANCE = {'hana': 0.003}
+TOLERANCE = {'hana': 0.003, 'icefields': 0.006}
 
 if __name__ == '__main__':
     out = {}

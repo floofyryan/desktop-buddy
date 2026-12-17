@@ -91,6 +91,7 @@ const PROPS := {
 	"sign_akhwy": preload("res://art/scenery/sign_akhwy.png"),
 	"spruce": preload("res://art/scenery/spruce.png"),
 	"sign_hi360": preload("res://art/scenery/sign_hi360.png"),
+	"sign_ab93": preload("res://art/scenery/sign_ab93.png"),
 }
 
 ## The numbers on the road signs, written on in the game's font so they're
@@ -112,6 +113,7 @@ const SIGN_NUMBERS := {
 	"sign_us30": ["30", Vector2(9, 6.6), 13, Color("1a1228")],
 	"sign_akhwy": ["ALCAN", Vector2(12, 6.2), 11, Color("f4e6c4")],
 	"sign_hi360": ["360", Vector2(9, 7.6), 11, Color("1a1228")],
+	"sign_ab93": ["93", Vector2(9, 7.6), 11, Color("1a1228")],
 }
 
 ## Which props grow where, with how often each turns up. "sign" is the road
@@ -220,6 +222,13 @@ const REGIONS := {
 	"rainforest": {eucalyptus = 2, bamboo = 2, banana = 2, fern = 3, waterfall = 2, taro = 1, fruit_stand = 1, onelane = 1,
 			sign = 1},
 	"hanacoast": {palm = 3, lavarock = 2, banana = 2, fern = 1, waterfall = 1, fruit_stand = 1, onelane = 1, sign = 1},
+	# The Icefields Parkway: elk grazing the Bow Valley outside Banff; then
+	# spruce and fir under the peaks, bighorn sheep on the verges, glaciers
+	# hanging over the road by the Columbia Icefield and mountain goats on
+	# the cliffs; and waterfalls down the Athabasca to Jasper.
+	"bowvalley": {spruce = 4, fir = 2, elk = 2, grass = 2, rock = 1, cabin = 1, pole = 1, sign = 1},
+	"icefields": {spruce = 3, fir = 2, icefield = 2, rock = 2, sheep = 1, goat = 1, grizzly = 1, sign = 1},
+	"athabasca": {spruce = 4, fir = 2, waterfall = 1, rock = 1, elk = 1, goat = 1, fireweed = 1, sign = 1},
 }
 ## On the Keys the road mostly runs on low bridges between the islands, with
 ## the sea on both sides: these stand in the water instead.
@@ -297,6 +306,7 @@ const RAINY := {forest = 0.45, pacific = 0.25, newengland = 0.25, delta = 0.25, 
 		trail = 0.12, sagebrush = 0.05, snakeriver = 0.06, tetons = 0.12, geysers = 0.15, bigsky = 0.1, glacier = 0.25,
 		outerbanks = 0.18, lowcountry = 0.22, keystone = 0.3,
 		peace = 0.12, boreal = 0.15, northrockies = 0.2, yukon = 0.12, kluane = 0.15, interior = 0.1,
+		bowvalley = 0.15, icefields = 0.2, athabasca = 0.15,
 		northshore = 0.2, rainforest = 0.55, hanacoast = 0.35}
 const SNOWY := {northwoods = 0.7, newengland = 0.55, rockies = 0.7, badlands = 0.4, plains = 0.35, prairie = 0.3,
 		forest = 0.15, blueridge = 0.35, trace = 0.08, redrock = 0.2, canyon = 0.45, seacoast = 0.5,
@@ -305,11 +315,12 @@ const SNOWY := {northwoods = 0.7, newengland = 0.55, rockies = 0.7, badlands = 0
 		hillcountry = 0.04, transpecos = 0.12, chihuahuan = 0.03, lakeshore = 0.6, superior = 0.85,
 		trail = 0.4, sagebrush = 0.6, snakeriver = 0.35, tetons = 0.85, geysers = 0.9, bigsky = 0.6, glacier = 0.85,
 		outerbanks = 0.03, lowcountry = 0.01, keystone = 0.45,
-		peace = 0.8, boreal = 0.9, northrockies = 0.95, yukon = 0.9, kluane = 0.95, interior = 0.9}
+		peace = 0.8, boreal = 0.9, northrockies = 0.95, yukon = 0.9, kluane = 0.95, interior = 0.9,
+		bowvalley = 0.85, icefields = 0.95, athabasca = 0.9}
 const WINTER := {12: 1.0, 1: 1.0, 2: 0.9, 11: 0.4, 3: 0.5}
 ## Up the Alaska Highway, where winter comes early and stays late, and the
 ## northern lights dance on clear nights from August to April.
-const NORTH := ["peace", "boreal", "northrockies", "yukon", "kluane", "interior"]
+const NORTH := ["peace", "boreal", "northrockies", "yukon", "kluane", "interior", "bowvalley", "icefields", "athabasca"]
 const NORTH_WINTER := {10: 0.5, 11: 0.9, 12: 1.0, 1: 1.0, 2: 1.0, 3: 0.9, 4: 0.5}
 const AURORA_MONTHS := [8, 9, 10, 11, 12, 1, 2, 3, 4]
 const AURORA := [Color(0.35, 1.0, 0.55), Color(0.55, 1.0, 0.75), Color(0.85, 0.4, 0.95)]

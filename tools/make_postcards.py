@@ -21,6 +21,7 @@ from make_sprites import glider, liveoak, seaoats, shrimpboat
 from make_sprites import barn, lh_marker, silo, touring
 from make_sprites import cache, caribou, fireweed, grizzly, pipeline, sheep, signposts, spruce
 from make_sprites import bamboo, banana, eucalyptus, fruit_stand, taro
+from make_sprites import elk
 from spritekit import OUTLINE, RAMPS, Sprite, edge
 
 W, H = 128, 80
@@ -3290,6 +3291,146 @@ def hi_kipahulu():
     return sp
 
 
+def rockies(sp, base, points, rock="steel", snow="f4f6fa", seed=0, bias=-0.1):
+    """Grey limestone peaks with snow lying in the gullies and on the tops."""
+    s = sp.s
+    shape = s.poly([(-2, base)] + points + [(W + 2, base)])
+    sp.fill(shape, rock, mode="vcyl", outline=False, texture=0.4, clump=1.4, seed=seed, bias=bias)
+    for x, y in points:
+        if y < base - 12:
+            cap = s.poly([(x - 6, y + 7), (x, y), (x + 6, y + 7), (x + 2, y + 5.5), (x, y + 9), (x - 2, y + 5.5)])
+            sp.put(cap & shape, snow)
+    return shape
+
+
+def ab_banff():
+    """The Banff Springs Hotel, a castle in the spruce, Mount Rundle behind and the Bow below."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["4a86d0", "84b4e6", "d4e6f4"], 0, 40)
+    cloud(sp, 28, 10, 0.9)
+    # Rundle's long tilted slab.
+    rockies(sp, 46, [(-2, 40), (40, 30), (82, 12), (96, 16), (120, 34), (W + 2, 40)], seed=1800)
+    spruces(sp, range(-2, W + 4, 5), 54, seed=1801, scale=0.7)
+    # The hotel: stone walls, green copper roofs, rows of lit windows.
+    for x0, top, x1 in ((30, 34, 44), (44, 26, 60), (60, 32, 74)):
+        sp.fill(s.rect(x0, top, x1, 56), "cream", mode="flat", texture=0.3, seed=x0)
+        sp.fill(s.poly([(x0 - 1, top), ((x0 + x1) / 2, top - 6), (x1 + 1, top)]), "sage", mode="flat")
+        for y in range(top + 3, 54, 4):
+            for x in range(int(x0) + 2, int(x1) - 1, 3):
+                sp.px([(x, y)], "4a4060")
+    spruces(sp, range(0, W + 4, 7), 62, seed=1802, scale=0.6)
+    water(sp, 62, H, ["1f6a8a", "3a8ab0", "a8d8e8"], seed=1803)
+    return sp
+
+
+def ab_lake_louise():
+    """Lake Louise: turquoise water, the Victoria Glacier at the far end, a red canoe."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["3f7fd0", "7cb0e6", "d0e4f4"], 0, 36)
+    cloud(sp, 96, 8, 0.8)
+    rockies(sp, 48, [(-2, 20), (14, 10), (30, 26), (50, 14), (64, 18), (78, 14), (98, 24), (112, 8), (W + 2, 18)], seed=1810)
+    # The glacier hanging between the peaks at the end of the lake.
+    sp.put(s.poly([(40, 22), (56, 16), (74, 18), (88, 28), (76, 38), (48, 38)]), "eef6fa")
+    sp.put(s.poly([(48, 34), (76, 34), (72, 38), (52, 38)]), "c8e4f0")
+    spruces(sp, range(-2, 40, 5), 50, seed=1811, scale=0.9)
+    spruces(sp, range(92, W + 4, 5), 50, seed=1812, scale=0.9)
+    water(sp, 44, H, ["1a9a9a", "2fb8b0", "9ae6dc"], seed=1813)
+    # The red canoe out on the water, with a paddler.
+    sp.fill(s.poly([(56, 64), (78, 64), (74, 67), (60, 67)]), "red", mode="hcyl")
+    sp.fill(s.circle(66, 60, 1.6), "skin", mode="flat")
+    sp.put(s.rect(65, 61.5, 67.4, 64), "3a7fb0")
+    sp.put(s.line([(70, 58), (73, 67)], 0.7), "6b4a2a")
+    return sp
+
+
+def ab_peyto_lake():
+    """Peyto Lake from the lookout: a wolf's head of milky turquoise down in the valley."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["3a7ccc", "78ace2", "d2e4f2"], 0, 30)
+    rockies(sp, 40, [(-2, 22), (16, 8), (34, 22), (56, 6), (74, 20), (96, 4), (114, 18), (W + 2, 12)], seed=1820)
+    sp.fill(s.rect(-1, 34, W + 1, H + 1), "green", mode="flat", outline=False, texture=0.5, clump=1.5, seed=1821,
+            bias=-0.3)
+    # The lake, shaped like a wolf's head with its snout pointing to you.
+    lake = s.poly([(44, 40), (70, 36), (90, 42), (84, 54), (74, 62), (64, 72), (56, 62), (40, 52)])
+    sp.put(lake, "22b8c4")
+    sp.put(lake & s.ellipse(62, 44, 12, 4), "7ae0e0")
+    sp.put(edge(lake), "1a8a9a")
+    spruces(sp, range(-2, 42, 5), 76, seed=1822, scale=0.8)
+    spruces(sp, range(94, W + 4, 5), 76, seed=1823, scale=0.8)
+    # The boardwalk rail at the lookout.
+    sp.fill(s.rect(-1, 74, W + 1, 75.4), "wood", mode="hcyl")
+    for x in range(4, W, 12):
+        sp.fill(s.rect(x, 74, x + 1.4, H + 1), "wood", mode="flat", outline=False)
+    return sp
+
+
+def ab_columbia_icefield():
+    """The Athabasca Glacier spilling off the Columbia Icefield, a big-wheeled snowcoach on the ice."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["4a80c8", "8ab4e0", "dce8f2"], 0, 34)
+    cloud(sp, 20, 8, 1.0, color="f4f6fa", shade="d6dde8")
+    rockies(sp, 44, [(-2, 26), (18, 10), (36, 24), (60, 16), (84, 26), (102, 6), (W + 2, 20)], seed=1830)
+    ground(sp, 44, "brown", texture=0.55, seed=1832)
+    # The tongue of ice, crevassed, coming down to the moraine.
+    ice = s.poly([(30, 26), (88, 24), (100, 46), (84, 64), (44, 64), (28, 46)])
+    sp.fill(ice, "white", mode="vcyl", outline=False, texture=0.3, seed=1831)
+    for y in range(32, 62, 5):
+        sp.put(s.line([(40 + (y % 3), y), (58, y + 1.4), (80 - (y % 4), y)], 0.6), "a8d0e6")
+    sp.put(s.poly([(-1, 66), (W + 1, 64), (W + 1, H + 1), (-1, H + 1)]), "8a8478")
+    # The snowcoach: a red bus on huge tyres.
+    sp.fill(s.rect(52, 50, 74, 58), "red", mode="hcyl")
+    sp.fill(s.rect(54, 51.5, 72, 54), "glass", mode="flat", outline=False)
+    for x in (56, 70):
+        sp.fill(s.circle(x, 59, 3), "black", radius=2)
+    return sp
+
+
+def ab_athabasca_falls():
+    """Athabasca Falls thundering into its quartzite gorge, Mount Kerkeslin behind."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["4a86d0", "86b6e6", "d6e8f4"], 0, 34)
+    rockies(sp, 40, [(-2, 30), (22, 18), (44, 6), (64, 18), (88, 26), (W + 2, 30)], rock="rust", seed=1840)
+    spruces(sp, range(-2, W + 4, 5), 44, seed=1841, scale=0.7)
+    # The gorge walls.
+    rock = s.rect(-1, 42, W + 1, H + 1) & ~s.poly([(50, 42), (78, 42), (72, H + 1), (56, H + 1)])
+    sp.fill(rock, "tan", mode="flat", outline=False, texture=0.55, clump=1.2, seed=1842, bias=-0.1)
+    # The falls: white water dropping, spray at the foot.
+    sp.put(s.poly([(50, 42), (78, 42), (72, H + 1), (56, H + 1)]), "e8f6fa")
+    for x in (56, 62, 68, 73):
+        sp.put(s.line([(x, 44), (x - 1, 70)], 0.7), "a8dcf0")
+    for x, y, r in ((60, 72, 6), (70, 74, 5), (64, 78, 6)):
+        sp.put(s.circle(x, y, r), "f6fbfd")
+    sp.put(s.rect(50, 40, 78, 43), "3fa8c8")
+    return sp
+
+
+def ab_jasper():
+    """Jasper: rusty Pyramid Mountain over the town, the train in the station, an elk on the lawn."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["4a86d0", "86b6e6", "d8e8f4"], 0, 40)
+    cloud(sp, 30, 12, 0.9)
+    rockies(sp, 48, [(-2, 34), (20, 24), (44, 10), (58, 16), (70, 8), (92, 28), (W + 2, 32)], rock="rust",
+            snow="f2ece6", seed=1850)
+    spruces(sp, range(-2, W + 4, 6), 52, seed=1851, scale=0.6)
+    ground(sp, 52, "leaf", texture=0.4, seed=1852)
+    # The stone station, and the train standing at it.
+    sp.fill(s.rect(14, 44, 46, 56), "cream", mode="flat", texture=0.4, seed=1853)
+    sp.fill(s.poly([(12, 44), (30, 38), (48, 44)]), "brown", mode="flat")
+    sp.fill(s.rect(-1, 56, 96, 63), "steel", mode="hcyl")
+    sp.put(s.rect(-1, 58, 96, 59), "d8333f")
+    for x in range(4, 94, 8):
+        sp.put(s.rect(x, 56.8, x + 5, 57.8), "cfe6f2")
+    sp.put(s.rect(-1, 63, W + 1, 64), "4a4458")
+    stamp(sp, elk(), 110, 76)
+    return sp
+
+
 POSTCARDS = {
     "chicago": chicago, "st_louis": st_louis, "okc": oklahoma_city, "amarillo": amarillo,
     "albuquerque": albuquerque, "flagstaff": flagstaff, "santa_monica": santa_monica,
@@ -3330,6 +3471,8 @@ POSTCARDS = {
     "fairbanks": ak_fairbanks,
     "kahului": hi_kahului, "paia": hi_paia, "keanae": hi_keanae, "waianapanapa": hi_waianapanapa,
     "hana_town": hi_hana_town, "kipahulu": hi_kipahulu,
+    "banff": ab_banff, "lake_louise": ab_lake_louise, "peyto_lake": ab_peyto_lake,
+    "columbia_icefield": ab_columbia_icefield, "athabasca_falls": ab_athabasca_falls, "jasper": ab_jasper,
 }
 
 

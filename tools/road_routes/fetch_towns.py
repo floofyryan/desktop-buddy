@@ -33,9 +33,15 @@ RELEASE = 'overturemaps-us-west-2/release/2026-11-18.0/theme=divisions/type=divi
 OUT = os.path.join(os.path.dirname(__file__), '..', '..', 'data', 'route_towns.json')
 MARKS_OUT = os.path.join(os.path.dirname(__file__), '..', '..', 'data', 'route_town_marks.json')
 BOX = (-161.0, -64.0, 18.5, 67.0)  # west, east, south, north
-# Canada's towns only up the Alaska Highway (not those just over the border
-# from the other trips).
+# Canada's towns only up the Alaska Highway and in the Rockies along the
+# Icefields Parkway (not those just over the border from the other trips).
 CANADA_NORTH_OF = 54.0
+CANADA_ROCKIES = (-118.6, -115.2, 50.9, 53.2)  # west, east, south, north
+
+
+def in_canada_trips(p):
+    return p.y >= CANADA_NORTH_OF or (CANADA_ROCKIES[0] <= p.x <= CANADA_ROCKIES[1]
+                                      and CANADA_ROCKIES[2] <= p.y <= CANADA_ROCKIES[3])
 NEAR_KM = 5.0
 fs = pafs.S3FileSystem(anonymous=True, region='us-west-2')
 
@@ -68,7 +74,7 @@ def localities():
             if not name:
                 continue
             p = shapely.from_wkb(cols['geometry'][i])
-            if p.geom_type != 'Point' or (cols['country'][i] == 'CA' and p.y < CANADA_NORTH_OF):
+            if p.geom_type != 'Point' or (cols['country'][i] == 'CA' and not in_canada_trips(p)):
                 continue
             rows.append((name, round(p.y, 4), round(p.x, 4), cols['population'][i] or 0,
                          ((cols['cartography'][i] or {}).get('prominence') or 0), cols['class'][i] or ''))

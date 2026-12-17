@@ -2,16 +2,17 @@ class_name UsMap
 extends RefCounted
 ## The little maps of the whole country (the garage's wall map, the trip
 ## cards, the year's travel map): the lower 48 states in a [west, east,
-## north, south] view of a rectangle, with Alaska and the Yukon (for the
-## Alaska Highway) and Hawaii (for the Road to Hana) in inset boxes along
-## the bottom-left corner, as on a classroom map.
+## north, south] view of a rectangle, with Alaska, the Yukon and the
+## Canadian Rockies (for the Alaska Highway and the Icefields Parkway) and
+## Hawaii (for the Road to Hana) in inset boxes along the bottom-left
+## corner, as on a classroom map.
 
 ## The insets, left to right along the bottom: what each shows ([west,
 ## east, north, south]), how much of the map it takes, and the states and
 ## provinces drawn in it. A place goes in the first inset whose view
 ## takes it in (every other trip stays south of 50° and east of 125° W).
 const INSETS := [
-	{name = "alaska", view = [-153.0, -115.5, 66.6, 53.6], size = Vector2(0.26, 0.3),
+	{name = "alaska", view = [-153.0, -113.5, 66.6, 50.4], size = Vector2(0.26, 0.3),
 		states = ["ALASKA", "Yukon", "British Columbia", "Alberta", "Northwest Territories"]},
 	{name = "hawaii", view = [-160.6, -154.6, 22.6, 18.7], size = Vector2(0.15, 0.16), states = ["HAWAII"]},
 ]

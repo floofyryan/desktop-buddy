@@ -58,6 +58,8 @@ const VEHICLES := [
 		desc = "A birch sled on long runners, two huskies out front on the gangline and the buddy riding the back. Double-click to call \"Hike!\""},
 	{id = "outrigger", name = "Outrigger Canoe", feet = 50.0, script = "res://scripts/vehicles/outrigger.gd",
 		desc = "A long slim canoe with a float lashed on beside it and a lei on the bow, paddled along the Maui coast. Double-click to catch a wave."},
+	{id = "snowcoach", name = "Glacier Snowcoach", feet = 50.0, script = "res://scripts/vehicles/snowcoach.gd",
+		desc = "A tall coach on giant balloon tyres, built to drive up onto the Athabasca Glacier. Double-click to sound the horn."},
 	{id = "balloon", name = "Hot Air Balloon", feet = 22.0, script = "res://scripts/vehicles/balloon.gd",
 		desc = "Drifts on the breeze and floats over to visit your mouse. Double-click to fire the burner."},
 	{id = "dragon", name = "Dragon", feet = 50.0, script = "res://scripts/vehicles/dragon.gd",
@@ -113,6 +115,7 @@ const HATS := [
 	{id = "hat_motoring", name = "Motoring Cap and Goggles", texture = "res://art/hat_motoring.png"},
 	{id = "hat_raven", name = "Raven", texture = "res://art/hat_raven.png", perch = true},
 	{id = "hat_hibiscus", name = "Hibiscus Flower", texture = "res://art/hat_hibiscus.png", perch = true},
+	{id = "hat_toque", name = "Toque", texture = "res://art/hat_toque.png"},
 ]
 
 ## The default jumpsuit is part of the pilot sprite; the others are drawn over it.
@@ -193,6 +196,7 @@ const EXTRAS := [
 	{id = "extra_roadmap", name = "Road Map", texture = "res://art/extra_roadmap.png", hold = "up"},
 	{id = "extra_goldpan", name = "Gold Pan", texture = "res://art/extra_goldpan.png", hold = "up"},
 	{id = "extra_ukulele", name = "Ukulele", texture = "res://art/extra_ukulele.png", hold = "up"},
+	{id = "extra_bearbell", name = "Bear Bell", texture = "res://art/extra_bearbell.png", hold = "up"},
 ]
 
 ## Paint applies to whichever vehicle you're using. "rainbow" cycles colours.
@@ -453,6 +457,18 @@ const PAINTS := [
 	{id = "paint_hamoa", name = "Hamoa Sand", color = "e8d3a6"},
 	{id = "paint_plumeria", name = "Plumeria Pink", color = "f3a6c0"},
 	{id = "paint_oheo", name = "'Ohe'o Pools", color = "3aa08f"},
+	{id = "paint_johnston", name = "Johnston Canyon Mist", color = "b8d4d0"},
+	{id = "paint_louise", name = "Lake Louise", color = "3fb5b5"},
+	{id = "paint_hector", name = "Hector Green", color = "4f9a7a"},
+	{id = "paint_bowlake", name = "Num-Ti-Jah Red", color = "b8473a"},
+	{id = "paint_peyto", name = "Peyto Blue", color = "2aa7d8"},
+	{id = "paint_mistaya", name = "Mistaya Slate", color = "6a7682"},
+	{id = "paint_crossing", name = "Saskatchewan Crossing", color = "b07a4a"},
+	{id = "paint_weeping", name = "Weeping Wall Ice", color = "cfe6ee"},
+	{id = "paint_athabasca", name = "Athabasca Glacier", color = "a9cfe0"},
+	{id = "paint_sunwapta", name = "Sunwapta Spruce", color = "2f5a42"},
+	{id = "paint_quartzite", name = "Quartzite", color = "c9b8a8"},
+	{id = "paint_pyramid", name = "Pyramid Mountain", color = "c0643f"},
 	{id = "paint_rainbow", name = "Rainbow", color = "rainbow"},
 ]
 
@@ -515,6 +531,8 @@ const DECALS := [
 	{id = "decal_plumeria", name = "Plumeria", texture = "res://art/vehicles/decal_plumeria.png"},
 	{id = "decal_gecko", name = "Gecko", texture = "res://art/vehicles/decal_gecko.png"},
 	{id = "decal_rainbow", name = "Maui Rainbow", texture = "res://art/vehicles/decal_rainbow.png"},
+	{id = "decal_mapleleaf", name = "Maple Leaf", texture = "res://art/vehicles/decal_mapleleaf.png"},
+	{id = "decal_glacier", name = "Glacier", texture = "res://art/vehicles/decal_glacier.png"},
 ]
 
 ## Speeds up every vehicle and multiplies your feet per key, installed as soon
@@ -565,6 +583,7 @@ const ACHIEVEMENTS := [
 	{id = "trip_16", name = "The Main Street of America", desc = "Drive the Lincoln Highway, Times Square to San Francisco", stat = "drove_lincoln", goal = 1, feet = 50000},
 	{id = "trip_17", name = "North to Alaska", desc = "Drive the Alaska Highway, Dawson Creek to Fairbanks", stat = "drove_alaska", goal = 1, feet = 50000},
 	{id = "trip_18", name = "Hana Hou!", desc = "Drive the Road to Hana, Kahului to Kipahulu", stat = "drove_hana", goal = 1, feet = 50000},
+	{id = "trip_19", name = "Ice and Sky", desc = "Drive the Icefields Parkway, Banff to Jasper", stat = "drove_icefields", goal = 1, feet = 50000},
 	{id = "all_trips", name = "See the USA", desc = "Finish every trip at least once", stat = "trips_seen", goal = -1, item = "hat_stars"},
 	{id = "weeks_1", name = "Challenge Accepted", desc = "Do a weekly challenge", stat = "weeks", goal = 1, feet = 10000},
 	{id = "weeks_10", name = "Week After Week", desc = "Do 10 weekly challenges", stat = "weeks", goal = 10, item = "paint_weekender"},
@@ -600,6 +619,7 @@ const PETS := [
 	{id = "pet_prairiedog", name = "Prairie Dog", kind = "prairiedog", desc = "A prairie dog from the plains below Chimney Rock, always up on the lookout."},
 	{id = "pet_husky", name = "Sled Husky", kind = "husky", desc = "A blue-eyed husky from a sled team at Muncho Lake, who'd run all day if you let it."},
 	{id = "pet_nene", name = "Nene", kind = "nene", desc = "Hawaii's own goose, rare and gentle, who walked out of the ferns at Hana and stayed."},
+	{id = "pet_goat", name = "Mountain Goat", kind = "goat", desc = "A shaggy white goat with little black horns, who hopped down off the rocks by the Athabasca Glacier."},
 ]
 
 const SLOTS := {

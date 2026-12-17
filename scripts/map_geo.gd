@@ -65,6 +65,9 @@ const PEAKS := [
 	# The northern Rockies, the St. Elias Mountains and the Alaska Range.
 	[58.6, -124.6], [58.9, -125.3], [59.3, -125.0], [60.4, -139.2], [60.8, -139.8], [61.2, -140.4],
 	[60.3, -140.6], [63.1, -151.0], [63.4, -146.6], [63.6, -147.6], [63.3, -145.6],
+	# The Canadian Rockies along the Icefields Parkway.
+	[51.14, -115.6], [51.36, -116.27], [51.6, -116.5], [51.83, -116.75], [52.15, -117.43], [52.3, -117.3],
+	[52.45, -117.65], [52.68, -117.95], [52.93, -118.13], [51.1, -116.0], [51.95, -116.95], [52.6, -117.6],
 	# Haleakala, and the West Maui Mountains.
 	[20.71, -156.25], [20.75, -156.17], [20.85, -156.59],
 ]
@@ -242,6 +245,10 @@ const LANDMARKS := [
 	["S.S. Klondike", [60.714, -135.047], "A sternwheeler on the bank of the Yukon River, the biggest of the boats that carried freight to Dawson City."],
 	["Kluane N.P.", [60.75, -138.6], "Canada's highest mountains and the biggest icefields outside the poles."],
 	["Santa Claus House", [64.755, -147.35], "A big red-and-white store in North Pole, Alaska, where letters to Santa get answered."],
+	["Moraine Lake", [51.32, -116.18], "A turquoise lake under the Valley of the Ten Peaks, once on the back of the Canadian twenty."],
+	["Athabasca Glacier", [52.19, -117.25], "A tongue of the Columbia Icefield you can walk up to from the road, shrinking a little every year."],
+	["Maligne Canyon", [52.92, -118.0], "A slot canyon 50 metres deep, carved through the limestone just outside Jasper."],
+	["Cave and Basin", [51.17, -115.6], "The warm springs in a cave where Canada's first national park began in 1885."],
 	["Denali", [63.07, -151.0], "The tallest mountain in North America, 20,310 feet, often hidden in its own clouds."],
 	["Haleakala", [20.71, -156.25], "The great volcano that makes up most of East Maui, 10,023 feet, its summit crater like the surface of the moon."],
 	["Pipiwai Trail", [20.675, -156.07], "A trail up through a bamboo forest so thick it creaks and clacks in the wind, to the 400-foot Waimoku Falls."],
@@ -252,7 +259,8 @@ const CITIES := [
 	["Kansas City", [39.1, -94.58]], ["Denver", [39.74, -104.99]], ["Las Vegas", [36.17, -115.14]],
 	["Memphis", [35.15, -90.05]], ["Wichita", [37.69, -97.34]], ["Anchorage", [61.22, -149.9]], ["Juneau", [58.3, -134.42]],
 	["Lahaina", [20.88, -156.68]], ["Kihei", [20.76, -156.45]], ["Wailuku", [20.89, -156.5]], ["Makawao", [20.857, -156.313]],
-	["Dawson City", [64.06, -139.43]], ["Prince George", [53.92, -122.75]], ["Grande Prairie", [55.17, -118.8]],
+	["Dawson City", [64.06, -139.43]], ["Canmore", [51.09, -115.36]], ["Golden", [51.3, -116.96]],
+	["Hinton", [53.4, -117.58]], ["Valemount", [52.83, -119.26]], ["Prince George", [53.92, -122.75]], ["Grande Prairie", [55.17, -118.8]],
 	["Santa Fe", [35.69, -105.94]], ["Salt Lake City", [40.76, -111.89]], ["Little Rock", [34.75, -92.29]],
 	["Omaha", [41.26, -95.94]], ["Des Moines", [41.59, -93.62]], ["Phoenix", [33.45, -112.07]],
 	["Colorado Springs", [38.83, -104.82]], ["Topeka", [39.05, -95.68]], ["Lincoln", [40.81, -96.7]],

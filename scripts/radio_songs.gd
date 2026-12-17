@@ -31,7 +31,8 @@ const STATIONS := [
 	{id = "mountain", name = "Mountain Air", dial = "105.5", tempo = 84, meter = 4, swing = 0.0,
 		scale = [0, 2, 3, 5, 7, 9, 10], lead = "triangle", vibrato = 0.2, echo = true, arp = true, bass = "long", drums = "soft",
 		a = [[0, "min"], [5, "maj"], [0, "min"], [10, "maj"]], b = [[3, "maj"], [10, "maj"], [5, "maj"], [7, "min"]],
-		regions = ["rockies", "alpine", "aspens", "glacier", "tetons", "cascades", "geysers", "gorge", "superior", "northrockies", "kluane"]},
+		regions = ["rockies", "alpine", "aspens", "glacier", "tetons", "cascades", "geysers", "gorge", "superior", "northrockies", "kluane",
+			"bowvalley", "icefields", "athabasca"]},
 ]
 
 

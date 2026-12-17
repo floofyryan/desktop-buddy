@@ -211,6 +211,15 @@ const LIST := [
 		desc = "A little jar of the beach's black lava sand (from the shop, not the beach: taking it is bad luck)."},
 	{id = "survivor_shirt", name = "\"I Survived\" Shirt", place = "Hana, HI", lat = 20.758, lon = -155.99,
 		desc = "\"I survived the Road to Hana\": 620 curves and 59 bridges, printed on a yellow T-shirt."},
+	# The Icefields Parkway.
+	{id = "maple_syrup", name = "Maple Syrup", place = "Banff, AB", lat = 51.178, lon = -115.571,
+		desc = "A little maple-leaf bottle of syrup, for pancakes back home."},
+	{id = "red_canoe", name = "Red Canoe", place = "Lake Louise, AB", lat = 51.417, lon = -116.216,
+		desc = "A model of the red canoes you paddle out on the turquoise lake under the glacier."},
+	{id = "inukshuk", name = "Inukshuk", place = "Peyto Lake, AB", lat = 51.717, lon = -116.51,
+		desc = "A little stone figure, like the ones stacked up along the trail: someone was here, and this way is good."},
+	{id = "glacier_water", name = "Glacier Water", place = "Columbia Icefield, AB", lat = 52.214, lon = -117.226,
+		desc = "Meltwater from the Athabasca Glacier, ten thousand years in the making."},
 ]
 
 static var _marks := {}

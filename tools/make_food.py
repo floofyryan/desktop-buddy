@@ -469,6 +469,31 @@ def banana_bread():
     return sp
 
 
+def saskatoon_pie():
+    sp = Sprite(N, N)
+    s = sp.s
+    slice_of(sp, "navy", top="navy", crust="tan", lattice=True, height=3.2)
+    sp.fill(s.ellipse(12.6, 6.4, 1.8, 1.2), "white", mode="flat", bias=0.2)  # whipped cream
+    return sp
+
+
+def poutine():
+    sp = Sprite(N, N)
+    s = sp.s
+    shadow(sp, 8, 6)
+    boat = s.poly([(2, 9), (14, 9), (12.6, 14.6), (3.4, 14.6)])
+    sp.fill(boat, "white", mode="hcyl", bias=0.1)
+    sp.put(s.rect(2.4, 11, 13.6, 11.8) & boat, RAMPS["red"][2])
+    for x0, y0, x1, y1 in ((3.4, 7.6, 7, 5.6), (5.4, 8, 9.4, 6.2), (8, 7.4, 12.6, 6), (10, 8.6, 13.4, 7.2), (4, 6.4, 7.4, 4.8)):
+        fry = s.line([(x0, y0), (x1, y1)], 1.4)
+        sp.put(fry, RAMPS["gold"][3])
+        sp.put(fry & s.below((y0 + y1) / 2 + 0.4), RAMPS["gold"][2])
+    gravy = s.ellipse(8.4, 8.2, 3.4, 1.2)
+    sp.put(gravy, RAMPS["brown"][2], alpha=0.8)
+    sp.px([(5, 7), (8, 6), (11, 7)], RAMPS["cream"][4])  # cheese curds
+    return sp
+
+
 def edge_of(s, mask):
     """The ring of pixels just inside a mask."""
     inner = mask.copy()
@@ -489,7 +514,7 @@ FOOD = {
     "pasty": pasty, "runza": runza, "baked_potato": baked_potato, "bison_burger": bison_burger,
     "huckleberry_cone": huckleberry_cone, "shrimp_grits": shrimp_grits, "pralines": pralines,
     "shoofly": shoofly, "pierogies": pierogies, "cinnamon_bun": cinnamon_bun, "reindeer_dog": reindeer_dog,
-    "shave_ice": shave_ice, "banana_bread": banana_bread,
+    "shave_ice": shave_ice, "banana_bread": banana_bread, "saskatoon_pie": saskatoon_pie, "poutine": poutine,
 }
 
 

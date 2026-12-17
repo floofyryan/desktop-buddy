@@ -34,6 +34,7 @@ const ENGINES := {
 	touring = {wave = "square", hz = 42, chug = 6, volume = 0.22},
 	dogsled = {wave = "noise", rumble = true, volume = 0.09},
 	outrigger = {wave = "noise", rumble = true, volume = 0.06},
+	snowcoach = {wave = "saw", hz = 40, chug = 8, volume = 0.22},
 }
 const ENGINE_DB := -22.0
 
@@ -112,6 +113,8 @@ func _ready() -> void:
 				[260, 230, 0.04]], 0.25),
 		yip = func(): return _synth("sine", [[1500, 900, 0.07], [0, 0, 0.05], [1500, 900, 0.08]], 0.4),
 		howl = func(): return _synth("sine", [[420, 620, 0.25], [620, 600, 0.5], [600, 430, 0.35]], 0.4),
+		bleat = func(): return _synth("saw", [[480, 520, 0.06], [520, 470, 0.08], [500, 530, 0.06], [530, 460, 0.1],
+				[480, 420, 0.14]], 0.3),
 	}
 
 

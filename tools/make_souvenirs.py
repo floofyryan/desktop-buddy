@@ -1214,6 +1214,68 @@ def survivor_shirt():
     return sp
 
 
+def maple_syrup():
+    sp = Sprite(N, N)
+    s = sp.s
+    shadow(sp, 8, 4)
+    # A glass jug of amber syrup with a red maple-leaf label and a little handle.
+    jug = s.ellipse(8, 10.6, 4.6, 4.4) | s.rect(6.4, 3, 9.6, 7)
+    sp.fill(jug, "orange", mode="hcyl", bias=-0.05)
+    sp.put(s.rect(6.8, 3.2, 9.2, 6.4) & jug, RAMPS["glass"][3], alpha=0.8)
+    sp.fill(s.rect(5, 9, 11, 13, r=0.6), "white", mode="flat", outline=False, bias=0.15)
+    sp.px([(8, 9), (7, 10), (8, 10), (9, 10), (6, 11), (8, 11), (10, 11), (8, 12)], RAMPS["red"][2])
+    sp.fill(s.rect(6.2, 1.2, 9.8, 3), "red", mode="flat")
+    sp.put(s.ellipse(5.6, 10, 0.6, 2) & jug, WHITE, alpha=0.5)
+    return sp
+
+
+def red_canoe():
+    sp = Sprite(N, N)
+    s = sp.s
+    shadow(sp, 8, 7)
+    hull = s.poly([(0.5, 8.6), (2.6, 10), (13.4, 10), (15.5, 8.6), (14, 12.6), (2, 12.6)])
+    sp.fill(hull, "red", mode="hcyl", bias=0.1)
+    sp.put(s.rect(2.6, 9.4, 13.4, 10.2), RAMPS["wood"][3])
+    for x in (5.5, 10.5):
+        sp.put(s.rect(x, 9.4, x + 0.8, 11.6), RAMPS["wood"][2])
+    paddle = s.line([(9, 2), (12.6, 9)], 0.7) | s.ellipse(12.8, 9.4, 1, 1.8)
+    sp.fill(paddle, "wood", mode="flat", bias=0.1)
+    return sp
+
+
+def inukshuk():
+    sp = Sprite(N, N)
+    s = sp.s
+    shadow(sp, 8, 5)
+    for x0, y0, x1, y1 in ((4, 11, 6.6, 15), (9.4, 11, 12, 15), (3, 8.6, 13, 11), (5.6, 5, 10.4, 8.6), (1, 3.4, 15, 5),
+                           (6.4, 0.8, 9.6, 3.4)):
+        sp.fill(s.rect(x0, y0, x1, y1, r=0.6), "steel", mode="flat", bias=0.05, texture=0.3, seed=int(x0 * 10 + y0))
+    return sp
+
+
+def glacier_water():
+    sp = Sprite(N, N)
+    s = sp.s
+    shadow(sp, 8, 3)
+    bottle = s.rect(5, 5, 11, 15, r=1.6) | s.rect(6.6, 2.4, 9.4, 5)
+    sp.fill(bottle, "glass", mode="hcyl", bias=0.25)
+    sp.put(s.rect(5.6, 8, 10.4, 14.4) & bottle, RAMPS["cyan"][3], alpha=0.6)
+    sp.fill(s.rect(5, 9.4, 11, 12.4), "white", mode="flat", outline=False, bias=0.1)
+    sp.put(s.poly([(6, 12), (8, 9.8), (10, 12)]), RAMPS["cyan"][2])
+    sp.fill(s.rect(6.4, 1, 9.6, 2.6), "navy", mode="flat")
+    return sp
+
+
+def edge_of(s, mask):
+    """The ring of pixels just inside a mask."""
+    inner = mask.copy()
+    inner[1:, :] &= mask[:-1, :]
+    inner[:-1, :] &= mask[1:, :]
+    inner[:, 1:] &= mask[:, :-1]
+    inner[:, :-1] &= mask[:, 1:]
+    return mask & ~inner
+
+
 SOUVENIRS = {
     "rocket": rocket, "blue_whale": blue_whale, "spray_can": spray_can, "meteorite": meteorite,
     "petrified_wood": petrified_wood, "ferris_wheel": ferris_wheel, "sea_otter": sea_otter, "cable_car": cable_car,
@@ -1239,6 +1301,7 @@ SOUVENIRS = {
     "jade_stone": jade_stone, "sign_post": sign_post, "sternwheeler": sternwheeler, "candy_cane": candy_cane, "ulu": ulu,
     "lei": lei, "mini_surfboard": mini_surfboard, "coconut": coconut, "black_sand": black_sand,
     "survivor_shirt": survivor_shirt,
+    "maple_syrup": maple_syrup, "red_canoe": red_canoe, "inukshuk": inukshuk, "glacier_water": glacier_water,
 }
 
 

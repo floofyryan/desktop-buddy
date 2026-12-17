@@ -88,6 +88,8 @@ const PROPS := {
 	"sign_us30": preload("res://art/scenery/sign_us30.png"),
 	"lh_marker": preload("res://art/scenery/lh_marker.png"),
 	"wildflowers": preload("res://art/scenery/wildflowers.png"),
+	"sign_akhwy": preload("res://art/scenery/sign_akhwy.png"),
+	"spruce": preload("res://art/scenery/spruce.png"),
 }
 
 ## The numbers on the road signs, written on in the game's font so they're
@@ -107,6 +109,7 @@ const SIGN_NUMBERS := {
 	"sign_us89": ["89", Vector2(9, 6.6), 13, Color("1a1228")],
 	"sign_us17": ["17", Vector2(9, 6.6), 13, Color("1a1228")],
 	"sign_us30": ["30", Vector2(9, 6.6), 13, Color("1a1228")],
+	"sign_akhwy": ["ALCAN", Vector2(12, 6.2), 11, Color("f4e6c4")],
 }
 
 ## Which props grow where, with how often each turns up. "sign" is the road
@@ -195,6 +198,18 @@ const REGIONS := {
 	# The Lincoln Highway through Pennsylvania: farms and stone barns, covered
 	# bridges in the Alleghenies, and the old road's red, white and blue posts.
 	"keystone": {maple = 3, tree = 2, barn = 2, silo = 1, stonewall = 2, covered_bridge = 1, lh_marker = 1, pole = 1, sign = 1},
+	# Up the Alaska Highway: farms and aspen in the Peace River country; then
+	# black spruce for a thousand miles, with fireweed in the clearings and
+	# moose, bears and caribou by the road; bare peaks and sheep in the
+	# Northern Rockies; log caches and the Sign Post Forest in the Yukon;
+	# glaciers over Kluane; and the pipeline across interior Alaska.
+	"peace": {aspen = 3, hay = 2, fence = 2, grass = 2, barn = 1, silo = 1, spruce = 1, pole = 1, sign = 1},
+	"boreal": {spruce = 6, birch = 2, aspen = 1, fireweed = 2, moose = 1, grizzly = 1, cabin = 1, pole = 1, sign = 1},
+	"northrockies": {spruce = 4, rock = 2, teton = 1, sheep = 1, caribou = 1, fireweed = 1, sign = 1},
+	"yukon": {spruce = 5, aspen = 2, fireweed = 2, cache = 1, cabin = 1, signposts = 1, caribou = 1, pole = 1, sign = 1},
+	"kluane": {spruce = 4, icefield = 2, sheep = 1, grizzly = 1, fireweed = 1, grass = 1, sign = 1},
+	"interior": {spruce = 5, birch = 2, pipeline = 1, cache = 1, cabin = 1, bison = 1, moose = 1, fireweed = 1, pole = 1,
+			sign = 1},
 }
 ## On the Keys the road mostly runs on low bridges between the islands, with
 ## the sea on both sides: these stand in the water instead.
@@ -263,15 +278,23 @@ const RAINY := {forest = 0.45, pacific = 0.25, newengland = 0.25, delta = 0.25, 
 		cascades = 0.5, gorge = 0.45, meadows = 0.2, highdesert = 0.05,
 		hillcountry = 0.12, transpecos = 0.05, chihuahuan = 0.03, lakeshore = 0.2, superior = 0.3,
 		trail = 0.12, sagebrush = 0.05, snakeriver = 0.06, tetons = 0.12, geysers = 0.15, bigsky = 0.1, glacier = 0.25,
-		outerbanks = 0.18, lowcountry = 0.22, keystone = 0.3}
+		outerbanks = 0.18, lowcountry = 0.22, keystone = 0.3,
+		peace = 0.12, boreal = 0.15, northrockies = 0.2, yukon = 0.12, kluane = 0.15, interior = 0.1}
 const SNOWY := {northwoods = 0.7, newengland = 0.55, rockies = 0.7, badlands = 0.4, plains = 0.35, prairie = 0.3,
 		forest = 0.15, blueridge = 0.35, trace = 0.08, redrock = 0.2, canyon = 0.45, seacoast = 0.5,
 		frontrange = 0.35, aspens = 0.75, alpine = 0.85, sanddunes = 0.3,
 		cascades = 0.15, gorge = 0.2, meadows = 0.9, highdesert = 0.4,
 		hillcountry = 0.04, transpecos = 0.12, chihuahuan = 0.03, lakeshore = 0.6, superior = 0.85,
 		trail = 0.4, sagebrush = 0.6, snakeriver = 0.35, tetons = 0.85, geysers = 0.9, bigsky = 0.6, glacier = 0.85,
-		outerbanks = 0.03, lowcountry = 0.01, keystone = 0.45}
+		outerbanks = 0.03, lowcountry = 0.01, keystone = 0.45,
+		peace = 0.8, boreal = 0.9, northrockies = 0.95, yukon = 0.9, kluane = 0.95, interior = 0.9}
 const WINTER := {12: 1.0, 1: 1.0, 2: 0.9, 11: 0.4, 3: 0.5}
+## Up the Alaska Highway, where winter comes early and stays late, and the
+## northern lights dance on clear nights from August to April.
+const NORTH := ["peace", "boreal", "northrockies", "yukon", "kluane", "interior"]
+const NORTH_WINTER := {10: 0.5, 11: 0.9, 12: 1.0, 1: 1.0, 2: 1.0, 3: 0.9, 4: 0.5}
+const AURORA_MONTHS := [8, 9, 10, 11, 12, 1, 2, 3, 4]
+const AURORA := [Color(0.35, 1.0, 0.55), Color(0.55, 1.0, 0.75), Color(0.85, 0.4, 0.95)]
 ## Regions whose fog only comes in some months: the clouds that fill the
 ## Grand Canyon below the rim on cold winter mornings.
 const FOG_MONTHS := {canyon = [11, 12, 1, 2, 3]}
@@ -462,7 +485,7 @@ static func weather(region: String, at_hour: float, date := date_now()) -> Strin
 	var forced := OS.get_environment("DESKTOP_BUDDY_WEATHER")
 	if forced:
 		return forced
-	var winter: float = WINTER.get(date.month, 0.0)
+	var winter: float = (NORTH_WINTER if region in NORTH else WINTER).get(date.month, 0.0)
 	var spell := "%d-%d-%d-%d" % [date.year, date.month, date.day, int(at_hour / 4.0)]
 	var roll := (_hash(date.day * 6 + int(at_hour / 4.0), spell + region) % 1000) / 1000.0
 	var snow: float = SNOWY.get(region, 0.0) * winter
@@ -530,6 +553,8 @@ func draw(canvas: CanvasItem, buddy: Buddy, region: String, floor_y: float, sign
 		_draw_bolt(floor_y, width)
 	if _holiday == "fourth" and _dark > 0.5 and _weather not in ["rain", "storm"]:
 		_draw_fireworks(floor_y, width)
+	if region in NORTH and _month in AURORA_MONTHS and _dark > 0.5 and _weather == "clear":
+		_draw_aurora(floor_y, width, (_dark - 0.5) * 2.0)
 	var bridges := region == "keys" and not afloat
 	if bridges:
 		_draw_sea(floor_y, left, width)
@@ -698,6 +723,29 @@ func _draw_fireworks(floor_y: float, width: float) -> void:
 				var spark := Vector2(x, top) + dir * radius + Vector2(0, burst * burst * 3.0)
 				_canvas.draw_rect(Rect2(spark, Vector2(0.5, 0.5)), Color(color, fade))
 				_canvas.draw_circle(spark + Vector2(0.25, 0.25), 1.0, Color(color, 0.2 * fade))
+
+
+## The northern lights: green curtains rippling across the sky, brightest
+## at their foot and fading to pink above, slowly drifting and folding.
+func _draw_aurora(floor_y: float, width: float, strength: float) -> void:
+	var px := 1.0 / Buddy.ART_RES
+	var t := _time
+	for i in int(width * Buddy.ART_RES):
+		var x := i * px
+		var alpha := _fade(x, width) * strength
+		if alpha <= 0.0:
+			continue
+		var fold := 0.6 * sin(x * 0.11 + t * 0.35) + 0.4 * sin(x * 0.037 - t * 0.21)
+		var glow := clampf(0.45 + 0.55 * fold, 0.0, 1.0)
+		var foot := floor_y - 22.0 + 4.0 * sin(x * 0.045 + t * 0.12)
+		var tall := 8.0 + 9.0 * glow
+		# A ray now and then, brighter and taller.
+		if (i + int(t * 6.0)) % 23 == 0:
+			glow = minf(1.0, glow + 0.35)
+			tall += 4.0
+		_canvas.draw_rect(Rect2(x, foot - 2.0, px, 2.0), Color(AURORA[1], 0.42 * glow * alpha))
+		_canvas.draw_rect(Rect2(x, foot - tall * 0.6, px, tall * 0.6 - 2.0), Color(AURORA[0], 0.26 * glow * alpha))
+		_canvas.draw_rect(Rect2(x, foot - tall, px, tall * 0.4), Color(AURORA[2], 0.12 * glow * alpha))
 
 
 ## A lighthouse's lamp and its beam sweeping round: long when it points

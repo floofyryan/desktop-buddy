@@ -48,7 +48,7 @@ const PAINT := Rect2(636, 386, 60, 28)
 const PICTURE := Rect2(380, 362, 58, 52)
 const RADIO := Rect2(594, 380, 38, 34)
 ## Shelves either side of the map: the top of each plank.
-const SHELF_YS := [218.0, 262.0, 306.0, 350.0, 394.0, 438.0]
+const SHELF_YS := [218.0, 255.0, 292.0, 329.0, 366.0, 403.0, 440.0]
 const SHELF_SIDES := [Vector2(14, 250), Vector2(710, 946)]
 const PER_SHELF := 7
 const SOUVENIR_SIZE := 32.0
@@ -57,8 +57,8 @@ const SPOT := Rect2(288, 492, 384, 240)
 const PLATE_HEIGHT := 32.0  ## the name plate along the front of the spot
 ## The ride picker, over the room: a spot for every vehicle, in rows.
 const PICKER := Rect2(96, 56, 768, 632)
-const PICKER_COLUMNS := 6
-const PICKER_CELL := Vector2(120, 124)
+const PICKER_COLUMNS := 7
+const PICKER_CELL := Vector2(108, 122)
 const PICKER_TOP := 76.0  ## from the picker's top to its first row
 const VIEW := [-125.0, -66.5, 49.6, 24.0]  ## the map's [west, east, north, south]
 
@@ -79,7 +79,6 @@ const TARP := Color("4d6a7d")
 ## Tarps over the rides still to unlock, in a mix of colours.
 const LABEL := Color("f3e6c8")
 
-static var _outlines: Array = []
 static var _trip_lines := {}  # trip id -> the whole road, in room coordinates
 static var _souvenir_places: Array = []
 static var _places_for := -1  # the hash of the decor spots _souvenir_places was made for
@@ -281,23 +280,11 @@ static func map_at(lon: float, lat: float) -> Vector2:
 
 
 static func outlines() -> Array:
-	if _outlines.is_empty():
-		for state in MapShapes.STATES:
-			if not state.us:
-				continue
-			for part in state.parts:
-				var points := PackedVector2Array()
-				for i in range(0, part.size(), 2):
-					points.append(map_at(part[i], part[i + 1]))
-				_outlines.append_array(MapShapes.fillable(points, 0.8))
-	return _outlines
+	return UsMap.outlines(MAP, VIEW)
 
 
 static func _project(points: PackedVector2Array) -> PackedVector2Array:
-	var out := PackedVector2Array()
-	for p in points:
-		out.append(map_at(p.x, p.y))
-	return out
+	return UsMap.project(MAP, VIEW, points)
 
 
 static func trip_line(trip: Dictionary) -> PackedVector2Array:
@@ -1282,6 +1269,7 @@ func _draw_map() -> void:
 		if Geometry2D.triangulate_polygon(outline).size() > 0:
 			draw_colored_polygon(outline, LAND)
 		draw_polyline(outline, LAND_EDGE, 1.0)
+	UsMap.draw_inset(self, MAP, SEA, LAND, LAND_EDGE, UiTheme.OUTLINE)
 	var hovered: Dictionary = _hover.get("trip", {}) if _hover.get("kind") == "trip" else {}
 	if not hovered.is_empty():
 		TripMap.draw_round_line(self, trip_line(hovered), Color(1, 1, 1, 0.85), 7.0)

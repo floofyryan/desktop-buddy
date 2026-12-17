@@ -189,6 +189,17 @@ const LIST := [
 		desc = "A felt pennant from the highest point on the whole highway, 8,835 feet up."},
 	{id = "wooden_boat", name = "Wooden Speedboat", place = "Lake Tahoe, CA", lat = 38.94, lon = -119.98,
 		desc = "A model of the varnished mahogany runabouts that still race across the clear blue lake."},
+	# The Alaska Highway.
+	{id = "jade_stone", name = "Jade Stone", place = "Muncho Lake, BC", lat = 59.01, lon = -125.77,
+		desc = "A polished green pebble, the same colour as the lake under the mountains."},
+	{id = "sign_post", name = "Hometown Sign", place = "Watson Lake, YT", lat = 60.063, lon = -128.712,
+		desc = "A little sign with your hometown on it, like the ones nailed up in the Sign Post Forest since 1942."},
+	{id = "sternwheeler", name = "Sternwheeler", place = "Whitehorse, YT", lat = 60.714, lon = -135.047,
+		desc = "A model of the S.S. Klondike, the paddle steamer that carried the Yukon's freight down the river."},
+	{id = "candy_cane", name = "Candy Cane", place = "North Pole, AK", lat = 64.75, lon = -147.35,
+		desc = "From the house where Santa's letters are answered, and the streetlights are candy-striped all year."},
+	{id = "ulu", name = "Ulu", place = "Fairbanks, AK", lat = 64.84, lon = -147.72,
+		desc = "A curved knife with a birch handle, the all-purpose blade of the north (in a safe little stand)."},
 ]
 
 static var _marks := {}

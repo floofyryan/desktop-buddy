@@ -41,7 +41,7 @@ PARK_SHORTHAND = [" NM & PRES", " N PRES", " NRA", " NM"]
 OUT = os.path.join(os.path.dirname(__file__), "..", "data", "map_shapes.json")
 
 # Everything the map could show, with room to spare: [west, south, east, north].
-BOX = (-126.0, 23.0, -64.0, 56.0)
+BOX = (-158.0, 23.0, -64.0, 67.0)
 ROUTE_STATES = {"California", "Arizona", "New Mexico", "Texas", "Oklahoma", "Kansas", "Missouri", "Illinois"}
 # Rivers worth drawing, and how much: 2 the big ones, 1 the rest.
 RIVERS = {
@@ -53,6 +53,8 @@ RIVERS = {
     "Humboldt": 1, "Grand": 1, "Kaskaskia": 1, "Cumberland": 1, "Trinity": 1,
     "Hudson": 1, "Connecticut": 1, "Mohawk": 1, "Yellowstone": 1.5, "Bighorn": 1, "Clark Fork": 1, "Powder": 1,
     "Cheyenne": 1, "James": 1, "St. Lawrence": 1.5, "Red River of the North": 1,
+    # Up the Alaska Highway.
+    "Yukon": 2, "Tanana": 1.5, "Liard": 1.5, "Peace": 1.5, "Teslin": 1, "Muskwa": 1, "Fort Nelson": 1, "Chena": 1,
 }
 TOLERANCE = 0.012  # degrees
 
@@ -201,7 +203,11 @@ def colour(states):
     def near(a, b):
         sa = {(round(x, 1), round(y, 1)) for part in a["parts"] for x, y in part}
         return any((round(x, 1), round(y, 1)) in sa for part in b["parts"] for x, y in part)
-    for state in sorted(states, key=lambda s: -sum(len(p) for p in s["parts"])):
+    # Biggest first, by their points inside the box the map had before it
+    # reached Alaska, so the states there keep the tints they had.
+    old = lambda x, y: -126.0 <= x <= -64.0 and 23.0 <= y <= 56.0
+    size = lambda s: sum(1 for p in s["parts"] for x, y in p if old(x, y))
+    for state in sorted(states, key=lambda s: (-size(s), -sum(len(p) for p in s["parts"]))):
         taken = {other["tint"] for other in states if "tint" in other and other is not state and near(state, other)}
         state["tint"] = next((t for t in range(4) if t not in taken), 0)
 

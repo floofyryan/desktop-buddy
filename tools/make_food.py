@@ -10,6 +10,7 @@ and 4x on the Garage's diner menu board). Which stop serves which, and what
 they're called, is scripts/diners.gd.
 """
 
+import math
 import os
 
 from spritekit import OUTLINE, RAMPS, WHITE, Sprite
@@ -414,6 +415,31 @@ def pierogies():
     return sp
 
 
+def cinnamon_bun():
+    sp = Sprite(N, N)
+    s = sp.s
+    plate(sp)
+    bun = s.ellipse(8, 10, 6, 3.4)
+    sp.fill(bun, "tan", radius=2, bias=0.15)
+    swirl = [(8 + r * 0.9 * math.cos(r * 1.4), 9.6 + r * 0.45 * math.sin(r * 1.4)) for r in [x * 0.4 for x in range(13)]]
+    sp.put(s.line(swirl, 0.5) & bun, RAMPS["brown"][2])
+    sp.put(s.ellipse(8, 8.8, 4.2, 1.6) & bun, WHITE, alpha=0.75)
+    return sp
+
+
+def reindeer_dog():
+    sp = Sprite(N, N)
+    s = sp.s
+    shadow(sp, 8, 7)
+    bun = s.ellipse(8, 11.4, 7, 2.4)
+    sp.fill(bun, "tan", radius=2, bias=0.1)
+    dog = s.line([(2, 9.8), (14, 9.2)], 1.5)
+    sp.fill(dog, "red", mode="hcyl", bias=-0.15)
+    sp.put(s.line([(3.5, 8.6), (6, 9.4), (8.5, 8.4), (11, 9.2), (13, 8.4)], 0.45), RAMPS["gold"][3])
+    sp.px([(5, 8), (9, 8), (12, 8)], RAMPS["brown"][3])
+    return sp
+
+
 FOOD = {
     "deep_dish": deep_dish, "green_chile_stew": green_chile_stew, "chowder_bowl": chowder_bowl,
     "fish_chips": fish_chips, "juicy_lucy": juicy_lucy, "beignets": beignets, "boston_cream": boston_cream,
@@ -423,7 +449,7 @@ FOOD = {
     "marionberry": marionberry, "brisket": brisket, "peach_cobbler": peach_cobbler, "cherry_pie": cherry_pie,
     "pasty": pasty, "runza": runza, "baked_potato": baked_potato, "bison_burger": bison_burger,
     "huckleberry_cone": huckleberry_cone, "shrimp_grits": shrimp_grits, "pralines": pralines,
-    "shoofly": shoofly, "pierogies": pierogies,
+    "shoofly": shoofly, "pierogies": pierogies, "cinnamon_bun": cinnamon_bun, "reindeer_dog": reindeer_dog,
 }
 
 

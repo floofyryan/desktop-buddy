@@ -187,6 +187,21 @@ const EVENTS := [
 	{id = "starry_night", kind = "feet", keys = 150, regions = ["redrock", "canyon"], text = "More stars than you've ever seen!"},
 	{id = "canyon_wind", kind = "boost", keys = 250, regions = ["canyon"], text = "A canyon wind at your back!"},
 	{id = "hot_chicken", kind = "feet", keys = 200, regions = ["trace"], text = "Hot chicken and sweet tea!"},
+	# The Alaska Highway.
+	{id = "black_bear", kind = "feet", keys = 120, regions = ["boreal", "northrockies", "yukon"], months = [5, 6, 7, 8, 9], text = "A black bear grazing on the dandelions by the road!"},
+	{id = "wood_bison", kind = "feet", keys = 150, regions = ["boreal", "northrockies"], text = "Wood bison lounging right on the highway! Slow down!"},
+	{id = "stone_sheep", kind = "feet", keys = 120, regions = ["northrockies"], text = "Stone sheep licking salt off the road!"},
+	{id = "frost_heaves", kind = "feet", keys = 80, regions = ["yukon", "kluane", "interior"], text = "Frost heaves! The road goes up and down like a roller coaster!"},
+	{id = "midnight_sun", kind = "boost", keys = 250, regions = ["yukon", "kluane", "interior"], months = [6, 7], text = "Midnight, and the sun's still up! Keep driving!"},
+	{id = "aurora", kind = "feet", keys = 250, regions = ["yukon", "kluane", "interior", "boreal"], months = [9, 10, 11, 12, 1, 2, 3], text = "The aurora is dancing across the whole sky!"},
+	{id = "mosquitoes", kind = "boost", keys = 150, regions = ["boreal", "yukon", "interior"], months = [6, 7], text = "Mosquitoes! Windows up and step on it!"},
+	{id = "liard_soak", kind = "boost", keys = 300, regions = ["northrockies"], text = "A soak in the Liard hot springs, steam rising through the trees!"},
+	{id = "cinnamon_bun", kind = "feet", keys = 200, regions = ["peace", "northrockies", "yukon"], text = "A cinnamon bun as big as your head at a highway lodge!"},
+	{id = "caribou_crossing", kind = "feet", keys = 150, regions = ["yukon", "kluane", "interior"], text = "Caribou trotting across the road!"},
+	{id = "glacier_view", kind = "feet", keys = 200, regions = ["kluane"], text = "Glaciers pouring down from the St. Elias Mountains!"},
+	{id = "gravel_stretch", kind = "feet", keys = 80, regions = ["kluane", "yukon"], text = "A long gravel stretch for the road crews. Bumpy!"},
+	{id = "canola_fields", kind = "feet", keys = 120, regions = ["peace"], months = [7, 8], text = "Bright yellow canola fields as far as you can see!"},
+	{id = "pipeline_view", kind = "feet", keys = 120, regions = ["interior"], text = "The oil pipeline zigzagging off across the tundra!"},
 ]
 
 

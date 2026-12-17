@@ -32,7 +32,10 @@ S = os.environ.get('ROAD_CACHE', 'road_cache')
 RELEASE = 'overturemaps-us-west-2/release/2026-11-18.0/theme=divisions/type=division/'
 OUT = os.path.join(os.path.dirname(__file__), '..', '..', 'data', 'route_towns.json')
 MARKS_OUT = os.path.join(os.path.dirname(__file__), '..', '..', 'data', 'route_town_marks.json')
-BOX = (-126.0, -64.0, 23.0, 50.0)  # west, east, south, north
+BOX = (-158.0, -64.0, 23.0, 67.0)  # west, east, south, north
+# Canada's towns only up the Alaska Highway (not those just over the border
+# from the other trips).
+CANADA_NORTH_OF = 54.0
 NEAR_KM = 5.0
 fs = pafs.S3FileSystem(anonymous=True, region='us-west-2')
 
@@ -59,13 +62,13 @@ def localities():
         rows = []
         cols = {name: t.column(name).to_pylist() for name in t.column_names}
         for i in range(t.num_rows):
-            if cols['subtype'][i] != 'locality' or cols['country'][i] != 'US':
+            if cols['subtype'][i] != 'locality' or cols['country'][i] not in ('US', 'CA'):
                 continue
             name = (cols['names'][i] or {}).get('primary')
             if not name:
                 continue
             p = shapely.from_wkb(cols['geometry'][i])
-            if p.geom_type != 'Point':
+            if p.geom_type != 'Point' or (cols['country'][i] == 'CA' and p.y < CANADA_NORTH_OF):
                 continue
             rows.append((name, round(p.y, 4), round(p.x, 4), cols['population'][i] or 0,
                          ((cols['cartography'][i] or {}).get('prominence') or 0), cols['class'][i] or ''))
@@ -88,7 +91,7 @@ def km(a, b):
 
 def main():
     towns = localities()
-    print(len(towns), 'US localities')
+    print(len(towns), 'localities')
     trips = json.load(open(S + '/trips.json'))
     lines = []
     legs = []  # (trip id, mile at the leg's start, its miles, its line)

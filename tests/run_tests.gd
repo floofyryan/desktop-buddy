@@ -509,7 +509,7 @@ func test_weather() -> void:
 						check((region in scenery.MONSOON or region in scenery.MOUNTAIN_STORMS) and month in [7, 8, 9] and h + 1.0 >= 13.0,
 								"storms only on summer afternoons in the Southwest and Colorado (%s %d %d)" % [region, month, h])
 					if w == "snow":
-						check(month in [11, 12, 1, 2, 3] and region != "desert", "snow only in winter, not in the desert (%s %d)" % [region, month])
+						check((month in [11, 12, 1, 2, 3] or (region in scenery.NORTH and month in [10, 4])) and region != "desert", "snow only in winter, not in the desert (%s %d)" % [region, month])
 					if w == "heat":
 						check(region in scenery.HOT_REGIONS and month in [5, 6, 7, 8, 9], "heat only in a hot summer (%s %d)" % [region, month])
 	check(kinds.size() == 5, "every kind of weather happens sometime (%s)" % [kinds.keys()])
@@ -692,11 +692,11 @@ func test_stop_card() -> void:
 	var text: String = card.summary()
 	check(text.contains("Portland, ME") and text.contains("Lobster Boat"), "the card names the stop and its unlocks")
 	check(text.contains("Next stop: Freeport, ME, 16 miles") and text.contains("US 1"), "the card shows the road on to the next stop")
-	var trip_end: Dictionary = Route.find("lincoln_park")
-	card.fill(trip_end, [], Route.after("lincoln"))
-	check(card.summary().contains("End of Lincoln Highway!") and card.summary().contains("Next: Route 66"),
+	var trip_end: Dictionary = Route.find("fairbanks")
+	card.fill(trip_end, [], Route.after("alaska"))
+	check(card.summary().contains("End of Alaska Highway!") and card.summary().contains("Next: Route 66"),
 			"at the end of a trip the card names the next trip")
-	card.fill(trip_end, [], Route.after("lincoln"), {miles = 645, days = 12, postcards = [5, 5], souvenirs = [4, 6]})
+	card.fill(trip_end, [], Route.after("alaska"), {miles = 645, days = 12, postcards = [5, 5], souvenirs = [4, 6]})
 	check(card.summary().contains("645 miles in 12 days · 5 of 5 postcards · 4 of 6 souvenirs") and card.summary().contains("Choose another trip"),
 			"the end-of-trip card sums up the trip: %s" % card.summary())
 	card.fill(Route.find("philadelphia"), [])

@@ -22,7 +22,8 @@ const STATE_LABELS := {
 	"RHODE ISLAND" = [41.62, -71.52], "NEW JERSEY" = [40.15, -74.55], "New Brunswick" = [46.3, -66.4], "Québec" = [46.6, -71.6],
 	"Nova Scotia" = [44.9, -64.9],
 	Ontario = [48.5, -86.0], Manitoba = [51.0, -97.5], Saskatchewan = [51.5, -106.0], Alberta = [51.5, -114.5],
-	"British Columbia" = [51.3, -121.5],
+	"British Columbia" = [51.3, -121.5], ALASKA = [62.2, -148.2], Yukon = [63.4, -134.5],
+	"Northwest Territories" = [62.2, -124.0],
 }
 
 const LAKE_LABEL := [42.75, -87.15]
@@ -44,6 +45,8 @@ const RIVER_LABELS := [
 	["Cumberland R.", [36.45, -87.5]], ["Shenandoah R.", [38.75, -78.6]], ["James R.", [37.55, -77.9]],
 	["Pearl R.", [31.6, -89.95]], ["Tombigbee R.", [33.0, -88.45]], ["Suwannee R.", [29.9, -83.0]],
 	["Apalachicola R.", [30.5, -85.1]], ["St. Johns R.", [29.6, -81.65]],
+	["Yukon R.", [62.1, -136.6]], ["Tanana R.", [64.35, -146.6]], ["Liard R.", [60.1, -127.6]],
+	["Peace R.", [56.15, -121.4]],
 ]
 
 ## Mountain peaks [lat, lon], and some rolling hills.
@@ -59,6 +62,9 @@ const PEAKS := [
 	[35.56, -83.5], [35.75, -83.2],
 	# The Davis Mountains, the Chisos and the Guadalupes.
 	[30.6, -104.1], [30.75, -104.0], [29.25, -103.3], [29.33, -103.42], [31.89, -104.86],
+	# The northern Rockies, the St. Elias Mountains and the Alaska Range.
+	[58.6, -124.6], [58.9, -125.3], [59.3, -125.0], [60.4, -139.2], [60.8, -139.8], [61.2, -140.4],
+	[60.3, -140.6], [63.1, -151.0], [63.4, -146.6], [63.6, -147.6], [63.3, -145.6],
 ]
 const HILLS := [[37.0, -92.6], [36.6, -93.5], [37.4, -91.6], [36.2, -92.2],
 	[37.0, -80.6], [36.5, -81.2], [38.4, -79.4], [35.9, -84.9], [35.3, -85.5],
@@ -229,11 +235,18 @@ const LANDMARKS := [
 	["Maroon Bells", [39.07, -106.99], "Two striped, pyramid-shaped peaks over a lake: the most photographed mountains in Colorado."],
 	["Royal Gorge Bridge", [38.46, -105.33], "A suspension bridge nearly 1,000 feet above the Arkansas River."],
 	["Hanging Lake", [39.6, -107.19], "A turquoise lake perched on a cliff ledge, fed by waterfalls."],
+	["Sign Post Forest", [60.063, -128.712], "Over 100,000 signs from hometowns all over the world, started by a homesick soldier building the highway in 1942."],
+	["Liard River Hot Springs", [59.426, -126.10], "Steaming natural pools in a warm swampy forest, where travellers have soaked since the highway was built."],
+	["S.S. Klondike", [60.714, -135.047], "A sternwheeler on the bank of the Yukon River, the biggest of the boats that carried freight to Dawson City."],
+	["Kluane N.P.", [60.75, -138.6], "Canada's highest mountains and the biggest icefields outside the poles."],
+	["Santa Claus House", [64.755, -147.35], "A big red-and-white store in North Pole, Alaska, where letters to Santa get answered."],
+	["Denali", [63.07, -151.0], "The tallest mountain in North America, 20,310 feet, often hidden in its own clouds."],
 ]
 ## Cities off the route, for bearings: name, [lat, lon].
 const CITIES := [
 	["Kansas City", [39.1, -94.58]], ["Denver", [39.74, -104.99]], ["Las Vegas", [36.17, -115.14]],
-	["Memphis", [35.15, -90.05]], ["Wichita", [37.69, -97.34]],
+	["Memphis", [35.15, -90.05]], ["Wichita", [37.69, -97.34]], ["Anchorage", [61.22, -149.9]], ["Juneau", [58.3, -134.42]],
+	["Dawson City", [64.06, -139.43]], ["Prince George", [53.92, -122.75]], ["Grande Prairie", [55.17, -118.8]],
 	["Santa Fe", [35.69, -105.94]], ["Salt Lake City", [40.76, -111.89]], ["Little Rock", [34.75, -92.29]],
 	["Omaha", [41.26, -95.94]], ["Des Moines", [41.59, -93.62]], ["Phoenix", [33.45, -112.07]],
 	["Colorado Springs", [38.83, -104.82]], ["Topeka", [39.05, -95.68]], ["Lincoln", [40.81, -96.7]],

@@ -38,6 +38,8 @@ const DISHES := [
 	["pralines", "savannah", "Pralines", "Pecans and brown sugar, still warm from the shop on River Street."],
 	["shoofly", "lancaster", "Shoofly pie", "Gooey molasses under a crumb top, from a Pennsylvania Dutch farm stand."],
 	["pierogies", "pittsburgh", "Pierogies", "Potato-and-cheese dumplings fried in butter with onions."],
+	["cinnamon_bun", "fort_nelson", "Giant cinnamon bun", "As big as a plate, sticky with icing: the highway lodges are famous for them."],
+	["reindeer_dog", "fairbanks", "Reindeer dog", "A smoky reindeer sausage in a bun, with grilled onions, from a cart by the river."],
 ]
 
 

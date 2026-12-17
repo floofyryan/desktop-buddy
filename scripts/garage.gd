@@ -4247,7 +4247,6 @@ class TripCard extends Control:
 	var trip := {}
 	var current := false
 	var chosen := false
-	static var _states: Array = []  ## outlines in card coordinates, made once
 
 	func _ready() -> void:
 		custom_minimum_size = SIZE
@@ -4261,20 +4260,10 @@ class TripCard extends Control:
 			accept_event()
 
 	static func _at(lon: float, lat: float) -> Vector2:
-		return MAP.position + Vector2((lon - VIEW[0]) / (VIEW[1] - VIEW[0]) * MAP.size.x,
-				(VIEW[2] - lat) / (VIEW[2] - VIEW[3]) * MAP.size.y)
+		return UsMap.at(MAP, VIEW, lon, lat)
 
 	static func _outlines() -> Array:
-		if _states.is_empty():
-			for state in MapShapes.STATES:
-				if not state.us:
-					continue
-				for part in state.parts:
-					var points := PackedVector2Array()
-					for i in range(0, part.size(), 2):
-						points.append(_at(part[i], part[i + 1]))
-					_states.append_array(MapShapes.fillable(points, 0.8))
-		return _states
+		return UsMap.outlines(MAP, VIEW)
 
 	func _draw() -> void:
 		var hover := get_global_rect().has_point(get_global_mouse_position())
@@ -4290,6 +4279,7 @@ class TripCard extends Control:
 			if Geometry2D.triangulate_polygon(outline).size() > 0:
 				draw_colored_polygon(outline, LAND)
 			draw_polyline(outline, LAND_EDGE, 1.0)
+		UsMap.draw_inset(self, MAP, SEA, LAND, LAND_EDGE, UiTheme.OUTLINE)
 		var road := PackedVector2Array()
 		for stop in trip.stops:
 			for via in stop.get("via", []):
@@ -4342,7 +4332,6 @@ class TravelMap extends Control:
 	const ROAD := Color("d8343b")
 	const TO_DRIVE := Color("6b5a4c")
 	const STAMP := Color("fff8ea")
-	static var _states: Array = []
 
 	func _ready() -> void:
 		custom_minimum_size = CARD_SIZE
@@ -4350,20 +4339,10 @@ class TravelMap extends Control:
 		GameState.feet_changed.connect(queue_redraw)
 
 	static func _at(lon: float, lat: float) -> Vector2:
-		return MAP.position + Vector2((lon - VIEW[0]) / (VIEW[1] - VIEW[0]) * MAP.size.x,
-				(VIEW[2] - lat) / (VIEW[2] - VIEW[3]) * MAP.size.y)
+		return UsMap.at(MAP, VIEW, lon, lat)
 
 	static func _outlines() -> Array:
-		if _states.is_empty():
-			for state in MapShapes.STATES:
-				if not state.us:
-					continue
-				for part in state.parts:
-					var points := PackedVector2Array()
-					for i in range(0, part.size(), 2):
-						points.append(_at(part[i], part[i + 1]))
-					_states.append_array(MapShapes.fillable(points, 0.8))
-		return _states
+		return UsMap.outlines(MAP, VIEW)
 
 	static func driven_line(trip: Dictionary, at: int) -> PackedVector2Array:
 		return Route.road_line(trip, at)
@@ -4415,6 +4394,7 @@ class TravelMap extends Control:
 			if Geometry2D.triangulate_polygon(outline).size() > 0:
 				draw_colored_polygon(outline, LAND)
 			draw_polyline(outline, LAND_EDGE, 1.0)
+		UsMap.draw_inset(self, MAP, SEA, LAND, LAND_EDGE, UiTheme.OUTLINE)
 		# Roads still to drive first, then the driven ones over them.
 		for trip in Route.TRIPS:
 			_draw_dots(_road(driven_line(trip, Route.trip_feet(trip))), TO_DRIVE)

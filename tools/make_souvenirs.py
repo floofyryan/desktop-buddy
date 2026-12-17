@@ -1092,6 +1092,65 @@ def wooden_boat():
     return sp
 
 
+def jade_stone():
+    sp = Sprite(N, N)
+    s = sp.s
+    shadow(sp, 8, 6)
+    stone = s.ellipse(8, 11.5, 5.6, 3.6)
+    sp.fill(stone, "green", radius=3, bias=0.15)
+    sp.put(s.ellipse(6.5, 10.2, 1.8, 0.8), WHITE, alpha=0.6)
+    return sp
+
+
+def sign_post():
+    sp = Sprite(N, N)
+    s = sp.s
+    shadow(sp, 8, 5)
+    sp.fill(s.rect(7.2, 3, 8.8, 15), "wood", mode="vcyl")
+    for y, x0, x1, ramp in ((3.5, 2, 12, "green"), (7, 5, 15, "blue"), (10.5, 1, 10, "red")):
+        sp.fill(s.rect(x0, y, x1, y + 2.6), ramp, mode="flat", bias=0.05)
+        sp.put(s.rect(x0 + 1.5, y + 1.1, x1 - 1.5, y + 1.6), WHITE, alpha=0.8)
+    return sp
+
+
+def sternwheeler():
+    sp = Sprite(N, N)
+    s = sp.s
+    shadow(sp, 8, 7)
+    sp.fill(s.poly([(2.5, 11), (15, 11), (14, 14), (3, 14)]), "white", mode="hcyl", bias=0.05)
+    sp.fill(s.rect(4, 8, 14, 11), "white", mode="flat", bias=0.15)
+    sp.fill(s.rect(6, 5.5, 12, 8), "white", mode="flat", bias=0.2)
+    sp.fill(s.rect(9, 1.5, 10.5, 5.5), "black", mode="flat")
+    sp.fill(s.rect(0.5, 8.5, 3, 14), "red", mode="flat")
+    sp.px([(5, 9), (7, 9), (9, 9), (11, 9), (13, 9)], RAMPS["navy"][2])
+    return sp
+
+
+def candy_cane():
+    sp = Sprite(N, N)
+    s = sp.s
+    shadow(sp, 8, 3)
+    cane = s.line([(7, 15), (7, 6), (7.6, 3.2), (9.6, 1.8), (11.6, 3.2), (12.2, 6)], 2.4)
+    sp.fill(cane, "white", mode="hcyl", bias=0.15)
+    for y in (13, 10, 7):
+        sp.put(s.poly([(5, y + 1.6), (9, y), (9, y + 1.4), (5, y + 3)]) & cane, RAMPS["red"][2])
+    sp.put(s.rect(9, 0, 10.6, 5) & cane, RAMPS["red"][2])
+    return sp
+
+
+def ulu():
+    sp = Sprite(N, N)
+    s = sp.s
+    shadow(sp, 8, 6)
+    sp.fill(s.rect(3, 13.4, 13, 15, r=0.5), "wood", mode="flat")
+    blade = s.ellipse(8, 10, 5.6, 4.2) & s.below(9)
+    sp.fill(blade, "steel", mode="hcyl", bias=0.2)
+    sp.put(s.line([(3.6, 10.6), (12.4, 10.6)], 0.3), WHITE, alpha=0.6)
+    sp.fill(s.rect(6.6, 6, 9.4, 9), "steel", mode="flat")
+    sp.fill(s.rect(3.5, 3.6, 12.5, 6.4, r=1.2), "wood", mode="hcyl", bias=0.1)
+    return sp
+
+
 SOUVENIRS = {
     "rocket": rocket, "blue_whale": blue_whale, "spray_can": spray_can, "meteorite": meteorite,
     "petrified_wood": petrified_wood, "ferris_wheel": ferris_wheel, "sea_otter": sea_otter, "cable_car": cable_car,
@@ -1114,6 +1173,7 @@ SOUVENIRS = {
     "sweetgrass_rose": sweetgrass_rose, "pralines": pralines, "fort_cannon": fort_cannon,
     "time_ball": time_ball, "stovepipe_hat": stovepipe_hat, "coffee_pot": coffee_pot, "incline_car": incline_car,
     "highway_post": highway_post, "summit_pennant": summit_pennant, "wooden_boat": wooden_boat,
+    "jade_stone": jade_stone, "sign_post": sign_post, "sternwheeler": sternwheeler, "candy_cane": candy_cane, "ulu": ulu,
 }
 
 

@@ -40,7 +40,7 @@ const KINDS := {
 const TRIP_COLOURS := [Color("b4473a"), Color("2e7fa8"), Color("3c7d5a"), Color("7a55a8"),
 		Color("b8752c"), Color("2f9a8f"), Color("a8513a"), Color("3a5f9e"),
 		Color("6f8a32"), Color("9c4a78"), Color("c0892f"), Color("3b8bb0"), Color("a0703a"),
-		Color("4a7a9c"), Color("c46a5a"), Color("3f5f9a")]
+		Color("4a7a9c"), Color("c46a5a"), Color("3f5f9a"), Color("2f8a7a")]
 const CREAM := Color("fff8e8")
 const INK := Color("2a2238")
 

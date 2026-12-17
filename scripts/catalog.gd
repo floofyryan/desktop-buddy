@@ -54,6 +54,8 @@ const VEHICLES := [
 		desc = "An open touring car from the early days of motoring, with brass lamps, wooden spokes and a top folded back. Double-click for the bulb horn."},
 	{id = "wagon", name = "Covered Wagon", feet = 49.0, script = "res://scripts/vehicles/wagon.gd",
 		desc = "A prairie schooner with a white canvas top, pulled by a patient ox along the old trail. Double-click to crack on."},
+	{id = "dogsled", name = "Dog Sled", feet = 50.0, script = "res://scripts/vehicles/dogsled.gd",
+		desc = "A birch sled on long runners, two huskies out front on the gangline and the buddy riding the back. Double-click to call \"Hike!\""},
 	{id = "balloon", name = "Hot Air Balloon", feet = 22.0, script = "res://scripts/vehicles/balloon.gd",
 		desc = "Drifts on the breeze and floats over to visit your mouse. Double-click to fire the burner."},
 	{id = "dragon", name = "Dragon", feet = 50.0, script = "res://scripts/vehicles/dragon.gd",
@@ -107,6 +109,7 @@ const HATS := [
 	{id = "hat_bison", name = "Bison Cap", texture = "res://art/hat_bison.png"},
 	{id = "hat_shrimp", name = "Shrimp Cap", texture = "res://art/hat_shrimp.png"},
 	{id = "hat_motoring", name = "Motoring Cap and Goggles", texture = "res://art/hat_motoring.png"},
+	{id = "hat_raven", name = "Raven", texture = "res://art/hat_raven.png", perch = true},
 ]
 
 ## The default jumpsuit is part of the pilot sprite; the others are drawn over it.
@@ -185,6 +188,7 @@ const EXTRAS := [
 	{id = "extra_lasso", name = "Lasso", texture = "res://art/extra_lasso.png", hold = "up"},
 	{id = "extra_basket", name = "Sweetgrass Basket", texture = "res://art/extra_basket.png", hold = "up"},
 	{id = "extra_roadmap", name = "Road Map", texture = "res://art/extra_roadmap.png", hold = "up"},
+	{id = "extra_goldpan", name = "Gold Pan", texture = "res://art/extra_goldpan.png", hold = "up"},
 ]
 
 ## Paint applies to whichever vehicle you're using. "rainbow" cycles colours.
@@ -417,6 +421,21 @@ const PAINTS := [
 	{id = "paint_toiyabe", name = "Toiyabe Silver", color = "b9bec4"},
 	{id = "paint_tahoe", name = "Tahoe Blue", color = "1f6fa8"},
 	{id = "paint_landsend", name = "Land's End Fog", color = "c7cdd0"},
+	{id = "paint_mile0", name = "Mile Zero White", color = "eeeae0"},
+	{id = "paint_muskwa", name = "Muskwa River", color = "5f7f8c"},
+	{id = "paint_stonesheep", name = "Stone Sheep", color = "6e6660"},
+	{id = "paint_jade", name = "Muncho Jade", color = "2f9a86"},
+	{id = "paint_hotspring", name = "Hot Spring Steam", color = "cfe0dc"},
+	{id = "paint_signpost", name = "Sign Post Green", color = "3d6b45"},
+	{id = "paint_nisutlin", name = "Nisutlin Bay", color = "3e6fa0"},
+	{id = "paint_klondike", name = "Klondike Gold", color = "d9a933"},
+	{id = "paint_kluane", name = "Kluane Ice", color = "9cc8dc"},
+	{id = "paint_icefield", name = "Icefield Blue", color = "c9e4ef"},
+	{id = "paint_beringia", name = "Beringia Tundra", color = "8a8f5e"},
+	{id = "paint_tanana", name = "Tanana Silt", color = "a8a090"},
+	{id = "paint_endofhwy", name = "End of the Highway", color = "7c3b2f"},
+	{id = "paint_candycane", name = "Candy Cane", color = "d8333f"},
+	{id = "paint_aurora", name = "Aurora Green", color = "54e0a0"},
 	{id = "paint_rainbow", name = "Rainbow", color = "rainbow"},
 ]
 
@@ -473,6 +492,9 @@ const DECALS := [
 	{id = "decal_lh", name = "Highway Marker", texture = "res://art/vehicles/decal_lh.png"},
 	{id = "decal_corn", name = "Corn Cob", texture = "res://art/vehicles/decal_corn.png"},
 	{id = "decal_beehive", name = "Beehive", texture = "res://art/vehicles/decal_beehive.png"},
+	{id = "decal_milepost", name = "Milepost", texture = "res://art/vehicles/decal_milepost.png"},
+	{id = "decal_aurora", name = "Northern Lights", texture = "res://art/vehicles/decal_aurora.png"},
+	{id = "decal_northpole", name = "North Pole", texture = "res://art/vehicles/decal_northpole.png"},
 ]
 
 ## Speeds up every vehicle and multiplies your feet per key, installed as soon
@@ -521,6 +543,7 @@ const ACHIEVEMENTS := [
 	{id = "trip_14", name = "Big Sky", desc = "Drive Big Sky Country, Jackson to St. Mary", stat = "drove_bigsky", goal = 1, feet = 50000},
 	{id = "trip_15", name = "Atlantic Coast", desc = "Drive the Atlantic Coast, Cape Hatteras to St. Augustine", stat = "drove_atlantic", goal = 1, feet = 50000},
 	{id = "trip_16", name = "The Main Street of America", desc = "Drive the Lincoln Highway, Times Square to San Francisco", stat = "drove_lincoln", goal = 1, feet = 50000},
+	{id = "trip_17", name = "North to Alaska", desc = "Drive the Alaska Highway, Dawson Creek to Fairbanks", stat = "drove_alaska", goal = 1, feet = 50000},
 	{id = "all_trips", name = "See the USA", desc = "Finish every trip at least once", stat = "trips_seen", goal = -1, item = "hat_stars"},
 	{id = "weeks_1", name = "Challenge Accepted", desc = "Do a weekly challenge", stat = "weeks", goal = 1, feet = 10000},
 	{id = "weeks_10", name = "Week After Week", desc = "Do 10 weekly challenges", stat = "weeks", goal = 10, item = "paint_weekender"},

@@ -106,6 +106,7 @@ var _stops_list: VBoxContainer
 var _stops_heading: Label
 var _stops_trip := ""  # which trip's stops are listed
 var _small_map: TripMap
+var _fit_small_map := func(): pass  ## sizes the small map to the page (set in _build_trip_tab)
 var _year_card: YearCard
 var _year_picker: OptionButton
 var _year_saved: Label
@@ -1028,6 +1029,16 @@ func _build_trip_tab(list: VBoxContainer) -> void:
 	bigger.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	bigger.pressed.connect(_open_big_map)
 	map_row.add_child(bigger)
+	# The map takes the page's height, leaving room for the line under it.
+	_fit_small_map = func():
+		var scroll := list.get_parent() as ScrollContainer
+		var least: float = map.get_meta("least_height", 280.0)
+		var spare := scroll.size.y - map_page.position.y - 72.0  # the line under it
+		map.custom_minimum_size.y = clampf(spare, least, maxf(least, map.size.x * 0.62))
+	var page_scroll := list.get_parent() as ScrollContainer
+	page_scroll.resized.connect(_fit_small_map)
+	for shown in [page_scroll, map_page]:
+		shown.visibility_changed.connect(func(): _fit_small_map.call_deferred())
 
 	_stops_heading = _add_heading(pages[1], "Stops")
 	_stops_list = VBoxContainer.new()
@@ -1386,7 +1397,8 @@ func _build_stop_rows() -> void:
 	var trip := GameState.trip()
 	_stops_trip = trip.id
 	# A tall trip (up the coast) gets a taller map.
-	_small_map.custom_minimum_size.y = 280 if Route.map_aspect(trip) > 1.2 else 480
+	_small_map.set_meta("least_height", 280.0 if Route.map_aspect(trip) > 1.2 else 480.0)
+	_fit_small_map.call()
 	_stops_heading.text = "Stops on %s, %s to %s" % [trip.name, trip.from, trip.to]
 	for child in _stops_list.get_children():
 		child.queue_free()
@@ -2906,15 +2918,29 @@ func _build_stats_tab(tab: VBoxContainer) -> void:
 	list.add_child(_week_note)
 
 	_add_heading(list, "Totals")
-	var grid := GridContainer.new()
-	grid.columns = 2
-	grid.add_theme_constant_override("h_separation", 24)
-	list.add_child(grid)
+	# A tile in a cubby for each: what it is, small, over the number, big.
+	var tiles := HFlowContainer.new()
+	tiles.add_theme_constant_override("h_separation", 8)
+	tiles.add_theme_constant_override("v_separation", 8)
+	list.add_child(tiles)
 	for key in ["Keys today", "Best day", "Streak", "All-time keys", "Typing speed today", "Typing speed this week", "Fastest minute", "Feet per key", "Feet travelled", "Miles travelled", "Trips completed", "Top speed",
 			"Throws", "Roadside stops", "Challenges won", "Items unlocked", "Achievements"]:
-		grid.add_child(_dim_label(key))
+		var tile := PanelContainer.new()
+		tile.add_theme_stylebox_override("panel", UiTheme.cubby(false, true, false))
+		tile.custom_minimum_size = Vector2(196, 0)
+		tiles.add_child(tile)
+		var stack := VBoxContainer.new()
+		stack.add_theme_constant_override("separation", 0)
+		tile.add_child(stack)
+		var caption := _dim_label(key)
+		caption.add_theme_font_size_override("font_size", 12)
+		stack.add_child(caption)
 		var value := Label.new()
-		grid.add_child(value)
+		value.add_theme_font_override("font", UiTheme.FONT_BOLD)
+		value.add_theme_font_size_override("font_size", 22)
+		value.add_theme_color_override("font_color", UiTheme.GOLD)
+		value.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		stack.add_child(value)
 		_stats_labels[key] = value
 
 	list = pages[1]

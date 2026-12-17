@@ -440,6 +440,45 @@ def reindeer_dog():
     return sp
 
 
+def shave_ice():
+    sp = Sprite(N, N)
+    s = sp.s
+    shadow(sp, 8, 4)
+    cup = s.poly([(4.5, 9), (11.5, 9), (10.4, 15), (5.6, 15)])
+    sp.fill(cup, "white", mode="hcyl", bias=0.1)
+    ice = s.circle(8, 7.4, 4.4) & s.above(10)
+    sp.fill(ice, "white", radius=3, bias=0.2)
+    sp.put(ice & s.left_of(6.6), RAMPS["red"][3], alpha=0.85)
+    sp.put(ice & s.right_of(6.6) & s.left_of(9.4), RAMPS["gold"][4], alpha=0.85)
+    sp.put(ice & s.right_of(9.4), RAMPS["cyan"][3], alpha=0.85)
+    sp.put(s.line([(10.5, 5), (13, 1.5)], 0.4), RAMPS["pink"][2])
+    return sp
+
+
+def banana_bread():
+    sp = Sprite(N, N)
+    s = sp.s
+    shadow(sp, 8, 7)
+    loaf = s.rect(2, 6.5, 14, 13.5, r=2)
+    sp.fill(loaf, "brown", mode="vcyl", bias=0.05, texture=0.25, seed=905)
+    sp.put(s.ellipse(8, 7.2, 5, 1.4), RAMPS["brown"][3])
+    # A thick slice cut off and leaning against it.
+    slice_ = s.rect(10.5, 8, 14.5, 14.5, r=1)
+    sp.fill(slice_, "tan", mode="flat", bias=0.15, texture=0.3, seed=906)
+    sp.put(edge_of(s, slice_), RAMPS["brown"][2])
+    return sp
+
+
+def edge_of(s, mask):
+    """The ring of pixels just inside a mask."""
+    inner = mask.copy()
+    inner[1:, :] &= mask[:-1, :]
+    inner[:-1, :] &= mask[1:, :]
+    inner[:, 1:] &= mask[:, :-1]
+    inner[:, :-1] &= mask[:, 1:]
+    return mask & ~inner
+
+
 FOOD = {
     "deep_dish": deep_dish, "green_chile_stew": green_chile_stew, "chowder_bowl": chowder_bowl,
     "fish_chips": fish_chips, "juicy_lucy": juicy_lucy, "beignets": beignets, "boston_cream": boston_cream,
@@ -450,6 +489,7 @@ FOOD = {
     "pasty": pasty, "runza": runza, "baked_potato": baked_potato, "bison_burger": bison_burger,
     "huckleberry_cone": huckleberry_cone, "shrimp_grits": shrimp_grits, "pralines": pralines,
     "shoofly": shoofly, "pierogies": pierogies, "cinnamon_bun": cinnamon_bun, "reindeer_dog": reindeer_dog,
+    "shave_ice": shave_ice, "banana_bread": banana_bread,
 }
 
 

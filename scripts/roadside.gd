@@ -202,6 +202,18 @@ const EVENTS := [
 	{id = "gravel_stretch", kind = "feet", keys = 80, regions = ["kluane", "yukon"], text = "A long gravel stretch for the road crews. Bumpy!"},
 	{id = "canola_fields", kind = "feet", keys = 120, regions = ["peace"], months = [7, 8], text = "Bright yellow canola fields as far as you can see!"},
 	{id = "pipeline_view", kind = "feet", keys = 120, regions = ["interior"], text = "The oil pipeline zigzagging off across the tundra!"},
+	# The Road to Hana.
+	{id = "one_lane_bridge", kind = "feet", keys = 80, regions = ["rainforest", "hanacoast"], text = "A one-lane bridge! Wait your turn, wave, and across you go."},
+	{id = "hairpin", kind = "feet", keys = 80, regions = ["rainforest"], text = "Another hairpin bend! That's six hundred of them, give or take."},
+	{id = "banana_bread", kind = "feet", keys = 200, regions = ["rainforest"], text = "Warm banana bread from a stand by the road!"},
+	{id = "waterfall_dip", kind = "boost", keys = 250, regions = ["rainforest", "hanacoast"], text = "A swim under a waterfall! Back on the road refreshed!"},
+	{id = "maui_rainbow", kind = "feet", keys = 150, regions = ["northshore", "rainforest", "hanacoast"], text = "A double rainbow over the valley!"},
+	{id = "honu", kind = "feet", keys = 150, regions = ["northshore", "hanacoast"], text = "A sea turtle sleeping on the beach!"},
+	{id = "passing_shower", kind = "feet", keys = 80, regions = ["rainforest"], text = "A warm shower blows through, and the sun's straight back out."},
+	{id = "windsurfers", kind = "boost", keys = 200, regions = ["northshore"], text = "Windsurfers flying off the waves at Ho'okipa!"},
+	{id = "whales_breaching", kind = "feet", keys = 250, regions = ["northshore", "hanacoast"], months = [12, 1, 2, 3, 4], text = "Humpback whales breaching off the coast!"},
+	{id = "shave_ice", kind = "boost", keys = 150, regions = ["northshore"], text = "Rainbow shave ice! Brain freeze, then floor it!"},
+	{id = "coconut_stand", kind = "feet", keys = 150, regions = ["rainforest", "hanacoast"], text = "Fresh coconut water, cracked open with a machete!"},
 ]
 
 

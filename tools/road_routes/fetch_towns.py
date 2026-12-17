@@ -32,7 +32,7 @@ S = os.environ.get('ROAD_CACHE', 'road_cache')
 RELEASE = 'overturemaps-us-west-2/release/2026-11-18.0/theme=divisions/type=division/'
 OUT = os.path.join(os.path.dirname(__file__), '..', '..', 'data', 'route_towns.json')
 MARKS_OUT = os.path.join(os.path.dirname(__file__), '..', '..', 'data', 'route_town_marks.json')
-BOX = (-158.0, -64.0, 23.0, 67.0)  # west, east, south, north
+BOX = (-161.0, -64.0, 18.5, 67.0)  # west, east, south, north
 # Canada's towns only up the Alaska Highway (not those just over the border
 # from the other trips).
 CANADA_NORTH_OF = 54.0

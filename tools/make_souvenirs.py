@@ -1151,6 +1151,69 @@ def ulu():
     return sp
 
 
+def lei():
+    sp = Sprite(N, N)
+    s = sp.s
+    shadow(sp, 8, 6)
+    colours = ["pink", "gold", "white", "red", "purple", "orange"]
+    for k in range(14):
+        a = k * 2 * math.pi / 14
+        x, y = 8 + math.cos(a) * 5.2, 9.5 + math.sin(a) * 3.8
+        sp.fill(s.circle(x, y, 1.35), colours[k % len(colours)], radius=1, bias=0.15)
+    return sp
+
+
+def mini_surfboard():
+    sp = Sprite(N, N)
+    s = sp.s
+    shadow(sp, 8, 3)
+    board = s.ellipse(8, 8, 2.8, 7)
+    sp.fill(board, "white", mode="hcyl", bias=0.1)
+    sp.put(board & s.rect(7.4, 0, 8.6, 16), RAMPS["cyan"][2])
+    sp.put(board & s.rect(0, 10, 16, 11.4), RAMPS["red"][2])
+    sp.fill(s.poly([(7, 14), (9, 14), (8, 15.6)]), "navy", mode="flat", outline=False)
+    return sp
+
+
+def coconut():
+    sp = Sprite(N, N)
+    s = sp.s
+    shadow(sp, 8, 5)
+    nut = s.ellipse(8, 9.6, 5, 5)
+    sp.fill(nut, "brown", radius=4, texture=0.35, seed=901)
+    sp.put(s.ellipse(8, 9, 3, 1.4), RAMPS["cream"][3])
+    sp.px([(6, 9), (8, 8), (10, 9)], RAMPS["red"][2])  # a painted hibiscus
+    sp.px([(7, 12), (9, 12)], RAMPS["brown"][0])
+    sp.put(s.rect(10, 2, 11, 5.5), RAMPS["green"][2])  # a little straw
+    sp.put(s.rect(10.8, 2, 12.4, 2.8), RAMPS["green"][2])
+    return sp
+
+
+def black_sand():
+    sp = Sprite(N, N)
+    s = sp.s
+    shadow(sp, 8, 4)
+    jar = s.rect(4.5, 4, 11.5, 15, r=1.6)
+    sp.fill(jar, "glass", mode="hcyl", bias=0.2)
+    sp.fill(s.rect(5.2, 9, 10.8, 14.4, r=1.2), "black", mode="flat", outline=False, texture=0.6, clump=0.6, seed=902)
+    sp.px([(6, 11), (9, 12), (7, 13)], RAMPS["steel"][3])
+    sp.fill(s.rect(5, 2.4, 11, 4.4, r=0.6), "wood", mode="vcyl")
+    return sp
+
+
+def survivor_shirt():
+    sp = Sprite(N, N)
+    s = sp.s
+    shadow(sp, 8, 6)
+    shirt = s.poly([(4, 3), (6.5, 2), (9.5, 2), (12, 3), (15, 6), (13, 8), (12, 7), (12, 15), (4, 15), (4, 7), (3, 8), (1, 6)])
+    sp.fill(shirt, "gold", mode="flat", bias=0.05, texture=0.15, seed=903)
+    sp.put(s.ellipse(8, 2.4, 1.8, 1.2), RAMPS["gold"][1])
+    # The winding road printed on the front, under "I SURVIVED".
+    sp.put(s.rect(5.5, 5, 10.5, 5.8), RAMPS["brown"][1])
+    sp.put(s.line([(6, 13.5), (9.5, 12), (6.5, 10), (9.5, 8)], 0.6), RAMPS["brown"][1])
+    return sp
+
+
 SOUVENIRS = {
     "rocket": rocket, "blue_whale": blue_whale, "spray_can": spray_can, "meteorite": meteorite,
     "petrified_wood": petrified_wood, "ferris_wheel": ferris_wheel, "sea_otter": sea_otter, "cable_car": cable_car,
@@ -1174,6 +1237,8 @@ SOUVENIRS = {
     "time_ball": time_ball, "stovepipe_hat": stovepipe_hat, "coffee_pot": coffee_pot, "incline_car": incline_car,
     "highway_post": highway_post, "summit_pennant": summit_pennant, "wooden_boat": wooden_boat,
     "jade_stone": jade_stone, "sign_post": sign_post, "sternwheeler": sternwheeler, "candy_cane": candy_cane, "ulu": ulu,
+    "lei": lei, "mini_surfboard": mini_surfboard, "coconut": coconut, "black_sand": black_sand,
+    "survivor_shirt": survivor_shirt,
 }
 
 

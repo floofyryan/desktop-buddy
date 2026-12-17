@@ -40,6 +40,8 @@ const DISHES := [
 	["pierogies", "pittsburgh", "Pierogies", "Potato-and-cheese dumplings fried in butter with onions."],
 	["cinnamon_bun", "fort_nelson", "Giant cinnamon bun", "As big as a plate, sticky with icing: the highway lodges are famous for them."],
 	["reindeer_dog", "fairbanks", "Reindeer dog", "A smoky reindeer sausage in a bun, with grilled onions, from a cart by the river."],
+	["shave_ice", "paia", "Shave ice", "Fluffy as snow, soaked in lilikoi, guava and coconut syrups, with ice cream at the bottom."],
+	["banana_bread", "keanae", "Banana bread", "Still warm from Aunty's oven at the stand by the taro patches: the best on the whole road."],
 ]
 
 

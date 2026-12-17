@@ -56,6 +56,7 @@ PREFER = {
     'lincoln': [US(30), ('US:NJ', '27'), US(1), ('US:IL', '38'), ('US:IL', '31'), I(80), US(93), ('US:US:Alternate', '93'),
                 US(50), ('name', 'Lincoln Highway'), ('name', 'Lincoln Way'), ('name', 'Geary'), ('name', 'Lancaster Avenue')],
     'alaska': [('CA:BC', '97'), ('CA:YT', '1'), ('US:AK', '2'), ('name', 'Alaska Highway'), ('name', 'Richardson Highway')],
+    'hana': [('US:HI', '36'), ('US:HI', '360'), ('US:HI', '31'), ('name', 'Hana Highway'), ('name', 'Piilani Highway')],
     'bigsky': [US(89), US(191), US(26), US(287), ('name', 'Teton Park Road'), ('name', 'Grand Loop Road'),
                ('name', 'Norris Canyon Road'), ('name', 'Dunraven'), US(212), I(90), US(12), US(287), ('US:MT', '200'),
                US(93), ('US:MT', '35'), US(2), ('name', 'Going-to-the-Sun Road'), ('name', 'Going to the Sun Road')],
@@ -286,6 +287,10 @@ def route_trip(trip_id, tolerance):
             continue
         path, share, runs = got
         roads[b['id']] = leg_roads(runs)
+        # A short leg on unnamed pieces (a town's main street, a bridge) is
+        # still on the road the last leg ended on.
+        if not roads[b['id']] and roads.get(a['id']):
+            roads[b['id']] = [[roads[a['id']][-1][0], 0.5]]
         if a['id'] not in moved:
             moved[a['id']] = pos[sa]
         moved[b['id']] = pos[sb]
@@ -319,11 +324,14 @@ def route_trip(trip_id, tolerance):
     return result, report, count
 
 
+# Simplify each leg to vias about a kilometre apart, finer on the Road to
+# Hana, whose whole length is barely half a degree and all curves.
+TOLERANCE = {'hana': 0.003}
+
 if __name__ == '__main__':
-    tolerance = 0.012
     out = {}
     for trip_id in sys.argv[1:] or list(PREFER):
-        result, report, count = route_trip(trip_id, tolerance)
+        result, report, count = route_trip(trip_id, TOLERANCE.get(trip_id, 0.012))
         print('==', trip_id, count, 'road pieces')
         print('\n'.join(report), flush=True)
         out[trip_id] = result

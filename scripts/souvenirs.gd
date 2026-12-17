@@ -200,6 +200,17 @@ const LIST := [
 		desc = "From the house where Santa's letters are answered, and the streetlights are candy-striped all year."},
 	{id = "ulu", name = "Ulu", place = "Fairbanks, AK", lat = 64.84, lon = -147.72,
 		desc = "A curved knife with a birch handle, the all-purpose blade of the north (in a safe little stand)."},
+	# The Road to Hana.
+	{id = "lei", name = "Flower Lei", place = "Kahului, HI", lat = 20.893, lon = -156.464,
+		desc = "A ring of plumeria, orchids and tuberose, given with an aloha when you land on Maui."},
+	{id = "mini_surfboard", name = "Little Surfboard", place = "Pa'ia, HI", lat = 20.915, lon = -156.383,
+		desc = "A hand-painted board the size of your hand, from a surf shop on the main street."},
+	{id = "coconut", name = "Painted Coconut", place = "Nahiku, HI", lat = 20.799, lon = -156.065,
+		desc = "A coconut from a stand in the jungle, drunk from a straw and then painted with a hibiscus."},
+	{id = "black_sand", name = "Black Sand", place = "Wai'anapanapa, HI", lat = 20.782, lon = -156.006,
+		desc = "A little jar of the beach's black lava sand (from the shop, not the beach: taking it is bad luck)."},
+	{id = "survivor_shirt", name = "\"I Survived\" Shirt", place = "Hana, HI", lat = 20.758, lon = -155.99,
+		desc = "\"I survived the Road to Hana\": 620 curves and 59 bridges, printed on a yellow T-shirt."},
 ]
 
 static var _marks := {}

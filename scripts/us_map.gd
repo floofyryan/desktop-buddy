@@ -2,33 +2,56 @@ class_name UsMap
 extends RefCounted
 ## The little maps of the whole country (the garage's wall map, the trip
 ## cards, the year's travel map): the lower 48 states in a [west, east,
-## north, south] view of a rectangle, with Alaska and the Yukon in an inset
-## box in the bottom-left corner, as on a classroom map, for the Alaska
-## Highway.
+## north, south] view of a rectangle, with Alaska and the Yukon (for the
+## Alaska Highway) and Hawaii (for the Road to Hana) in inset boxes along
+## the bottom-left corner, as on a classroom map.
 
-## What the inset shows: [west, east, north, south].
-const INSET_VIEW := [-153.0, -115.5, 66.6, 53.6]
-## How much of the map the inset takes, from its bottom-left corner.
-const INSET_SIZE := Vector2(0.26, 0.3)
-## Points this far north go in the inset (every other trip stays south of 50°).
-const NORTH := 52.0
-## The states and provinces drawn in the inset.
-const INSET_STATES := ["ALASKA", "Yukon", "British Columbia", "Alberta", "Northwest Territories"]
+## The insets, left to right along the bottom: what each shows ([west,
+## east, north, south]), how much of the map it takes, and the states and
+## provinces drawn in it. A place goes in the first inset whose view
+## takes it in (every other trip stays south of 50° and east of 125° W).
+const INSETS := [
+	{name = "alaska", view = [-153.0, -115.5, 66.6, 53.6], size = Vector2(0.26, 0.3),
+		states = ["ALASKA", "Yukon", "British Columbia", "Alberta", "Northwest Territories"]},
+	{name = "hawaii", view = [-160.6, -154.6, 22.6, 18.7], size = Vector2(0.15, 0.16), states = ["HAWAII"]},
+]
+## States drawn only in an inset, never on the lower 48.
+const AWAY := ["ALASKA", "HAWAII"]
 
 static var _cache := {}
 
 
-## The inset's rectangle in a map drawn in `rect`.
+## The rectangles of the insets in a map drawn in `rect`, left to right.
+static func insets(rect: Rect2) -> Array:
+	var boxes := []
+	var x := rect.position.x + 2.0
+	for inset in INSETS:
+		var size: Vector2 = (rect.size * inset.size).floor()
+		boxes.append(Rect2(Vector2(x, rect.end.y - size.y - 2.0), size))
+		x += size.x + 3.0
+	return boxes
+
+
+## The Alaska inset's rectangle (the first) in a map drawn in `rect`.
 static func inset(rect: Rect2) -> Rect2:
-	var size := (rect.size * INSET_SIZE).floor()
-	return Rect2(rect.position + Vector2(2, rect.size.y - size.y - 2), size)
+	return insets(rect)[0]
 
 
-## Where a place is on the map in `rect` showing `view`: in the inset if
-## it's far enough north.
+## Which inset a place is in (-1 for the lower 48).
+static func inset_of(lon: float, lat: float) -> int:
+	for i in INSETS.size():
+		var view: Array = INSETS[i].view
+		if lon >= view[0] - 1.0 and lon <= view[1] + 1.0 and lat <= view[2] + 1.0 and lat >= view[3] - 1.0:
+			return i
+	return -1
+
+
+## Where a place is on the map in `rect` showing `view`: in an inset if it's
+## far enough north, or out in the Pacific.
 static func at(rect: Rect2, view: Array, lon: float, lat: float) -> Vector2:
-	if lat > NORTH:
-		return _at(inset(rect), INSET_VIEW, lon, lat)
+	var i := inset_of(lon, lat)
+	if i >= 0:
+		return _at(insets(rect)[i], INSETS[i].view, lon, lat)
 	return _at(rect, view, lon, lat)
 
 
@@ -43,7 +66,7 @@ static func outlines(rect: Rect2, view: Array) -> Array:
 	if not _cache.has(key):
 		var out := []
 		for state in MapShapes.STATES:
-			if not state.us or state.name == "ALASKA":
+			if not state.us or state.name in AWAY:
 				continue
 			for part in state.parts:
 				var points := PackedVector2Array()
@@ -54,37 +77,39 @@ static func outlines(rect: Rect2, view: Array) -> Array:
 	return _cache[key]
 
 
-## Alaska and its Canadian neighbours, cut to the inset, ready to fill.
-static func inset_outlines(rect: Rect2) -> Array:
-	var key := "inset %s" % [rect]
+## The states and provinces in inset `index`, cut to its box, ready to fill.
+static func inset_outlines(rect: Rect2, index := 0) -> Array:
+	var key := "inset %d %s" % [index, rect]
 	if not _cache.has(key):
-		var box := inset(rect)
+		var box: Rect2 = insets(rect)[index]
 		var frame := PackedVector2Array([box.position, Vector2(box.end.x, box.position.y), box.end,
 				Vector2(box.position.x, box.end.y)])
 		var out := []
 		for state in MapShapes.STATES:
-			if not state.name in INSET_STATES:
+			if not state.name in INSETS[index].states:
 				continue
 			for part in state.parts:
 				var points := PackedVector2Array()
 				for i in range(0, part.size(), 2):
-					points.append(_at(box, INSET_VIEW, part[i], part[i + 1]))
+					points.append(_at(box, INSETS[index].view, part[i], part[i + 1]))
 				for cut in Geometry2D.intersect_polygons(points, frame):
 					out.append_array(MapShapes.fillable(cut, 0.8))
 		_cache[key] = out
 	return _cache[key]
 
 
-## Draws the inset on `canvas`: sea, land, a frame, and its name.
+## Draws the insets on `canvas`: sea, land and a frame.
 static func draw_inset(canvas: CanvasItem, rect: Rect2, sea: Color, land: Color, edge: Color, frame: Color,
 		width := 1.0) -> void:
-	var box := inset(rect)
-	canvas.draw_rect(box, sea)
-	for outline in inset_outlines(rect):
-		if Geometry2D.triangulate_polygon(outline).size() > 0:
-			canvas.draw_colored_polygon(outline, land)
-		canvas.draw_polyline(outline, edge, 1.0)
-	canvas.draw_rect(box, frame, false, width)
+	var boxes := insets(rect)
+	for index in INSETS.size():
+		var box: Rect2 = boxes[index]
+		canvas.draw_rect(box, sea)
+		for outline in inset_outlines(rect, index):
+			if Geometry2D.triangulate_polygon(outline).size() > 0:
+				canvas.draw_colored_polygon(outline, land)
+			canvas.draw_polyline(outline, edge, 1.0)
+		canvas.draw_rect(box, frame, false, width)
 
 
 ## A line of [lon, lat] points (as Route.road_line gives) on the map.

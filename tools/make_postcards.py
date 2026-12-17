@@ -20,6 +20,7 @@ from make_sprites import bison, geyser, goat, moose
 from make_sprites import glider, liveoak, seaoats, shrimpboat
 from make_sprites import barn, lh_marker, silo, touring
 from make_sprites import cache, caribou, fireweed, grizzly, pipeline, sheep, signposts, spruce
+from make_sprites import bamboo, banana, eucalyptus, fruit_stand, taro
 from spritekit import OUTLINE, RAMPS, Sprite, edge
 
 W, H = 128, 80
@@ -3112,6 +3113,183 @@ def ak_fairbanks():
     return sp
 
 
+# --- The Road to Hana -----------------------------------------------------------
+
+def jungle(sp, base, seed=0, ramp="leaf", height=10):
+    """A bank of rainforest: lumpy green crowns in two shades."""
+    s = sp.s
+    rng = np.random.RandomState(seed)
+    crowns = s.empty()
+    for x in range(-4, W + 6, 6):
+        crowns |= s.circle(x + rng.uniform(-2, 2), base - rng.uniform(height * 0.4, height), rng.uniform(4, 7))
+    crowns |= s.rect(-1, base - height * 0.5, W + 1, base + 1)
+    sp.fill(crowns, ramp, mode="flat", outline=False, texture=0.5, clump=1.2, seed=seed, bias=-0.25)
+
+
+def haleakala(sp, base, colour="6f8f6a"):
+    """Haleakala's long gentle slope rising off to the right, clouds round its waist."""
+    s = sp.s
+    slope = s.poly([(-2, base), (30, base - 6), (70, base - 16), (104, base - 24), (130, base - 28), (130, base + 1), (-2, base + 1)])
+    sp.put(slope, colour)
+    sp.put(slope & s.below(base - 4), "5f7f5a")
+    for x, y in ((80, base - 22), (106, base - 26)):
+        cloud(sp, x, y, 0.9, color="f4f6fa", shade="d6dde8")
+
+
+def hi_kahului():
+    """Mile 0: palms along Kahului harbour, Haleakala rising green behind."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["5a9ae0", "8cc2ee", "d4ecf8"], 0, 46)
+    sun(sp, 22, 14, 5)
+    haleakala(sp, 46)
+    water(sp, 46, 60, ["1f6fb0", "2f8fd0", "a8e0f4"], seed=1700)
+    sp.fill(s.rect(-1, 58, W + 1, 62), "cream", mode="flat", outline=False, texture=0.4, seed=1701)
+    ground(sp, 62, "leaf", texture=0.35, seed=1702)
+    sp.put(s.rect(-1, 70, W + 1, 76), "5a5a66")
+    sp.put(s.rect(6, 72.6, 20, 73.4) | s.rect(40, 72.6, 54, 73.4) | s.rect(74, 72.6, 88, 73.4) | s.rect(108, 72.6, 122, 73.4), "f4efe6")
+    for x in (14, 44, 92, 118):
+        stamp(sp, palm(), x, 70)
+    # A little white ship at the pier.
+    sp.fill(s.poly([(54, 52), (78, 52), (76, 56), (56, 56)]), "white", mode="hcyl")
+    sp.fill(s.rect(60, 48, 72, 52), "white", mode="flat", bias=0.1)
+    sp.put(s.rect(65, 45, 67, 48), "c8402e")
+    return sp
+
+
+def hi_paia():
+    """Pa'ia's painted wooden storefronts under the palms, a surfboard on a roof rack."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["58a0e4", "8cc6f0", "d8eef8"], 0, 40)
+    cloud(sp, 96, 10, 1.1)
+    for i, (x0, x1, top, colour) in enumerate(((2, 30, 30, "gold"), (32, 60, 26, "cyan"), (62, 92, 32, "pink"),
+                                                 (94, 126, 28, "green"))):
+        front = s.rect(x0, top, x1, 64)
+        sp.fill(front, colour, mode="flat", bias=-0.05, texture=0.15, seed=1710 + i)
+        sp.fill(s.rect(x0 - 1, top + 9, x1 + 1, top + 12), "white", mode="flat", bias=0.1)  # the awning
+        for wx in range(x0 + 3, x1 - 4, 8):
+            sp.fill(s.rect(wx, top + 15, wx + 5, top + 23), "glass", mode="flat")
+        sp.put(s.rect(x0 + 4, top + 3, x1 - 4, top + 6), "f4efe6")
+        sp.fill(s.rect((x0 + x1) / 2 - 2.5, 54, (x0 + x1) / 2 + 2.5, 64), "brown", mode="flat")
+    ground(sp, 64, "steel", texture=0.15, seed=1714)
+    sp.put(s.rect(-1, 64, W + 1, 66), "cdbf9c")
+    # A little car parked out front with a surfboard on top.
+    sp.fill(s.rect(44, 66, 76, 74, r=2), "red", mode="vcyl")
+    sp.fill(s.rect(50, 62, 70, 67, r=2), "red", mode="vcyl", bias=0.1)
+    sp.fill(s.rect(52, 63, 68, 66), "glass", mode="flat", outline=False)
+    sp.fill(s.ellipse(60, 60.5, 16, 1.4), "white", mode="hcyl")
+    sp.put(s.rect(50, 60, 70, 61), "2fb5c8")
+    for x in (50, 70):
+        sp.fill(s.circle(x, 74, 3), "black", radius=2)
+    stamp(sp, palm(), 10, 70)
+    stamp(sp, palm(), 116, 72)
+    return sp
+
+
+def hi_keanae():
+    """The Ke'anae peninsula: taro patches on black lava, the surf bursting white."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["5a94d8", "90c0e8", "dcecf6"], 0, 34)
+    cloud(sp, 30, 10, 1.2, color="f4f6fa", shade="d6dde8")
+    # The green cliffs behind, cut by valleys.
+    cliffs = s.poly([(-2, 40), (10, 18), (30, 14), (46, 26), (64, 12), (88, 20), (100, 10), (130, 16), (130, 44), (-2, 44)])
+    sp.fill(cliffs, "leaf", mode="vcyl", outline=False, texture=0.5, clump=1.2, seed=1720, bias=-0.2)
+    water(sp, 40, H, ["1f5f9a", "2f7fbe", "a0d8f0"], seed=1721)
+    # The lava peninsula and the bright taro patches on it.
+    lava = s.poly([(-2, 54), (40, 48), (84, 50), (112, 58), (104, 66), (70, 70), (20, 70), (-2, 68)])
+    sp.fill(lava, "black", mode="flat", outline=False, texture=0.5, clump=1, seed=1722, bias=0.05)
+    for x0, y0, x1, y1 in ((8, 54, 28, 60), (30, 52, 54, 58), (56, 54, 80, 61), (14, 61, 40, 67), (44, 61, 70, 67)):
+        sp.fill(s.rect(x0, y0, x1, y1), "leaf", mode="flat", outline=False, texture=0.55, clump=0.8, seed=x0, bias=0.15)
+    # The little stone church, and the surf bursting on the point.
+    sp.fill(s.rect(82, 50, 94, 58), "cream", mode="flat")
+    sp.fill(s.poly([(81, 50), (88, 45), (95, 50)]), "red", mode="flat")
+    for x, y, r in ((108, 58, 5), (114, 55, 4), (100, 66, 4)):
+        sp.put(s.circle(x, y, r), "f4f8fc")
+        sp.put(s.circle(x + 1, y + 1, r * 0.6), "d6e6f2")
+    stamp(sp, banana(), 12, H)
+    return sp
+
+
+def hi_waianapanapa():
+    """The black-sand beach at Wai'anapanapa: turquoise water, a sea arch and palms."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["4c90dc", "86c0ee", "d6ecf8"], 0, 40)
+    cloud(sp, 100, 12, 1.0)
+    water(sp, 36, 62, ["17608f", "2ea6c0", "b0eaf0"], seed=1730)
+    # The lava headland with its arch.
+    head = s.poly([(70, 62), (78, 40), (96, 34), (118, 38), (130, 44), (130, 62)])
+    sp.fill(head & ~s.ellipse(98, 58, 7, 9), "black", mode="flat", outline=False, texture=0.5, clump=1, seed=1731, bias=0.1)
+    sp.fill(s.poly([(78, 40), (96, 34), (118, 38), (124, 42), (90, 41)]), "leaf", mode="flat", outline=False,
+            texture=0.5, seed=1732)
+    # The black sand, glittering, and the foam along its edge.
+    sand = s.poly([(-2, 62), (40, 58), (70, 60), (W + 1, 64), (W + 1, H + 1), (-2, H + 1)])
+    sp.fill(sand, "black", mode="flat", outline=False, texture=0.6, clump=0.6, seed=1733, bias=0.15)
+    sp.put(s.line([(-2, 61.5), (40, 57.5), (70, 59.5), (W + 1, 63.5)], 1.2), "f2f8fc")
+    rng = np.random.RandomState(1734)
+    for _ in range(40):
+        x, y = rng.randint(0, W), rng.randint(66, H)
+        sp.px([(x, y)], "8a8a9a")
+    stamp(sp, palm(), 14, 64)
+    stamp(sp, palm(), 34, 62)
+    return sp
+
+
+def hi_hana_town():
+    """Hana Bay: a crescent of sand, the pier and the red cinder cone of Ka'uiki Head."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["5a9ae0", "92c6ee", "dceef8"], 0, 40)
+    cloud(sp, 24, 12, 1.0)
+    cloud(sp, 80, 8, 0.8)
+    jungle(sp, 44, seed=1740, height=12)
+    water(sp, 44, 64, ["1f6fb0", "2f9fd0", "b0e4f4"], seed=1741)
+    cone = (s.ellipse(112, 58, 22, 22) | s.ellipse(124, 50, 10, 16)) & s.above(64)
+    sp.fill(cone, "rust", mode="flat", outline=False, texture=0.4, seed=1742, bias=-0.05)
+    sp.fill(cone & s.above(44), "leaf", mode="flat", outline=False, texture=0.5, seed=1743)
+    sp.fill(s.rect(60, 54, 92, 57), "wood", mode="hcyl")
+    for x in range(62, 92, 6):
+        sp.fill(s.rect(x, 57, x + 1.4, 64), "wood", mode="flat", outline=False)
+    sand = s.poly([(-2, 60), (30, 64), (70, 66), (W + 1, 66), (W + 1, H + 1), (-2, H + 1)])
+    sp.fill(sand, "cream", mode="flat", outline=False, texture=0.4, seed=1744)
+    # An outrigger canoe pulled up on the sand.
+    sp.fill(s.poly([(30, 70), (70, 70), (66, 74), (34, 74)]), "red", mode="hcyl")
+    sp.fill(s.rect(32, 76, 68, 77.5), "wood", mode="flat")
+    for x in (40, 60):
+        sp.put(s.line([(x, 71), (x + 1, 76.5)], 0.8), "6b4a2a")
+    stamp(sp, palm(), 10, 66)
+    return sp
+
+
+def hi_kipahulu():
+    """The Pools of 'Ohe'o: waterfalls stepping down through the rocks to the sea, bamboo above."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["5c98dc", "92c4ec", "dceaf6"], 0, 30)
+    cloud(sp, 40, 10, 1.1, color="f4f6fa", shade="d6dde8")
+    jungle(sp, 34, seed=1750, height=14)
+    for x in (100, 112, 122):
+        stamp(sp, bamboo(), x, 40)
+    rock = s.rect(-1, 34, W + 1, H + 1)
+    sp.fill(rock, "black", mode="flat", outline=False, texture=0.5, clump=1.2, seed=1751, bias=0.2)
+    # The pools, stepping down, each spilling into the next.
+    for i, (x0, y0, x1, y1) in enumerate(((50, 36, 74, 42), (38, 46, 70, 53), (24, 57, 64, 65), (6, 69, 58, 78))):
+        sp.fill(s.ellipse((x0 + x1) / 2, (y0 + y1) / 2, (x1 - x0) / 2, (y1 - y0) / 2), "cyan", mode="flat",
+                outline=False, bias=-0.1 - 0.05 * i)
+        sp.put(s.ellipse((x0 + x1) / 2 - 2, y0 + 1.5, (x1 - x0) / 4, 0.8), "e6f6fc")
+    for x, y0, y1 in ((60, 41, 48), (52, 52, 59), (40, 64, 71)):
+        sp.put(s.rect(x - 2, y0, x + 2, y1), "e6f6fc")
+        sp.put(s.rect(x - 1, y0, x, y1), "a8dcf0")
+    # The ferns and ginger on the rocks.
+    for x, y in ((84, 52), (92, 66), (100, 76), (78, 72)):
+        sp.fill(s.ellipse(x, y, 7, 3), "leaf", mode="flat", outline=False, texture=0.5, seed=x, bias=0.05)
+    sp.fill(s.circle(94, 64, 1.6), "red", mode="flat", outline=False)
+    stamp(sp, banana(), 116, H)
+    return sp
+
+
 POSTCARDS = {
     "chicago": chicago, "st_louis": st_louis, "okc": oklahoma_city, "amarillo": amarillo,
     "albuquerque": albuquerque, "flagstaff": flagstaff, "santa_monica": santa_monica,
@@ -3150,6 +3328,8 @@ POSTCARDS = {
     "dawson_creek": ak_dawson_creek, "fort_nelson": ak_fort_nelson, "muncho_lake": ak_muncho_lake,
     "watson_lake": ak_watson_lake, "whitehorse": ak_whitehorse, "tok": ak_tok, "delta_junction": ak_delta_junction,
     "fairbanks": ak_fairbanks,
+    "kahului": hi_kahului, "paia": hi_paia, "keanae": hi_keanae, "waianapanapa": hi_waianapanapa,
+    "hana_town": hi_hana_town, "kipahulu": hi_kipahulu,
 }
 
 

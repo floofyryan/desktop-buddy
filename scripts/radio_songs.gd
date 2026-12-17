@@ -27,7 +27,7 @@ const STATIONS := [
 	{id = "surf", name = "Shoreline Surf", dial = "101.9", tempo = 138, meter = 4, swing = 0.0,
 		scale = [0, 2, 4, 5, 7, 9, 11], lead = "square", vibrato = 0.15, echo = true, bass = "pulse", drums = "rock",
 		a = [[0, "maj"], [9, "min"], [5, "maj"], [7, "maj"]], b = [[5, "maj"], [7, "maj"], [4, "min"], [9, "min"]],
-		regions = ["seacoast", "pacific", "coast", "keys", "outerbanks", "lakeshore"]},
+		regions = ["seacoast", "pacific", "coast", "keys", "outerbanks", "lakeshore", "northshore", "rainforest", "hanacoast"]},
 	{id = "mountain", name = "Mountain Air", dial = "105.5", tempo = 84, meter = 4, swing = 0.0,
 		scale = [0, 2, 3, 5, 7, 9, 10], lead = "triangle", vibrato = 0.2, echo = true, arp = true, bass = "long", drums = "soft",
 		a = [[0, "min"], [5, "maj"], [0, "min"], [10, "maj"]], b = [[3, "maj"], [10, "maj"], [5, "maj"], [7, "min"]],

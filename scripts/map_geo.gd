@@ -23,7 +23,7 @@ const STATE_LABELS := {
 	"Nova Scotia" = [44.9, -64.9],
 	Ontario = [48.5, -86.0], Manitoba = [51.0, -97.5], Saskatchewan = [51.5, -106.0], Alberta = [51.5, -114.5],
 	"British Columbia" = [51.3, -121.5], ALASKA = [62.2, -148.2], Yukon = [63.4, -134.5],
-	"Northwest Territories" = [62.2, -124.0],
+	"Northwest Territories" = [62.2, -124.0], HAWAII = [19.6, -155.5],
 }
 
 const LAKE_LABEL := [42.75, -87.15]
@@ -65,6 +65,8 @@ const PEAKS := [
 	# The northern Rockies, the St. Elias Mountains and the Alaska Range.
 	[58.6, -124.6], [58.9, -125.3], [59.3, -125.0], [60.4, -139.2], [60.8, -139.8], [61.2, -140.4],
 	[60.3, -140.6], [63.1, -151.0], [63.4, -146.6], [63.6, -147.6], [63.3, -145.6],
+	# Haleakala, and the West Maui Mountains.
+	[20.71, -156.25], [20.75, -156.17], [20.85, -156.59],
 ]
 const HILLS := [[37.0, -92.6], [36.6, -93.5], [37.4, -91.6], [36.2, -92.2],
 	[37.0, -80.6], [36.5, -81.2], [38.4, -79.4], [35.9, -84.9], [35.3, -85.5],
@@ -241,11 +243,15 @@ const LANDMARKS := [
 	["Kluane N.P.", [60.75, -138.6], "Canada's highest mountains and the biggest icefields outside the poles."],
 	["Santa Claus House", [64.755, -147.35], "A big red-and-white store in North Pole, Alaska, where letters to Santa get answered."],
 	["Denali", [63.07, -151.0], "The tallest mountain in North America, 20,310 feet, often hidden in its own clouds."],
+	["Haleakala", [20.71, -156.25], "The great volcano that makes up most of East Maui, 10,023 feet, its summit crater like the surface of the moon."],
+	["Pipiwai Trail", [20.675, -156.07], "A trail up through a bamboo forest so thick it creaks and clacks in the wind, to the 400-foot Waimoku Falls."],
+	["Garden of Eden", [20.906, -156.226], "An arboretum in the rainforest above the road, with a view of Puohokamoa Falls."],
 ]
 ## Cities off the route, for bearings: name, [lat, lon].
 const CITIES := [
 	["Kansas City", [39.1, -94.58]], ["Denver", [39.74, -104.99]], ["Las Vegas", [36.17, -115.14]],
 	["Memphis", [35.15, -90.05]], ["Wichita", [37.69, -97.34]], ["Anchorage", [61.22, -149.9]], ["Juneau", [58.3, -134.42]],
+	["Lahaina", [20.88, -156.68]], ["Kihei", [20.76, -156.45]], ["Wailuku", [20.89, -156.5]], ["Makawao", [20.857, -156.313]],
 	["Dawson City", [64.06, -139.43]], ["Prince George", [53.92, -122.75]], ["Grande Prairie", [55.17, -118.8]],
 	["Santa Fe", [35.69, -105.94]], ["Salt Lake City", [40.76, -111.89]], ["Little Rock", [34.75, -92.29]],
 	["Omaha", [41.26, -95.94]], ["Des Moines", [41.59, -93.62]], ["Phoenix", [33.45, -112.07]],

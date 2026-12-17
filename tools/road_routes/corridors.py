@@ -6,7 +6,7 @@ S = os.environ.get('ROAD_CACHE', 'road_cache')
 trips=json.load(open(S+'/trips.json'))
 M=0.25
 # The Alaska Highway's stops are far apart, and the road wanders between them.
-MARGIN={'alaska': 0.7}
+MARGIN={'alaska': 0.7, 'hana': 0.08}
 def boxes(trip):
     out=[]
     m=MARGIN.get(trip['id'], M)

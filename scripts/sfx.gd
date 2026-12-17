@@ -33,6 +33,7 @@ const ENGINES := {
 	glider = {wave = "noise", rumble = true, volume = 0.08},
 	touring = {wave = "square", hz = 42, chug = 6, volume = 0.22},
 	dogsled = {wave = "noise", rumble = true, volume = 0.09},
+	outrigger = {wave = "noise", rumble = true, volume = 0.06},
 }
 const ENGINE_DB := -22.0
 

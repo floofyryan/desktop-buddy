@@ -31,7 +31,7 @@ const MOVE_TIME := {roll = 0.9, spin = 1.0, wiggle = 0.8, leap = 0.8, flap = 0.9
 
 ## Places (Scenery.REGIONS) by what they're like, for how a companion takes to them.
 const WATERSIDE := ["coast", "pacific", "gulf", "keys", "seacoast", "outerbanks", "lowcountry", "lakeshore",
-		"superior", "everglades", "delta"]
+		"superior", "everglades", "delta", "northshore", "hanacoast"]
 const SWAMPS := ["everglades", "gulf", "keys", "delta", "lowcountry", "trace"]
 const GRASSLAND := ["plains", "prairie", "badlands", "bigsky", "geysers", "tetons", "trail", "sagebrush",
 		"transpecos", "frontrange", "snakeriver", "hillcountry"]

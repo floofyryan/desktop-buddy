@@ -28,6 +28,8 @@ FILES = {
     "roads": "ne_10m_roads.geojson",
     "parks": "ne_10m_parks_and_protected_lands_area.geojson",
     "peaks": "ne_10m_geography_regions_elevation_points.geojson",
+    "land10": "ne_10m_land.geojson",
+    "coast10": "ne_10m_coastline.geojson",
 }
 # Expressways in the data that aren't interstates (they're US or state routes).
 NOT_INTERSTATES = {"1", "99", "101"}
@@ -41,7 +43,7 @@ PARK_SHORTHAND = [" NM & PRES", " N PRES", " NRA", " NM"]
 OUT = os.path.join(os.path.dirname(__file__), "..", "data", "map_shapes.json")
 
 # Everything the map could show, with room to spare: [west, south, east, north].
-BOX = (-158.0, 23.0, -64.0, 67.0)
+BOX = (-161.0, 18.5, -64.0, 67.0)
 ROUTE_STATES = {"California", "Arizona", "New Mexico", "Texas", "Oklahoma", "Kansas", "Missouri", "Illinois"}
 # Rivers worth drawing, and how much: 2 the big ones, 1 the rest.
 RIVERS = {
@@ -152,10 +154,10 @@ def area(ring):
     return abs(sum(ring[i - 1][0] * p[1] - p[0] * ring[i - 1][1] for i, p in enumerate(ring))) / 2.0
 
 
-def tidy(points):
+def tidy(points, digits=2):
     out = []
     for x, y in points:
-        p = [round(x, 2), round(y, 2)]
+        p = [round(x, digits), round(y, digits)]
         if not out or out[-1] != p:
             out.append(p)
     return out
@@ -226,6 +228,30 @@ KEYS = [
 ]
 
 
+# Hawaii's islands are small enough that the 1:50m outlines miss the shape
+# of their coasts (the Road to Hana would run inland), so there the outlines
+# come from the 1:10m data instead.
+HAWAII = (-161.0, 18.5, -154.5, 22.5)
+
+
+def in_hawaii(points):
+    west, south, east, north = HAWAII
+    return all(west <= p[0] <= east and south <= p[1] <= north for p in points)
+
+
+def hawaii_rings(folder):
+    """Hawaii's islands at 1:10m, simplified a little finer than the rest."""
+    out = []
+    for feature in load(folder, "land10")["features"]:
+        for ring in rings(feature["geometry"]):
+            if area(ring) < 0.002 or not in_hawaii(ring):
+                continue
+            cut = tidy(simplify([tuple(p) for p in ring] + [tuple(ring[0])], TOLERANCE * 0.3)[:-1], 3)
+            if len(cut) >= 3:
+                out.append(cut)
+    return out
+
+
 def key_strips():
     """Outlines for the Keys: each middle line thickened into a rounded strip."""
     strips = []
@@ -265,6 +291,8 @@ def main():
             cut = tidy(simplify(cut + [cut[0]], TOLERANCE)[:-1]) if len(cut) >= 3 else []
             if len(cut) >= 3:
                 parts.append(cut)
+        if props["name"] == "Hawaii":
+            parts = hawaii_rings(folder)
         if parts:
             states.append({"name": props["name"], "us": props["adm0_a3"] == "USA", "parts": parts})
     colour(states)
@@ -272,7 +300,7 @@ def main():
     land = []
     for feature in load(folder, "land")["features"]:
         for ring in rings(feature["geometry"]):
-            if area(ring) < 0.02 and not keys(ring):
+            if area(ring) < 0.02 and not keys(ring) or in_hawaii(ring):
                 continue
             cut = clip_polygon([tuple(p) for p in ring])
             cut = tidy(simplify(cut + [cut[0]], TOLERANCE)[:-1]) if len(cut) >= 3 else []
@@ -280,15 +308,19 @@ def main():
                 land.append(cut)
 
     land.extend(key_strips())
+    land.extend(hawaii_rings(folder))
 
     coasts = []
     for feature in load(folder, "coast")["features"]:
         for line in lines(feature["geometry"]):
+            if in_hawaii(line):
+                continue
             for run in clip_line(line):
                 run = tidy(simplify(run, TOLERANCE))
                 if len(run) >= 2:
                     coasts.append(run)
     coasts.extend(strip + [strip[0]] for strip in key_strips())
+    coasts.extend(ring + [ring[0]] for ring in hawaii_rings(folder))
 
     lakes = []
     for feature in load(folder, "lakes")["features"]:

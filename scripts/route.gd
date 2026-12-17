@@ -1714,6 +1714,70 @@ const ALASKA := [
 ]
 
 
+## The Road to Hana: up Maui's rainy north shore on HI 36 and HI 360, round
+## more than six hundred bends and over fifty one-lane bridges, past
+## waterfalls, bamboo and black-sand beaches to Hana and the pools of 'Ohe'o.
+const HANA := [
+	{id = "kahului", name = "Kahului", state = "HI", miles = 0, lat = 20.893, lon = -156.464, major = true,
+		region = "northshore", sight = "Mile 0 by the harbour, Haleakala's long green slopes rising behind",
+		rewards = []},
+	{id = "paia", name = "Pa'ia", state = "HI", miles = 7, lat = 20.915, lon = -156.383, major = true,
+		region = "northshore", sight = "An old sugar town of painted wooden shops, the last gas before Hana", via = [[20.879, -156.433], [20.904, -156.415]],
+		roads = [["HI 36", 0.5]],
+		rewards = ["paint_paia"]},
+	{id = "hookipa", name = "Ho'okipa", state = "HI", miles = 9, lat = 20.934, lon = -156.355,
+		region = "northshore", sight = "Windsurfers flying off the waves, and green sea turtles asleep on the sand",
+		roads = [["HI 36", 0.5]],
+		rewards = ["decal_plumeria", "paint_hookipa"]},
+	{id = "maui_twin_falls", name = "Twin Falls", state = "HI", miles = 18, lat = 20.912, lon = -156.243,
+		region = "rainforest", sight = "Mile marker 2 on HI 360: a short walk through the guavas to the first waterfalls", via = [[20.938, -156.343], [20.934, -156.338], [20.938, -156.338], [20.93, -156.324], [20.93, -156.309],
+			[20.918, -156.298], [20.926, -156.282], [20.918, -156.265], [20.912, -156.266], [20.915, -156.252]],
+		roads = [["HI 36", 0.39]],
+		rewards = ["paint_twinfalls"]},
+	{id = "kaumahina", name = "Kaumahina", state = "HI", miles = 28, lat = 20.872, lon = -156.169,
+		region = "rainforest", sight = "A wayside in the rainbow eucalyptus, looking down the coast to Ke'anae", via = [[20.904, -156.234], [20.904, -156.227], [20.897, -156.224], [20.899, -156.22], [20.888, -156.214],
+			[20.882, -156.2], [20.878, -156.2], [20.878, -156.19], [20.866, -156.176]],
+		roads = [["HI 360", 0.5]],
+		rewards = ["paint_eucalyptus"]},
+	{id = "keanae", name = "Ke'anae", state = "HI", miles = 32, lat = 20.859, lon = -156.149, major = true,
+		region = "rainforest", sight = "Taro patches on a lava peninsula, waves crashing on the black rocks, and banana bread", via = [[20.855, -156.169], [20.863, -156.162], [20.855, -156.16]],
+		roads = [["HI 360", 0.5]],
+		rewards = ["outrigger", "paint_taro"]},
+	{id = "wailua_overlook", name = "Wailua Overlook", state = "HI", miles = 34, lat = 20.848, lon = -156.136,
+		region = "rainforest", sight = "Looking down on the village of Wailua and its church built of coral",
+		roads = [["HI 360", 0.5]],
+		rewards = ["hat_hibiscus", "paint_wailua"]},
+	{id = "three_bears", name = "Three Bears Falls", state = "HI", miles = 39, lat = 20.814, lon = -156.12,
+		region = "rainforest", sight = "Upper Waikani Falls, three streams side by side, right by the road", via = [[20.842, -156.14], [20.833, -156.139], [20.834, -156.135], [20.822, -156.138]],
+		roads = [["HI 360", 0.5]],
+		rewards = ["paint_threebears"]},
+	{id = "nahiku", name = "Nahiku", state = "HI", miles = 44, lat = 20.799, lon = -156.065,
+		region = "rainforest", sight = "Fruit stands and a coffee shack in the jungle, coconuts and smoked breadfruit",
+		roads = [["HI 360", 0.5]],
+		rewards = ["extra_ukulele", "paint_nahiku"]},
+	{id = "waianapanapa", name = "Wai'anapanapa", state = "HI", miles = 48, lat = 20.782, lon = -156.006, major = true,
+		region = "hanacoast", sight = "A black-sand beach of lava pebbles, sea arches and a cave pool", via = [[20.783, -156.029]],
+		roads = [["HI 360", 0.5]],
+		rewards = ["decal_gecko", "paint_blacksand"]},
+	{id = "hana_town", name = "Hana", state = "HI", miles = 50, lat = 20.758, lon = -155.99, major = true,
+		region = "hanacoast", sight = "A quiet ranch town round a bay, at the end of the famous road",
+		roads = [["HI 360", 0.5]],
+		rewards = ["paint_hanabay"]},
+	{id = "hamoa", name = "Hamoa Beach", state = "HI", miles = 53, lat = 20.718, lon = -155.993,
+		region = "hanacoast", sight = "A crescent of sand under the cliffs, the waves rolling in from the open Pacific", via = [[20.737, -155.985], [20.73, -155.993]],
+		roads = [["HI 360", 0.5]],
+		rewards = ["paint_hamoa"]},
+	{id = "wailua_falls", name = "Wailua Falls", state = "HI", miles = 56, lat = 20.687, lon = -156.019,
+		region = "hanacoast", sight = "A waterfall pouring eighty feet straight down beside the road", via = [[20.693, -156.003]],
+		roads = [["HI 360", 0.5]],
+		rewards = ["decal_rainbow", "paint_plumeria"]},
+	{id = "kipahulu", name = "Kipahulu", state = "HI", miles = 60, lat = 20.663, lon = -156.045, major = true,
+		region = "hanacoast", sight = "The Pools of 'Ohe'o in Haleakala National Park, and the bamboo forest on the Pipiwai Trail", via = [[20.674, -156.041]],
+		roads = [["HI 360", 0.5]],
+		rewards = ["paint_oheo"]},
+]
+
+
 const TRIPS := [
 	{id = "route66", name = "Route 66", from = "Chicago", to = "Santa Monica", shield = "66", sign = "sign66",
 		bounds = [-119.6, -86.8, 42.4, 33.4], lon_scale = 0.8, seas = [["PACIFIC\nOCEAN", [33.55, -119.45]]], stops = ROUTE_66},
@@ -1757,6 +1821,9 @@ const TRIPS := [
 		seas = [["ATLANTIC\nOCEAN", [39.4, -73.2]], ["PACIFIC\nOCEAN", [37.2, -123.7]]], stops = LINCOLN},
 	{id = "alaska", name = "Alaska Highway", from = "Dawson Creek", to = "Fairbanks", shield = "AK",
 		sign = "sign_akhwy", bounds = [-150.5, -118.5, 65.6, 54.9], lon_scale = 0.47, seas = [], stops = ALASKA},
+	{id = "hana", name = "Road to Hana", from = "Kahului", to = "Kipahulu", shield = "360",
+		sign = "sign_hi360", bounds = [-156.55, -155.9, 21.0, 20.6], lon_scale = 0.93,
+		seas = [["PACIFIC\nOCEAN", [20.97, -156.1]]], stops = HANA},
 ]
 
 ## State names as the map has them, for each stop's state.

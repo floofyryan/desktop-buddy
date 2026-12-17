@@ -692,11 +692,11 @@ func test_stop_card() -> void:
 	var text: String = card.summary()
 	check(text.contains("Portland, ME") and text.contains("Lobster Boat"), "the card names the stop and its unlocks")
 	check(text.contains("Next stop: Freeport, ME, 16 miles") and text.contains("US 1"), "the card shows the road on to the next stop")
-	var trip_end: Dictionary = Route.find("fairbanks")
-	card.fill(trip_end, [], Route.after("alaska"))
-	check(card.summary().contains("End of Alaska Highway!") and card.summary().contains("Next: Route 66"),
+	var trip_end: Dictionary = Route.find("kipahulu")
+	card.fill(trip_end, [], Route.after("hana"))
+	check(card.summary().contains("End of Road to Hana!") and card.summary().contains("Next: Route 66"),
 			"at the end of a trip the card names the next trip")
-	card.fill(trip_end, [], Route.after("alaska"), {miles = 645, days = 12, postcards = [5, 5], souvenirs = [4, 6]})
+	card.fill(trip_end, [], Route.after("hana"), {miles = 645, days = 12, postcards = [5, 5], souvenirs = [4, 6]})
 	check(card.summary().contains("645 miles in 12 days · 5 of 5 postcards · 4 of 6 souvenirs") and card.summary().contains("Choose another trip"),
 			"the end-of-trip card sums up the trip: %s" % card.summary())
 	card.fill(Route.find("philadelphia"), [])

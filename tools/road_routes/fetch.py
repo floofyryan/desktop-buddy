@@ -120,7 +120,9 @@ LOCAL = {'acadia': (-68.32, -68.14, 44.28, 44.45), 'pikes_peak': (-105.1, -104.9
          # Big Sky Country: the park roads through Grand Teton, Yellowstone's
          # Grand Loop, and the Going-to-the-Sun Road over Glacier.
          'teton_park': (-110.80, -110.50, 43.60, 43.92), 'yellowstone': (-110.90, -110.35, 44.38, 45.05),
-         'sun_road': (-114.00, -113.40, 48.50, 48.80)}
+         'sun_road': (-114.00, -113.40, 48.50, 48.80),
+         # The Road to Hana, a winding two-lane road round Maui's east end.
+         'hana': (-156.50, -155.95, 20.60, 20.97)}
 DRIVE = KEEP | {'tertiary', 'unclassified', 'service', 'residential'}
 for key, (x0, x1, y0, y1) in LOCAL.items():
     for n, (p, r) in enumerate((p, rg[0]) for p, rgs in idx.items() for rg in rgs

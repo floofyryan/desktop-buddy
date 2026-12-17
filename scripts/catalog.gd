@@ -56,6 +56,8 @@ const VEHICLES := [
 		desc = "A prairie schooner with a white canvas top, pulled by a patient ox along the old trail. Double-click to crack on."},
 	{id = "dogsled", name = "Dog Sled", feet = 50.0, script = "res://scripts/vehicles/dogsled.gd",
 		desc = "A birch sled on long runners, two huskies out front on the gangline and the buddy riding the back. Double-click to call \"Hike!\""},
+	{id = "outrigger", name = "Outrigger Canoe", feet = 50.0, script = "res://scripts/vehicles/outrigger.gd",
+		desc = "A long slim canoe with a float lashed on beside it and a lei on the bow, paddled along the Maui coast. Double-click to catch a wave."},
 	{id = "balloon", name = "Hot Air Balloon", feet = 22.0, script = "res://scripts/vehicles/balloon.gd",
 		desc = "Drifts on the breeze and floats over to visit your mouse. Double-click to fire the burner."},
 	{id = "dragon", name = "Dragon", feet = 50.0, script = "res://scripts/vehicles/dragon.gd",
@@ -110,6 +112,7 @@ const HATS := [
 	{id = "hat_shrimp", name = "Shrimp Cap", texture = "res://art/hat_shrimp.png"},
 	{id = "hat_motoring", name = "Motoring Cap and Goggles", texture = "res://art/hat_motoring.png"},
 	{id = "hat_raven", name = "Raven", texture = "res://art/hat_raven.png", perch = true},
+	{id = "hat_hibiscus", name = "Hibiscus Flower", texture = "res://art/hat_hibiscus.png", perch = true},
 ]
 
 ## The default jumpsuit is part of the pilot sprite; the others are drawn over it.
@@ -189,6 +192,7 @@ const EXTRAS := [
 	{id = "extra_basket", name = "Sweetgrass Basket", texture = "res://art/extra_basket.png", hold = "up"},
 	{id = "extra_roadmap", name = "Road Map", texture = "res://art/extra_roadmap.png", hold = "up"},
 	{id = "extra_goldpan", name = "Gold Pan", texture = "res://art/extra_goldpan.png", hold = "up"},
+	{id = "extra_ukulele", name = "Ukulele", texture = "res://art/extra_ukulele.png", hold = "up"},
 ]
 
 ## Paint applies to whichever vehicle you're using. "rainbow" cycles colours.
@@ -436,6 +440,19 @@ const PAINTS := [
 	{id = "paint_endofhwy", name = "End of the Highway", color = "7c3b2f"},
 	{id = "paint_candycane", name = "Candy Cane", color = "d8333f"},
 	{id = "paint_aurora", name = "Aurora Green", color = "54e0a0"},
+	{id = "paint_paia", name = "Pa'ia Storefront", color = "e0a95a"},
+	{id = "paint_hookipa", name = "Ho'okipa Surf", color = "2fb5c8"},
+	{id = "paint_twinfalls", name = "Twin Falls Mist", color = "b9e2d6"},
+	{id = "paint_eucalyptus", name = "Rainbow Eucalyptus", color = "8f6fb0"},
+	{id = "paint_taro", name = "Taro Leaf", color = "4c8a3a"},
+	{id = "paint_wailua", name = "Wailua Coral", color = "e9846a"},
+	{id = "paint_threebears", name = "Three Bears Moss", color = "6c9a4a"},
+	{id = "paint_nahiku", name = "Nahiku Coconut", color = "8a5a36"},
+	{id = "paint_blacksand", name = "Black Sand", color = "2e2c30"},
+	{id = "paint_hanabay", name = "Hana Bay Blue", color = "1e7fb0"},
+	{id = "paint_hamoa", name = "Hamoa Sand", color = "e8d3a6"},
+	{id = "paint_plumeria", name = "Plumeria Pink", color = "f3a6c0"},
+	{id = "paint_oheo", name = "'Ohe'o Pools", color = "3aa08f"},
 	{id = "paint_rainbow", name = "Rainbow", color = "rainbow"},
 ]
 
@@ -495,6 +512,9 @@ const DECALS := [
 	{id = "decal_milepost", name = "Milepost", texture = "res://art/vehicles/decal_milepost.png"},
 	{id = "decal_aurora", name = "Northern Lights", texture = "res://art/vehicles/decal_aurora.png"},
 	{id = "decal_northpole", name = "North Pole", texture = "res://art/vehicles/decal_northpole.png"},
+	{id = "decal_plumeria", name = "Plumeria", texture = "res://art/vehicles/decal_plumeria.png"},
+	{id = "decal_gecko", name = "Gecko", texture = "res://art/vehicles/decal_gecko.png"},
+	{id = "decal_rainbow", name = "Maui Rainbow", texture = "res://art/vehicles/decal_rainbow.png"},
 ]
 
 ## Speeds up every vehicle and multiplies your feet per key, installed as soon
@@ -544,6 +564,7 @@ const ACHIEVEMENTS := [
 	{id = "trip_15", name = "Atlantic Coast", desc = "Drive the Atlantic Coast, Cape Hatteras to St. Augustine", stat = "drove_atlantic", goal = 1, feet = 50000},
 	{id = "trip_16", name = "The Main Street of America", desc = "Drive the Lincoln Highway, Times Square to San Francisco", stat = "drove_lincoln", goal = 1, feet = 50000},
 	{id = "trip_17", name = "North to Alaska", desc = "Drive the Alaska Highway, Dawson Creek to Fairbanks", stat = "drove_alaska", goal = 1, feet = 50000},
+	{id = "trip_18", name = "Hana Hou!", desc = "Drive the Road to Hana, Kahului to Kipahulu", stat = "drove_hana", goal = 1, feet = 50000},
 	{id = "all_trips", name = "See the USA", desc = "Finish every trip at least once", stat = "trips_seen", goal = -1, item = "hat_stars"},
 	{id = "weeks_1", name = "Challenge Accepted", desc = "Do a weekly challenge", stat = "weeks", goal = 1, feet = 10000},
 	{id = "weeks_10", name = "Week After Week", desc = "Do 10 weekly challenges", stat = "weeks", goal = 10, item = "paint_weekender"},

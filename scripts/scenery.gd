@@ -90,6 +90,7 @@ const PROPS := {
 	"wildflowers": preload("res://art/scenery/wildflowers.png"),
 	"sign_akhwy": preload("res://art/scenery/sign_akhwy.png"),
 	"spruce": preload("res://art/scenery/spruce.png"),
+	"sign_hi360": preload("res://art/scenery/sign_hi360.png"),
 }
 
 ## The numbers on the road signs, written on in the game's font so they're
@@ -110,6 +111,7 @@ const SIGN_NUMBERS := {
 	"sign_us17": ["17", Vector2(9, 6.6), 13, Color("1a1228")],
 	"sign_us30": ["30", Vector2(9, 6.6), 13, Color("1a1228")],
 	"sign_akhwy": ["ALCAN", Vector2(12, 6.2), 11, Color("f4e6c4")],
+	"sign_hi360": ["360", Vector2(9, 7.6), 11, Color("1a1228")],
 }
 
 ## Which props grow where, with how often each turns up. "sign" is the road
@@ -210,6 +212,14 @@ const REGIONS := {
 	"kluane": {spruce = 4, icefield = 2, sheep = 1, grizzly = 1, fireweed = 1, grass = 1, sign = 1},
 	"interior": {spruce = 5, birch = 2, pipeline = 1, cache = 1, cabin = 1, bison = 1, moose = 1, fireweed = 1, pole = 1,
 			sign = 1},
+	# The Road to Hana: palms and surf shacks along Maui's north shore; then
+	# the rainforest, rainbow eucalyptus and bamboo, waterfalls round every
+	# bend, taro patches, banana bread stands and one-lane bridges; and the
+	# black lava coast down past Hana.
+	"northshore": {palm = 4, bush = 2, banana = 2, fruit_stand = 1, lavarock = 1, pole = 1, sign = 1},
+	"rainforest": {eucalyptus = 2, bamboo = 2, banana = 2, fern = 3, waterfall = 2, taro = 1, fruit_stand = 1, onelane = 1,
+			sign = 1},
+	"hanacoast": {palm = 3, lavarock = 2, banana = 2, fern = 1, waterfall = 1, fruit_stand = 1, onelane = 1, sign = 1},
 }
 ## On the Keys the road mostly runs on low bridges between the islands, with
 ## the sea on both sides: these stand in the water instead.
@@ -279,7 +289,8 @@ const RAINY := {forest = 0.45, pacific = 0.25, newengland = 0.25, delta = 0.25, 
 		hillcountry = 0.12, transpecos = 0.05, chihuahuan = 0.03, lakeshore = 0.2, superior = 0.3,
 		trail = 0.12, sagebrush = 0.05, snakeriver = 0.06, tetons = 0.12, geysers = 0.15, bigsky = 0.1, glacier = 0.25,
 		outerbanks = 0.18, lowcountry = 0.22, keystone = 0.3,
-		peace = 0.12, boreal = 0.15, northrockies = 0.2, yukon = 0.12, kluane = 0.15, interior = 0.1}
+		peace = 0.12, boreal = 0.15, northrockies = 0.2, yukon = 0.12, kluane = 0.15, interior = 0.1,
+		northshore = 0.2, rainforest = 0.55, hanacoast = 0.35}
 const SNOWY := {northwoods = 0.7, newengland = 0.55, rockies = 0.7, badlands = 0.4, plains = 0.35, prairie = 0.3,
 		forest = 0.15, blueridge = 0.35, trace = 0.08, redrock = 0.2, canyon = 0.45, seacoast = 0.5,
 		frontrange = 0.35, aspens = 0.75, alpine = 0.85, sanddunes = 0.3,
@@ -320,8 +331,9 @@ const THUNDER_EVERY := 3  ## one strike in this many is close enough to hear
 const HOT_REGIONS := ["desert", "everglades", "keys", "redrock", "chihuahuan"]
 ## Trees that change with the seasons (art/scenery/<name>_<season>.png).
 const SEASONAL := ["tree", "birch", "maple"]
-## Where it's warm all year, the trees stay green.
-const EVERGREEN := ["gulf", "everglades", "keys"]
+## Where it's warm all year, the trees stay green (and no snowmen turn up
+## by the road at the holidays, only the string lights).
+const EVERGREEN := ["gulf", "everglades", "keys", "northshore", "rainforest", "hanacoast"]
 ## New England's fall: in these regions, leaves drift down across the road
 ## from September to November, thickest at the October peak, when more of
 ## the trees are maples; and cider stands open by the road (only in the fall).
@@ -627,7 +639,8 @@ func _draw_props(buddy: Buddy, region: String, floor_y: float, left: float, widt
 			if pick < 0:
 				prop = _sign if name == "sign" else name
 				break
-		if _holiday != "" and name_is_ground(prop) and (roll / 31) % HOLIDAY_CHANCE == 0:
+		if _holiday != "" and name_is_ground(prop) and (roll / 31) % HOLIDAY_CHANCE == 0 \
+				and not (_holiday == "winter" and region in EVERGREEN):
 			prop = HOLIDAY_PROPS[_holiday]
 		elif region in BLOOM_REGIONS and _month in BLOOM_MONTHS and name_is_ground(prop) and (roll / 53) % BLOOM_CHANCE == 0:
 			prop = "wildflowers"

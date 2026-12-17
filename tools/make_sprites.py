@@ -116,7 +116,7 @@ def pilot_body(sp, legs=(0, 0), breathe=False, skin=SKIN_GREYS):
     for i, (x0, dx) in enumerate(((11, legs[0]), (17.5, legs[1]))):
         lift = 1 if dx > 0 else 0
         leg = s.rect(x0 + dx, 36, x0 + dx + 4.5, 41.5 - lift)
-        sp.fill(leg, "navy", bias=-0.25 if i == 0 else 0.0, **flat)
+        sp.fill(leg, "navy", mode="vcyl", selout=False, bias=-0.3 if i == 0 else 0.05)
         boot = s.rect(x0 + dx - 1, 40 - lift, x0 + dx + 5.5, 44 - lift, r=1.2) | s.ellipse(x0 + dx + 4.5, 42.4 - lift, 2.6, 1.7)
         sp.fill(boot, "brown", **flat)
         sp.put(s.rect(x0 + dx - 0.5, 40.5 - lift, x0 + dx + 3, 41.5 - lift) & boot & ~edge(boot), RAMPS["brown"][3])
@@ -124,15 +124,16 @@ def pilot_body(sp, legs=(0, 0), breathe=False, skin=SKIN_GREYS):
     upper = Sprite(PILOT_W, PILOT_H)
     u = upper.s
     # Back arm and hand, a shade darker since they're further away.
-    upper.fill(u.rect(8, 29, 12.5, 35.5, r=2.2), "navy", **flat)
+    upper.fill(u.rect(8, 29, 12.5, 35.5, r=2.2), "navy", mode="vcyl", selout=False, bias=-0.1)
     hand = u.circle(10, 36.2, 2)
     upper.put(hand, skin[0])
     upper.put(outline_of(hand), OUTLINE)
     # Jacket: collar, zip, badge and a slim belt.
     torso = u.rect(10, 28, 23.5, 38, r=3)
-    upper.fill(torso, "blue", **flat)
-    upper.put(torso & u.rect(20.5, 28, 24, 38) & ~edge(torso), RAMPS["blue"][1])
-    upper.put(torso & u.rect(10, 28, 14, 31) & ~edge(torso), RAMPS["blue"][3])
+    # Lit from the left like the clothes (see suit()), with a pocket and seams.
+    upper.fill(torso, "blue", mode="vcyl", radius=4, bias=0.05, selout=False)
+    upper.put(torso & u.rect(12, 31.5, 15, 31.9) & ~edge(torso), RAMPS["blue"][1])
+    upper.put(torso & u.rect(12, 32, 15, 33.5) & ~edge(torso) & ~u.rect(12, 32, 15, 32.6), RAMPS["blue"][1])
     upper.put(u.line([(17, 30), (17, 34)]), RAMPS["blue"][1])
     upper.px([(17, 30)], RAMPS["gold"][3])
     upper.px([(19, 31), (20, 31), (21, 31)], RAMPS["gold"][3])
@@ -149,9 +150,11 @@ def pilot_body(sp, legs=(0, 0), breathe=False, skin=SKIN_GREYS):
     pilot_head(upper, skin)
     # Front arm, slightly bent, with a cuff and hand.
     arm = u.rect(20.5, 29, 25, 35.3, r=2.2)
-    upper.fill(arm, "blue", **flat)
-    upper.put(arm & u.rect(23.5, 29, 25, 36) & ~edge(arm), RAMPS["blue"][1])
+    upper.fill(arm, "blue", mode="vcyl", selout=False)
     upper.put(u.rect(20.6, 34, 24.9, 35) & arm & ~edge(arm), RAMPS["blue"][3])
+    upper.put(u.rect(21, 32, 23, 33) & arm & ~edge(arm), RAMPS["blue"][1])  # the elbow crease
+    # Shadows that seat the jacket: under the collar and beside the arm.
+    upper.put(torso & u.rect(19.5, 30, 20.5, 35) & ~edge(torso), RAMPS["blue"][1])
     hand = u.circle(22.9, 36.4, 2.1)
     upper.put(hand, skin[1])
     upper.put(outline_of(hand) & ~arm, OUTLINE)
@@ -2023,27 +2026,31 @@ def extra_beads(sp):
 
 
 def extra_canteen(sp):
-    """A round water canteen in a felt cover, on a strap across the chest."""
+    """A round water canteen in a felt cover, carried by its strap so it
+    hangs from the front hand, the steel cap showing past the fingers."""
     s = sp.s
-    sp.put(s.line([(22, 28.5), (15, 32.5), (8, 37.5)], width=1), RAMPS["brown"][2])
-    flask = s.circle(6.5, 40, 3.4)
-    sp.fill(flask, "leaf", radius=3, texture=0.25, seed=52, bias=0.1)
-    sp.put(flask & ~edge(flask) & ~s.circle(6.5, 40, 2.4), RAMPS["leaf"][1])
-    sp.fill(s.rect(5.6, 35.4, 7.6, 37, r=0.4), "steel", mode="hcyl")
-    sp.px([(5, 39)], RAMPS["leaf"][4])
+    sp.put(s.line([(22.4, 35.6), (26.6, 35.6), (27.2, 37)], width=1), RAMPS["brown"][2])
+    flask = s.circle(26.2, 40.6, 3.4)
+    sp.fill(flask, "leaf", radius=3, texture=0.2, seed=52, bias=0.15)
+    seam = s.circle(26.2, 40.6, 2.6) & ~s.circle(26.2, 40.6, 2.0)
+    sp.put(seam & s.left_of(26.2), RAMPS["cream"][2])
+    sp.put(seam & ~s.left_of(26.2), RAMPS["leaf"][1])
+    sp.fill(s.rect(25.4, 36.2, 27.6, 37.8, r=0.4), "steel", mode="hcyl")
+    sp.px([(24, 39)], RAMPS["leaf"][4])
 
 
 def extra_lantern(sp):
-    """A camp lantern swinging from the hand, glowing warm."""
+    """A camp lantern swinging from the hand by its bail, glowing warm."""
     s = sp.s
-    sp.put(s.circle(23, 37.4, 2.2) & ~s.circle(23, 37.4, 1.3) & s.above(37.4), RAMPS["black"][2])
-    sp.fill(s.ellipse(23, 38.6, 3, 1.2), "black", mode="hcyl", bias=0.2)
-    glass = s.rect(20.8, 39, 25.2, 42.6, r=0.6)
-    sp.fill(glass, "gold", mode="flat", bias=0.4)
-    sp.put(glass & ~edge(glass) & s.rect(22, 40, 24, 42), RAMPS["gold"][4])
-    sp.px([(23, 40)], WHITE)
-    sp.put(s.rect(20.8, 39, 21.6, 42.6) | s.rect(24.4, 39, 25.2, 42.6), RAMPS["black"][2])
-    sp.fill(s.rect(20.2, 42.4, 25.8, 44, r=0.5), "black", mode="hcyl", bias=0.2)
+    sp.put(s.circle(26, 37.8, 2.8) & ~s.circle(26, 37.8, 1.9) & s.above(37.8), RAMPS["black"][2])
+    sp.fill(s.ellipse(26.5, 38.4, 3.4, 1.3), "black", mode="hcyl", bias=0.2)
+    sp.px([(27, 37)], RAMPS["black"][3])
+    glass = s.rect(23.4, 38.8, 29.6, 42.6, r=0.6)
+    sp.fill(glass, "gold", mode="flat", bias=0.5)
+    sp.put(glass & ~edge(glass) & s.rect(24.8, 39.6, 28.2, 42), RAMPS["gold"][4])
+    sp.px([(26, 40), (27, 40)], WHITE)
+    sp.put(s.rect(23.4, 38.8, 24.2, 42.6) | s.rect(28.8, 38.8, 29.6, 42.6), RAMPS["black"][2])
+    sp.fill(s.rect(22.8, 42.4, 30.2, 44, r=0.5), "black", mode="hcyl", bias=0.2)
 
 
 def extra_banjo(sp):
@@ -2674,9 +2681,10 @@ def skateboard(spin):
     sp.fill(deck, "paint", mode="hcyl", radius=1.5)
     sp.put(s.line([(2, 0.5), (5.5, 4.2), (50.5, 4.2), (54, 0.5)]) & deck, RAMPS["rubber"][2])
     for cx, cy in SKATE_WHEELS:
-        sp.fill(s.circle(cx, cy, 3.2), "cream", radius=1.5, bias=0.1)
+        sp.fill(s.circle(cx, cy, 2.8), "gold", radius=1.5, bias=0.2)
+        sp.fill(s.circle(cx, cy, 1.1), "steel", mode="flat", outline=False, bias=0.2)
         mark = (int(cx) + (1 if spin else -1), int(cy) - (1 if spin else 0))
-        sp.px([mark], RAMPS["cream"][1])
+        sp.px([mark], RAMPS["gold"][1])
     return sp
 
 
@@ -3436,31 +3444,39 @@ CARPET_FRAMES = 4
 
 
 def carpet(phase):
+    """A flying carpet rippling in the wind: a woven border, diamond
+    medallions, and cream tassels at both ends that swing with the ripple."""
     sp = Sprite(CARPET_W, CARPET_H)
     s = sp.s
     top = []
     for x in range(CARPET_W):
         ends = min(x, CARPET_W - 1 - x)
-        amp = 0.8 + 1.4 * max(0.0, 1 - ends / 20)
-        top.append(7.5 + math.sin(x * 0.2 - phase) * amp)
+        amp = 0.8 + 1.2 * max(0.0, 1 - ends / 20)
+        top.append(7 + math.sin(x * 0.16 - phase) * amp)
     rug = s.empty()
-    for x in range(3, CARPET_W - 3):
-        y0 = int(round(top[x]))
-        rug[y0:y0 + 7, x] = True
-    sp.fill(rug, "paint", mode="hcyl", radius=2)
-    border = s.empty()
-    pattern = []
     for x in range(4, CARPET_W - 4):
         y0 = int(round(top[x]))
-        border[y0 + 1, x] = True
-        border[y0 + 5, x] = True
-        if x % 8 == 4:
-            pattern += [(x, y0 + 2), (x - 1, y0 + 3), (x, y0 + 3), (x + 1, y0 + 3), (x, y0 + 4)]
+        rug[y0:y0 + 7, x] = True
+    sp.fill(rug, "paint", mode="hcyl", radius=2, selout=False)
+    border, inner, gold, blue = s.empty(), s.empty(), [], []
+    for x in range(5, CARPET_W - 5):
+        y0 = int(round(top[x]))
+        border[y0 + 1, x] = border[y0 + 5, x] = True
+        if x % 10 == 9:
+            gold += [(x, y0 + 2), (x - 1, y0 + 3), (x + 1, y0 + 3), (x, y0 + 4)]
+            blue += [(x, y0 + 3)]
+        elif x % 10 == 4:
+            blue += [(x, y0 + 3)]
     sp.put(border, RAMPS["gold"][3])
-    sp.px(pattern, RAMPS["cyan"][3])
-    for x in (0, 1, 2, CARPET_W - 3, CARPET_W - 2, CARPET_W - 1):
-        y0 = int(round(top[min(max(x, 3), CARPET_W - 4)]))
-        sp.px([(x, y0 + 1), (x, y0 + 3), (x, y0 + 5)], RAMPS["gold"][2 if x in (1, CARPET_W - 2) else 3])
+    sp.px(gold, RAMPS["gold"][4])
+    sp.px(blue, RAMPS["cyan"][3])
+    # Tassels: little cream threads hanging off each end, the far ends lagging.
+    for x0, d in ((4, -1), (CARPET_W - 5, 1)):
+        y0 = int(round(top[x0]))
+        for k, dy in enumerate((1, 3, 5)):
+            sway = int(round(math.sin(phase + k) * 0.6))
+            sp.px([(x0 + d, y0 + dy), (x0 + 2 * d, y0 + dy + sway)], RAMPS["cream"][3 - k % 2])
+            sp.px([(x0 + 3 * d, y0 + dy + sway)], RAMPS["cream"][2])
     return sp
 
 
@@ -3882,6 +3898,17 @@ def bush():
     return sp
 
 
+def us_shield(sp):
+    """A US route marker on an 18-wide sign: a white shield on a black plate,
+    the way they look by the road. The game writes the number on."""
+    s = sp.s
+    sp.fill(s.rect(0, 0, 18, 15.6, r=1), "black", mode="flat", bias=-0.2)
+    shield = s.poly([(2, 2), (5.5, 1), (9, 2.4), (12.5, 1), (16, 2), (16, 8.4), (12.8, 11.8), (9, 13.6),
+                     (5.2, 11.8), (2, 8.4)])
+    sp.put(shield, RAMPS["white"][3])
+    sp.put(shield & s.rect(0, 0, 4, 20), RAMPS["white"][4])
+
+
 def sign66():
     """A Route 66 shield on a post."""
     sp = prop(16, 28)
@@ -3899,8 +3926,7 @@ def sign101():
     sp = prop(18, 28)
     s = sp.s
     sp.fill(s.rect(8, 12, 10.5, 28), "wood", mode="vcyl")
-    shield = s.poly([(1, 1), (5, 0), (9, 1.5), (13, 0), (17, 1), (17, 8), (13, 12), (9, 14), (5, 12), (1, 8)])
-    sp.fill(shield, "white", mode="flat")
+    us_shield(sp)
     # The number is written on in the game (Scenery.SIGN_NUMBERS), in the same font as the rest.
     return sp
 
@@ -4370,8 +4396,7 @@ def sign_us1():
     sp = prop(18, 28)
     s = sp.s
     sp.fill(s.rect(8, 12, 10.5, 28), "wood", mode="vcyl")
-    shield = s.poly([(1, 1), (5, 0), (9, 1.5), (13, 0), (17, 1), (17, 8), (13, 12), (9, 14), (5, 12), (1, 8)])
-    sp.fill(shield, "white", mode="flat")
+    us_shield(sp)
     # The number is written on in the game (Scenery.SIGN_NUMBERS), in the same font as the rest.
     return sp
 
@@ -4517,8 +4542,7 @@ def sign_us24():
     sp = prop(18, 28)
     s = sp.s
     sp.fill(s.rect(8, 12, 10.5, 28), "wood", mode="vcyl")
-    shield = s.poly([(1, 1), (5, 0), (9, 1.5), (13, 0), (17, 1), (17, 8), (13, 12), (9, 14), (5, 12), (1, 8)])
-    sp.fill(shield, "white", mode="flat")
+    us_shield(sp)
     # The number is written on in the game (Scenery.SIGN_NUMBERS), in the same font as the rest.
     return sp
 
@@ -4586,8 +4610,7 @@ def sign_us97():
     sp = prop(18, 28)
     s = sp.s
     sp.fill(s.rect(8, 12, 10.5, 28), "wood", mode="vcyl")
-    shield = s.poly([(1, 1), (5, 0), (9, 1.5), (13, 0), (17, 1), (17, 8), (13, 12), (9, 14), (5, 12), (1, 8)])
-    sp.fill(shield, "white", mode="flat")
+    us_shield(sp)
     # The number is written on in the game (Scenery.SIGN_NUMBERS), in the same font as the rest.
     return sp
 
@@ -4668,8 +4691,7 @@ def sign_us90():
     sp = prop(18, 28)
     s = sp.s
     sp.fill(s.rect(8, 12, 10.5, 28), "wood", mode="vcyl")
-    shield = s.poly([(1, 1), (5, 0), (9, 1.5), (13, 0), (17, 1), (17, 8), (13, 12), (9, 14), (5, 12), (1, 8)])
-    sp.fill(shield, "white", mode="flat")
+    us_shield(sp)
     # The number is written on in the game (Scenery.SIGN_NUMBERS), in the same font as the rest.
     return sp
 
@@ -4711,8 +4733,7 @@ def sign_us2():
     sp = prop(18, 28)
     s = sp.s
     sp.fill(s.rect(8, 12, 10.5, 28), "wood", mode="vcyl")
-    shield = s.poly([(1, 1), (5, 0), (9, 1.5), (13, 0), (17, 1), (17, 8), (13, 12), (9, 14), (5, 12), (1, 8)])
-    sp.fill(shield, "white", mode="flat")
+    us_shield(sp)
     # The number is written on in the game (Scenery.SIGN_NUMBERS), in the same font as the rest.
     return sp
 
@@ -4946,8 +4967,7 @@ def sign_us17():
     sp = prop(18, 28)
     s = sp.s
     sp.fill(s.rect(8, 12, 10.5, 28), "wood", mode="vcyl")
-    shield = s.poly([(1, 1), (5, 0), (9, 1.5), (13, 0), (17, 1), (17, 8), (13, 12), (9, 14), (5, 12), (1, 8)])
-    sp.fill(shield, "white", mode="flat")
+    us_shield(sp)
     return sp
 
 
@@ -4956,8 +4976,7 @@ def sign_us89():
     sp = prop(18, 28)
     s = sp.s
     sp.fill(s.rect(8, 12, 10.5, 28), "wood", mode="vcyl")
-    shield = s.poly([(1, 1), (5, 0), (9, 1.5), (13, 0), (17, 1), (17, 8), (13, 12), (9, 14), (5, 12), (1, 8)])
-    sp.fill(shield, "white", mode="flat")
+    us_shield(sp)
     # The number is written on in the game (Scenery.SIGN_NUMBERS), in the same font as the rest.
     return sp
 
@@ -4967,8 +4986,7 @@ def sign_us30():
     sp = prop(18, 28)
     s = sp.s
     sp.fill(s.rect(8, 12, 10.5, 28), "wood", mode="vcyl")
-    shield = s.poly([(1, 1), (5, 0), (9, 1.5), (13, 0), (17, 1), (17, 8), (13, 12), (9, 14), (5, 12), (1, 8)])
-    sp.fill(shield, "white", mode="flat")
+    us_shield(sp)
     # The number is written on in the game (Scenery.SIGN_NUMBERS).
     return sp
 
@@ -5043,8 +5061,7 @@ def sign_us26():
     sp = prop(18, 28)
     s = sp.s
     sp.fill(s.rect(8, 12, 10.5, 28), "wood", mode="vcyl")
-    shield = s.poly([(1, 1), (5, 0), (9, 1.5), (13, 0), (17, 1), (17, 8), (13, 12), (9, 14), (5, 12), (1, 8)])
-    sp.fill(shield, "white", mode="flat")
+    us_shield(sp)
     # The number is written on in the game (Scenery.SIGN_NUMBERS), in the same font as the rest.
     return sp
 

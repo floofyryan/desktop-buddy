@@ -1590,7 +1590,8 @@ func _add_companions(list: Container) -> void:
 		row.add_theme_constant_override("separation", 12)
 		list.add_child(row)
 		var picture := TextureRect.new()
-		picture.custom_minimum_size = Vector2(84, 66)
+		# An exact 4x of the 28x22 sprite, so its pixels stay square.
+		picture.custom_minimum_size = Vector2(112, 88)
 		picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		picture.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST

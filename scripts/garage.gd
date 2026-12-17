@@ -132,6 +132,7 @@ var _trip_cards: Array = []
 var _paint_previews: Array[ShaderMaterial] = []  # tinted with the equipped paint
 var _swatches: Array = []  # {button, key, index}
 var _blush_toggle: CheckButton
+var _goal_setting_note: Label
 var _big_map: Window
 var _postcards: Array = []  # {view, stop, note}
 var _road_signs: Array = []  # {road, sign, name}
@@ -3180,21 +3181,35 @@ func _build_settings_tab(tab: VBoxContainer) -> void:
 		if not is_equal_approx(value / 100.0, GameState.settings.volume):
 			GameState.set_setting("volume", value / 100.0))
 	_volume_slider.drag_ended.connect(func(_changed): Sfx.play("coin"))
-	_add_heading(list, "Trip")
-	_setting_box(list, "paused", "Pause the trip (typing doesn't move you)")
-	_setting_box(list, "roadside", "Roadside adventures")
-	_setting_box(list, "challenges", "Typing challenges on the road now and then (win one and your next keys count double)")
-	_setting_box(list, "traffic", "Traffic, hitchhikers and farm stands along the road")
-	_setting_box(list, "weather", "Weather on the road (rain, snow in winter, desert heat)")
-	_setting_box(list, "stop_card", "Show a card by the buddy at each stop (postcard, unlocks, the road ahead)")
-	_setting_box(list, "town_signs", "Show a town's sign as you pass through it")
-	_setting_box(list, "terrain_map", "Terrain map: the land from above, with its forests, deserts, mountains and water")
-	list.add_child(_dim_label("Your daily goal is in the Stats tab."))
-	_add_heading(list, "Buddy")
-	_setting_box(list, "chatty", "Chat now and then (it still talks about stops and rewards)")
-	_setting_box(list, "garage_at_start", "Open the Garage when Desktop Buddy starts")
-	if Autostart.is_supported():
-		_setting_box(list, "autostart", Autostart.label())
+	for group in SETTING_GROUPS:
+		_add_heading(list, group[0])
+		for entry in group[1]:
+			if entry[0] != "autostart":
+				_setting_box(list, entry[0], entry[1])
+			elif Autostart.is_supported():
+				_setting_box(list, "autostart", Autostart.label())
+		if group[0] == "The trip":
+			var goal_row := HBoxContainer.new()
+			goal_row.add_theme_constant_override("separation", 12)
+			list.add_child(goal_row)
+			var goal := Button.new()
+			goal.text = "Daily goal…"
+			goal.tooltip_text = "Set how many keys a day to aim for, in Stats"
+			goal.pressed.connect(func(): go_to([TAB_STATS, 0]))
+			goal_row.add_child(goal)
+			_goal_setting_note = _dim_label("")
+			goal_row.add_child(_goal_setting_note)
+	var reset_row := HBoxContainer.new()
+	reset_row.add_theme_constant_override("separation", 12)
+	list.add_child(reset_row)
+	var reset := Button.new()
+	reset.text = "Put these back as they were"
+	reset.tooltip_text = "Sound, the road and your buddy's settings go back to how they start (your trip and things are kept)"
+	reset.pressed.connect(func():
+		var fresh := GameState.default_settings(SETTINGS_RESET)
+		for key in fresh:
+			GameState.set_setting(key, fresh[key]))
+	reset_row.add_child(reset)
 	list = pages[1]
 	_add_heading(list, "Text size")
 	var size_row := HBoxContainer.new()
@@ -3362,6 +3377,35 @@ func _refresh_updates() -> void:
 		_update_label.text = "You have version %s." % Updates.current()
 
 
+## The on/off settings on the first Settings page, in groups: [heading,
+## [[setting, what it does], ...]] ("autostart" says it in its own words,
+## and shows only where Desktop Buddy can start with the computer).
+const SETTING_GROUPS := [
+	["The trip", [
+		["paused", "Pause the trip (typing doesn't move you)"],
+	]],
+	["On the road", [
+		["roadside", "Roadside adventures: wildlife, views and treats that give you a few free feet or a burst of speed"],
+		["challenges", "Typing challenges now and then (win one and your next keys count double)"],
+		["traffic", "Traffic, hitchhikers and farm stands along the road"],
+		["weather", "Weather on the road (rain, snow in winter, desert heat)"],
+	]],
+	["Cards, signs and maps", [
+		["stop_card", "Show a card by the buddy at each stop (postcard, unlocks, the road ahead)"],
+		["town_signs", "Show a town's sign as you pass through it"],
+		["terrain_map", "Terrain map: the land from above, with its forests, deserts, mountains and water"],
+	]],
+	["Your buddy", [
+		["chatty", "Chat now and then (it still talks about stops and rewards)"],
+		["garage_at_start", "Open the Garage when Desktop Buddy starts"],
+		["autostart", ""],
+	]],
+]
+## What "Put these back" resets: everything on the first Settings page.
+const SETTINGS_RESET := ["muted", "engine_sounds", "volume", "paused", "roadside", "challenges", "traffic", "weather",
+		"stop_card", "town_signs", "terrain_map", "chatty", "garage_at_start"]
+
+
 func _setting_box(list: VBoxContainer, key: String, text: String) -> void:
 	var box := CheckBox.new()
 	box.text = text
@@ -3385,6 +3429,15 @@ func _refresh_settings() -> void:
 			get_parent().rebuild_garage.call_deferred()
 	for key in _setting_boxes:
 		_setting_boxes[key].set_pressed_no_signal(GameState.settings[key])
+	# Muted, the other sound settings do nothing for now: dimmed, but still
+	# there to set for when the sound's back on.
+	var hushed := Color(1, 1, 1, 0.45 if GameState.settings.muted else 1.0)
+	if _setting_boxes.has("engine_sounds"):
+		_setting_boxes.engine_sounds.modulate = hushed
+	if _volume_slider:
+		_volume_slider.get_parent().modulate = hushed
+	if _goal_setting_note:
+		_goal_setting_note.text = "Now %s keys a day." % Fmt.with_commas(GameState.settings.daily_goal)
 	_size_picker.select(maxi(0, UI_SIZES.find(GameState.settings.ui_scale)))
 	if _volume_slider:
 		_volume_slider.set_value_no_signal(roundf(GameState.settings.volume * 100.0))

@@ -129,7 +129,8 @@ var history := {}  # "YYYY-MM-DD" -> keys typed that day
 var achievements := {}  # achievement id -> true
 var stats := {throws = 0, max_combo = 0, pets = 0, roadside = 0, challenges = 0}
 ## ui_scale 0 means "match the screen" (see UiTheme.ui_scale).
-var settings := {muted = false, paused = false, autostart = false, daily_goal = 2500, engine_sounds = true,
+var settings := _DEFAULT_SETTINGS.duplicate()
+const _DEFAULT_SETTINGS := {muted = false, paused = false, autostart = false, daily_goal = 2500, engine_sounds = true,
 		chatty = true, roadside = true, challenges = true, traffic = true, weather = true, stop_card = true, town_signs = true, terrain_map = false,
 		ui_scale = 0.0, volume = 1.0, check_updates = true, high_contrast = false, colour_blind = false, tour_done = false,
 		radio = "", garage_at_start = true}
@@ -1460,6 +1461,17 @@ func note_update(version: String) -> void:
 	_dirty = true
 
 
+## The settings as a new player starts with them: `keys`, or all of them.
+func default_settings(keys: Array = []) -> Dictionary:
+	var fresh: Dictionary = _DEFAULT_SETTINGS.duplicate()
+	if keys.is_empty():
+		return fresh
+	var some := {}
+	for key in keys:
+		some[key] = fresh[key]
+	return some
+
+
 func set_setting(key: String, value) -> void:
 	settings[key] = value
 	if key == "challenges" and not value:
@@ -1799,9 +1811,15 @@ func load_game() -> void:
 	var saved_stats: Dictionary = data.get("stats", {})
 	for key in stats:
 		stats[key] = int(saved_stats.get(key, stats[key]))
-	var saved_settings: Dictionary = data.get("settings", {})
+	var saved_settings = data.get("settings", {})
+	if not saved_settings is Dictionary:
+		saved_settings = {}
 	for key in settings:
 		var value = saved_settings.get(key, settings[key])
+		# A value of the wrong sort (from a hand-edited save) keeps the default.
+		if not (value is bool or value is int or value is float or value is String) \
+				or (value is String) != (settings[key] is String):
+			continue
 		if settings[key] is int:
 			settings[key] = int(value)
 		elif settings[key] is float:

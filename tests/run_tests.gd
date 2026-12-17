@@ -23,7 +23,7 @@ func _initialize() -> void:
 		"test_choose_next_trip", "test_long_jump_over_trips", "test_migrate_old_save", "test_remap_after_miles_change", "test_save_round_trip",
 		"test_backup_recovery", "test_rewards_from_earlier_stops", "test_daily_goal_once_a_day",
 		"test_roadside_event", "test_every_trip_is_sound", "test_weather", "test_holidays", "test_year_review",
-		"test_see_the_usa_needs_every_trip", "test_garage_filter", "test_travel_map", "test_states", "test_passport", "test_camp", "test_road_signs", "test_stop_card", "test_change_trip", "test_journal", "test_key_calendar", "test_roads_and_towns", "test_town_signs", "test_award_order", "test_souvenirs", "test_terrain", "test_catalog_unique", "test_held_extras", "test_trip_runs", "test_export_import", "test_versions", "test_typing_speed", "test_palette", "test_own_trip", "test_backwards", "test_award_badges", "test_card_maps", "test_garage_room", "test_saved_postcard", "test_autostart_files", "test_volume_setting", "test_photos", "test_scrapbook", "test_weekly", "test_decor", "test_odometer", "test_companions", "test_radio", "test_every_item_obtainable", "test_buddy_look",
+		"test_see_the_usa_needs_every_trip", "test_garage_filter", "test_travel_map", "test_states", "test_passport", "test_camp", "test_road_signs", "test_stop_card", "test_change_trip", "test_journal", "test_key_calendar", "test_roads_and_towns", "test_town_signs", "test_award_order", "test_souvenirs", "test_terrain", "test_catalog_unique", "test_held_extras", "test_trip_runs", "test_export_import", "test_versions", "test_typing_speed", "test_palette", "test_own_trip", "test_backwards", "test_award_badges", "test_card_maps", "test_garage_room", "test_saved_postcard", "test_settings_checkup", "test_autostart_files", "test_volume_setting", "test_photos", "test_scrapbook", "test_weekly", "test_decor", "test_odometer", "test_companions", "test_radio", "test_every_item_obtainable", "test_buddy_look",
 	]:
 		_test = test
 		call(test)
@@ -210,6 +210,47 @@ func test_remap_after_miles_change() -> void:
 	var halfway := (Route.feet_at(newengland.stops[1]) + Route.feet_at(newengland.stops[2])) / 2
 	check(absi(state.trip_at - halfway) <= 1, "a save from before Philadelphia keeps its place: %d vs %d" % [state.trip_at, halfway])
 	state.free()
+
+
+func test_settings_checkup() -> void:
+	_cleanup()
+	var garage: GDScript = load("res://scripts/garage.gd")
+	var state := fresh()
+	# Every on/off setting is somewhere on the Settings tab.
+	var shown := {"muted": true, "engine_sounds": true, "high_contrast": true, "colour_blind": true, "check_updates": true}
+	for group in garage.SETTING_GROUPS:
+		for entry in group[1]:
+			check(not shown.has(entry[0]), "%s is shown once" % entry[0])
+			shown[entry[0]] = true
+			check(state.settings.has(entry[0]) and state.settings[entry[0]] is bool, "%s is an on/off setting" % entry[0])
+	for key in state.settings:
+		if state.settings[key] is bool and key != "tour_done":
+			check(shown.has(key), "the %s setting can be changed in Settings" % key)
+	# Putting them back.
+	for key in garage.SETTINGS_RESET:
+		check(state.default_settings().has(key), "%s has a default to go back to" % key)
+	state.settings.chatty = false
+	state.settings.volume = 0.3
+	check(state.default_settings(["chatty", "volume"]) == {"chatty": true, "volume": 1.0}, "the defaults")
+	check(state.settings.chatty == false, "and asking for them changes nothing")
+	# A save with odd values in it keeps the defaults for those.
+	var file := FileAccess.open(TEST_SAVE, FileAccess.WRITE)
+	file.store_string(JSON.stringify({feet = 10, settings = {chatty = "nope", roadside = false, volume = 3,
+			ui_scale = [1], radio = 5, daily_goal = 5000}}))
+	file.close()
+	var loaded := fresh()
+	loaded.load_game()
+	check(loaded.settings.chatty == true and loaded.settings.roadside == false, "a yes/no setting of the wrong sort is ignored")
+	check(loaded.settings.volume == 1.0 and loaded.settings.ui_scale == 0.0 and loaded.settings.radio == "",
+			"so are numbers and names that aren't: %s" % [loaded.settings])
+	check(loaded.settings.daily_goal == 5000, "and good ones are kept")
+	var odd := FileAccess.open(TEST_SAVE, FileAccess.WRITE)
+	odd.store_string(JSON.stringify({feet = 10, settings = [1, 2]}))
+	odd.close()
+	var again := fresh()
+	again.load_game()
+	check(again.settings == again.default_settings(), "settings that aren't a list of settings are all the defaults")
+	_cleanup()
 
 
 func test_save_round_trip() -> void:

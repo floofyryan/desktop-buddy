@@ -34,6 +34,16 @@ var exhaust := Vector2.ZERO  ## where smoke and boost flames come out
 var afloat := false  ## on water: the scenery shows a riverbank instead of the road
 var on_rails := false  ## a train: the scenery lays track instead of the road
 var headlight := Vector2.ZERO  ## where its headlight shines from after dark, if it has one
+var taillight := Vector2.ZERO  ## where its red tail lamp glows after dark, if it has one
+## Small lamps lit after dark: [where (art px), colour, glow radius, how],
+## where how is STEADY, BLINK (a quick flash now and then), FLICKER (a
+## flame) or 0 and up (a chase: the lamps light in turn, in that order).
+var lamps: Array = []
+var lit_windows: Array = []  ## Rect2s (art px) that glow warm after dark
+const STEADY := -1
+const BLINK := -2
+const FLICKER := -3
+const WINDOW_LIGHT := Color(1.0, 0.86, 0.45)
 var speed := 60.0  ## base speed in screen pixels per second
 
 var motion := Motion.FALL
@@ -214,8 +224,28 @@ func landed(impact: float) -> void:
 ## Loads art/vehicles/<name>_<layer><n>_{paint,lines}.png for n = 0, 1, ...
 ## Lights that come on after dark (window lights, wing lights), drawn over
 ## the vehicle in its own coordinates. `strength` is 0 at dusk to 1 at night.
-func draw_lights(_strength: float) -> void:
-	pass
+func draw_lights(strength: float) -> void:
+	if taillight != Vector2.ZERO and motion != Motion.FALL:
+		draw_light(taillight + offset, Color(1.0, 0.22, 0.18), strength, 2.0)
+	for window in lit_windows:
+		buddy.draw_rect(Rect2(window.position + offset, window.size), Color(WINDOW_LIGHT, 0.85 * strength))
+	var chase := 0
+	for lamp in lamps:
+		chase += 1 if lamp[3] >= 0 else 0
+	var t: float = buddy.anim_time
+	for lamp in lamps:
+		var power := strength
+		match lamp[3]:
+			STEADY:
+				pass
+			BLINK:
+				if fmod(t + lamp[0].x * 0.03, 1.4) > 0.22:
+					power *= 0.25
+			FLICKER:
+				power *= 0.75 + 0.25 * sin(t * 11.0) * sin(t * 7.3)
+			_:
+				power *= 1.0 if int(t * 5.0) % chase == lamp[3] else 0.35
+		draw_light(lamp[0] + offset, lamp[1], power, lamp[2])
 
 
 ## A small light: a bright pixel with a soft glow round it.

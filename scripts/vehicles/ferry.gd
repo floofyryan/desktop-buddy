@@ -22,6 +22,13 @@ func setup() -> void:
 	hold_up = Vector2(1, -5)  # the front hand, over the side
 	exhaust = STACK
 	speed = 62.0
+	lamps = [[Vector2(38.5, 37.5), Color(0.45, 1.0, 0.5), 1.4, STEADY], [Vector2(11.0, 37.0), Color(1.0, 0.3, 0.3), 1.4, STEADY]]
+	# The cabin windows the pilot doesn't sit in front of, and the portholes.
+	lit_windows = []
+	for k in 5:
+		lit_windows.append(Rect2(12.5 + 2.5 * k, 31.75, 1.5, 1.25))
+	for k in 9:
+		lit_windows.append(Rect2(11.5 + 3.0 * k, 39.5, 1.0, 0.5))
 
 
 func chatter() -> Array:

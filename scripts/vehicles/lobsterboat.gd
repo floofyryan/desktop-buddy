@@ -16,6 +16,8 @@ func setup() -> void:
 	pilot_at = Vector2(22, 22)
 	hold_up = Vector2(1, -4.5)  # the front hand, over the side
 	exhaust = Vector2(26, 6)
+	lamps = [[Vector2(31.25, 24.25), Color(1.0, 0.97, 0.85), 1.6, STEADY], [Vector2(9.0, 38.5), Color(1.0, 0.3, 0.3), 1.4, STEADY]]
+	lit_windows = []
 	speed = 70.0
 
 

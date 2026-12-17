@@ -265,8 +265,15 @@ const RAIL_SHINE := Color("c9cbd6")
 const FOG := Color(0.9, 0.93, 0.97)
 ## Where props light up at night, in their art pixels.
 const WINDOWS := {barn = Rect2(8.75, 5.25, 2.5, 2.25), church = Rect2(3.0, 17.0, 1.5, 3.0),
-		cabin = Rect2(3.5, 7.0, 2.0, 2.0), shack = Rect2(3.0, 7.0, 2.0, 2.0)}
+		cabin = Rect2(3.5, 7.0, 2.0, 2.0), shack = Rect2(3.0, 7.0, 2.0, 2.0),
+		pasty_shack = Rect2(8.5, 7.5, 3.0, 2.5)}
 const LAMPS := {lighthouse = Vector2(4.0, 4.5)}
+## Where a pair of coyote eyes may glint out of the brush after dark.
+const COYOTE_COUNTRY := ["desert", "badlands", "redrock", "sanddunes", "highdesert", "transpecos", "chihuahuan",
+		"sagebrush", "snakeriver"]
+const EYESHINE := Color(0.85, 1.0, 0.55)
+## Lanterns hung under the stands' awnings (art px), lit after dark.
+const LANTERNS := {fruit_stand = Vector2(7.25, 4.0), cider_stand = Vector2(7.25, 4.0), peach_stand = Vector2(7.25, 4.0)}
 ## How foggy each region gets, by hour.
 const FOGGY := {delta = [[0.0, 0.0], [4.0, 0.0], [6.5, 0.8], [9.0, 0.3], [10.5, 0.0], [24.0, 0.0]],
 		northwoods = [[0.0, 0.0], [5.0, 0.0], [7.0, 0.5], [9.0, 0.0], [24.0, 0.0]],
@@ -591,6 +598,8 @@ func draw(canvas: CanvasItem, buddy: Buddy, region: String, floor_y: float, sign
 		_draw_shimmer(floor_y, left, width, region)
 	if _dark > 0.5 and _weather == "clear" and region in ["plains", "prairie", "forest", "northwoods", "delta", "newengland", "blueridge", "trace", "everglades"]:
 		_draw_fireflies(buddy, floor_y, left, width)
+	if _dark > 0.6 and region in COYOTE_COUNTRY:
+		_draw_eyes(floor_y, left, width)
 	if region in FOLIAGE and _month in FOLIAGE_MONTHS and _weather != "snow":
 		_draw_leaves(floor_y, left, width, 1.0 if _month == FOLIAGE_PEAK else 0.4)
 	if FOGGY.has(region) and (not FOG_MONTHS.has(region) or _month in FOG_MONTHS[region]):
@@ -673,6 +682,22 @@ func _draw_props(buddy: Buddy, region: String, floor_y: float, left: float, widt
 				_canvas.draw_rect(Rect2(at + window.position, window.size), Color(LAMP, alpha * _dark))
 			if LAMPS.has(prop):
 				_draw_beam(buddy, at + LAMPS[prop], alpha * _dark, slot)
+			if LANTERNS.has(prop):
+				_draw_lantern(at + LANTERNS[prop], alpha, slot)
+
+
+## A lantern on a short cord, swaying a little, with a warm pool of light
+## around it and a dim glow on the ground below.
+func _draw_lantern(hook: Vector2, alpha: float, slot: int) -> void:
+	var sway := sin(_time * 1.3 + slot) * 0.25
+	var lamp := hook + Vector2(sway, 1.0)
+	var light := alpha * clampf((_dark - 0.3) / 0.5, 0.0, 1.0)
+	var flicker := 0.9 + 0.1 * sin(_time * 7.0 + slot * 3.0)
+	_canvas.draw_line(hook, lamp, Color(0.15, 0.1, 0.08, alpha), 0.25)
+	_canvas.draw_circle(lamp + Vector2(0.25, 0.5), 5.0, Color(LAMP, 0.12 * light * flicker))
+	_canvas.draw_circle(lamp + Vector2(0.25, 0.5), 2.2, Color(LAMP, 0.25 * light * flicker))
+	_canvas.draw_rect(Rect2(lamp + Vector2(-0.25, 0.0), Vector2(1.0, 0.5)), Color(0.2, 0.12, 0.08, alpha))
+	_canvas.draw_rect(Rect2(lamp + Vector2(-0.25, 0.5), Vector2(1.0, 1.0)), Color(LAMP.lightened(0.3), light))
 
 
 ## Whether a prop stands by the road on its own (not the trip's sign, and
@@ -787,6 +812,25 @@ func _draw_fireflies(_buddy: Buddy, floor_y: float, left: float, width: float) -
 		if glow > 0.0:
 			_canvas.draw_rect(Rect2(snappedf(x, 0.5), snappedf(y, 0.5), 0.5, 0.5), Color(FIREFLY, glow))
 			_canvas.draw_circle(Vector2(x + 0.25, y + 0.25), 1.2, Color(FIREFLY, glow * 0.25))
+
+
+## Now and then, a pair of eyes in the dark at the roadside: they look out
+## for a few seconds, blink, and are gone.
+func _draw_eyes(floor_y: float, left: float, width: float) -> void:
+	for slot in range(floori(left / 40.0), floori((left + width) / 40.0) + 1):
+		var roll := _hash(slot, "eyes")
+		if roll % 3:
+			continue
+		var cycle := 9.0 + (roll / 3) % 7
+		var phase := fmod(_time + float((roll / 21) % 97), cycle)
+		if phase > 3.0 or absf(phase - 1.6) < 0.12:  # gone, or blinking
+			continue
+		var x := slot * 40.0 + (roll / 7) % 30 - left
+		var y := floor_y - 4.5 - (roll / 11) % 3
+		var glow := minf(minf(phase, 3.0 - phase) * 2.0, 1.0) * _fade(x, width) * (_dark - 0.6) / 0.4
+		for eye in [0.0, 1.5]:
+			_canvas.draw_rect(Rect2(snappedf(x + eye, 0.5), snappedf(y, 0.5), 0.5, 0.5), Color(EYESHINE, glow))
+		_canvas.draw_circle(Vector2(x + 1.0, y + 0.25), 1.8, Color(EYESHINE, 0.12 * glow))
 
 
 ## Autumn leaves fluttering down across the road, `amount` of them (1 at the

@@ -28,6 +28,7 @@ func setup() -> void:
 	pivot = Vector2(24, 28)
 	exhaust = MOUTH
 	speed = 110.0
+	lamps = [[Vector2(37.75, 22.25), Color(1.0, 0.75, 0.3), 1.2, STEADY]]
 
 
 func start() -> void:

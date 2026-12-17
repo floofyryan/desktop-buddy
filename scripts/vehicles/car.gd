@@ -16,6 +16,7 @@ func setup() -> void:
 	pivot = Vector2(24, 38)
 	exhaust = Vector2(8, 42)
 	headlight = Vector2(38.5, 39.5)
+	taillight = Vector2(8.75, 38.25)
 	speed = 80.0
 	refresh()
 

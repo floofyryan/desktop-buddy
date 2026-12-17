@@ -16,6 +16,8 @@ func setup() -> void:
 	hold_up = Vector2.ZERO  # both hands on the paddle
 	exhaust = Vector2(6, 40)
 	speed = 60.0
+	lamps = []
+	lit_windows = []
 
 
 func chatter() -> Array:

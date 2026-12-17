@@ -11,6 +11,7 @@ func setup() -> void:
 	front = load_frames("touring", "front")
 	exhaust = Vector2(8, 41)
 	headlight = Vector2(38.5, 37.0)
+	taillight = Vector2(8.75, 37.0)
 	speed = 70.0
 
 

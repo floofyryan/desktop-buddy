@@ -625,33 +625,74 @@ def tint(sprite, color, greys=PAINT):
 
 
 # --- Hats ----------------------------------------------------------------------
+# Under a hat the hair is squashed flat to the head (hat_hair): exactly the
+# skull grown by two pixels. A hat that doesn't cover that leaves a ring of
+# hair sticking up round it, so most hats sit on a fitted crown (fitted())
+# the shape of the head, cut off at the hat's band.
+
+HEAD_FIT = SKULL | outline_of(SKULL)
+HEAD_FIT = HEAD_FIT | outline_of(HEAD_FIT)
+
+
+def fitted(band):
+    """The top of the head (with its squashed hair) above the band line."""
+    return HEAD_FIT & (np.mgrid[0:PILOT_H, 0:PILOT_W][0] + 0.5 < band)
+
+
+def fit(draw, ramp, band, **fill):
+    """A hat drawn over a fitted crown in its own material, so it sits on
+    the head instead of in a ring of hair."""
+    def drawn(sp):
+        sp.fill(fitted(band), ramp, radius=fill.pop("radius", 5), bias=fill.pop("bias", 0.0), **fill)
+        draw(sp)
+    return drawn
+
+
+def hat_shadow(sp, perch=False):
+    """The shadow a hat casts on the head and hair just under it: two soft
+    rows, only over the head (never out in the air)."""
+    hat = sp.filled
+    head = HEAD_FIT | SKULL
+    if perch:
+        head = HEAD_FIT  # perched things sit on the hair
+    head = head & (np.mgrid[0:PILOT_H, 0:PILOT_W][0] < 18)  # keep the eyes clear
+    one = np.roll(hat, 1, axis=0) & ~hat & head
+    two = np.roll(hat, 2, axis=0) & ~hat & ~one & head
+    sp.put(one, OUTLINE, alpha=0.32)
+    sp.put(two, OUTLINE, alpha=0.14)
+
 
 def hat_cap(sp):
     s = sp.s
     sp.fill(s.ellipse(25.5, 16.2, 6.5, 2), "red", bias=-0.25)
-    sp.fill(s.ellipse(16, 16.5, 10.5, 8) & s.above(17), "red")
+    sp.fill(s.ellipse(16, 16.5, 10.5, 8) & s.above(17) | fitted(16.5), "red", radius=5)
     sp.fill(s.circle(21, 12, 2), "white", mode="flat")
     sp.px([(15, 8), (16, 8)], RAMPS["red"][4])
 
 
 def hat_beanie(sp):
     s = sp.s
-    sp.fill(s.ellipse(16, 16, 10.6, 9) & s.above(15), "green")
-    for x in range(8, 26, 3):
-        sp.px([(x, y) for y in range(9, 14) if s.ellipse(16, 16, 10.6, 9)[y, x]], RAMPS["green"][1])
-    sp.fill(s.rect(5.2, 12.5, 27, 18, r=2), "cream", mode="hcyl")
-    for x in range(7, 26, 2):
+    knit = s.ellipse(16, 16, 10.6, 9) & s.above(15) | fitted(15)
+    sp.fill(knit, "green", radius=5)
+    for x in range(6, 28, 3):
+        sp.px([(x, y) for y in range(6, 14) if knit[y, x] and not edge(knit)[y, x]], RAMPS["green"][1])
+    sp.fill(s.rect(3.5, 12.5, 29.5, 18, r=2), "cream", mode="hcyl")
+    for x in range(5, 29, 2):
         sp.px([(x, 14), (x, 15), (x, 16)], RAMPS["cream"][1])
-    sp.fill(s.circle(15, 5.5, 3.2), "white")
+    sp.fill(s.circle(15.5, 4, 3.2), "white", texture=0.3, seed=52)
 
 
 def helmet(sp, ramp, stripe):
+    """An open-face racing helmet: a shell round the head with the face
+    open, a stripe over the top and the visor flipped up on the brow."""
     s = sp.s
-    shell = s.ellipse(16.5, 19, 11, 11) & s.above(26.5) & ~s.rect(20, 17.5, 30, 30)
+    shell = (HEAD_FIT | outline_of(HEAD_FIT)) & s.above(25) & ~s.rect(12.5, 14.5, 31, 30, r=3)
     sp.fill(shell, ramp, radius=6)
-    sp.fill(shell & s.rect(13.5, 0, 17, 40) & ~s.ellipse(16.5, 19, 9.5, 9.5), stripe, mode="vcyl", outline=False)
-    sp.fill(s.rect(19, 13.5, 28.5, 19.5, r=2), "glass", mode="hcyl")
-    sp.px([(21, 15), (22, 15)], WHITE)
+    sp.fill(shell & s.rect(14, 0, 18, 40) & s.above(14) & ~edge(shell), stripe, mode="vcyl", outline=False)
+    sp.put(edge(shell) & s.rect(12, 14, 14, 26), RAMPS[ramp][1])  # the padded rim
+    sp.fill(s.rect(12.5, 11.2, 29, 14.8, r=1.6), "glass", mode="hcyl")
+    sp.px([(15, 12), (16, 12), (24, 12)], WHITE)
+    sp.fill(s.circle(9.5, 18.5, 1.3), "steel", radius=1, bias=0.2)
 
 
 def hat_pirate(sp):
@@ -787,7 +828,7 @@ def hat_ranger(sp):
 
 def hat_fisher(sp):
     s = sp.s
-    sp.fill(s.ellipse(16.5, 14, 11, 9.5) & s.above(14.5), "gold")
+    sp.fill(s.ellipse(16.5, 14, 11, 9.5) & s.above(14.5) | fitted(14.5), "gold", radius=5)
     brim = s.poly([(3, 15), (8, 12.5), (25, 12.5), (31, 17), (29, 19.5), (24, 16), (9, 16)])
     sp.fill(brim, "gold", bias=0.1)
     sp.px([(12, 8), (13, 7)], RAMPS["gold"][4])
@@ -815,7 +856,7 @@ def hat_captain(sp):
 
 def hat_trapper(sp):
     s = sp.s
-    sp.fill(s.ellipse(16.5, 14, 10.8, 9.5) & s.above(14), "brown")
+    sp.fill(s.ellipse(16.5, 14, 10.8, 9.5) & s.above(14) | fitted(14), "brown", radius=5)
     sp.fill(s.rect(6.5, 13, 11.5, 23, r=2.2), "cream", mode="flat", texture=0.35, seed=43)
     sp.fill(s.rect(5.5, 11.5, 27.5, 16, r=2), "cream", mode="hcyl", texture=0.35, seed=44)
     sp.px([(14, 7), (15, 6), (19, 7)], RAMPS["brown"][3])
@@ -842,14 +883,15 @@ def hat_tricorn(sp):
 
 def hat_earmuffs(sp):
     s = sp.s
-    band = s.ellipse(15.5, 15.5, 10.2, 10.8) & ~s.ellipse(15.5, 15.5, 8.2, 8.8) & s.above(15)
-    sp.fill(band, "white", mode="hcyl")
-    sp.fill(s.ellipse(11.5, 18.5, 3.6, 4.2), "pink", radius=2.5, texture=0.3, seed=51)
+    band = s.ellipse(15.5, 15.5, 10.2, 10.8) & ~s.ellipse(15.5, 15.5, 8.6, 9.2) & s.above(16)
+    sp.fill(band, "steel", mode="hcyl")
+    sp.fill(s.ellipse(9, 18.5, 3, 3.8), "pink", radius=2.5, texture=0.3, seed=51, bias=0.1)
+    sp.fill(s.ellipse(27.6, 18, 1.4, 3), "pink", radius=1, bias=-0.2)
 
 
 def hat_propeller(sp):
     s = sp.s
-    dome = s.ellipse(16.5, 15.5, 10.8, 9.5) & s.above(15)
+    dome = s.ellipse(16.5, 15.5, 10.8, 9.5) & s.above(15) | fitted(15)
     for i, (x0, x1, ramp) in enumerate([(0, 10, "red"), (10, 16.5, "gold"), (16.5, 23, "blue"), (23, 40, "green")]):
         sp.fill(dome & s.rect(x0, 0, x1, 40), ramp, mode="hcyl", outline=False)
     sp.put(edge(dome), OUTLINE)
@@ -861,7 +903,7 @@ def hat_propeller(sp):
 
 def hat_miner(sp):
     s = sp.s
-    sp.fill(s.ellipse(16.5, 15, 10.5, 8.5) & s.above(15), "gold", radius=6)
+    sp.fill(s.ellipse(16.5, 15, 10.5, 8.5) & s.above(15) | fitted(15), "gold", radius=6)
     sp.put(s.rect(15.5, 6.5, 17.5, 15) & s.ellipse(16.5, 15, 9.5, 7.5), RAMPS["gold"][4])
     sp.fill(s.ellipse(16.5, 15.2, 12.5, 1.9), "gold", bias=-0.05)
     sp.fill(s.rect(23.5, 9.5, 28.5, 14, r=1), "steel", mode="vcyl")
@@ -873,12 +915,15 @@ def hat_miner(sp):
 
 def hat_coonskin(sp):
     s = sp.s
-    sp.fill(s.ellipse(16.5, 14, 10.8, 9.5) & s.above(14.5), "brown", texture=0.45, clump=1.5, seed=61)
-    sp.fill(s.rect(6, 12.5, 27, 15.5, r=1.2), "brown", mode="hcyl", texture=0.4, seed=62)
-    tail = s.poly([(6.5, 13), (10, 13), (8.8, 25), (5.2, 25)])
-    sp.fill(tail, "wood", mode="vcyl", texture=0.3, seed=63)
-    for y in (16.5, 19.5, 22.5):
-        sp.put(tail & s.rect(0, y, 40, y + 1.3) & ~edge(tail), RAMPS["brown"][0])
+    crown = fitted(15.5) | s.ellipse(16.5, 13, 12, 9) & s.above(15.5)
+    sp.fill(crown, "brown", texture=0.45, clump=1.5, seed=61, radius=5)
+    sp.fill(s.rect(4, 12.5, 29.5, 16, r=1.4), "brown", mode="hcyl", texture=0.4, seed=62, bias=-0.1)
+    # The ringed tail hanging down the back.
+    tail = s.poly([(4.5, 13), (8.5, 13), (7.6, 24), (5.8, 26.5), (3.6, 24)])
+    sp.fill(tail, "wood", mode="vcyl", texture=0.25, seed=63)
+    for y in (16, 19.5, 23):
+        sp.put(tail & s.rect(0, y, 40, y + 1.6) & ~edge(tail), RAMPS["black"][2])
+    sp.put(tail & s.below(25) & ~edge(tail), RAMPS["black"][1])
 
 
 def hat_strawhat(sp):
@@ -891,11 +936,11 @@ def hat_strawhat(sp):
 
 def hat_newsboy(sp):
     s = sp.s
-    crown = s.ellipse(15.5, 13, 10.5, 4.6) & s.above(14.6)
-    sp.fill(crown, "brown", texture=0.55, clump=1.0, seed=66)
-    sp.fill(s.ellipse(24.5, 14.4, 5, 1.4), "brown", bias=-0.2, texture=0.3, seed=67)
-    sp.put(crown & s.line([(9, 12.5), (15.5, 9.2), (22, 12.5)]), RAMPS["brown"][1])
-    sp.fill(s.circle(15.5, 8.9, 1.0), "brown", radius=1, bias=0.2)
+    crown = fitted(14.5) | s.ellipse(15, 11, 13, 5.5) & s.above(14.5)
+    sp.fill(crown, "brown", texture=0.5, clump=1.0, seed=66, radius=4)
+    sp.fill(s.ellipse(25.5, 14.6, 5.2, 1.5), "brown", bias=-0.25, texture=0.3, seed=67)
+    sp.put(crown & s.line([(6, 12), (15.5, 7.6), (25, 12)]) & ~edge(crown), RAMPS["brown"][1])
+    sp.fill(s.circle(15.5, 7.2, 1.1), "brown", radius=1, bias=0.25)
 
 
 # The Gulf Coast and the Keys.
@@ -935,7 +980,7 @@ def hat_sunhat(sp):
 def hat_bandana(sp):
     """A red bandana tied over the head, its knot at the back."""
     s = sp.s
-    cap = s.ellipse(16.5, 13, 10.5, 7.5) & s.above(14)
+    cap = s.ellipse(16.5, 13, 10.5, 7.5) & s.above(14) | fitted(14)
     sp.fill(cap, "red", texture=0.15, seed=173)
     for x, y in [(12, 8), (17, 7), (22, 9), (14, 11), (20, 12), (25, 12), (9, 12)]:
         sp.px([(x, y)], RAMPS["white"][4])
@@ -977,13 +1022,13 @@ def hat_puffin(sp):
 def hat_ski(sp):
     """A knitted ski hat with a pom-pom, a white band and a snowflake."""
     s = sp.s
-    cap = s.ellipse(16.5, 12.5, 9.5, 7.5) & s.above(14.2)
+    cap = s.ellipse(16.5, 12.5, 9.5, 7.5) & s.above(14.2) | fitted(14.2)
     sp.fill(cap, "blue", texture=0.25, seed=221)
     for x in range(9, 25, 2):
         sp.put(cap & s.rect(x, 5, x + 0.5, 14.2), RAMPS["blue"][1], alpha=0.6)
-    sp.fill(s.rect(7, 11.2, 26, 14.4, r=1), "white", mode="hcyl")
+    sp.fill(s.rect(3.5, 11.2, 29.5, 14.6, r=1), "white", mode="hcyl")
     sp.px([(16, 12), (17, 12), (16, 13), (17, 13), (15, 12), (18, 13)], RAMPS["red"][2])
-    sp.fill(s.circle(16.5, 4.2, 2.6), "red", radius=2, texture=0.3, seed=222)
+    sp.fill(s.circle(16.5, 3.6, 2.8), "red", radius=2, texture=0.3, seed=222)
 
 
 def hat_marmot(sp):
@@ -1034,29 +1079,33 @@ def hat_moose(sp):
     tines along the top, from the north woods."""
     s = sp.s
     for side in (-1, 1):
-        cx = 16.5 + side * 9.5
-        # The palm, its top edge a zigzag of tines, drawn for the right side and mirrored.
-        top = [(cx + side * (dx), 0.6 if k % 2 == 0 else 3.0) for k, dx in enumerate((-5, -4, -2.6, -1.4, 0, 1.2, 2.6, 3.8, 5))]
-        palm = s.poly([(cx - side * 5.6, 3.6)] + top + [(cx + side * 5.4, 4.2), (cx + side * 3, 6.4), (cx - side * 2, 6.8), (cx - side * 4.8, 5.6)])
-        stem = s.line([(16.5 + side * 4.4, 11.4), (16.5 + side * 5.6, 8.6), (cx - side * 2.4, 6)], 1.1)
-        sp.fill(palm | stem, "wood", radius=2, bias=0.2, texture=0.2, seed=230 + side)
-        sp.put(s.line([(cx - side * 3.2, 5.4), (cx + side * 3.6, 4.4)], 0.35) & palm, RAMPS["wood"][1])
-    sp.fill(s.rect(9, 10.6, 24, 12.4, r=0.6), "brown", mode="hcyl")
+        cx = 16.5 + side * 9
+        top = [(cx + side * dx, 1.2 if k % 2 == 0 else 3.4) for k, dx in enumerate((-4.4, -3.2, -2, -0.8, 0.4, 1.6, 2.8, 4))]
+        palm = s.poly([(cx - side * 4.8, 4.4)] + top + [(cx + side * 4.6, 5.2), (cx + side * 2.4, 7.4), (cx - side * 2.2, 7.8)])
+        stem = s.line([(16.5 + side * 5, 11), (16.5 + side * 6.5, 8.5), (cx - side * 1.5, 6.5)], 2)
+        sp.fill(stem, "wood", mode="vcyl", bias=0.1)
+        sp.fill(palm, "wood", radius=2, bias=0.2, texture=0.2, seed=230 + side)
+        sp.put(s.line([(cx - side * 3, 6.2), (cx + side * 3.4, 5.2)], 0.35) & palm, RAMPS["wood"][1])
+    sp.fill(s.rect(7, 10.6, 26, 12.6, r=0.8), "brown", mode="hcyl")
+
 
 def hat_bonnet(sp):
     """A calico sunbonnet for the Pioneer Trail: a deep hood round the head,
     sprigged with little flowers, a frilled brim framing the face and ties
-    hanging down at the sides."""
+    under the chin."""
     s = sp.s
-    hood = s.rect(7.5, 3, 25.5, 15, r=6.5)
-    sp.fill(hood, "blue", mode="vcyl", bias=0.05)
-    for x, y in ((11, 6), (15, 5), (19, 6), (23, 8), (10, 10), (14, 9), (18, 9.5), (22, 11.5)):
-        sp.px([(x, y)], RAMPS["cream"][3])
-    sp.fill(s.rect(6.5, 12.5, 26.5, 15.8, r=1.6), "cream", mode="hcyl")
-    for x in range(8, 26, 2):
-        sp.px([(x, 15)], RAMPS["cream"][1])
-    for x in (8, 25):
-        sp.fill(s.line([(x, 15.5), (x + (0.6 if x < 16 else -0.6), 19.5)], 0.55), "blue", mode="flat", outline=False)
+    hood = (s.ellipse(15.5, 15.5, 12.6, 11) & s.above(24.5) & ~s.rect(13, 14.5, 30, 30, r=4)) | fitted(15)
+    sp.fill(hood, "blue", mode="vcyl", bias=0.05, radius=5)
+    for x, y in ((10, 7), (15, 5), (20, 6), (24, 9), (8, 12), (13, 10), (18, 10), (22, 12.5), (6, 17), (8, 21), (11, 18)):
+        if hood[int(y), int(x)]:
+            sp.px([(x, y)], RAMPS["cream"][3])
+    frill = s.rect(11.5, 11.5, 29.5, 15, r=1.6) | s.rect(11.5, 13, 14, 25, r=1.2)
+    sp.fill(frill, "cream", mode="hcyl")
+    for x in range(13, 29, 2):
+        sp.px([(x, 14)], RAMPS["cream"][1])
+    for y in range(16, 25, 2):
+        sp.px([(12, y)], RAMPS["cream"][1])
+    sp.fill(s.line([(13, 25), (15.5, 28.5)], 0.8) | s.line([(26, 15), (25, 26)], 0.6), "blue", mode="flat", outline=False)
 
 
 def hat_bison(sp):
@@ -1064,46 +1113,53 @@ def hat_bison(sp):
     fringe over the brow and a short curved horn on each side."""
     s = sp.s
     for side in (-1, 1):
-        horn = s.line([(16.5 + side * 7.5, 8.5), (16.5 + side * 10.5, 6.5), (16.5 + side * 10.8, 3.2)], 1.1)
-        sp.fill(horn, "cream", mode="flat", bias=-0.05)
-        sp.px([(int(16.5 + side * 10.8), 3)], RAMPS["black"][2])
-    dome = s.ellipse(16.5, 9.5, 9.2, 7)
-    sp.fill(dome, "brown", mode="vcyl", bias=0.1, texture=0.45, clump=1.2, seed=360)
+        x = 16.5 + side * 9
+        horn = s.poly([(x - side * 1, 11), (x + side * 2.5, 10.5), (x + side * 4.6, 7.5), (x + side * 4.4, 3.2),
+                       (x + side * 3.2, 4), (x + side * 2.6, 7.4), (x, 8)])
+        sp.fill(horn, "cream", radius=1.5, bias=0.1)
+        sp.put(horn & s.above(5.5) & ~edge(horn), RAMPS["black"][3])
+    dome = fitted(14) | s.ellipse(16.5, 9.5, 10.5, 6.5)
+    sp.fill(dome, "brown", mode="dome", radius=5, bias=0.1, texture=0.45, clump=1.2, seed=360)
     fringe = s.empty()
-    for x in range(9, 25, 3):
-        fringe |= s.circle(x + 0.5, 13.4, 1.9)
+    for x in range(5, 29, 3):
+        fringe |= s.circle(x + 0.5, 13.6 + 0.08 * abs(x - 16), 1.9)
     sp.fill(fringe, "wood", mode="flat", bias=0.15, texture=0.4, seed=361)
 
 
 def hat_shrimp(sp):
-    """A shrimp cap for the shrimp docks of the Georgia coast: a big pink
-    shrimp curled over the crown, tail fanned at the back, feelers waving."""
+    """A shrimp cap for the shrimp docks of the Georgia coast: a navy cap with
+    a big pink shrimp curled over the crown, tail fanned, feelers waving."""
     s = sp.s
-    sp.fill(s.rect(9, 10.6, 24, 12.6, r=0.6), "navy", mode="hcyl")
-    body = s.ellipse(16.5, 8, 7.5, 4.6) & ~s.ellipse(17.5, 10.6, 4.2, 2.6)
+    sp.fill(fitted(15), "navy", radius=5)
+    sp.fill(s.ellipse(25.5, 15, 5.4, 1.6), "navy", bias=-0.3)
+    body = s.ellipse(16.5, 7, 7.5, 4.6) & ~s.ellipse(17.5, 9.8, 4.2, 2.6)
     sp.fill(body, "pink", mode="vcyl", bias=0.05)
     for x in (12, 15, 18, 21):
-        sp.put(s.line([(x, 4.2), (x + 0.6, 7.2)], 0.3) & body, RAMPS["pink"][1])
-    tail = s.poly([(9.2, 8.5), (6.5, 6), (6.2, 10), (8.5, 10.6)])
+        sp.put(s.line([(x, 3.2), (x + 0.6, 6.2)], 0.3) & body & ~edge(body), RAMPS["pink"][1])
+    tail = s.poly([(9.2, 7.5), (6.5, 5), (6.2, 9), (8.5, 9.6)])
     sp.fill(tail, "orange", mode="flat", bias=0.1)
-    sp.px([(23, 6)], OUTLINE)
+    sp.px([(23, 5)], OUTLINE)
     for dy in (0, 1.4):
-        sp.put(s.line([(23.6, 7 + dy), (27.5, 3 + dy), (29.5, 4 + dy)], 0.3), RAMPS["orange"][2])
+        sp.put(s.line([(23.6, 6 + dy), (27.5, 2 + dy), (29.5, 3 + dy)], 0.3), RAMPS["orange"][2])
 
 
 def hat_motoring(sp):
     """A motoring cap and goggles for the open road: a tweed flat cap with a
     short peak, the goggles pushed up on the front."""
     s = sp.s
-    crown = s.ellipse(16, 9.5, 8.5, 4.8) & s.above(12.6)
-    sp.fill(crown, "brown", mode="vcyl", bias=0.15, texture=0.35, seed=371)
-    sp.fill(s.poly([(20, 11), (28, 11.2), (27.5, 13.2), (20, 13.2)]), "brown", mode="flat", bias=-0.1)
-    sp.fill(s.rect(8, 11.2, 24, 13.4, r=0.6), "wood", mode="hcyl")
-    for cx in (13.5, 19.5):
-        sp.fill(s.circle(cx, 11.6, 2.3), "gold", radius=1, bias=0.2)
-        sp.fill(s.circle(cx, 11.6, 1.4), "glass", radius=1, bias=0.3, outline=False)
-    sp.put(s.line([(15.8, 11.6), (17.2, 11.6)], 0.4), RAMPS["gold"][1])
+    crown = fitted(14.5) | s.ellipse(16, 10, 12.5, 5.5) & s.above(14.5)
+    sp.fill(crown, "brown", mode="vcyl", bias=0.15, texture=0.35, seed=371, radius=4)
+    sp.fill(s.poly([(21, 12.5), (29.5, 12.7), (29, 15), (21, 15)]), "brown", mode="flat", bias=-0.15)
+    sp.fill(s.rect(4.5, 12.4, 27, 14.6, r=0.6), "wood", mode="hcyl")
+    for cx in (15, 22):
+        sp.fill(s.circle(cx, 12.6, 2.4), "gold", radius=1, bias=0.2)
+        sp.fill(s.circle(cx, 12.6, 1.4), "glass", radius=1, bias=0.3, outline=False)
+    sp.put(s.line([(17.4, 12.6), (19.6, 12.6)], 0.4), RAMPS["gold"][1])
 
+
+# Hats that sit on top of the hair (perch = true in Catalog.HATS).
+PERCHED = {"hat_bow", "hat_headband", "hat_clip", "hat_crown", "hat_flowers", "hat_visor", "hat_parrot",
+           "hat_lobster", "hat_puffin", "hat_marmot", "hat_bigfoot", "hat_armadillo", "hat_moose"}
 
 HATS = {
     "hat_motoring": hat_motoring,
@@ -1117,28 +1173,28 @@ HATS = {
     "hat_marmot": hat_marmot,
     "hat_lobster": hat_lobster,
     "hat_puffin": hat_puffin,
-    "hat_sunhat": hat_sunhat,
+    "hat_sunhat": fit(hat_sunhat, "cream", 13.5),
     "hat_bandana": hat_bandana,
     "hat_parrot": hat_parrot,
-    "hat_panama": hat_panama,
-    "hat_stars": hat_stars,
+    "hat_panama": fit(hat_panama, "cream", 13.5),
+    "hat_stars": fit(hat_stars, "blue", 13),
     "hat_coonskin": hat_coonskin,
-    "hat_strawhat": hat_strawhat,
+    "hat_strawhat": fit(hat_strawhat, "gold", 13.5),
     "hat_newsboy": hat_newsboy,
-    "hat_tricorn": hat_tricorn,
+    "hat_tricorn": fit(hat_tricorn, "black", 14),
     "hat_earmuffs": hat_earmuffs,
     "hat_propeller": hat_propeller,
     "hat_miner": hat_miner,
-    "hat_boater": hat_boater,
-    "hat_captain": hat_captain,
+    "hat_boater": fit(hat_boater, "cream", 13.5),
+    "hat_captain": fit(hat_captain, "white", 13.5),
     "hat_trapper": hat_trapper,
-    "hat_fedora": hat_fedora,
-    "hat_cowboy": hat_cowboy,
+    "hat_fedora": fit(hat_fedora, "black", 13.5),
+    "hat_cowboy": fit(hat_cowboy, "brown", 14),
     "hat_visor": hat_visor,
-    "hat_sailor": hat_sailor,
-    "hat_ranger": hat_ranger,
+    "hat_sailor": fit(hat_sailor, "white", 13.5),
+    "hat_ranger": fit(hat_ranger, "wood", 14),
     "hat_fisher": hat_fisher,
-    "hat_bucket": hat_bucket,
+    "hat_bucket": fit(hat_bucket, "cream", 14),
     "hat_bow": hat_bow,
     "hat_headband": hat_headband,
     "hat_clip": hat_clip,
@@ -1146,9 +1202,9 @@ HATS = {
     "hat_beanie": hat_beanie,
     "hat_helmet": lambda sp: helmet(sp, "white", "red"),
     "hat_gold": lambda sp: helmet(sp, "gold", "white"),
-    "hat_pirate": hat_pirate,
-    "hat_tophat": hat_tophat,
-    "hat_wizard": hat_wizard,
+    "hat_pirate": fit(hat_pirate, "black", 14),
+    "hat_tophat": fit(hat_tophat, "black", 13),
+    "hat_wizard": fit(hat_wizard, "purple", 14),
     "hat_crown": hat_crown,
     "hat_flowers": hat_flowers,
 }
@@ -1852,26 +1908,43 @@ def extra_goggles(sp):
 
 
 def extra_cape(sp):
+    """A hero's cape hanging from the shoulders, flaring out behind with a
+    gold lining showing at the edges and a wavy hem."""
     s = sp.s
-    cape = s.poly([(9, 27.5), (21, 28), (17, 40), (13, 44), (0, 44), (0, 37), (3, 31)])
-    sp.fill(cape, "red", mode="vcyl", radius=5)
-    sp.fill(cape & s.below(41), "gold", mode="flat", outline=False)
+    cape = s.poly([(9, 27.5), (24, 27.5), (27, 33), (29.5, 43.5), (3.5, 43.5), (6, 33)])
+    hem = circles([(x, 43.2, 1.4) for x in np.arange(4.5, 29.5, 2.8)])
+    cape = (cape & s.above(42.5)) | (hem & s.below(41))
+    sp.fill(cape, "red", mode="vcyl", radius=6)
+    put = cape & ~edge(cape)
+    sp.put(put & s.rect(4, 31, 6.5, 44) & ~s.halfplane(6, 33, 3.5, 43.5), RAMPS["gold"][3])
+    for x in (9, 13):
+        sp.put(s.line([(x, 34), (x - 1.5, 42)], 0.5) & put, RAMPS["red"][1])
+    sp.fill(s.circle(9.5, 28.5, 1.4), "gold", radius=1, bias=0.3)
 
 
 def extra_backpack(sp):
+    """A hiking pack on the back: a bedroll strapped on top, a flap, a
+    pocket and a strap over the shoulder."""
     s = sp.s
-    pack = s.rect(2.5, 27, 11.5, 38.5, r=2.5)
-    sp.fill(pack, "orange", mode="vcyl")
-    sp.fill(s.rect(2.5, 27, 11.5, 31.5, r=2.5), "orange", bias=0.2)
-    sp.px([(6, 31), (7, 31)], RAMPS["gold"][3])
-    sp.fill(s.rect(3.5, 33.5, 7, 37.5, r=1), "orange", bias=-0.3)
+    pack = s.rect(1.5, 26.5, 11, 39.5, r=2.5)
+    sp.fill(pack, "rust", mode="vcyl", radius=4)
+    sp.fill(s.rect(1.5, 26.5, 11, 31.5, r=2.5), "rust", bias=0.25, radius=2)
+    sp.px([(4, 31), (5, 31)], RAMPS["gold"][3])
+    sp.fill(s.rect(2.5, 33.5, 7, 38, r=1), "rust", mode="flat", bias=-0.3)
+    sp.put(s.rect(2.5, 33.5, 7, 34.4), RAMPS["rust"][3])
+    roll = s.rect(0.5, 23.2, 12.5, 27, r=1.8)
+    sp.fill(roll, "cream", mode="hcyl")
+    for x in (3, 9.5):
+        sp.put(roll & s.rect(x, 22, x + 1, 28), RAMPS["brown"][2])
+    sp.fill(s.rect(11, 27, 13, 33, r=0.8), "brown", mode="vcyl")
 
 
 def extra_bowtie(sp):
     s = sp.s
-    sp.fill(s.poly([(13.5, 28), (17, 29.5), (13.5, 31.5)]) | s.poly([(20.5, 28), (17, 29.5), (20.5, 31.5)]), "red",
-            radius=1.5)
-    sp.fill(s.circle(17, 29.8, 1.3), "red", mode="flat", bias=0.2)
+    wings = s.poly([(12.8, 27.8), (17, 29.4), (12.8, 31.8)]) | s.poly([(21.2, 27.8), (17, 29.4), (21.2, 31.8)])
+    sp.fill(wings, "red", radius=1.5)
+    sp.px([(14, 29), (15, 30), (19, 29), (18, 30)], RAMPS["red"][1])
+    sp.fill(s.rect(16, 28.3, 18.2, 30.9, r=0.5), "red", mode="flat", bias=0.25)
 
 
 def extra_lei(sp):
@@ -1918,7 +1991,6 @@ def extra_lasso(sp):
     sp.fill(coil, "cream", mode="flat", bias=-0.1)
     loop = s.ellipse(27.5, 30, 3.2, 4.2) & ~s.ellipse(27.5, 30, 2.5, 3.5)
     sp.fill(loop, "cream", mode="flat", bias=-0.1, outline=False)
-    sp.fill(s.rect(21, 36, 23.5, 39, r=0.8), "skin", mode="flat", outline=False)
 
 
 def extra_basket(sp):
@@ -1928,7 +2000,6 @@ def extra_basket(sp):
     sp.fill(bowl | s.rect(21, 33.4, 30, 35, r=0.8), "cream", mode="flat", bias=-0.05)
     for y in (35.6, 37.2):
         sp.put(s.line([(21.5, y), (29.5, y)], 0.3) & bowl, RAMPS["wood"][3])
-    sp.fill(s.rect(21, 34, 23.5, 37, r=0.8), "skin", mode="flat", outline=False)
 
 
 def extra_roadmap(sp):
@@ -1940,7 +2011,6 @@ def extra_roadmap(sp):
         sp.put(s.line([(x, 28.6), (x + 0.3, 37.2)], 0.25) & page, RAMPS["cream"][1])
     sp.put(s.line([(21, 35.5), (24, 33), (27, 33.8), (30, 30.5)], 0.35) & page, RAMPS["red"][2])
     sp.put(s.line([(20.5, 31), (25, 31.5)], 0.25) & page, RAMPS["blue"][3])
-    sp.fill(s.rect(21, 34, 23.5, 37, r=0.8), "skin", mode="flat", outline=False)
 
 
 def extra_beads(sp):
@@ -1953,29 +2023,41 @@ def extra_beads(sp):
 
 
 def extra_canteen(sp):
+    """A round water canteen in a felt cover, on a strap across the chest."""
     s = sp.s
-    sp.put(s.line([(21.5, 28.5), (13, 34)], width=1.1), RAMPS["brown"][2])
-    sp.fill(s.circle(12.5, 35.5, 3), "green", radius=2, texture=0.2, seed=52)
-    sp.fill(s.rect(11.8, 31.5, 13.4, 33), "steel", mode="flat")
+    sp.put(s.line([(22, 28.5), (15, 32.5), (8, 37.5)], width=1), RAMPS["brown"][2])
+    flask = s.circle(6.5, 40, 3.4)
+    sp.fill(flask, "leaf", radius=3, texture=0.25, seed=52, bias=0.1)
+    sp.put(flask & ~edge(flask) & ~s.circle(6.5, 40, 2.4), RAMPS["leaf"][1])
+    sp.fill(s.rect(5.6, 35.4, 7.6, 37, r=0.4), "steel", mode="hcyl")
+    sp.px([(5, 39)], RAMPS["leaf"][4])
 
 
 def extra_lantern(sp):
+    """A camp lantern swinging from the hand, glowing warm."""
     s = sp.s
-    sp.put(s.circle(24.5, 37, 2.2) & ~s.circle(24.5, 37, 1.4) & s.above(37), RAMPS["black"][2])
-    sp.fill(s.rect(22.5, 38, 26.5, 43.5, r=1), "gold", mode="vcyl", bias=0.3)
-    sp.put(s.rect(22.5, 38, 26.5, 39) | s.rect(22.5, 42.5, 26.5, 43.5) | s.rect(24.2, 39, 24.8, 42.5),
-           RAMPS["black"][2])
+    sp.put(s.circle(23, 37.4, 2.2) & ~s.circle(23, 37.4, 1.3) & s.above(37.4), RAMPS["black"][2])
+    sp.fill(s.ellipse(23, 38.6, 3, 1.2), "black", mode="hcyl", bias=0.2)
+    glass = s.rect(20.8, 39, 25.2, 42.6, r=0.6)
+    sp.fill(glass, "gold", mode="flat", bias=0.4)
+    sp.put(glass & ~edge(glass) & s.rect(22, 40, 24, 42), RAMPS["gold"][4])
     sp.px([(23, 40)], WHITE)
+    sp.put(s.rect(20.8, 39, 21.6, 42.6) | s.rect(24.4, 39, 25.2, 42.6), RAMPS["black"][2])
+    sp.fill(s.rect(20.2, 42.4, 25.8, 44, r=0.5), "black", mode="hcyl", bias=0.2)
 
 
 def extra_banjo(sp):
+    """A banjo slung on the back: the neck over the shoulder, the round drum
+    by the hip, with its strings."""
     s = sp.s
-    # Slung on the back: the neck over the shoulder, the drum by the hip.
-    sp.put(s.line([(8, 34), (2, 10)], width=1.6), RAMPS["wood"][1])
-    sp.fill(s.rect(0.5, 7, 3.5, 11, r=0.8), "wood", mode="flat")
-    sp.fill(s.circle(8.5, 35, 4.6), "steel", radius=2)
-    sp.fill(s.circle(8.5, 35, 3.6), "cream", radius=2, outline=False)
-    sp.px([(8, 35), (9, 35)], RAMPS["brown"][1])
+    neck = s.line([(7.5, 33), (2.5, 12)], width=2)
+    sp.fill(neck, "wood", mode="vcyl", bias=0.1)
+    sp.fill(s.rect(0.8, 8, 4.4, 12.5, r=0.8), "wood", mode="flat", bias=-0.1)
+    sp.px([(1, 9), (4, 10), (1, 11)], RAMPS["steel"][3])
+    sp.fill(s.circle(7.5, 35.5, 4.8), "steel", radius=2, bias=0.1)
+    sp.fill(s.circle(7.5, 35.5, 3.7), "cream", radius=2, outline=False, bias=0.1)
+    sp.put(s.line([(7.5, 33), (7.5, 38.5)], 0.3), RAMPS["cream"][1])
+    sp.px([(7, 37), (8, 37)], RAMPS["brown"][2])
 
 
 def extra_stick(sp):
@@ -2044,13 +2126,15 @@ def extra_buoy(sp):
 
 
 def extra_blueberries(sp):
-    """A little tin pail full of wild Maine blueberries."""
+    """A little tin pail heaped with wild Maine blueberries."""
     s = sp.s
-    sp.put(s.circle(25.5, 37, 2.6) & ~s.circle(25.5, 37, 1.9) & s.above(37), RAMPS["steel"][1])
-    pail = s.poly([(22.5, 37.5), (28.5, 37.5), (27.8, 43.5), (23.2, 43.5)])
+    sp.put(s.circle(23, 37.6, 2.8) & ~s.circle(23, 37.6, 2.1) & s.above(37.6), RAMPS["steel"][1])
+    pail = s.poly([(19.6, 38.4), (26.4, 38.4), (25.7, 44), (20.3, 44)])
     sp.fill(pail, "steel", mode="vcyl")
-    for x, y in ((23.5, 37), (25, 36.5), (26.5, 37), (28, 37.2), (24.3, 38), (27.2, 38)):
-        sp.px([(int(x), int(y))], RAMPS["blue"][1] if (x + y) % 2 else RAMPS["purple"][2])
+    sp.put(pail & s.rect(0, 40.4, 40, 41) & ~edge(pail), RAMPS["steel"][1])
+    heap = circles([(x, 38.2, 1.1) for x in (20.6, 22.2, 23.8, 25.4)] + [(21.4, 37.2, 1), (23, 37, 1), (24.6, 37.3, 1)])
+    sp.fill(heap & s.above(39), "navy", radius=1, bias=0.2)
+    sp.px([(21, 37), (23, 36), (24, 38), (20, 38)], RAMPS["blue"][4])
 
 
 def extra_skis(sp):
@@ -2060,7 +2144,6 @@ def extra_skis(sp):
         ski = s.rect(x, 26, x + 1.6, 45, r=0.6) | s.ellipse(x + 0.8, 26, 1.2, 1.6)
         sp.fill(ski, ramp, mode="vcyl")
     sp.put(s.rect(25.5, 36, 30.4, 37.2), RAMPS["black"][2])
-    sp.fill(s.rect(23.5, 35, 26, 38, r=0.8), "skin", mode="flat", outline=False)
 
 
 def extra_sandboard(sp):
@@ -2074,14 +2157,13 @@ def extra_sandboard(sp):
 
 
 def extra_coffee(sp):
-    """A paper cup of coffee with a sleeve and a lid, steaming."""
+    """A paper cup of coffee in the hand, with a sleeve and a lid, steaming."""
     s = sp.s
-    cup = s.poly([(22.5, 36), (27.5, 36), (26.8, 43.5), (23.2, 43.5)])
+    cup = s.poly([(23.5, 32.5), (29, 32.5), (28.2, 39.5), (24.3, 39.5)])
     sp.fill(cup, "white", mode="vcyl")
-    sp.fill(cup & s.rect(20, 38.5, 30, 41), "wood", mode="flat", outline=False, bias=0.1)
-    sp.fill(s.rect(22, 34.8, 28, 36.4, r=0.6), "black", mode="hcyl", bias=0.2)
-    sp.put(s.line([(24.5, 33.5), (25.5, 32), (24.8, 30.5)], 0.4), RAMPS["white"][2], alpha=0.6)
-    sp.fill(s.rect(20.5, 37.5, 23.2, 40.5, r=0.8), "skin", mode="flat", outline=False)
+    sp.fill(cup & s.rect(18, 34.5, 32, 37.5) & ~edge(cup), "wood", mode="flat", outline=False, bias=0.1)
+    sp.fill(s.rect(23, 31.2, 29.5, 32.8, r=0.6), "black", mode="hcyl", bias=0.25)
+    sp.put(s.line([(26.5, 30), (27.5, 28.5), (26.8, 27), (27.6, 25.5)], 0.4), RAMPS["white"][3], alpha=0.55)
 
 
 def extra_iceaxe(sp):
@@ -2091,7 +2173,6 @@ def extra_iceaxe(sp):
     head = s.poly([(23, 27.5), (27, 26), (31.5, 26.8), (32, 28), (27.5, 28.2), (23.5, 29)])
     sp.fill(head, "steel", mode="hcyl", bias=0.15)
     sp.put(s.rect(26.6, 44, 28, 45.5), RAMPS["steel"][2])
-    sp.fill(s.rect(24.5, 35, 27, 38, r=0.8), "skin", mode="flat", outline=False)
 
 def extra_peaches(sp):
     """A little bushel basket of Hill Country peaches, carried at the side."""
@@ -2104,7 +2185,6 @@ def extra_peaches(sp):
         sp.fill(s.circle(x, y, 1.3), "orange", radius=1, bias=0.1)
         sp.px([(round(x - 0.6), round(y - 0.7))], RAMPS["red"][3])
     sp.put(s.line([(25.6, 32.6), (26.6, 32)], 0.35), RAMPS["leaf"][2])
-    sp.fill(s.rect(19.5, 36.5, 22, 39.5, r=0.8), "skin", mode="flat", outline=False)
 
 
 def extra_paddle(sp):
@@ -2116,19 +2196,18 @@ def extra_paddle(sp):
         blade = s.ellipse(x, y, 2.6, 4)
         sp.fill(blade, "gold", mode="vcyl", bias=0.05)
         sp.put(s.line([(x, y - 2.4), (x, y + 2.4)], 0.3) & blade, RAMPS["gold"][1])
-    sp.fill(s.rect(21.5, 30, 24, 33, r=0.8), "skin", mode="flat", outline=False)
 
 def extra_fiddle(sp):
-    """A fiddle held at the side with its bow, for the campfire at night."""
+    """A fiddle held by its neck at the side, with its bow, for the campfire."""
     s = sp.s
-    body = s.circle(25.5, 36, 2.3) | s.circle(25.5, 40.2, 2.8) | s.rect(24, 36, 27, 40)
-    sp.fill(s.line([(25.5, 34), (25.2, 28.5)], 0.7), "black", mode="flat")
-    sp.fill(s.circle(25.1, 28, 0.9), "wood", mode="flat")
-    sp.fill(body, "wood", mode="vcyl", bias=0.1)
-    sp.put(s.rect(24.7, 37.4, 26.3, 38), RAMPS["black"][2])
-    sp.put(s.line([(24.6, 39.4), (24.4, 41)], 0.25) | s.line([(26.4, 39.4), (26.6, 41)], 0.25), RAMPS["black"][1])
-    sp.put(s.line([(20.5, 33), (29.5, 43.5)], 0.3), RAMPS["cream"][2])
-    sp.fill(s.rect(21, 37, 23.5, 40, r=0.8), "skin", mode="flat", outline=False)
+    sp.fill(s.rect(25.4, 30, 26.8, 36, r=0.4), "black", mode="flat")
+    sp.fill(s.ellipse(26.1, 29.4, 1.1, 1.3), "wood", mode="flat")
+    body = s.circle(26.1, 38.6, 2.4) | s.circle(26.1, 42, 2.8) | s.rect(24.4, 38.6, 27.8, 42)
+    sp.fill(body, "wood", mode="vcyl", bias=0.35)
+    sp.put(s.rect(25.3, 39.5, 27, 40.1), RAMPS["black"][2])
+    sp.put(s.line([(25, 41.2), (24.8, 42.8)], 0.25) | s.line([(27.2, 41.2), (27.4, 42.8)], 0.25), RAMPS["black"][1])
+    sp.put(s.line([(29.5, 30), (31, 43.5)], 0.3), RAMPS["cream"][3])
+    sp.put(s.line([(29, 30), (30.5, 43.5)], 0.3), RAMPS["wood"][1])
 
 
 EXTRAS = {
@@ -5177,6 +5256,8 @@ def main():
         for name, draw in items.items():
             sp = Sprite(PILOT_W, PILOT_H)
             draw(sp)
+            if items is HATS:
+                hat_shadow(sp, perch=name in PERCHED)
             sp.save_flat(art(name + ".png"))
     pilot().save_flat(art("pilot_idle.png"))
     pilot(breathe=True).save_flat(art("pilot_breathe.png"))

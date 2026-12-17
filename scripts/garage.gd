@@ -1692,6 +1692,7 @@ func _slot(slot: String, item: Dictionary) -> PanelContainer:
 	preview.wearing = {slot: item}
 	preview.head_only = slot == "hat"
 	preview.clothes_only = slot == "suit"
+	preview.extras_only = slot == "extra"
 	preview.custom_minimum_size = Vector2(64, 72)
 	tile.add_child(preview)
 	var badge := SlotBadge.new()
@@ -4419,6 +4420,10 @@ class PilotPreview extends Control:
 	## Just the clothes (from the smile down), close up.
 	const CLOTHES := Rect2(6, 20, 21, 24)
 	var clothes_only := false
+	## From the brow down, at twice the size: extras are worn anywhere from
+	## the face to the feet.
+	const EXTRAS := Rect2(0, 8, 32, 36)
+	var extras_only := false
 	## Parts of the look to show instead of yours (e.g. {hair = "afro"}).
 	var look_override := {}
 
@@ -4437,9 +4442,10 @@ class PilotPreview extends Control:
 		var corner := Vector2.ZERO  # the top left of what's shown, in image pixels
 		# Leave room above for crowns raised over big hair.
 		var room := 3 if head_only else 2
-		if clothes_only:
-			shown = CLOTHES.size
-			corner = CLOTHES.position
+		if clothes_only or extras_only:
+			var view := CLOTHES if clothes_only else EXTRAS
+			shown = view.size
+			corner = view.position
 			room = 0
 		var z := zoom if zoom > 0 else maxi(1, floori(minf(size.x / shown.x, size.y / (shown.y + room))))
 		var origin := ((size - (shown + Vector2(0, room)) * z) / 2.0 + Vector2(0, room * z) - corner * z).floor()

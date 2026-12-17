@@ -23,7 +23,7 @@ func _initialize() -> void:
 		"test_choose_next_trip", "test_long_jump_over_trips", "test_migrate_old_save", "test_remap_after_miles_change", "test_save_round_trip",
 		"test_backup_recovery", "test_rewards_from_earlier_stops", "test_daily_goal_once_a_day",
 		"test_roadside_event", "test_every_trip_is_sound", "test_weather", "test_holidays", "test_year_review",
-		"test_see_the_usa_needs_every_trip", "test_garage_filter", "test_travel_map", "test_states", "test_passport", "test_camp", "test_road_signs", "test_stop_card", "test_change_trip", "test_journal", "test_key_calendar", "test_roads_and_towns", "test_town_signs", "test_award_order", "test_souvenirs", "test_terrain", "test_catalog_unique", "test_held_extras", "test_trip_runs", "test_export_import", "test_versions", "test_typing_speed", "test_palette", "test_own_trip", "test_backwards", "test_award_badges", "test_card_maps", "test_garage_room", "test_autostart_files", "test_volume_setting", "test_photos", "test_scrapbook", "test_weekly", "test_decor", "test_odometer", "test_companions", "test_radio", "test_every_item_obtainable", "test_buddy_look",
+		"test_see_the_usa_needs_every_trip", "test_garage_filter", "test_travel_map", "test_states", "test_passport", "test_camp", "test_road_signs", "test_stop_card", "test_change_trip", "test_journal", "test_key_calendar", "test_roads_and_towns", "test_town_signs", "test_award_order", "test_souvenirs", "test_terrain", "test_catalog_unique", "test_held_extras", "test_trip_runs", "test_export_import", "test_versions", "test_typing_speed", "test_palette", "test_own_trip", "test_backwards", "test_award_badges", "test_card_maps", "test_garage_room", "test_saved_postcard", "test_autostart_files", "test_volume_setting", "test_photos", "test_scrapbook", "test_weekly", "test_decor", "test_odometer", "test_companions", "test_radio", "test_every_item_obtainable", "test_buddy_look",
 	]:
 		_test = test
 		call(test)
@@ -1256,6 +1256,16 @@ func test_card_maps() -> void:
 
 ## The garage room: every souvenir has a spot of its own, every vehicle a
 ## bay, and nothing sits on top of anything else.
+func test_saved_postcard() -> void:
+	var garage: GDScript = load("res://scripts/garage.gd")
+	var lines: Array = garage.SavedPostcard.wrapped("Dear you, greetings from Lone Pine! Wish you were here.", UiTheme.FONT, 11, 120.0)
+	check(lines.size() > 1 and " ".join(lines) == "Dear you, greetings from Lone Pine! Wish you were here.",
+			"the note on the back wraps without losing a word: %s" % [lines])
+	var face: Vector2 = garage.SavedPostcard.face_size()
+	check(garage.SavedPostcard.card_size().x > face.x * 2.0 and garage.SavedPostcard.card_size().y > face.y,
+			"the saved postcard has room for its front and its back")
+
+
 func test_garage_room() -> void:
 	var room: GDScript = load("res://scripts/garage_room.gd")
 	# A rainy day: left standing, your buddy potters off to the window.

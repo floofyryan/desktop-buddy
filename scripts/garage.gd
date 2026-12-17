@@ -2770,26 +2770,14 @@ func _save_journal_text() -> void:
 
 
 ## Saves the big postcard as a PNG in Pictures/Desktop Buddy (or the save
-## folder if there's no Pictures folder), at the size it's shown.
+## folder if there's no Pictures folder): its front, and beside it the back,
+## with the buddy's note, a stamp and a postmark of the day and the mile.
 func _save_postcard() -> void:
-	await RenderingServer.frame_post_draw
-	var shot := _card_window.get_texture().get_image()
-	var area := Rect2i(_card_window.get_final_transform() * _big_card.get_global_rect())
-	area = area.intersection(Rect2i(Vector2i.ZERO, shot.get_size()))
-	var card := shot.get_region(area)
-	var folder := OS.get_system_dir(OS.SYSTEM_DIR_PICTURES)
-	folder = folder.path_join("Desktop Buddy") if folder else ProjectSettings.globalize_path("user://postcards")
-	DirAccess.make_dir_recursive_absolute(folder)
-	var path := folder.path_join("Postcard from %s.png" % _big_card.stop.name)
-	if card.save_png(path) == OK:
-		_card_saved.text = "Saved as %s" % path
-		_card_show.visible = true
-		for connection in _card_show.pressed.get_connections():
-			_card_show.pressed.disconnect(connection.callable)
-		_card_show.pressed.connect(func(): OS.shell_show_in_file_manager(path))
-		Sfx.play("paper")
-	else:
-		_card_saved.text = "Couldn't save it to %s, sorry." % folder
+	var card := SavedPostcard.new()
+	card.stop = _big_card.stop
+	card.message = _postcard_message(card.stop)
+	card.day = GameState.postcards.get(card.stop.id, "")
+	_save_image(card, SavedPostcard.card_size(), "Postcard from %s.png" % card.stop.name, _card_saved, _card_show)
 
 
 ## "2026-12-14" -> "Dec 14" (with the year if it isn't this year).
@@ -3864,6 +3852,99 @@ static func _wpm_text(wpm: int) -> String:
 
 static func _days(n: int) -> String:
 	return "1 day" if n == 1 else "%d days" % n
+
+
+## A postcard to save: the front as it's shown, and its back, written on.
+class SavedPostcard extends Control:
+	const GAP := 12.0
+	const PAD := 8.0
+	const INK := Color("2f4f8f")
+	const POSTMARK := Color(0.55, 0.2, 0.18, 0.75)
+	var stop := {}
+	var message := ""
+	var day := ""
+
+	static func face_size() -> Vector2:
+		return Postcard.ART * Postcard.ZOOM + Vector2(Postcard.BORDER * 2, Postcard.BORDER + Postcard.CAPTION)
+
+	static func card_size() -> Vector2:
+		var face := face_size()
+		return Vector2(face.x * 2.0 + GAP + PAD * 2.0, face.y + PAD * 2.0)
+
+	func _ready() -> void:
+		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		size = card_size()
+		var front := Postcard.new()
+		front.stop = stop
+		front.collected = true
+		front.position = Vector2(PAD, PAD)
+		add_child(front)
+
+	## The words of `text` in lines no wider than `width`.
+	static func wrapped(text: String, font: Font, font_size: int, width: float) -> Array:
+		var lines := []
+		var line := ""
+		for word in text.split(" ", false):
+			var longer: String = word if line == "" else line + " " + word
+			if line != "" and font.get_string_size(longer, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x > width:
+				lines.append(line)
+				line = word
+			else:
+				line = longer
+		if line != "":
+			lines.append(line)
+		return lines
+
+	func _draw() -> void:
+		var face := face_size()
+		var back := Rect2(Vector2(PAD + face.x + GAP, PAD), face)
+		draw_rect(Rect2(back.position + Vector2(3, 3), back.size), Color(0, 0, 0, 0.25))
+		draw_rect(back, Postcard.PAPER)
+		draw_rect(back, UiTheme.OUTLINE, false, 2.0)
+		var middle := back.position.x + back.size.x * 0.56
+		draw_line(Vector2(middle, back.position.y + 14), Vector2(middle, back.end.y - 24), Color(Postcard.INK, 0.35), 1.0)
+		var font: Font = UiTheme.FONT
+		var bold: Font = UiTheme.FONT_BOLD
+		# The note, slanted a little, in blue ink.
+		var left := back.position.x + 10.0
+		var y := back.position.y + 22.0
+		for line in wrapped(message, font, 11, middle - left - 14.0):
+			draw_set_transform_matrix(Transform2D(-0.03, Vector2.ONE, -0.18, Vector2(left, y)))
+			draw_string(font, Vector2.ZERO, line, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, INK)
+			y += 15.0
+		draw_set_transform_matrix(Transform2D.IDENTITY)
+		# The stamp, and the postmark over its corner: the day and the mile.
+		var stamp := Rect2(Vector2(back.end.x - 38, back.position.y + 10), Vector2(28, 32))
+		draw_rect(stamp, Color("e8d9b8"))
+		draw_rect(stamp.grow(-3), Color("c95a3b"))
+		var shield: String = Route.trip_of(stop).get("shield", "")
+		draw_string(bold, stamp.position + Vector2(0, 21), shield, HORIZONTAL_ALIGNMENT_CENTER, stamp.size.x,
+				13 if shield.length() <= 2 else 10, Postcard.PAPER)
+		var mark := Vector2(stamp.position.x - 10, stamp.end.y - 2)
+		draw_arc(mark, 21.0, 0.0, TAU, 40, POSTMARK, 1.5)
+		draw_arc(mark, 17.0, 0.0, TAU, 40, POSTMARK, 1.0)
+		var when := Fmt.date_text(day) if day != "" else ""
+		draw_string(bold, mark + Vector2(-17, -3), when.to_upper(), HORIZONTAL_ALIGNMENT_CENTER, 34, 8, POSTMARK)
+		draw_string(bold, mark + Vector2(-17, 8), "MILE %s" % Fmt.with_commas(stop.get("miles", 0)),
+				HORIZONTAL_ALIGNMENT_CENTER, 34, 7, POSTMARK)
+		for i in 3:
+			var wy := mark.y - 8.0 + i * 8.0
+			var wave := PackedVector2Array()
+			for k in 9:
+				wave.append(Vector2(mark.x + 23 + k * 4.0, wy + sin(k * 1.6) * 1.6))
+			draw_polyline(wave, POSTMARK, 1.0)
+		# Who it's to, on ruled lines.
+		var rule_x := middle + 10.0
+		var lines := ["To: You", "At your desk", "Wherever you type"]
+		for i in lines.size():
+			var ly := back.position.y + 88.0 + i * 24.0
+			draw_line(Vector2(rule_x, ly + 3), Vector2(back.end.x - 10, ly + 3), Color(Postcard.INK, 0.3), 1.0)
+			draw_set_transform_matrix(Transform2D(-0.02, Vector2.ONE, -0.18, Vector2(rule_x + 2, ly)))
+			draw_string(font, Vector2.ZERO, lines[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 11, INK)
+		draw_set_transform_matrix(Transform2D.IDENTITY)
+		draw_string(font, Vector2(back.position.x + 10, back.end.y - 10),
+				"%s · %s" % [Route.label(stop), Route.trip_of(stop).name], HORIZONTAL_ALIGNMENT_LEFT, back.end.x - left - 10.0, 8,
+				Color(Postcard.INK, 0.55))
 
 
 ## A postcard: the stop's picture (art/postcards/<stop id>.png, from

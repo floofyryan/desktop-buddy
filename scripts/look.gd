@@ -163,10 +163,13 @@ static func draw_pilot(draw: Callable, look: Dictionary, body: Texture2D, at: Ve
 		_part(draw, "blush", worn, white)
 	if outfit.get("suit"):
 		draw.call(outfit.suit, worn, clothes_color(look) if outfit.get("suit_tint", false) else white)
-		draw.call(HANDS, worn, skin)
 	_part(draw, "glasses_" + look.glasses, worn, white)
-	if outfit.get("extra") and not outfit.get("extra_behind", false):
+	var held: bool = outfit.get("extra") != null and not outfit.get("extra_behind", false)
+	if held:
 		draw.call(outfit.extra, worn, white)
+	# The hands go over clothes and over anything held, so fingers wrap round it.
+	if outfit.get("suit") or held:
+		draw.call(HANDS, worn, skin)
 	_part(draw, "hair_%s%s" % [style, "_hat" if hat and not perch else ""], worn, hair)
 	if hat:
 		var lift: float = HAT_LIFT.get(style, 0) if perch else 0

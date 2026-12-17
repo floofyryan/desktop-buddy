@@ -11,7 +11,7 @@ const VOICES := {
 	puffin = ["Grrr-ah!", "groan"], marmot = ["Wheeet!", "chirp"], jackrabbit = ["Thump thump!", "thump"],
 	goose = ["HONK!", "goose"], otter = ["Squeak!", "squeak"], gator = ["Hssss!", "hiss"],
 	bison = ["Mrrph!", "grunt"], pelican = ["Clack!", "clack"], prairiedog = ["Yip yip!", "yip"],
-	husky = ["Awooo!", "howl"],
+	husky = ["Awooo!", "howl"], nene = ["Nay-nay!", "nene"],
 }
 
 ## Clicked TRICK_CLICKS times within TRICK_WINDOW seconds, it does its trick.
@@ -24,6 +24,7 @@ const TRICKS := {
 	goose = ["flap", "*HONK HONK HONK*"], otter = ["float", "*floats on its back*"], gator = ["roll", "*death roll!*"],
 	bison = ["wiggle", "*shakes off the dust*"], pelican = ["scoop", "*scoops up a fish*"],
 	prairiedog = ["hole", "*pops down a hole*"], husky = ["dash", "*mush! zooms off and back*"],
+	nene = ["flap", "*nay-nay! flap flap*"],
 }
 ## How long each move takes, in seconds.
 const MOVE_TIME := {roll = 0.9, spin = 1.0, wiggle = 0.8, leap = 0.8, flap = 0.9, float = 2.2, scoop = 1.5,
@@ -37,6 +38,7 @@ const GRASSLAND := ["plains", "prairie", "badlands", "bigsky", "geysers", "teton
 		"transpecos", "frontrange", "snakeriver", "hillcountry"]
 const PEAKS := ["rockies", "aspens", "alpine", "glacier", "tetons", "frontrange", "cascades", "meadows", "blueridge"]
 const NORTH := ["peace", "boreal", "northrockies", "yukon", "kluane", "interior", "northwoods", "superior", "glacier"]
+const HAWAII := ["northshore", "rainforest", "hanacoast"]
 const DRYLAND := ["desert", "redrock", "canyon", "chihuahuan", "transpecos", "sanddunes", "highdesert"]
 ## What each does at a big stop in a place it loves: [places, move, what it says].
 const LOVES := {
@@ -45,6 +47,7 @@ const LOVES := {
 	gator = [SWAMPS, "bask", "*soaks up the sun*"], bison = [GRASSLAND, "graze", "*munch munch*"],
 	prairiedog = [GRASSLAND, "hole", "*digs right in*"], marmot = [PEAKS, "leap", "Wheeeet! Mountains!"],
 	jackrabbit = [DRYLAND, "leap", "*zooms off and back*"], husky = [NORTH, "roll", "*rolls in the snow* Awooo!"],
+	nene = [HAWAII, "graze", "*nibbles the ohelo berries*"],
 }
 
 ## The friendship you grow with each companion, by the miles it's come with
@@ -179,7 +182,7 @@ static func draw_gear(canvas: CanvasItem, kind: String, pose: String, level: int
 	var head: Vector3 = CompanionAnchors.HEADS.get(kind + "_" + pose, Vector3.ZERO)
 	if head == Vector3.ZERO:
 		return
-	var bird := kind in ["puffin", "goose", "pelican"]
+	var bird := kind in ["puffin", "goose", "pelican", "nene"]
 	for item in gear(level):
 		var at: Vector2
 		if item == "bow":

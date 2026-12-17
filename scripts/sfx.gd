@@ -104,6 +104,7 @@ func _ready() -> void:
 		chirp = func(): return _synth("sine", [[1900, 1800, 0.22]], 0.4),
 		thump = func(): return _synth("rumble", [[0, 0, 0.06], [0, 0, 0.08], [0, 0, 0.07]], 0.8),
 		goose = func(): return _synth("saw", [[340, 300, 0.13], [0, 0, 0.05], [350, 290, 0.18]], 0.35),
+		nene = func(): return _synth("sine", [[520, 470, 0.12], [0, 0, 0.06], [540, 480, 0.14]], 0.35),
 		squeak = func(): return _synth("sine", [[1300, 1700, 0.07], [0, 0, 0.02], [1500, 1950, 0.08]], 0.35),
 		hiss = func(): return _synth("noise", [[0, 0, 0.35]], 0.2),
 		grunt = func(): return _synth("saw", [[95, 70, 0.28]], 0.5),

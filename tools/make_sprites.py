@@ -5769,6 +5769,9 @@ PETS = {
     # Birds waddle on two feet (see bird()).
     "puffin": {"bird": True, "coat": "black", "belly": "white", "beak": "orange", "feet": "orange"},
     "goose": {"bird": True, "coat": "wood", "belly": "cream", "beak": "black", "feet": "black"},
+    # The nene, Hawaii's own goose: barred brown, a black face with buff
+    # cheeks, and a pale neck in dark furrows.
+    "nene": {"bird": True, "coat": "tan", "belly": "cream", "beak": "black", "feet": "black"},
     "pelican": {"bird": True, "coat": "steel", "belly": "white", "beak": "gold", "feet": "black"},
 }
 
@@ -5927,9 +5930,20 @@ def bird(kind, pose):
         sp.put(s.poly([(cx - 6.4, cy - 1.6), (cx - 9.2, cy - 3.4), (cx - 8.4, cy - 0.4)]), RAMPS["black"][2])
         sp.fill(body, coat, radius=4, bias=0.15, texture=0.15, seed=411)
         sp.put(s.ellipse(cx + 1, cy + 2.4, 5, 1.6) & body & ~edge(body), RAMPS[belly][3])
+        if kind == "nene":
+            # The bars across its back.
+            for row, y in enumerate((cy - 2.2, cy - 0.2)):
+                for k in range(4):
+                    bx = cx - 5 + k * 2.4 + row * 1.2
+                    sp.px([(round(bx), round(y))], RAMPS["brown"][1])
+                    sp.px([(round(bx) + 1, round(y))], RAMPS["cream"][3])
         if not asleep:
             neck = s.line([(cx + 4.4, cy - 1.6), (cx + 6.4, cy - 6.4), (cx + 6.8, cy - 9)], 2.6)
-            sp.fill(neck, "black", mode="vcyl", bias=0.1)
+            sp.fill(neck, "cream" if kind == "nene" else "black", mode="vcyl", bias=0.1)
+            if kind == "nene":
+                for t in (0.3, 0.55, 0.8):
+                    nx, ny = cx + 4.4 + 2.4 * t, cy - 1.6 - 7.4 * t
+                    sp.put(s.line([(nx - 0.6, ny), (nx + 0.6, ny - 0.3)], 0.35) & neck, RAMPS["brown"][2])
             hx, hy = cx + 7.4, cy - 10
         else:
             hx, hy = cx + 5, cy - 3
@@ -5941,7 +5955,7 @@ def bird(kind, pose):
     # The head.
     head = s.circle(hx, hy, 3.6 if kind == "puffin" else 2.8)
     LAST_HEAD[:] = [hx, hy, 3.6 if kind == "puffin" else 2.8]
-    sp.fill(head, {"goose": "black", "pelican": "white"}.get(kind, coat), radius=3, bias=0.2)
+    sp.fill(head, {"goose": "black", "nene": "black", "pelican": "white"}.get(kind, coat), radius=3, bias=0.2)
     if kind == "pelican":
         # The long bill with its pouch, and a yellow crown.
         sp.put(s.ellipse(hx - 0.4, hy - 2, 2, 1) & head & ~edge(head), RAMPS["gold"][3])
@@ -5956,8 +5970,9 @@ def bird(kind, pose):
         sp.put(beak & s.rect(hx + 2.4, hy - 2, hx + 3.4, hy + 3), RAMPS["gold"][3])
         sp.put(beak & s.rect(hx + 4.4, hy - 2, hx + 6, hy + 3) & ~edge(beak), RAMPS["red"][2])
     else:
-        # The white chinstrap and a black bill.
-        sp.put(s.ellipse(hx - 0.2, hy + 1, 1.4, 1.6) & head & ~edge(head), RAMPS["white"][4])
+        # The white chinstrap (the nene's buff cheek) and a black bill.
+        cheek = RAMPS["tan"][3] if kind == "nene" else RAMPS["white"][4]
+        sp.put(s.ellipse(hx - 0.2, hy + 1, 1.4, 1.6) & head & ~edge(head), cheek)
         sp.fill(s.ellipse(hx + 3, hy + 0.6, 1.8, 0.9), "black", mode="flat", bias=0.3)
     ex, ey = int(hx + 0.6), int(hy - 1)
     if asleep:

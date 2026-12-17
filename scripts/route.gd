@@ -1762,7 +1762,7 @@ const HANA := [
 	{id = "hana_town", name = "Hana", state = "HI", miles = 50, lat = 20.758, lon = -155.99, major = true,
 		region = "hanacoast", sight = "A quiet ranch town round a bay, at the end of the famous road",
 		roads = [["HI 360", 0.5]],
-		rewards = ["paint_hanabay"]},
+		rewards = ["paint_hanabay", "pet_nene"]},
 	{id = "hamoa", name = "Hamoa Beach", state = "HI", miles = 53, lat = 20.718, lon = -155.993,
 		region = "hanacoast", sight = "A crescent of sand under the cliffs, the waves rolling in from the open Pacific", via = [[20.737, -155.985], [20.73, -155.993]],
 		roads = [["HI 360", 0.5]],

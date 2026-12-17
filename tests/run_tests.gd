@@ -551,6 +551,40 @@ func test_holidays() -> void:
 		check(prop == "sign" or ResourceLoader.exists("res://art/scenery/%s.png" % prop), "%s art" % prop)
 	check(not scenery.name_is_ground("sign66") and not scenery.name_is_ground("barn") and scenery.name_is_ground("tree"),
 			"holiday props replace trees, not signs or buildings")
+	# The seasons: fairs and ice-cream stands in farm country in the summer,
+	# kept apart, and blossom where the trees change.
+	check(scenery.fair_country("plains") and scenery.fair_country("newengland"), "fairs in farm country")
+	check(not scenery.fair_country("desert") and not scenery.fair_country("keys"), "no fairs in the desert or Keys")
+	check(scenery.blossoms("plains") and not scenery.blossoms("desert") and not scenery.blossoms("everglades"),
+			"blossom where the trees change")
+	for prop in ["fair", "ice_cream"]:
+		check(ResourceLoader.exists("res://art/scenery/%s.png" % prop), "%s art" % prop)
+		check(not scenery.name_is_ground(prop), "%s isn't swapped for another" % prop)
+	var season_of := func(month): return scenery.outdoor_season({year = 2026, month = month, day = 10})
+	check(season_of.call(4) == "spring" and season_of.call(7) == "summer" and season_of.call(10) == "autumn",
+			"seasons out of doors")
+	check(season_of.call(1) == "snow" and season_of.call(3) == "winter", "snow from December to February")
+	for season in ["spring", "summer", "autumn", "winter", "snow"]:
+		check(not scenery.SEASON_CHATTER.get(season, []).is_empty(), "chatter for %s" % season)
+	var road = scenery.new()
+	var count := func(month: int, holiday: String, region: String) -> Dictionary:
+		road._month = month
+		road._holiday = holiday
+		var found := {}
+		var last_fair := -100
+		for slot in 3000:
+			var prop: String = road._prop_at(slot, region)
+			found[prop] = found.get(prop, 0) + 1
+			if prop == "fair":
+				check(slot - last_fair > 2, "fairs are kept apart (slot %d)" % slot)
+				last_fair = slot
+		return found
+	var july: Dictionary = count.call(7, "", "plains")
+	check(july.get("fair", 0) > 10 and july.get("ice_cream", 0) > 30, "fairs and ice cream in July: %s" % [july])
+	var january: Dictionary = count.call(1, "", "plains")
+	check(not january.has("fair") and not january.has("ice_cream"), "none in January")
+	check(not count.call(7, "", "desert").has("fair"), "none in the desert")
+	check(not count.call(7, "fourth", "plains").has("ice_cream"), "the Fourth's flags instead")
 
 
 func test_garage_filter() -> void:

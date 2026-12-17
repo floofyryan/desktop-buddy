@@ -4957,6 +4957,85 @@ def cider_stand():
     return sp
 
 
+def ice_cream():
+    """A summer ice-cream stand: a pink and white striped awning, a big cone
+    on the roof for a sign, tubs in the counter and a striped stool."""
+    sp = prop(30, 30)
+    s = sp.s
+    ground_shadow(sp, 15, 14)
+    # The cone on the roof: a big waffle cone with a pink and a mint scoop.
+    cone = s.poly([(10.5, 7), (19.5, 7), (15, 12.5)])
+    sp.fill(cone, "tan", mode="flat", bias=0.15)
+    for k in range(-2, 3):
+        sp.put(cone & s.line([(15 + k * 2.2 - 2, 7), (15 + k * 2.2 + 2, 12)], 0.45), RAMPS["brown"][2])
+        sp.put(cone & s.line([(15 + k * 2.2 + 2, 7), (15 + k * 2.2 - 2, 12)], 0.45), RAMPS["brown"][2])
+    sp.fill(s.circle(15, 5.3, 3.4) & ~s.rect(0, 7.2, 30, 9), "pink", radius=3.4)
+    sp.fill(s.circle(15, 2.6, 2.4), "green", radius=2.4, bias=0.35)
+    sp.px([(14, 0), (16, 1)], RAMPS["red"][2])
+    for x in (2, 26):
+        sp.fill(s.rect(x, 14, x + 1.5, 30), "white", mode="vcyl")
+    awning = s.poly([(0.5, 17), (2, 11.5), (28, 11.5), (29.5, 17)])
+    sp.fill(awning, "white", mode="flat", outline=False)
+    for x in range(1, 29, 4):
+        sp.put(awning & s.rect(x, 10, x + 2, 18), RAMPS["pink"][2])
+    # Scalloped edge.
+    for x in range(1, 29, 3):
+        sp.put(s.circle(x + 1.5, 17, 1.2) & ~s.rect(0, 0, 30, 17), RAMPS["pink"][1])
+    sp.fill(s.rect(3, 22, 27, 28), "cyan", mode="flat", texture=0.15, seed=741)
+    for i, x in enumerate((5, 10, 15)):
+        sp.put(s.rect(x, 20.5, x + 4, 22), RAMPS["steel"][3])
+        sp.fill(s.ellipse(x + 2, 20.6, 1.8, 1), ("pink", "cream", "brown")[i], mode="flat")
+    # A menu board on the counter, and a striped stool.
+    sp.fill(s.rect(20.5, 18.5, 26, 22), "black", mode="flat")
+    sp.put(s.rect(21.5, 19.5, 25, 20) | s.rect(21.5, 20.8, 24, 21.2), RAMPS["white"][3])
+    sp.put(s.rect(3, 24.5, 27, 25.3), RAMPS["white"][3])
+    return sp
+
+
+def fair():
+    """A county fair in the summer: a Ferris wheel with little gondolas and a
+    red and white striped tent at its foot."""
+    sp = prop(48, 52)
+    s = sp.s
+    ground_shadow(sp, 24, 22)
+    cx, cy, r = 20, 21, 17
+    # The A-frame legs.
+    for foot in (10, 30):
+        sp.fill(s.line([(cx, cy), (foot, 52)], 1.6), "steel", mode="flat")
+    sp.put(s.line([(13, 44), (27, 44)], 0.8), RAMPS["steel"][1])
+    # Spokes, then the rim (red and white, two rings).
+    for k in range(12):
+        a = k * math.pi / 6
+        sp.put(s.line([(cx, cy), (cx + r * math.cos(a), cy + r * math.sin(a))], 0.6), RAMPS["steel"][2])
+    rim = s.circle(cx, cy, r) & ~s.circle(cx, cy, r - 1.4)
+    sp.fill(rim, "red", mode="flat")
+    sp.put(s.circle(cx, cy, r - 4) & ~s.circle(cx, cy, r - 4.6), RAMPS["steel"][3])
+    sp.fill(s.circle(cx, cy, 2.2), "gold", radius=2)
+    # Gondolas hanging from the rim, in fair colours.
+    colours = ["gold", "blue", "green", "pink", "orange", "cyan"]
+    for k in range(12):
+        a = k * math.pi / 6 + math.pi / 12
+        gx, gy = cx + r * math.cos(a), cy + r * math.sin(a)
+        if gy + 4 > 50:
+            continue
+        sp.put(s.line([(gx, gy), (gx, gy + 1.6)], 0.5), RAMPS["steel"][1])
+        sp.fill(s.rect(gx - 1.8, gy + 1.4, gx + 1.8, gy + 4.2, r=0.8), colours[k % len(colours)], mode="flat")
+    # The tent: a striped cone roof over a drum, with a pennant.
+    tent_roof = s.poly([(30, 40), (39.5, 31), (47.5, 40)])
+    sp.fill(tent_roof, "white", mode="flat")
+    for k in range(-3, 4):
+        sp.put(tent_roof & s.poly([(39.5 + k * 2.6 - 1.2, 40), (39.5, 31), (39.5 + k * 2.6 + 1.2, 40)]),
+               RAMPS["red"][2])
+    body = s.rect(31, 40, 47, 52)
+    sp.fill(body, "white", mode="flat")
+    for x in range(31, 47, 4):
+        sp.put(body & s.rect(x, 40, x + 2, 52), RAMPS["red"][2])
+    sp.fill(s.rect(37, 45, 42, 52, r=1), "black", mode="flat", outline=False)
+    sp.put(s.line([(39.5, 31), (39.5, 27)], 0.5), RAMPS["steel"][1])
+    sp.put(s.poly([(39.7, 27), (43, 28), (39.7, 29)]), RAMPS["gold"][3])
+    return sp
+
+
 def aspen(season="summer"):
     """A quaking aspen, white trunks in a little grove: gold in the fall."""
     sp = prop(20, 40)
@@ -5927,7 +6006,7 @@ SCENERY = {
     "marker": marker, "pelican": pelican,
     "arch": arch, "hoodoo": hoodoo, "juniper": juniper, "sage": sage, "sign12": sign12,
     "shack": shack, "traps": traps, "sign_us1": sign_us1, "wildflowers": wildflowers,
-    "covered_bridge": covered_bridge, "cider_stand": cider_stand,
+    "covered_bridge": covered_bridge, "cider_stand": cider_stand, "ice_cream": ice_cream, "fair": fair,
     "aspen": aspen, "ponderosa": ponderosa, "dune": dune, "rabbitbrush": rabbitbrush, "snowfence": snowfence,
     "elk": elk, "sign_us24": sign_us24,
     "stump": stump, "volcano": volcano, "waterfall": waterfall, "lavarock": lavarock, "sign_us97": sign_us97,

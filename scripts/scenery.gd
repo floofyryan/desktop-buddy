@@ -282,7 +282,8 @@ const COYOTE_COUNTRY := ["desert", "badlands", "redrock", "sanddunes", "highdese
 		"sagebrush", "snakeriver"]
 const EYESHINE := Color(0.85, 1.0, 0.55)
 ## Lanterns hung under the stands' awnings (art px), lit after dark.
-const LANTERNS := {fruit_stand = Vector2(7.25, 4.0), cider_stand = Vector2(7.25, 4.0), peach_stand = Vector2(7.25, 4.0)}
+const LANTERNS := {fruit_stand = Vector2(7.25, 4.0), cider_stand = Vector2(7.25, 4.0), peach_stand = Vector2(7.25, 4.0),
+		ice_cream = Vector2(7.25, 8.5)}
 ## How foggy each region gets, by hour.
 const FOGGY := {delta = [[0.0, 0.0], [4.0, 0.0], [6.5, 0.8], [9.0, 0.3], [10.5, 0.0], [24.0, 0.0]],
 		northwoods = [[0.0, 0.0], [5.0, 0.0], [7.0, 0.5], [9.0, 0.0], [24.0, 0.0]],
@@ -360,6 +361,18 @@ const FOLIAGE_MONTHS := [9, 10, 11]
 const FOLIAGE_PEAK := 10
 const PEAK_MAPLE_CHANCE := 2  ## one other tree in this many is a maple at the peak
 const AUTUMN_ONLY := ["cider_stand"]
+## Summer, June to August: county fairs (a Ferris wheel, lit up at night)
+## and ice-cream stands by the road in farm country (see fair_country()).
+const SUMMER_MONTHS := [6, 7, 8]
+const FAIR_PROPS := ["barn", "silo", "corn", "hay", "fence", "cabin", "church", "fruit_stand", "peach_stand",
+		"cider_stand", "covered_bridge", "stonewall"]
+const FAIR_CHANCE := 16  ## one ground prop in about this many
+const ICE_CREAM_CHANCE := 7
+## The Ferris wheel's hub and the radius its bulbs go round (art px).
+const FAIR_WHEEL := [Vector2(10.0, 10.5), 8.2]
+## Spring, where the trees blossom: petals drifting down in April and May.
+const BLOSSOM_MONTHS := [4, 5]
+const PETAL_COLORS := [Color("ffc4d8"), Color("ffe3ec"), Color("f59fbe"), Color("ffffff")]
 const LEAF_COLORS := [Color("d9452b"), Color("e8862a"), Color("f2c230"), Color("b8322a")]
 const RAIN := Color(0.72, 0.8, 0.95)
 const SNOWFLAKE := Color(0.97, 0.98, 1.0)
@@ -474,6 +487,17 @@ const HOLIDAY_CHATTER := {
 }
 
 
+## Things the buddy says now and then in each season (see
+## outdoor_season()), when it isn't a holiday.
+const SEASON_CHATTER := {
+	spring = ["Smell the blossom!", "Spring is in the air.", "Achoo! Pollen."],
+	summer = ["Ice cream weather!", "Windows down, music up.", "Is that a fair up ahead?"],
+	autumn = ["Crunchy leaves!", "Sweater weather.", "Look at those colours."],
+	winter = ["Chilly out there.", "Bare trees, open roads."],
+	snow = ["Brrr! Keep the heater on.", "Snow on the hills!"],
+}
+
+
 ## The Garage's banner for a holiday: [title, text], or [] on other days.
 static func holiday_banner(date: Dictionary) -> Array:
 	match holiday(date):
@@ -496,6 +520,16 @@ static func season(month: int) -> String:
 	if month in [12, 1, 2, 3]:
 		return "winter"
 	return "summer"
+
+
+## The season out of doors, for the garage windows and the buddy's chatter:
+## "spring", "summer", "autumn", "winter" (bare trees, still brown in March)
+## or "snow" (December to February: snow lying on the hills).
+static func outdoor_season(date := date_now()) -> String:
+	var season_now := season(date.month)
+	if season_now == "winter" and date.month in [12, 1, 2]:
+		return "snow"
+	return season_now
 
 
 func _season_suffix(prop: String) -> String:
@@ -616,6 +650,8 @@ func draw(canvas: CanvasItem, buddy: Buddy, region: String, floor_y: float, sign
 		_draw_eyes(floor_y, left, width)
 	if region in FOLIAGE and _month in FOLIAGE_MONTHS and _weather != "snow":
 		_draw_leaves(floor_y, left, width, 1.0 if _month == FOLIAGE_PEAK else 0.4)
+	elif _month in BLOSSOM_MONTHS and blossoms(region) and _weather in ["clear", "heat"]:
+		_draw_leaves(floor_y, left, width, 0.45, PETAL_COLORS)
 	if FOGGY.has(region) and (not FOG_MONTHS.has(region) or _month in FOG_MONTHS[region]):
 		var fog: float = _along(FOGGY[region], now)
 		if fog > 0.0:
@@ -644,33 +680,10 @@ func _lit(color: Color, alpha: float) -> Color:
 
 func _draw_props(buddy: Buddy, region: String, floor_y: float, left: float, width: float) -> void:
 	for slot in range(floori((left - 30.0) / SLOT), floori((left + width) / SLOT) + 1):
-		var weights: Dictionary = REGIONS.get(region, REGIONS.plains)
-		var empty := EMPTY_CHANCE
-		if region == "keys" and is_bridge(slot * SLOT + SLOT / 2.0):
-			weights = KEYS_WATER
-			empty = BRIDGE_EMPTY_CHANCE
-		var total := 0
-		for name in weights:
-			total += weights[name]
+		var prop := _prop_at(slot, region)
+		if prop == "":
+			continue
 		var roll := _hash(slot, region)
-		if roll % 1000 < empty * 1000:
-			continue
-		var pick := (roll / 1000) % total
-		var prop := ""
-		for name in weights:
-			pick -= weights[name]
-			if pick < 0:
-				prop = _sign if name == "sign" else name
-				break
-		if _holiday != "" and name_is_ground(prop) and (roll / 31) % HOLIDAY_CHANCE == 0 \
-				and not (_holiday == "winter" and region in NO_SNOWMEN):
-			prop = HOLIDAY_PROPS[_holiday]
-		elif region in BLOOM_REGIONS and _month in BLOOM_MONTHS and name_is_ground(prop) and (roll / 53) % BLOOM_CHANCE == 0:
-			prop = "wildflowers"
-		elif region in FOLIAGE and _month == FOLIAGE_PEAK and prop in ["tree", "birch"] and (roll / 59) % PEAK_MAPLE_CHANCE == 0:
-			prop = "maple"
-		if prop in AUTUMN_ONLY and season(_month) != "autumn":
-			continue
 		var texture := _art(prop + _season_suffix(prop))
 		var size := texture.get_size() / Buddy.ART_RES
 		var x := slot * SLOT + float((roll / 7) % 6) - left
@@ -686,6 +699,8 @@ func _draw_props(buddy: Buddy, region: String, floor_y: float, left: float, widt
 			_draw_sign_number(prop, at, alpha)
 		if _holiday == "winter":
 			_draw_bulbs(prop, at, alpha, slot)
+		if prop == "fair":
+			_draw_fair_lights(at, alpha, slot)
 		if prop == "pumpkin" and _dark > 0.3:
 			var flicker := 0.85 + 0.15 * sin(_time * 9.0 + slot)
 			_canvas.draw_circle(at + Vector2(3.5, 3.2), 3.5, Color(LAMP, 0.3 * alpha * _dark * flicker))
@@ -698,6 +713,25 @@ func _draw_props(buddy: Buddy, region: String, floor_y: float, left: float, widt
 				_draw_beam(buddy, at + LAMPS[prop], alpha * _dark, slot)
 			if LANTERNS.has(prop):
 				_draw_lantern(at + LANTERNS[prop], alpha, slot)
+
+
+## The Ferris wheel's bulbs: faint by day, and after dark a ring of lights
+## going round, with a glow over the fair.
+func _draw_fair_lights(at: Vector2, alpha: float, slot: int) -> void:
+	var hub: Vector2 = at + FAIR_WHEEL[0]
+	var light := clampf((_dark - 0.2) / 0.5, 0.0, 1.0)
+	var turn := _time * 0.25 + slot
+	for k in 16:
+		var a := turn + k * TAU / 16.0
+		var spot := hub + Vector2(cos(a), sin(a)) * FAIR_WHEEL[1]
+		var color: Color = BULBS[k % BULBS.size()]
+		var on := 0.55 + 0.45 * sin(_time * 4.0 - k * 0.8)
+		# By day they're lit like everything else; after dark they shine.
+		var shown := _lit(color, 1.0).lerp(color, light)
+		shown.a = alpha * lerpf(0.35, 1.0, light) * on
+		if light > 0.0:
+			_canvas.draw_circle(spot, 1.0, Color(color, 0.3 * light * alpha * on))
+		_canvas.draw_rect(Rect2(spot - Vector2(0.375, 0.375), Vector2(0.75, 0.75)), shown)
 
 
 ## A lantern on a short cord, swaying a little, with a warm pool of light
@@ -714,11 +748,70 @@ func _draw_lantern(hook: Vector2, alpha: float, slot: int) -> void:
 	_canvas.draw_rect(Rect2(lamp + Vector2(-0.25, 0.5), Vector2(1.0, 1.0)), Color(LAMP.lightened(0.3), light))
 
 
+## The prop in a slot by the road in `region` ("" for none), for today's
+## month and holiday.
+func _prop_at(slot: int, region: String) -> String:
+	var weights: Dictionary = REGIONS.get(region, REGIONS.plains)
+	var empty := EMPTY_CHANCE
+	if region == "keys" and is_bridge(slot * SLOT + SLOT / 2.0):
+		weights = KEYS_WATER
+		empty = BRIDGE_EMPTY_CHANCE
+	var total := 0
+	for name in weights:
+		total += weights[name]
+	var roll := _hash(slot, region)
+	if roll % 1000 < empty * 1000:
+		return ""
+	var pick := (roll / 1000) % total
+	var prop := ""
+	for name in weights:
+		pick -= weights[name]
+		if pick < 0:
+			prop = _sign if name == "sign" else name
+			break
+	if _holiday != "" and name_is_ground(prop) and (roll / 31) % HOLIDAY_CHANCE == 0 \
+			and not (_holiday == "winter" and region in NO_SNOWMEN):
+		prop = HOLIDAY_PROPS[_holiday]
+	elif region in BLOOM_REGIONS and _month in BLOOM_MONTHS and name_is_ground(prop) and (roll / 53) % BLOOM_CHANCE == 0:
+		prop = "wildflowers"
+	elif region in FOLIAGE and _month == FOLIAGE_PEAK and prop in ["tree", "birch"] and (roll / 59) % PEAK_MAPLE_CHANCE == 0:
+		prop = "maple"
+	elif _month in SUMMER_MONTHS and _holiday == "" and fair_country(region) and name_is_ground(prop):
+		# A fair takes up three slots: none in the two before it, and the
+		# two after it are left clear.
+		if (roll / 67) % FAIR_CHANCE == 0 and _hash(slot - 1, region) / 67 % FAIR_CHANCE != 0 \
+				and _hash(slot - 2, region) / 67 % FAIR_CHANCE != 0:
+			prop = "fair"
+		elif (roll / 61) % ICE_CREAM_CHANCE == 0:
+			prop = "ice_cream"
+	if prop in AUTUMN_ONLY and season(_month) != "autumn":
+		return ""
+	if _month in SUMMER_MONTHS and _holiday == "" and fair_country(region):
+		for back in [1, 2]:
+			var before := _hash(slot - back, region)
+			if before % 1000 >= empty * 1000 and (before / 67) % FAIR_CHANCE == 0 \
+					and _prop_at(slot - back, region) == "fair":
+				return ""
+	return prop
+
+
+## Whether summer fairs and ice-cream stands turn up by the road in
+## `region`: farm and small-town country, where barns, fences or stands are.
+static func fair_country(region: String) -> bool:
+	if not _fair_regions.has(region):
+		var weights: Dictionary = REGIONS.get(region, {})
+		_fair_regions[region] = not region in EVERGREEN and weights.keys().any(func(name): return name in FAIR_PROPS)
+	return _fair_regions[region]
+
+
+static var _fair_regions := {}
+
+
 ## Whether a prop stands by the road on its own (not the trip's sign, and
 ## not a building), so a holiday prop can take its place.
 static func name_is_ground(prop: String) -> bool:
 	return not prop.begins_with("sign") and prop not in ["barn", "church", "lighthouse", "silo", "cabin", "windmill",
-			"covered_bridge", "cider_stand"]
+			"covered_bridge", "cider_stand", "fair", "ice_cream"]
 
 
 ## The holidays' string lights, on firs, fences, walls and cabins: bulbs that
@@ -853,7 +946,7 @@ func _draw_eyes(floor_y: float, left: float, width: float) -> void:
 ## Autumn leaves fluttering down across the road, `amount` of them (1 at the
 ## peak). Each falls, swaying, from the top of the window to the road and
 ## starts again, so the same few make a steady fall.
-func _draw_leaves(floor_y: float, left: float, width: float, amount: float) -> void:
+func _draw_leaves(floor_y: float, left: float, width: float, amount: float, colors := LEAF_COLORS) -> void:
 	var t := _time
 	for slot in range(floori((left - 10.0) / 4.0), floori((left + width + 10.0) / 4.0) + 1):
 		var roll := _hash(slot, "leaf")
@@ -866,12 +959,22 @@ func _draw_leaves(floor_y: float, left: float, width: float, amount: float) -> v
 		var alpha := _fade(x, width) * clampf((1.0 - phase) * 6.0, 0.0, 1.0)
 		if alpha <= 0.0:
 			continue
-		var color: Color = LEAF_COLORS[(roll / 17) % LEAF_COLORS.size()]
+		var color: Color = colors[(roll / 17) % colors.size()]
 		var flip := sin(t * 3.0 + slot * 1.3) > 0.0  # tumbling: wide, then edge-on
 		_canvas.draw_rect(Rect2(snappedf(x, 0.5), snappedf(y, 0.5), 1.5 if flip else 0.5, 1.0),
 				_lit(color, alpha))
 		if flip:
 			_canvas.draw_rect(Rect2(snappedf(x, 0.5) + 0.5, snappedf(y, 0.5) + 1.0, 0.5, 0.5), _lit(color.darkened(0.3), alpha))
+
+
+## Whether trees blossom by the road in `region` in the spring (so petals
+## drift across it): where the trees change with the seasons, or there are
+## cherry trees.
+static func blossoms(region: String) -> bool:
+	if region in EVERGREEN:
+		return false
+	var weights: Dictionary = REGIONS.get(region, {})
+	return weights.keys().any(func(name): return name in SEASONAL or name == "cherry_tree")
 
 
 ## Banks of fog drifting slowly across the road, thicker near the ground.

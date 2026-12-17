@@ -958,6 +958,7 @@ func _draw() -> void:
 	_draw_lamps(hour)
 	_draw_glow(hour)
 	_draw_holiday(holiday, hour)
+	_draw_season(holiday, hour)
 	_draw_labels()
 	_draw_trip_hover()
 	_draw_picker()
@@ -2270,8 +2271,10 @@ func _draw_window(r: Rect2, hour: float, holiday: String) -> void:
 		x += 6.0
 	hills.append(Vector2(r.end.x, r.end.y - 9 - 5 * sin(r.end.x * 0.045)))
 	hills.append(r.end)
-	var ground := Color("e8eef2") if holiday == "winter" else Color("4a7044")
+	var season := Scenery.outdoor_season()
+	var ground: Color = Color("e8eef2") if holiday == "winter" else SEASON_GROUND[season]
 	draw_colored_polygon(hills, ground.lerp(Color("1a2430"), dark * 0.8))
+	_draw_window_trees(r, season, dark)
 	var weather := _outside_weather(hour)
 	_draw_window_weather(r, weather, dark)
 	var pane := "window_broken" if GameState.trips_completed() < Decor.WINDOW_TRIPS else "window"
@@ -2283,6 +2286,104 @@ func _draw_window(r: Rect2, hour: float, holiday: String) -> void:
 		# A little drift of snow on the outside of the sill.
 		draw_rect(Rect2(r.position.x + 2, r.end.y - 3, r.size.x - 4, 3), Color("eef4fa").lerp(Color("7a8696"), dark * 0.6))
 	_draw_curtains(r, dark)
+
+
+const SEASON_GROUND := {spring = Color("5f8f4a"), summer = Color("4a7044"), autumn = Color("8a7a3c"),
+		winter = Color("7a7050"), snow = Color("e8eef2")}
+## Each season's treetops out of the window: blossom, green, turning, bare.
+const SEASON_TREES := {spring = [Color("f2b6cc"), Color("6a9a4a")], summer = [Color("3f6a3a"), Color("527f40")],
+		autumn = [Color("d9652b"), Color("e8a32a")], winter = [], snow = []}
+
+
+## A few trees on the hills out of a window, in the season's colours (only
+## their bare trunks in the winter).
+func _draw_window_trees(r: Rect2, season: String, dark: float) -> void:
+	var night := Color("1a2430")
+	var colors: Array = SEASON_TREES[season]
+	for k in 3:
+		var x := r.position.x + r.size.x * (0.18 + 0.3 * k) + 7.0 * sin(r.position.x + k)
+		var base := Vector2(x, r.end.y - 9 - 5 * sin(x * 0.045) + 2)
+		draw_line(base, base + Vector2(0, -9), Color("5a4030").lerp(night, dark * 0.8), 2.0)
+		if colors.is_empty():
+			for side in [-1.0, 1.0]:
+				draw_line(base + Vector2(0, -6), base + Vector2(4.0 * side, -11), Color("5a4030").lerp(night, dark * 0.8), 1.0)
+			continue
+		for b in 3:
+			var c: Color = colors[(k + b) % colors.size()]
+			draw_circle(base + Vector2(-3.5 + 3.5 * b, -11 - (2.5 if b == 1 else 0.0)), 4.5, c.lerp(night, dark * 0.8))
+		if season == "spring":
+			for p in 3:
+				draw_rect(Rect2(base + Vector2(-4 + 3 * p, -14 + 2 * (p % 2)), Vector2(1.5, 1.5)),
+						Color("ffe3ec").lerp(night, dark * 0.8))
+
+
+## Little touches for the season (not over a holiday's own): tulips on the
+## window sills in the spring, sunflowers in the summer, and in the autumn a
+## string of leaves along the beam and gourds on the sills.
+func _draw_season(holiday: String, hour: float) -> void:
+	var dark := Scenery.darkness(hour) * 0.6
+	var night := Color(0.18, 0.2, 0.32)
+	var season := Scenery.outdoor_season()
+	var sills := holiday not in ["winter", "halloween"]
+	match season:
+		"spring":
+			if sills:
+				for window in WINDOWS:
+					for x in [window.position.x + 22, window.end.x - 26]:
+						_draw_pot(Vector2(x, window.end.y + 1), dark)
+						for f in 3:
+							var stem := Vector2(x - 4 + 4 * f, window.end.y - 7)
+							var head := stem + Vector2(0, -6 - 2 * (f % 2))
+							draw_line(stem, head, Color("4a7a3a").lerp(night, dark), 1.5)
+							var bloom: Color = [Color("e8455a"), Color("f2c230"), Color("e86ab0")][f]
+							draw_colored_polygon(PackedVector2Array([head + Vector2(-2.5, 0), head + Vector2(2.5, 0),
+									head + Vector2(2.5, -4), head + Vector2(1, -2.5), head + Vector2(0, -4.5),
+									head + Vector2(-1, -2.5), head + Vector2(-2.5, -4)]), bloom.lerp(night, dark))
+		"summer":
+			if sills:
+				for window in WINDOWS:
+					var x: float = window.end.x - 26
+					_draw_pot(Vector2(x, window.end.y + 1), dark)
+					var head := Vector2(x, window.end.y - 20)
+					draw_line(Vector2(x, window.end.y - 7), head, Color("4a7a3a").lerp(night, dark), 2.0)
+					draw_circle(head + Vector2(5, 7), 2.5, Color("5a8a3a").lerp(night, dark))
+					for k in 10:
+						var a := k * TAU / 10.0
+						draw_circle(head + Vector2(cos(a), sin(a)) * 4.5, 2.2, Color("f2c230").lerp(night, dark))
+					draw_circle(head, 3.0, Color("6a4020").lerp(night, dark))
+		"autumn":
+			if holiday == "":
+				var k := 0
+				for at in _garland(TOP + 2.0, 16.0):
+					var c: Color = Scenery.LEAF_COLORS[k % Scenery.LEAF_COLORS.size()]
+					var tilt := 0.5 * sin(k * 1.9)
+					var leaf := PackedVector2Array()
+					for p in [Vector2(0, -1), Vector2(4, 2), Vector2(2.5, 3), Vector2(3, 7), Vector2(0, 5.5),
+							Vector2(-3, 7), Vector2(-2.5, 3), Vector2(-4, 2)]:
+						leaf.append(at + p.rotated(tilt))
+					draw_colored_polygon(leaf, c.lerp(night, dark))
+					k += 1
+			if sills:
+				for window in WINDOWS:
+					var x: float = window.end.x - 24
+					draw_circle(Vector2(x, window.end.y - 3), 4.5, Color("e8862a").lerp(night, dark))
+					draw_circle(Vector2(x + 8, window.end.y - 2.5), 3.5, Color("f2d27a").lerp(night, dark))
+					draw_rect(Rect2(x - 0.5, window.end.y - 9, 1.5, 3), Color("4a6a2a").lerp(night, dark))
+		"winter", "snow":
+			if holiday == "":
+				# Frost in the bottom corners of the panes.
+				for window in WINDOWS:
+					for corner in [Vector2(window.position.x + 4, window.end.y - 4), Vector2(window.end.x - 4, window.end.y - 4)]:
+						draw_circle(corner, 7.0, Color(1, 1, 1, 0.22))
+						draw_circle(corner, 4.0, Color(1, 1, 1, 0.25))
+
+
+## A little clay flower pot on a window sill at `base`.
+func _draw_pot(base: Vector2, dark: float) -> void:
+	var clay := Color("c2643a").lerp(Color(0.18, 0.2, 0.32), dark)
+	draw_colored_polygon(PackedVector2Array([base + Vector2(-6, -8), base + Vector2(6, -8), base + Vector2(4.5, 0),
+			base + Vector2(-4.5, 0)]), clay)
+	draw_rect(Rect2(base + Vector2(-7, -9), Vector2(14, 2.5)), clay.lightened(0.15))
 
 
 func _outside_weather(hour: float) -> String:

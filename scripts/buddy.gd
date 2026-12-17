@@ -810,7 +810,12 @@ func _greeting() -> String:
 
 ## A holiday's chatter, said twice as often as anything else.
 func _holiday_chatter() -> Array:
-	var lines: Array = Scenery.HOLIDAY_CHATTER.get(Scenery.holiday(Scenery.date_now()), [])
+	var date := Scenery.date_now()
+	var lines: Array = Scenery.HOLIDAY_CHATTER.get(Scenery.holiday(date), [])
+	if lines.is_empty():
+		# No holiday: a line or two about the season instead, said as often
+		# as anything else.
+		return Scenery.SEASON_CHATTER.get(Scenery.outdoor_season(date), [])
 	return lines + lines
 
 

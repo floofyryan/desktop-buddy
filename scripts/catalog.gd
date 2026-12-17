@@ -548,6 +548,11 @@ const PETS := [
 	{id = "pet_marmot", name = "Whistling Marmot", kind = "marmot", desc = "A plump yellow-bellied marmot who whistled hello from the rocks on Trail Ridge Road."},
 	{id = "pet_jackrabbit", name = "Jackrabbit", kind = "jackrabbit", desc = "A long-eared jackrabbit from the desert grass outside Marfa, quick as anything."},
 	{id = "pet_goose", name = "Farm Goose", kind = "goose", desc = "A Canada goose off a farm pond in Iowa, loud but loyal."},
+	{id = "pet_otter", name = "Sea Otter", kind = "otter", desc = "A whiskery sea otter from the kelp beds of Monterey Bay, who'd rather ride than swim."},
+	{id = "pet_gator", name = "Baby Gator", kind = "gator", desc = "A little alligator from the Everglades, all grin. Keep your fingers clear."},
+	{id = "pet_bison", name = "Bison Calf", kind = "bison", desc = "A gingery bison calf that wandered over from the herd in the Lamar Valley."},
+	{id = "pet_pelican", name = "Brown Pelican", kind = "pelican", desc = "A pelican from the Outer Banks with a bill big enough for your lunch."},
+	{id = "pet_prairiedog", name = "Prairie Dog", kind = "prairiedog", desc = "A prairie dog from the plains below Chimney Rock, always up on the lookout."},
 ]
 
 const SLOTS := {

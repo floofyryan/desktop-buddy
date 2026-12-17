@@ -1398,6 +1398,9 @@ func test_companions() -> void:
 		if item.kind == "":
 			continue
 		check(not Route.stop_for(item.id).is_empty(), "%s is found at a stop" % item.id)
+		check(Buddy.COMPANION_VOICES.has(item.kind), "%s has a voice" % item.kind)
+		var sound: String = Buddy.COMPANION_VOICES.get(item.kind, ["", ""])[1]
+		check(("\t\t%s = func" % sound) in FileAccess.get_file_as_string("res://scripts/sfx.gd"), "%s's %s sound is made" % [item.kind, sound])
 		for pose in ["sit", "sleep"] + range(Buddy.PET_RUN_FRAMES).map(func(i): return "run%d" % i):
 			check(ResourceLoader.exists("res://art/pets/%s_%s.png" % [item.kind, pose]), "%s has a %s picture" % [item.kind, pose])
 	_cleanup()

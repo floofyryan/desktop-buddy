@@ -377,6 +377,7 @@ RAMPS = {
     "rubber": ["0f0d1a", "1f1c2e", "2d2a40", "3d3956", "54506f"],
     "sage": ["2f3a33", "56664f", "7d8a6e", "a3ad8e", "c9cfb0"],
     "rust": ["4a1a1f", "8c3328", "b8502f", "d9774a", "f2a676"],
+    "tan": ["4a2e1e", "9a6a40", "c4955e", "e0b97f", "f4dcaa"],
 }
 
 OUTLINE = "2a1d36"

@@ -23,6 +23,13 @@ const SCALE := 4.0
 ## A companion runs in this many frames (art/pets/<kind>_run0.png on), this fast.
 const PET_RUN_FRAMES := 4
 const PET_RUN_FPS := 11.0
+## What each companion says (and the sound it makes, from Sfx) when you click it.
+const COMPANION_VOICES := {
+	dog = ["Woof!", "bark"], cat = ["Mew!", "meow"], raccoon = ["Chitter!", "chitter"],
+	puffin = ["Grrr-ah!", "groan"], marmot = ["Wheeet!", "chirp"], jackrabbit = ["Thump thump!", "thump"],
+	goose = ["HONK!", "goose"], otter = ["Squeak!", "squeak"], gator = ["Hssss!", "hiss"],
+	bison = ["Mrrph!", "grunt"], pelican = ["Clack!", "clack"], prairiedog = ["Yip yip!", "yip"],
+}
 const ART_SIZE := Vector2(112, 48)
 ## Images in art/ have ART_RES pixels per art pixel (see tools/make_sprites.py).
 const ART_RES := 2.0
@@ -148,6 +155,8 @@ var _town_style := StyleBoxFlat.new()
 ## when you pet your buddy.
 var _companion_art := {}
 var _companion_hop := 0.0
+## Where the companion was last drawn, in window art px (empty: not shown).
+var _companion_box := Rect2()
 var _last_hitbox := PackedVector2Array()
 ## Windows draws only inside the click-through shape (see _update_passthrough).
 var _clips_to_hitbox := OS.get_name() == "Windows"
@@ -351,7 +360,9 @@ func _input(event: InputEvent) -> void:
 	_idle_time = 0.0
 
 	if mb.button_index == MOUSE_BUTTON_LEFT:
-		if mb.pressed and state == State.ASLEEP:
+		if mb.pressed and state != State.DRAG and _mouse_on_companion() and not _mouse_on_vehicle():
+			_on_companion_clicked()
+		elif mb.pressed and state == State.ASLEEP:
 			_wake_up()
 		elif mb.pressed and mb.double_click:
 			vehicle.on_double_click()
@@ -628,6 +639,10 @@ func _on_petted() -> void:
 	else:
 		say(["Hehe!", "That tickles!", "Aww, thanks!", "Best friends!", "More pets please!"].pick_random(), 2.0)
 	var from := _head_position()
+	if _companion_box.size != Vector2.ZERO:
+		# Your companion perks up too, with a heart of its own.
+		_particles.append({pos = _companion_box.get_center() - Vector2(0, _companion_box.size.y / 2.0), vel = Vector2(0, -10),
+				age = 0.0, life = 1.4, color = HEART, heart = true, front = true})
 	for i in 5:
 		_particles.append({pos = from + Vector2(randf_range(-8, 8), randf_range(-2, 2)),
 				vel = Vector2(randf_range(-6, 6), randf_range(-14, -8)), age = 0.0, life = 1.4,
@@ -846,8 +861,14 @@ func _body_shape() -> PackedVector2Array:
 	return polygon
 
 
-## Whether the mouse is on the buddy (its vehicle's body, and a little round it).
+## Whether the mouse is on the buddy (its vehicle's body, and a little round
+## it) or on your companion.
 func _mouse_on_body() -> bool:
+	return _mouse_on_vehicle() or _mouse_on_companion()
+
+
+## Whether the mouse is on the vehicle's body, or a little round it.
+func _mouse_on_vehicle() -> bool:
 	var mouse := Vector2(DisplayServer.mouse_get_position() - _window.position)
 	var shape := _body_shape()
 	if Geometry2D.is_point_in_polygon(mouse, shape):
@@ -860,10 +881,35 @@ func _mouse_on_body() -> bool:
 	return false
 
 
-## Only the vehicle's body catches the mouse; the rest of the window is click-through.
+## Whether the mouse is on your companion (a little round it, too).
+func _mouse_on_companion() -> bool:
+	if _companion_box.size == Vector2.ZERO:
+		return false
+	var mouse := Vector2(DisplayServer.mouse_get_position() - _window.position)
+	return Rect2(_companion_box.position * SCALE, _companion_box.size * SCALE).grow(4.0).has_point(mouse)
+
+
+## Your companion says hello when clicked: a hop, its own sound, and a word
+## over its head.
+func _on_companion_clicked() -> void:
+	var kind: String = GameState.equipped("pet").get("kind", "")
+	var voice: Array = COMPANION_VOICES.get(kind, ["!", "pick"])
+	_companion_hop = 1.0
+	Sfx.play(voice[1])
+	spawn_text(voice[0], _companion_box.position + Vector2(_companion_box.size.x / 2.0, -1.0), Vector2(0, -10), 1.2)
+
+
+## Only the vehicle's body (and your companion) catch the mouse; the rest of
+## the window is click-through.
 ## Rotation is rounded so we don't reshape the window on every frame.
 func _update_passthrough() -> void:
 	var polygon := _body_shape()
+	if _companion_box.size != Vector2.ZERO:
+		var points := PackedVector2Array(polygon)
+		var box := Rect2(_companion_box.position * SCALE, _companion_box.size * SCALE)
+		for corner in [box.position, Vector2(box.end.x, box.position.y), box.end, Vector2(box.position.x, box.end.y)]:
+			points.append(corner.round())
+		polygon = Geometry2D.convex_hull(points)
 	# On Windows the click-through shape also clips what's drawn: only the
 	# body would show, without the road, the scenery or the speech bubbles.
 	# So there the whole window shows and takes the clicks (those off the
@@ -1173,6 +1219,7 @@ func draw_pilot(at: Vector2, body: Texture2D = null) -> void:
 ## to keep up while you're moving, or curled up asleep. It waits on the
 ## ground while you're up in the air, and stays ashore when you're afloat.
 func _draw_companion() -> void:
+	_companion_box = Rect2()
 	var kind: String = GameState.equipped("pet").get("kind", "")
 	if kind == "" or vehicle.afloat or state == State.DRAG:
 		return
@@ -1195,6 +1242,7 @@ func _draw_companion() -> void:
 	var left := back.x - art_size.x - 1.0 if facing >= 0.0 else back.x + 1.0
 	left = clampf(left, 0.0, ART_SIZE.x - art_size.x)
 	var at := Vector2(snappedf(left, 0.5), snappedf(ground - art_size.y + hop, 0.5))
+	_companion_box = Rect2(at, art_size)
 	if facing >= 0.0:
 		draw_set_transform(at * SCALE, 0.0, Vector2(SCALE, SCALE))
 	else:

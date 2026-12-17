@@ -747,7 +747,7 @@ func _build_room(holder: VBoxContainer) -> void:
 	var decorate := Button.new()
 	decorate.text = "Decorate"
 	decorate.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	decorate.tooltip_text = "Change the walls, floor, shelves, rug, corners, lamps and curtains, frame a picture and arrange your souvenirs"
+	decorate.tooltip_text = "Change the walls, floor, shelves, rug, corners, lamps, curtains and pet bed, frame a picture and arrange your souvenirs"
 	decorate.toggle_mode = true
 	row.add_child(decorate)
 	_decorate_button = decorate
@@ -825,7 +825,8 @@ func _show_decor(on: bool) -> void:
 	GameState.see_decor()
 	_update_decorate_button()
 	for kind in [["wall", "Walls"], ["floor", "Floor"], ["bench", "Bench and shelves"], ["rug", "Rug"],
-			["left", "Left of the spot"], ["right", "Right of the spot"], ["lamps", "Lamps"], ["curtains", "Curtains"]]:
+			["left", "Left of the spot"], ["right", "Right of the spot"], ["lamps", "Lamps"], ["curtains", "Curtains"],
+			["petbed", "Pet bed"]]:
 		_decor_headings[kind[0]] = _add_heading(list, kind[1])
 		var group := ButtonGroup.new()
 		for look in Decor.KINDS[kind[0]]:
@@ -1694,7 +1695,8 @@ func _slot(slot: String, item: Dictionary) -> PanelContainer:
 	preview.head_only = slot == "hat"
 	preview.clothes_only = slot == "suit"
 	preview.extras_only = slot == "extra"
-	preview.custom_minimum_size = Vector2(64, 72)
+	# Big enough for an exact 3x of a hat or an extra, 4x of clothes.
+	preview.custom_minimum_size = Vector2(96, 108)
 	tile.add_child(preview)
 	var badge := SlotBadge.new()
 	badge.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)

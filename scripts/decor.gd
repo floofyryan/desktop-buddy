@@ -3,7 +3,8 @@ extends RefCounted
 ## How you've done up your garage (GameState.decor): the walls, the floor,
 ## the bench and shelves, the rug, what stands either side of the parking
 ## spot, the lamps,
-## curtains at the windows, a picture in a frame on the bench, and
+## curtains at the windows, your companion's bed, a picture in a frame on
+## the bench, and
 ## where each souvenir sits. Some looks are there from the start; others come
 ## from finishing trips (`trips`) or doing weekly challenges (`weeks`).
 
@@ -75,8 +76,17 @@ const CURTAINS := [
 	{id = "lace", name = "Lace", color = "f4efe0", weeks = 11},
 	{id = "sunflower", name = "Sunflower", color = "e5b030", trips = 28},
 ]
+## Your companion's bed and bowl, right of the rug: it curls up there when
+## your buddy's been standing still a while, or is out on a ride.
+const PET_BEDS := [
+	{id = "box", name = "Cardboard Box"},
+	{id = "cushion", name = "Plaid Cushion", trips = 2},
+	{id = "basket", name = "Wicker Basket", trips = 9},
+	{id = "donut", name = "Fluffy Donut", weeks = 3},
+	{id = "velvet", name = "Royal Velvet", trips = 24},
+]
 const DEFAULT := {wall = "rusty", floor = "cracked", bench = "rusty", rug = "mat", left = "junk", right = "boxes",
-		lamps = "bare", curtains = "none", frame = "", spots = {}, seen = []}
+		lamps = "bare", curtains = "none", petbed = "box", frame = "", spots = {}, seen = []}
 ## Trips it takes for the cobwebs, rust stains and dust of a new garage to
 ## fade away, and for the cracked window to be fixed.
 const CLEAN_TRIPS := 30
@@ -84,7 +94,7 @@ const WINDOW_TRIPS := 4
 ## More than the garage will ever have spots for souvenirs (the room checks).
 const MAX_SPOTS := 1000
 const KINDS := {wall = WALLS, floor = FLOORS, bench = BENCHES, rug = RUGS, left = LEFT, right = RIGHT,
-		lamps = LAMPS, curtains = CURTAINS}
+		lamps = LAMPS, curtains = CURTAINS, petbed = PET_BEDS}
 
 
 ## The look with id `id` from `list` (the first if there's none).

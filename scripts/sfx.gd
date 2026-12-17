@@ -88,6 +88,21 @@ func _ready() -> void:
 		click = func(): return _synth("square", [[2400, 2000, 0.008], [0, 0, 0.03], [1700, 1500, 0.01]], 0.12),
 		tick = func(): return _synth("noise", [[0, 0, 0.012]], 0.08),
 		giggle = func(): return _synth("sine", [[800, 1000, 0.06], [0, 0, 0.03], [900, 1150, 0.06], [0, 0, 0.03], [1000, 1300, 0.08]]),
+		# The companions, when you click them (Buddy.COMPANION_VOICES).
+		bark = func(): return _synth("square", [[520, 300, 0.07], [0, 0, 0.06], [560, 320, 0.09]], 0.35),
+		meow = func(): return _synth("sine", [[600, 950, 0.12], [950, 520, 0.28]], 0.45),
+		chitter = func(): return _synth("square", [[1200, 1500, 0.03], [0, 0, 0.02], [1250, 1550, 0.03], [0, 0, 0.02],
+				[1300, 1600, 0.03], [0, 0, 0.02], [1250, 1500, 0.04]], 0.2),
+		groan = func(): return _synth("saw", [[170, 200, 0.12], [200, 150, 0.22]], 0.3),
+		chirp = func(): return _synth("sine", [[1900, 1800, 0.22]], 0.4),
+		thump = func(): return _synth("rumble", [[0, 0, 0.06], [0, 0, 0.08], [0, 0, 0.07]], 0.8),
+		goose = func(): return _synth("saw", [[340, 300, 0.13], [0, 0, 0.05], [350, 290, 0.18]], 0.35),
+		squeak = func(): return _synth("sine", [[1300, 1700, 0.07], [0, 0, 0.02], [1500, 1950, 0.08]], 0.35),
+		hiss = func(): return _synth("noise", [[0, 0, 0.35]], 0.2),
+		grunt = func(): return _synth("saw", [[95, 70, 0.28]], 0.5),
+		clack = func(): return _synth("square", [[260, 240, 0.03], [0, 0, 0.03], [260, 240, 0.03], [0, 0, 0.03],
+				[260, 230, 0.04]], 0.25),
+		yip = func(): return _synth("sine", [[1500, 900, 0.07], [0, 0, 0.05], [1500, 900, 0.08]], 0.4),
 	}
 
 

@@ -98,12 +98,18 @@ var _walk_x := 480.0
 var _walk_to := 480.0
 var _walk_time := 0.0  # how long they've been walking (for the bob of their steps)
 var _facing := 1.0
+var _pet_in_bed := false  # your companion's gone to its bed
+var _bed_token := 0  # moves on each walk, so an old bedtime timer is ignored
+var _bed_armed := false
 var _boarding := ""  # the ride your buddy is walking to, to roll it out
 const WALK_Y := 462.0  # where your buddy's feet are
 ## The room's pixel art (art/garage, painted by tools/make_garage.py) is a
 ## third of the room's size: each pixel is drawn ART units across.
 const ART := 3.0
 const RUG_AT := Vector2(85, 152)  ## where the rug goes, in art pixels
+const BED_AT := Vector2(236, 147)  ## where your companion's bed goes, in art pixels
+## How long your buddy stands still before your companion goes to its bed.
+const BED_AFTER := 8.0
 var _art := {}  # name -> texture (or null when there's no such art)
 var _pixel := false  # whether the room is drawn from its pixel art (see _draw)
 const WALK_SPEED := 260.0
@@ -168,6 +174,11 @@ func _process(delta: float) -> void:
 	if _walker:
 		var gap := _walk_to - _walk_x
 		if absf(gap) > 0.5:
+			if _pet_in_bed or _bed_armed:
+				# Up it gets, to follow along.
+				_pet_in_bed = false
+				_bed_armed = false
+				_bed_token += 1
 			_walk_x = move_toward(_walk_x, _walk_to, WALK_SPEED * delta)
 			_walk_time += delta
 			_facing = signf(gap)
@@ -182,6 +193,7 @@ func _process(delta: float) -> void:
 			busy = true
 		else:
 			_walk_time = 0.0
+			_arm_bedtime()
 		_place_walker()
 	if not busy:
 		set_process(false)
@@ -195,6 +207,7 @@ func set_walker(control: Control) -> void:
 	control.size = Vector2(32, 46)  # the pilot at 1x, scaled up in _place_walker
 	add_child(control)
 	_place_walker()
+	_arm_bedtime()
 
 
 func _place_walker() -> void:
@@ -481,10 +494,10 @@ func hit(at: Vector2) -> Dictionary:
 	return {}
 
 
-## What you can do up by clicking it: the rug and what stands either side of
-## the parking spot.
+## What you can do up by clicking it: the rug, what stands either side of
+## the parking spot, and your companion's bed.
 const DECOR_AREAS := {left = Rect2(12, 560, 262, 176), right = Rect2(686, 560, 262, 176),
-		rug = Rect2(264, 456, 432, 36)}
+		rug = Rect2(264, 456, 432, 36), petbed = Rect2(712, 444, 112, 48)}
 
 
 ## The rug or a corner, as hit gives it, with a tip saying what's next.
@@ -877,6 +890,7 @@ func _draw() -> void:
 	_draw_hotspots()
 	_draw_souvenirs()
 	_draw_parking()
+	_draw_pet_bed()
 	_draw_companion()
 	_draw_top()
 	if _pixel:
@@ -1609,11 +1623,47 @@ func _draw_clipboard() -> void:
 	draw_rect(Rect2(r.get_center().x - 7, r.position.y - 2, 14, 7), Color("b0b0b0"))
 
 
+## Once your buddy's been standing still BED_AFTER seconds, off your
+## companion goes to its bed (a walk in between cancels it).
+func _arm_bedtime() -> void:
+	if _bed_armed or not is_inside_tree():
+		return
+	_bed_armed = true
+	var token := _bed_token
+	get_tree().create_timer(BED_AFTER).timeout.connect(func():
+		if token == _bed_token and _bed_armed and is_instance_valid(self):
+			_pet_in_bed = true
+			queue_redraw())
+
+
+## Whether your companion's curled up in its bed: once your buddy's been
+## standing still a while, or while they're out on a ride.
+func _companion_in_bed() -> bool:
+	return _pet_in_bed or _walker == null or not _walker.visible
+
+
+## Your companion's bed and bowl, right of the rug, with your companion
+## curled up asleep in it when it's there.
+func _draw_pet_bed() -> void:
+	var look := Decor.find(Decor.PET_BEDS, GameState.decor.get("petbed", ""))
+	if not _blit("petbed_%s_back" % look.id, BED_AT):
+		return
+	var kind: String = GameState.equipped("pet").get("kind", "")
+	if kind != "" and _companion_in_bed():
+		var key := kind + "_sleep"
+		if not _companion_art.has(key):
+			_companion_art[key] = load("res://art/pets/%s.png" % key)
+		var texture: Texture2D = _companion_art[key]
+		if texture:
+			draw_texture_rect(texture, Rect2(BED_AT * ART + Vector2(10, -4), texture.get_size() * 2.0), false)
+	_blit("petbed_%s_front" % look.id, BED_AT)
+
+
 ## Your companion, a step behind your buddy: trotting when they walk,
 ## sitting when they stop.
 func _draw_companion() -> void:
 	var kind: String = GameState.equipped("pet").get("kind", "")
-	if kind == "" or _walker == null or not _walker.visible:
+	if kind == "" or _walker == null or not _walker.visible or _companion_in_bed():
 		return
 	var pose := "run%d" % (int(_walk_time * Buddy.PET_RUN_FPS) % Buddy.PET_RUN_FRAMES) if _walk_time > 0.0 else "sit"
 	var key := kind + "_" + pose

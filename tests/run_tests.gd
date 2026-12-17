@@ -23,7 +23,7 @@ func _initialize() -> void:
 		"test_choose_next_trip", "test_long_jump_over_trips", "test_migrate_old_save", "test_remap_after_miles_change", "test_save_round_trip",
 		"test_backup_recovery", "test_rewards_from_earlier_stops", "test_daily_goal_once_a_day",
 		"test_roadside_event", "test_every_trip_is_sound", "test_weather", "test_holidays", "test_year_review",
-		"test_see_the_usa_needs_every_trip", "test_garage_filter", "test_travel_map", "test_states", "test_passport", "test_road_signs", "test_stop_card", "test_change_trip", "test_journal", "test_key_calendar", "test_roads_and_towns", "test_town_signs", "test_award_order", "test_souvenirs", "test_terrain", "test_catalog_unique", "test_held_extras", "test_trip_runs", "test_export_import", "test_versions", "test_typing_speed", "test_palette", "test_own_trip", "test_backwards", "test_award_badges", "test_card_maps", "test_garage_room", "test_autostart_files", "test_volume_setting", "test_photos", "test_scrapbook", "test_weekly", "test_decor", "test_odometer", "test_companions", "test_radio", "test_every_item_obtainable", "test_buddy_look",
+		"test_see_the_usa_needs_every_trip", "test_garage_filter", "test_travel_map", "test_states", "test_passport", "test_camp", "test_road_signs", "test_stop_card", "test_change_trip", "test_journal", "test_key_calendar", "test_roads_and_towns", "test_town_signs", "test_award_order", "test_souvenirs", "test_terrain", "test_catalog_unique", "test_held_extras", "test_trip_runs", "test_export_import", "test_versions", "test_typing_speed", "test_palette", "test_own_trip", "test_backwards", "test_award_badges", "test_card_maps", "test_garage_room", "test_autostart_files", "test_volume_setting", "test_photos", "test_scrapbook", "test_weekly", "test_decor", "test_odometer", "test_companions", "test_radio", "test_every_item_obtainable", "test_buddy_look",
 	]:
 		_test = test
 		call(test)
@@ -623,6 +623,27 @@ func test_road_signs() -> void:
 	var towns := MapShapes.route_towns()
 	check(towns.size() > 1000, "towns along the roads: %d" % towns.size())
 	check(towns.any(func(town): return town[0] == "Tropic"), "Tropic, on the way to Bryce")
+
+
+func test_camp() -> void:
+	check(Camp.wanted(true, 0.8, false, true), "asleep on the ground after dark, the buddy camps")
+	check(not Camp.wanted(true, 0.2, false, true), "but not in the daytime")
+	check(not Camp.wanted(true, 0.8, true, true) and not Camp.wanted(true, 0.8, false, false),
+			"nor afloat, nor up off the ground")
+	check(not Camp.wanted(false, 0.8, false, true), "nor while awake")
+	# Facing right: the tent behind the ride (past the companion), the buddy and the fire in front.
+	var right := Camp.layout(40.0, 72.0, 48.0, 1.0, 14.0, 112.0)
+	check(right.tent.end.x <= 40.0 - 14.0 and right.pilot.position.x >= 72.0 and right.fire.x > right.pilot.get_center().x,
+			"facing right, the tent's behind and the fire's ahead")
+	var left := Camp.layout(72.0, 40.0, 48.0, -1.0, 14.0, 112.0)
+	check(left.tent.position.x >= 72.0 + 14.0 and left.pilot.end.x <= 40.0 and left.fire.x < left.pilot.get_center().x,
+			"and the other way round facing left")
+	for camp in [right, left]:
+		check(camp.tent.position.x >= 0.0 and camp.tent.end.x <= 112.0 and camp.fire.x > 0.0 and camp.fire.x < 112.0,
+				"the camp fits in the buddy's window")
+		check(is_equal_approx(camp.tent.end.y, 48.0) and is_equal_approx(camp.pilot.end.y, 48.0), "standing on the ground")
+	var flames := Camp.flames(Vector2(50, 48), 1.3)
+	check(flames.size() == Camp.FLAME.size() and flames.all(func(f): return f[0].size() == 5), "the fire has its flames")
 
 
 func test_passport() -> void:

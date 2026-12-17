@@ -4776,6 +4776,46 @@ def sign12():
 
 
 
+# The camp the buddy pitches by the road when it stops for the night (see
+# Camp in scripts/camp.gd): a little A-frame tent, open with the door
+# tied back while it sits up by the fire, zipped shut once it turns in,
+# and the logs of the campfire (the flames are drawn by the game).
+def camp_tent(shut):
+    sp = Sprite(32, 24)
+    s = sp.s
+    ground_shadow(sp, 16, 15)
+    tent = s.poly([(2, 23.5), (15, 3), (17, 3), (30, 23.5)])
+    sp.fill(tent, "orange", mode="hcyl", bias=0.05, texture=0.15, seed=1201)
+    # The ridge seam and the guy lines out to their pegs.
+    sp.put(s.line([(16, 3), (16, 23)], 0.5) & tent, RAMPS["orange"][1])
+    sp.put(s.line([(15, 3), (13.5, 1)], 0.6), RAMPS["wood"][2])
+    door = s.poly([(10.5, 23.5), (16, 9), (21.5, 23.5)])
+    if shut:
+        sp.put(door & ~edge(tent), RAMPS["orange"][2])
+        sp.put(s.line([(16, 9.5), (16, 23)], 0.5), RAMPS["steel"][3])
+    else:
+        sp.put(door, RAMPS["navy"][0])
+        # The flap tied back to one side.
+        sp.fill(s.poly([(16, 9), (21.5, 23.5), (23.5, 22), (17.5, 10)]), "orange", mode="flat", bias=0.25, outline=False)
+        sp.put(s.ellipse(15, 22.4, 3.4, 1.1) & door, RAMPS["red"][2])  # the sleeping bag inside
+    for x, y in ((0.6, 23.5), (31.4, 23.5)):
+        sp.put(s.rect(x - 0.5, y - 1, x + 0.5, y), RAMPS["wood"][1])
+    return sp
+
+
+def camp_logs():
+    sp = Sprite(16, 8)
+    s = sp.s
+    # A ring of stones round two crossed logs.
+    for x in (1.5, 4.5, 11.5, 14.5):
+        sp.fill(s.ellipse(x, 6.4, 1.6, 1.2), "steel", radius=1, bias=0.05)
+    sp.fill(s.line([(3, 6.6), (13, 3.6)], 1.8), "wood", mode="hcyl", bias=-0.05)
+    sp.fill(s.line([(3.4, 3.6), (12.6, 6.6)], 1.8), "brown", mode="hcyl")
+    sp.put(s.ellipse(8, 5.2, 2.4, 1), RAMPS["orange"][3])
+    sp.fill(s.ellipse(8, 7, 2, 1), "steel", radius=1, bias=-0.1)
+    return sp
+
+
 def save_prop(sp, name):
     """Saves a prop, and beside it <name>_snow.png: snow lying on every top
     edge, two pixels deep, drawn over the prop when it's snowing."""
@@ -6353,6 +6393,10 @@ def main():
     vehicle("train", "back", [train_back()])
     vehicle("train", "front", [train(0.0), train(math.pi / 2)])
     vehicle("offroad", "front", [offroad(0.0), offroad(math.pi / 10)])
+    os.makedirs(os.path.join(ROOT, "camp"), exist_ok=True)
+    camp_tent(False).save_flat(os.path.join(ROOT, "camp", "tent_open.png"))
+    camp_tent(True).save_flat(os.path.join(ROOT, "camp", "tent_shut.png"))
+    camp_logs().save_flat(os.path.join(ROOT, "camp", "logs.png"))
     vehicle("snowcoach", "back", [snowcoach_back()])
     vehicle("snowcoach", "front", [snowcoach(0.0), snowcoach(math.pi / 12)])
     vehicle("touring", "back", [touring_back()])

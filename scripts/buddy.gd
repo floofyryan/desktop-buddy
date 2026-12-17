@@ -115,6 +115,10 @@ var _next_blink := 2.0
 var _idle_time := 0.0
 var _chatter_timer := 0.0
 var _zzz_timer := 0.0
+var _asleep_time := 0.0  ## seconds since it nodded off
+var _was_camping := false
+var _drawing_camp := false
+var _spark_timer := 0.0
 var _flame_timer := 0.0
 var _tray_timer := 0.0
 var _pet_rub := 0.0
@@ -338,10 +342,22 @@ func _process(delta: float) -> void:
 		State.DRAG:
 			_process_drag()
 		State.ASLEEP:
+			_asleep_time += delta
+			var camping := is_camping()
+			if camping and not _was_camping:
+				say(Camp.SETTLE.pick_random())
+			_was_camping = camping
 			_zzz_timer -= delta
 			if _zzz_timer <= 0.0:
 				_zzz_timer = 1.2
-				spawn_text("z", _head_position() + Vector2(4, -2), Vector2(4, -6), 2.0)
+				var zzz_at := _head_position() + Vector2(4, -2)
+				if camping:
+					var camp := _camp_layout()
+					zzz_at = (camp.tent.get_center() + Vector2(2, -6)) if in_tent() \
+							else camp.pilot.position + Vector2(10, 2)
+				spawn_text("z", zzz_at, Vector2(4, -6), 2.0)
+			if camping:
+				_update_campfire(delta)
 
 	_pet_rub = maxf(_pet_rub - PET_DECAY * delta, 0.0)
 	_companion_hop = maxf(_companion_hop - delta * 2.5, 0.0)
@@ -494,16 +510,90 @@ func _release() -> void:
 
 func _fall_asleep() -> void:
 	state = State.ASLEEP
+	_asleep_time = 0.0
+	_was_camping = false
 	Engine.max_fps = ASLEEP_FPS
 	Sfx.play("yawn")
 	_speech_time = 0.0
 
 
 func _wake_up() -> void:
+	var camped := is_camping()
 	state = State.ACTIVE
 	Engine.max_fps = ACTIVE_FPS
 	_idle_time = 0.0
-	say(["I'm awake!", "Huh? What did I miss?", "Five more minutes..."].pick_random())
+	_was_camping = false
+	say(Camp.PACK_UP.pick_random() if camped else ["I'm awake!", "Huh? What did I miss?", "Five more minutes..."].pick_random())
+
+
+# --- Camping ------------------------------------------------------------------
+
+## Asleep after dark on the ground: camped by the road for the night.
+func is_camping() -> bool:
+	if state != State.ASLEEP or vehicle == null:
+		return false
+	var ground := floor_y()
+	return Camp.wanted(true, Scenery.darkness(Scenery.hour()), vehicle.afloat, ground <= ART_SIZE.y + 0.5 and ground >= 24.0)
+
+
+## Turned in for the night: in the tent with the door zipped.
+func in_tent() -> bool:
+	return is_camping() and _asleep_time > Camp.TURN_IN_AFTER
+
+
+func _camp_layout() -> Dictionary:
+	var t := art_transform(0.0, Vector2.ZERO, false)
+	var side := 1.0 if facing >= 0.0 else -1.0
+	var back: Vector2 = t * Vector2(vehicle.body.position.x, vehicle.body.end.y)
+	var front: Vector2 = t * Vector2(vehicle.body.end.x, vehicle.body.end.y)
+	var companion := _companion_box.size.x if _companion_box.size != Vector2.ZERO else 0.0
+	return Camp.layout(back.x, front.x, floor_y(), side, companion, ART_SIZE.x)
+
+
+## Sparks drifting up off the fire.
+func _update_campfire(delta: float) -> void:
+	_spark_timer -= delta
+	if _spark_timer > 0.0:
+		return
+	_spark_timer = randf_range(0.15, 0.5)
+	var fire: Vector2 = _camp_layout().fire
+	_particles.append({pos = fire + Vector2(randf_range(-1.5, 1.5), -5.0), vel = Vector2(randf_range(-2, 2), randf_range(-9, -5)),
+			age = 0.0, life = randf_range(0.8, 1.4), color = Camp.FLAME[randi_range(0, 2)], size = 0.5, grow = -0.2,
+			gravity = 0.0, front = false, glow = true})
+
+
+## The tent, the fire's glow, the fire and the buddy sitting up by it (until
+## it turns in), in window art px.
+func _draw_camp() -> void:
+	var camp := _camp_layout()
+	var side := 1.0 if facing >= 0.0 else -1.0
+	var fire: Vector2 = camp.fire
+	var flicker := 0.85 + 0.15 * sin(anim_time * 9.0) * sin(anim_time * 4.3)
+	for i in 3:
+		_draw_blob(fire + Vector2(0, -0.5), Vector2(14.0 - i * 4.0, 2.4 - i * 0.6), Color(Camp.GLOW, (0.12 + i * 0.08) * flicker))
+	draw_set_transform_matrix(Transform2D(0.0, Vector2(SCALE, SCALE), 0.0, Vector2.ZERO))
+	var tent: Rect2 = camp.tent
+	var shut := in_tent()
+	draw_texture_rect(Camp.TENT_SHUT if shut else Camp.TENT_OPEN, tent, false)
+	if not shut:
+		# The firelight on the tent's near side.
+		draw_texture_rect(Camp.TENT_OPEN, tent, false, Color(1.0, 0.7, 0.4, 0.18 * flicker))
+	var logs := Camp.LOGS.get_size() / ART_RES
+	draw_texture_rect(Camp.LOGS, Rect2(fire - Vector2(logs.x / 2.0, logs.y), logs), false)
+	for flame in Camp.flames(fire, anim_time):
+		draw_colored_polygon(flame[0], flame[1])
+	if shut:
+		return
+	var pilot: Rect2 = camp.pilot
+	if side > 0.0:
+		draw_set_transform_matrix(Transform2D(0.0, Vector2(SCALE, SCALE), 0.0, Vector2.ZERO))
+	else:
+		draw_set_transform_matrix(Transform2D(Vector2(-SCALE, 0), Vector2(0, SCALE),
+				Vector2((2.0 * pilot.position.x + pilot.size.x) * SCALE, 0)))
+	_drawing_camp = true
+	draw_pilot(pilot.position)
+	_drawing_camp = false
+	draw_set_transform_matrix(Transform2D(0.0, Vector2(SCALE, SCALE), 0.0, Vector2.ZERO))
 
 
 # --- Typing & celebrations -----------------------------------------------------
@@ -1371,11 +1461,14 @@ func _draw() -> void:
 	_draw_particles(false)
 
 	_draw_companion()
+	if is_camping():
+		draw_set_transform_matrix(to_window)
+		_draw_camp()
 
 	draw_set_transform_matrix(art_transform() * _squash_transform())
 	vehicle.draw()
 	var dark := Scenery.darkness(Scenery.hour())
-	if dark > 0.25:
+	if dark > 0.25 and not is_camping():  # parked for the night, the lights go off
 		vehicle.draw_lights((dark - 0.25) / 0.75)
 
 	draw_set_transform_matrix(to_window)
@@ -1409,7 +1502,7 @@ func _draw_scenery() -> void:
 ## and a glow, behind the vehicle so its lamp sits at the beam's point.
 func _draw_headlight() -> void:
 	var dark := Scenery.darkness(Scenery.hour())
-	if vehicle.headlight == Vector2.ZERO or dark < 0.25 or vehicle.motion == Vehicle.Motion.FALL:
+	if vehicle.headlight == Vector2.ZERO or dark < 0.25 or vehicle.motion == Vehicle.Motion.FALL or is_camping():
 		return
 	var strength := (dark - 0.25) / 0.75
 	var lamp := vehicle.headlight
@@ -1429,13 +1522,15 @@ func draw_art(texture: Texture2D, at: Vector2, color := Color.WHITE) -> void:
 ## Draws the pilot and outfit with its canvas (16x22 art px) at `at`.
 ## `body` replaces the standing pose (e.g. a walking frame).
 func draw_pilot(at: Vector2, body: Texture2D = null) -> void:
+	if not _drawing_camp and is_camping():
+		return  # out by the campfire (see _draw_camp)
 	# Breathe: the upper body (and everything worn on it) dips by one image pixel.
 	var breath_time := BREATH_TIME * (1.6 if state == State.ASLEEP else 1.0)
 	var breathe := body == null and state != State.DRAG and fmod(anim_time, breath_time) > breath_time * 0.5
 	var worn := at + Vector2(0, 1.0 / ART_RES) if breathe else at
 	var frame: Texture2D = body if body else (PILOT_BREATHE if breathe else PILOT_IDLE)
 	Look.draw_pilot(draw_art, GameState.look, frame, at, worn, _blink > 0.0 or state != State.ACTIVE,
-			_outfit, vehicle.hold_up if vehicle else Vector2.ZERO)
+			_outfit, vehicle.hold_up if vehicle and not _drawing_camp else Vector2.ZERO)
 
 
 ## Your companion, on the ground just behind your ride: sitting, trotting

@@ -577,6 +577,7 @@ const PETS := [
 	{id = "pet_bison", name = "Bison Calf", kind = "bison", desc = "A gingery bison calf that wandered over from the herd in the Lamar Valley."},
 	{id = "pet_pelican", name = "Brown Pelican", kind = "pelican", desc = "A pelican from the Outer Banks with a bill big enough for your lunch."},
 	{id = "pet_prairiedog", name = "Prairie Dog", kind = "prairiedog", desc = "A prairie dog from the plains below Chimney Rock, always up on the lookout."},
+	{id = "pet_husky", name = "Sled Husky", kind = "husky", desc = "A blue-eyed husky from a sled team at Muncho Lake, who'd run all day if you let it."},
 ]
 
 const SLOTS := {

@@ -5506,6 +5506,7 @@ PETS = {
     "otter": {"coat": "brown", "belly": "cream", "ear": "brown", "tail": "brown"},
     "bison": {"coat": "rust", "belly": "orange", "ear": "rust", "tail": "rust"},
     "prairiedog": {"coat": "tan", "belly": "cream", "ear": "tan", "tail": "tan"},
+    "husky": {"coat": "black", "belly": "white", "ear": "black", "tail": "black"},
     # The gator has a long low body of its own (see gator()).
     "gator": {"gator": True, "coat": "leaf", "belly": "sage"},
     # Birds waddle on two feet (see bird()).
@@ -5576,6 +5577,7 @@ def pet(kind, pose):
         far = s.line([(17, top), (18.5 + reach, foot)], 2) | s.line([(8.5, top), (7 - reach, foot)], 2)
         near = s.line([(18.6, top), (19.5 + reach2 * 0.6, foot)], 2) | s.line([(6.6, top), (5.5 - reach2 * 0.6, foot)], 2)
         tail_pts = {"dog": [(5, 12), (2.4, 9.5), (2.6, 6 + step)],
+                    "husky": [(5.4, 11.4), (3, 9.6), (3.2, 7 + step * 0.4), (5.4, 6.4), (7.4, 8)],
                     "cat": [(5, 12.5), (1.8, 11), (1.6, 7.5), (3, 5 + step)],
                     "raccoon": [(5, 12.5), (0.8, 11.5 + step)],
                     "marmot": [(5, 12.5), (2, 12 + step)],
@@ -5609,7 +5611,7 @@ def pet(kind, pose):
             sp.put(tail & s.rect(x, 0, x + 1, 22) & ~edge(tail), RAMPS["black"][2])
     else:
         tip = s.circle(*tail_pts[-1], 1.2) & tail & ~edge(tail)
-        sp.put(tip, RAMPS[belly][3] if kind == "dog" else RAMPS[coat][3])
+        sp.put(tip, RAMPS[belly][3] if kind in ("dog", "husky") else RAMPS[coat][3])
     sp.fill(body, coat, radius=4, bias=0.1, texture=0.2, seed=401)
     under = s.ellipse(12.5, 17.2 + bob, 5.5, 1.5) if not sit else s.ellipse(15, 15.5, 2.2, 3.6)
     if sit and kind == "prairiedog":
@@ -5790,11 +5792,12 @@ def _pet_head(sp, kind, look, hx, hy, asleep=False):
     s = sp.s
     coat, belly = look["coat"], look["belly"]
     # Ears behind the head first.
-    if kind == "cat":
+    if kind in ("cat", "husky"):
+        w = 2.6 if kind == "husky" else 2
         for bx, bias in ((hx - 2.8, -0.25), (hx + 1.2, 0.05)):
-            ear = s.poly([(bx - 2, hy - 2.4), (bx, hy - 7), (bx + 2, hy - 2.4)])
+            ear = s.poly([(bx - w, hy - 2.4), (bx, hy - 7.4), (bx + w, hy - 2.4)])
             sp.fill(ear, coat, mode="flat", bias=bias)
-            sp.px([(int(bx), int(hy - 4))], RAMPS["pink"][2])
+            sp.px([(int(bx), int(hy - 4))], RAMPS["pink"][2] if kind == "cat" else RAMPS["white"][3])
     elif kind in ("raccoon", "marmot", "otter", "prairiedog", "bison"):
         for ex, ey in ((hx - 2.4, hy - 4), (hx + 1.6, hy - 4.4)):
             if kind == "bison":
@@ -5816,7 +5819,7 @@ def _pet_head(sp, kind, look, hx, hy, asleep=False):
             sp.put(s.circle(*tip, 1.1) & ear, RAMPS["black"][2])
     LAST_HEAD[:] = [hx, hy, 4.6]
     head = s.circle(hx, hy, 4.6)
-    snout_len = 3 if kind == "dog" else 2.2
+    snout_len = 3 if kind in ("dog", "husky") else 2.2
     snout = s.ellipse(hx + 3.4, hy + 1.6, snout_len, 2)
     sp.fill(head | snout, coat, radius=3, bias=0.15)
     sp.put(snout & ~edge(head | snout) & s.below(hy + 1), RAMPS[belly][3])
@@ -5835,12 +5838,20 @@ def _pet_head(sp, kind, look, hx, hy, asleep=False):
         sp.put(s.rect(hx - 1, hy - 2.6, hx + 3, hy - 1.7) & head & ~edge(head), RAMPS["white"][3])
     if kind == "cat":
         sp.px([(int(hx - 1), int(hy - 3)), (int(hx), int(hy - 3.5)), (int(hx + 1), int(hy - 3))], RAMPS["orange"][1])
+    if kind == "husky":
+        # The white mask: the muzzle, the cheeks and a spot over each eye.
+        face = head | snout
+        sp.put((s.ellipse(hx + 2.2, hy + 1.8, 3.8, 2.2) | s.ellipse(hx + 1.6, hy - 2.4, 1.2, 0.7)) & face & ~edge(face),
+               RAMPS["white"][3])
+        sp.px([(nose_x, int(hy + 0.8))], OUTLINE)
     ex, ey = int(hx + 1), int(hy - 1)
     if asleep:
         sp.px([(ex - 1, ey + 1), (ex, ey + 2), (ex + 1, ey + 1)], OUTLINE)
     else:
         sp.px([(ex, ey), (ex + 1, ey), (ex, ey + 1), (ex + 1, ey + 1)], OUTLINE)
         sp.px([(ex + 1, ey)], WHITE)
+        if kind == "husky":
+            sp.px([(ex, ey + 1)], RAMPS["cyan"][2])
     sp.px([(ex - 1, ey + 2)], RAMPS["pink"][3])
     if kind == "dog":
         # A floppy ear over the back of the head, and a red collar with a tag.

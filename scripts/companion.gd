@@ -11,6 +11,7 @@ const VOICES := {
 	puffin = ["Grrr-ah!", "groan"], marmot = ["Wheeet!", "chirp"], jackrabbit = ["Thump thump!", "thump"],
 	goose = ["HONK!", "goose"], otter = ["Squeak!", "squeak"], gator = ["Hssss!", "hiss"],
 	bison = ["Mrrph!", "grunt"], pelican = ["Clack!", "clack"], prairiedog = ["Yip yip!", "yip"],
+	husky = ["Awooo!", "howl"],
 }
 
 ## Clicked TRICK_CLICKS times within TRICK_WINDOW seconds, it does its trick.
@@ -22,11 +23,11 @@ const TRICKS := {
 	puffin = ["flap", "*flap flap flap*"], marmot = ["hole", "*pops down a hole*"], jackrabbit = ["leap", "*boing!*"],
 	goose = ["flap", "*HONK HONK HONK*"], otter = ["float", "*floats on its back*"], gator = ["roll", "*death roll!*"],
 	bison = ["wiggle", "*shakes off the dust*"], pelican = ["scoop", "*scoops up a fish*"],
-	prairiedog = ["hole", "*pops down a hole*"],
+	prairiedog = ["hole", "*pops down a hole*"], husky = ["dash", "*mush! zooms off and back*"],
 }
 ## How long each move takes, in seconds.
 const MOVE_TIME := {roll = 0.9, spin = 1.0, wiggle = 0.8, leap = 0.8, flap = 0.9, float = 2.2, scoop = 1.5,
-		hole = 1.8, dive = 1.8, bask = 2.6, graze = 2.4}
+		hole = 1.8, dive = 1.8, bask = 2.6, graze = 2.4, dash = 1.3}
 
 ## Places (Scenery.REGIONS) by what they're like, for how a companion takes to them.
 const WATERSIDE := ["coast", "pacific", "gulf", "keys", "seacoast", "outerbanks", "lowcountry", "lakeshore",
@@ -35,6 +36,7 @@ const SWAMPS := ["everglades", "gulf", "keys", "delta", "lowcountry", "trace"]
 const GRASSLAND := ["plains", "prairie", "badlands", "bigsky", "geysers", "tetons", "trail", "sagebrush",
 		"transpecos", "frontrange", "snakeriver", "hillcountry"]
 const PEAKS := ["rockies", "aspens", "alpine", "glacier", "tetons", "frontrange", "cascades", "meadows", "blueridge"]
+const NORTH := ["peace", "boreal", "northrockies", "yukon", "kluane", "interior", "northwoods", "superior", "glacier"]
 const DRYLAND := ["desert", "redrock", "canyon", "chihuahuan", "transpecos", "sanddunes", "highdesert"]
 ## What each does at a big stop in a place it loves: [places, move, what it says].
 const LOVES := {
@@ -42,7 +44,7 @@ const LOVES := {
 	puffin = [WATERSIDE, "dive", "*dives for a fish*"], goose = [WATERSIDE, "dive", "*splash!* HONK!"],
 	gator = [SWAMPS, "bask", "*soaks up the sun*"], bison = [GRASSLAND, "graze", "*munch munch*"],
 	prairiedog = [GRASSLAND, "hole", "*digs right in*"], marmot = [PEAKS, "leap", "Wheeeet! Mountains!"],
-	jackrabbit = [DRYLAND, "leap", "*zooms off and back*"],
+	jackrabbit = [DRYLAND, "leap", "*zooms off and back*"], husky = [NORTH, "roll", "*rolls in the snow* Awooo!"],
 }
 
 ## The friendship you grow with each companion, by the miles it's come with
@@ -130,6 +132,12 @@ static func shape(move: String, p: float) -> Dictionary:
 			it.scale = Vector2(1.0 + sin(p * TAU * 2.0) * 0.03, 1.0 - sin(p * TAU * 2.0) * 0.03)
 		"graze":
 			it.turn = 0.32 + sin(p * TAU * 4.0) * 0.1
+		"dash":
+			# Off at a run back down the road, round and back again.
+			it.pose = "run%d" % (int(p * 24.0) % 4)
+			it.nudge = -sin(p * PI) * 9.0
+			it.scale.x = -1.0 if p < 0.5 else 1.0
+			it.lift = absf(sin(p * PI * 6.0)) * 1.0
 	return it
 
 

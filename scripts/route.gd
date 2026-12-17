@@ -1641,7 +1641,7 @@ const ALASKA := [
 			[58.85, -125.061], [58.823, -125.136], [58.852, -125.263], [58.852, -125.409], [58.797, -125.515],
 			[58.775, -125.71], [58.895, -125.776]],
 		roads = [["Alaska Highway", 0.5]],
-		rewards = ["dogsled", "paint_jade"]},
+		rewards = ["dogsled", "paint_jade", "pet_husky"]},
 	{id = "liard_hot_springs", name = "Liard Hot Springs", state = "BC", miles = 471, lat = 59.424, lon = -126.102,
 		region = "boreal", sight = "Steaming pools in the forest, warm all year, down a boardwalk over the marsh", via = [[59.043, -125.777], [59.142, -125.865], [59.228, -125.979], [59.315, -125.935], [59.371, -125.963],
 			[59.396, -126.067]],

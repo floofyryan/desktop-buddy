@@ -2745,6 +2745,11 @@ static func _date_text(day: String) -> String:
 
 func _build_achievements_tab(list: VBoxContainer) -> void:
 	_awards_list = list
+	# The passport: a stamp for every state and province you've been to.
+	_add_heading(list, "Passport")
+	var passport := Passport.new()
+	passport.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	list.add_child(passport)
 	# The sticker book: every award's sticker, filled in as you earn them.
 	_add_heading(list, "Sticker book")
 	var book := HFlowContainer.new()

@@ -23,7 +23,7 @@ func _initialize() -> void:
 		"test_choose_next_trip", "test_long_jump_over_trips", "test_migrate_old_save", "test_remap_after_miles_change", "test_save_round_trip",
 		"test_backup_recovery", "test_rewards_from_earlier_stops", "test_daily_goal_once_a_day",
 		"test_roadside_event", "test_every_trip_is_sound", "test_weather", "test_holidays", "test_year_review",
-		"test_see_the_usa_needs_every_trip", "test_garage_filter", "test_travel_map", "test_states", "test_road_signs", "test_stop_card", "test_change_trip", "test_journal", "test_key_calendar", "test_roads_and_towns", "test_town_signs", "test_award_order", "test_souvenirs", "test_terrain", "test_catalog_unique", "test_held_extras", "test_trip_runs", "test_export_import", "test_versions", "test_typing_speed", "test_palette", "test_own_trip", "test_backwards", "test_award_badges", "test_card_maps", "test_garage_room", "test_autostart_files", "test_volume_setting", "test_photos", "test_scrapbook", "test_weekly", "test_decor", "test_odometer", "test_companions", "test_radio", "test_every_item_obtainable", "test_buddy_look",
+		"test_see_the_usa_needs_every_trip", "test_garage_filter", "test_travel_map", "test_states", "test_passport", "test_road_signs", "test_stop_card", "test_change_trip", "test_journal", "test_key_calendar", "test_roads_and_towns", "test_town_signs", "test_award_order", "test_souvenirs", "test_terrain", "test_catalog_unique", "test_held_extras", "test_trip_runs", "test_export_import", "test_versions", "test_typing_speed", "test_palette", "test_own_trip", "test_backwards", "test_award_badges", "test_card_maps", "test_garage_room", "test_autostart_files", "test_volume_setting", "test_photos", "test_scrapbook", "test_weekly", "test_decor", "test_odometer", "test_companions", "test_radio", "test_every_item_obtainable", "test_buddy_look",
 	]:
 		_test = test
 		call(test)
@@ -623,6 +623,16 @@ func test_road_signs() -> void:
 	var towns := MapShapes.route_towns()
 	check(towns.size() > 1000, "towns along the roads: %d" % towns.size())
 	check(towns.any(func(town): return town[0] == "Tropic"), "Tropic, on the way to Bryce")
+
+
+func test_passport() -> void:
+	var order := Passport.book_order()
+	check(order.size() == Route.all_states().size(), "a page spot for every state: %d" % order.size())
+	check(order[0] == "AL" and order.slice(order.size() - 2) == ["BC", "YT"], "states A to Z, then Canada: %s" % [order])
+	check(Passport.COLUMNS * Passport.ROWS * 2 >= order.size(), "they all fit on two pages")
+	var days := Passport.first_days({"2026-12-02": {stops = ["tulsa"]}, "2026-12-01": {stops = ["chicago", "joplin"]}})
+	check(days == {IL = "2026-12-01", MO = "2026-12-01", OK = "2026-12-02"}, "the first day in each state: %s" % [days])
+	check(Passport._stamp_date("2026-12-07") == "7 DEC 2026" and Passport._stamp_date("") == "ADMITTED", "stamp dates")
 
 
 func test_states() -> void:

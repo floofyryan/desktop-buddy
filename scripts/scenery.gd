@@ -360,6 +360,9 @@ const BANK_STONE := Color("a39a8c")
 
 ## On holidays, some props by the road are swapped for one of these.
 const HOLIDAY_PROPS := {winter = "snowman", halloween = "pumpkin", fourth = "flag"}
+## Where it's too warm in December for a snowman by the road.
+const NO_SNOWMEN := ["gulf", "everglades", "keys", "northshore", "rainforest", "hanacoast", "coast", "pacific", "desert",
+		"chihuahuan", "transpecos", "lowcountry"]
 const HOLIDAY_CHANCE := 4  ## one prop in this many
 ## String lights in the holidays: red, green, gold and blue bulbs.
 const BULBS := [Color("ff4a4a"), Color("5ee05e"), Color("ffd54a"), Color("5ab4ff")]
@@ -649,7 +652,7 @@ func _draw_props(buddy: Buddy, region: String, floor_y: float, left: float, widt
 				prop = _sign if name == "sign" else name
 				break
 		if _holiday != "" and name_is_ground(prop) and (roll / 31) % HOLIDAY_CHANCE == 0 \
-				and not (_holiday == "winter" and region in EVERGREEN):
+				and not (_holiday == "winter" and region in NO_SNOWMEN):
 			prop = HOLIDAY_PROPS[_holiday]
 		elif region in BLOOM_REGIONS and _month in BLOOM_MONTHS and name_is_ground(prop) and (roll / 53) % BLOOM_CHANCE == 0:
 			prop = "wildflowers"
@@ -724,6 +727,9 @@ func _draw_bulbs(prop: String, at: Vector2, alpha: float, slot: int) -> void:
 		"stonewall":
 			for k in 6:
 				spots.append(Vector2(1.5 + k * 1.9, 0.8 + 0.3 * sin(k * 1.7)))
+		"palm":  # wound round the trunk, in the warm places with no snowmen
+			for k in 9:
+				spots.append(Vector2(8.0 + 0.9 * sin(k * 1.9), 6.5 + k * 1.6))
 		"cabin":
 			for k in 7:
 				var t := k / 6.0

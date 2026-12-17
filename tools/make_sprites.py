@@ -5087,73 +5087,127 @@ PETS = {
 
 
 def pet(kind, pose):
+    """A companion in one pose, chibi style: a big head with a shining eye
+    and a blush, a round body, paws, and each one's own tail and ears."""
     look = PETS[kind]
     sp = Sprite(28, 22)
     s = sp.s
     ground_shadow(sp, 14, 9)
     coat, belly = look["coat"], look["belly"]
+    dark = RAMPS[coat][1]
     if pose == "sleep":
-        body = s.ellipse(13, 17, 9.5, 4.5)
-        head = s.circle(22, 16, 4.8)
-        tail = s.line([(5, 18), (3, 20.5), (8, 21)], 1.2)
-        sp.fill(tail, look["tail"], mode="flat", bias=-0.1)
-        sp.fill(body, coat, mode="vcyl", bias=0.05)
-        sp.fill(head, coat, mode="vcyl", bias=0.0)
-        sp.put(s.line([(20.5, 16.5), (22.5, 16.5)], 0.35) | s.line([(23.5, 16.5), (24.5, 16.5)], 0.35), OUTLINE)
-        _pet_ears(sp, kind, look, 20.5, 11.5, flat=True)
+        # Curled up in a ball, the tail wrapped round the front, head tucked.
+        body = s.ellipse(12.5, 16.2, 9, 5)
+        sp.fill(body, coat, radius=4, bias=0.1, texture=0.2, seed=401)
+        sp.put(s.ellipse(12.5, 19.6, 6.5, 1.4) & body & ~edge(body), RAMPS[belly][3])
+        _pet_marks(sp, kind, body, 12.5, 13)
+        tail = s.line([(4.5, 18), (7, 20.6), (15, 20.8), (18, 19.5)], 3 if kind == "raccoon" else 2)
+        sp.fill(tail, look["tail"], mode="hcyl", bias=0.05)
         if kind == "raccoon":
-            sp.put(s.rect(19.5, 15.6, 25.5, 17.2) & head, RAMPS["black"][2])
-            sp.put(s.line([(20.5, 16.5), (24.5, 16.5)], 0.35), OUTLINE)
+            for x in (8, 12, 16):
+                sp.put(tail & s.rect(x, 0, x + 1.4, 22) & ~edge(tail), RAMPS["black"][2])
+        hx, hy = 20.5, 14.8
+        _pet_head(sp, kind, look, hx, hy, asleep=True)
         return sp
     sit = pose == "sit"
     step = {"sit": 0, "run0": 1, "run1": -1}[pose]
     if sit:
-        body = s.poly([(9, 21), (8, 14), (12, 9), (17, 9.5), (19, 15), (19, 21)])
-        legs = s.rect(15, 15, 17, 21.5) | s.rect(17.5, 15, 19.5, 21.5)
-        tail = s.line([(9, 20), (4, 19), (3, 15)], 1.8) if kind != "raccoon" else s.line([(9, 19.5), (2.5, 19.5)], 2.6)
-        head_at = (18.5, 7.5)
+        body = s.ellipse(10.5, 16.8, 5.8, 4.4) | s.ellipse(14.5, 13.8, 3.8, 5.2)
+        tail_pts = [(6, 20), (2.5, 19.5), (2, 15.5)] if kind != "raccoon" else [(6, 19.6), (1.5, 18.5)]
+        far = s.rect(13.2, 15, 15, 21.2, r=0.6)
+        near = s.rect(15.6, 15, 17.6, 21.3, r=0.6)
+        hx, hy = 17.2, 8
     else:
-        body = s.ellipse(13, 13, 8.5, 4.2)
-        legs = s.empty()
-        for x, d in ((7, 1), (9.5, -1), (16.5, 1), (19, -1)):
-            reach = 2.5 * step * d
-            legs |= s.line([(x, 15), (x + reach, 20.5)], 1.5)
-        tail = s.line([(5, 12), (1.8, 9 + step), (1.5, 6.5 + step)], 1.8) if kind != "raccoon" else \
-            s.line([(5, 12.5), (1.2, 13.5 + step)], 2.6)
-        head_at = (22, 9 + (0.5 if step else 0))
-    sp.fill(tail, look["tail"], mode="flat", bias=-0.05)
+        body = s.ellipse(12.5, 13.6, 8, 4.3)
+        reach = 2.6 * step
+        far = s.line([(17, 15.5), (18.5 + reach, 20.6)], 2) | s.line([(8.5, 15.5), (7 - reach, 20.6)], 2)
+        near = s.line([(18.6, 15.5), (19.5 + reach * 0.4, 20.6)], 2) | s.line([(6.6, 15.5), (5.5 - reach * 0.4, 20.6)], 2)
+        tail_pts = {"dog": [(5, 12), (2.4, 9.5), (2.6, 6 + step)],
+                    "cat": [(5, 12.5), (1.8, 11), (1.6, 7.5), (3, 5 + step)],
+                    "raccoon": [(5, 12.5), (0.8, 11.5 + step)]}[kind]
+        hx, hy = 21.2, 9.4 + (0.6 if step < 0 else 0)
+    tail = s.line(tail_pts, 3 if kind == "raccoon" else 2)
+    sp.fill(far, coat, mode="vcyl", bias=-0.35)
+    _pet_paws(sp, far, kind, look)
+    sp.fill(tail, look["tail"], mode="vcyl", bias=0.05, texture=0.2, seed=403)
     if kind == "raccoon":
-        for x0 in (1.5, 3.5, 5.5) if not sit else (3.5, 5.5, 7.5):
-            core = s.line([(9, 19.5), (2.5, 19.5)] if sit else [(5, 12.5), (1.2, 13.5 + step)], 1.6)
-            sp.put(s.rect(x0, 0, x0 + 1, 22) & core, RAMPS["black"][2])
-    sp.fill(legs, coat, mode="flat", bias=-0.2)
-    sp.fill(body, coat, mode="vcyl", bias=0.05, texture=0.25, seed=401)
-    sp.put(s.ellipse(13 if not sit else 15, 15.5 if not sit else 17, 5, 1.6) & body, RAMPS[belly][3])
-    hx, hy = head_at
-    head = s.circle(hx, hy, 4.2)
-    snout = s.ellipse(hx + 3.6, hy + 1.3, 2.6 if kind == "dog" else 1.8, 1.8)
-    sp.fill(head | snout, coat, mode="vcyl", bias=0.05)
-    _pet_ears(sp, kind, look, hx - 1, hy - 3.4)
-    if kind == "raccoon":
-        sp.put(s.rect(hx - 2.5, hy - 1.2, hx + 3, hy + 0.8) & head, RAMPS["black"][2])
-    sp.put(s.ellipse(hx + 3.6, hy + 2.4, 1.6, 0.7) & snout, RAMPS[belly][3])
-    sp.px([(int(hx + 1.5) * 1, int(hy - 0.5))], "ffffff" if kind == "raccoon" else OUTLINE)
-    sp.px([(int(hx + 5.8), int(hy + 0.8))], OUTLINE)
-    if kind == "dog":
-        sp.put(s.rect(hx - 3.6, hy + 3, hx + 0.5, hy + 4.4), "d6404c")  # a red collar
+        for x in (1.5, 3.5) if not sit else (2.5, 4.5):
+            sp.put(tail & s.rect(x, 0, x + 1, 22) & ~edge(tail), RAMPS["black"][2])
+    else:
+        tip = s.circle(*tail_pts[-1], 1.2) & tail & ~edge(tail)
+        sp.put(tip, RAMPS[belly][3] if kind == "dog" else RAMPS[coat][3])
+    sp.fill(body, coat, radius=4, bias=0.1, texture=0.2, seed=401)
+    under = s.ellipse(12.5, 17.2, 5.5, 1.5) if not sit else s.ellipse(15, 15.5, 2.2, 3.6)
+    sp.put(under & body & ~edge(body), RAMPS[belly][3])
+    _pet_marks(sp, kind, body, 12 if not sit else 10.5, 10.5 if not sit else 13)
+    sp.fill(near, coat, mode="vcyl", bias=0.05)
+    _pet_paws(sp, near, kind, look)
+    _pet_head(sp, kind, look, hx, hy)
     return sp
 
 
-def _pet_ears(sp, kind, look, x, y, flat=False):
+def _pet_paws(sp, legs, kind, look):
+    """Paws: the bottom two rows of each leg, a shade lighter (black for the raccoon)."""
     s = sp.s
-    if kind == "dog":
-        ear = s.poly([(x - 1.5, y + 1), (x + 1.8, y), (x + 1, y + 5.5), (x - 1.5, y + 4.5)])
-        sp.fill(ear, look["ear"], mode="flat", bias=-0.15)
+    paws = legs & s.below(19.5) & ~edge(legs, s.above(19.5) | ~legs)
+    sp.put(legs & s.below(19.6), RAMPS["black"][2] if kind == "raccoon" else RAMPS[look["belly"]][2])
+    sp.put(edge(legs) & s.below(19.6), OUTLINE)
+
+
+def _pet_marks(sp, kind, body, x, y):
+    """Markings on the back: the cat's stripes, the dog's patch, the raccoon's dark saddle."""
+    s = sp.s
+    inner = body & ~edge(body)
+    if kind == "cat":
+        for dx in (-3, 0, 3):
+            sp.put(s.line([(x + dx, y), (x + dx - 0.6, y + 2.6)], 1) & inner, RAMPS["orange"][1])
+    elif kind == "dog":
+        sp.put(s.ellipse(x - 1.5, y + 0.8, 3, 1.8) & inner, RAMPS["brown"][2])
     else:
-        lift = 1.0 if flat else 0.0
-        for dx in (0, 3.5):
-            sp.fill(s.poly([(x - 1.5 + dx, y + 2.5 + lift), (x + dx, y - 1.5 + lift), (x + 1.8 + dx, y + 2.5 + lift)]),
-                    look["ear"], mode="flat", bias=-0.1)
+        sp.put(s.ellipse(x, y + 0.2, 5, 1.4) & inner, RAMPS["steel"][1])
+
+
+def _pet_head(sp, kind, look, hx, hy, asleep=False):
+    s = sp.s
+    coat, belly = look["coat"], look["belly"]
+    # Ears behind the head first.
+    if kind == "cat":
+        for bx, bias in ((hx - 2.8, -0.25), (hx + 1.2, 0.05)):
+            ear = s.poly([(bx - 2, hy - 2.4), (bx, hy - 7), (bx + 2, hy - 2.4)])
+            sp.fill(ear, coat, mode="flat", bias=bias)
+            sp.px([(int(bx), int(hy - 4))], RAMPS["pink"][2])
+    elif kind == "raccoon":
+        for ex, ey in ((hx - 2.4, hy - 4), (hx + 1.6, hy - 4.4)):
+            sp.fill(s.circle(ex, ey, 1.8), "black", radius=1, bias=0.2)
+            sp.px([(int(ex), int(ey - 1))], RAMPS["white"][3])
+    head = s.circle(hx, hy, 4.6)
+    snout_len = 3 if kind == "dog" else 2.2
+    snout = s.ellipse(hx + 3.4, hy + 1.6, snout_len, 2)
+    sp.fill(head | snout, coat, radius=3, bias=0.15)
+    sp.put(snout & ~edge(head | snout) & s.below(hy + 1), RAMPS[belly][3])
+    nose_x = int(hx + 3.4 + snout_len - 0.6)
+    sp.px([(nose_x, int(hy + 0.8))], OUTLINE)
+    if kind == "raccoon":
+        mask = s.ellipse(hx + 1, hy - 0.2, 3.6, 1.5) & head
+        sp.put(mask & ~edge(head), RAMPS["black"][2])
+        sp.put(s.rect(hx - 1, hy - 2.6, hx + 3, hy - 1.7) & head & ~edge(head), RAMPS["white"][3])
+    if kind == "cat":
+        sp.px([(int(hx - 1), int(hy - 3)), (int(hx), int(hy - 3.5)), (int(hx + 1), int(hy - 3))], RAMPS["orange"][1])
+    ex, ey = int(hx + 1), int(hy - 1)
+    if asleep:
+        sp.px([(ex - 1, ey + 1), (ex, ey + 2), (ex + 1, ey + 1)], OUTLINE)
+    else:
+        sp.px([(ex, ey), (ex + 1, ey), (ex, ey + 1), (ex + 1, ey + 1)], OUTLINE)
+        sp.px([(ex + 1, ey)], WHITE)
+    sp.px([(ex - 1, ey + 2)], RAMPS["pink"][3])
+    if kind == "dog":
+        # A floppy ear over the back of the head, and a red collar with a tag.
+        ear = s.poly([(hx - 3.4, hy - 3.2), (hx - 0.4, hy - 4.8), (hx + 0.2, hy - 3), (hx - 1, hy + 2), (hx - 3.2, hy + 1)])
+        sp.fill(ear, look["ear"], mode="vcyl", bias=-0.05)
+        if not asleep:
+            collar = s.line([(hx - 3.6, hy + 3), (hx + 0.5, hy + 4.4)], 2)
+            sp.fill(collar, "red", mode="flat", bias=0.1)
+            sp.px([(int(hx - 1), int(hy + 5))], RAMPS["gold"][4])
 
 
 def main():

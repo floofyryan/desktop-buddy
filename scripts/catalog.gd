@@ -503,6 +503,7 @@ const ACHIEVEMENTS := [
 	{id = "throws_25", name = "Frequent Flyer", desc = "Throw your buddy 25 times", stat = "throws", goal = 25, feet = 1500},
 	{id = "goal_7", name = "Goal Getter", desc = "Meet your daily goal 7 days in a row", stat = "goal_streak", goal = 7, feet = 10000},
 	{id = "roadside_25", name = "Roadside Regular", desc = "Have 25 roadside adventures", stat = "roadside", goal = 25, feet = 5000},
+	{id = "challenges_10", name = "Beat the Clock", desc = "Win 10 typing challenges on the road", stat = "challenges", goal = 10, feet = 7500},
 	{id = "items_15", name = "Collector", desc = "Unlock 15 items", stat = "items_owned", goal = 15, feet = 10000},
 	{id = "trip_1", name = "End of the Trail", desc = "Drive all of Route 66, Chicago to Santa Monica", stat = "drove_route66", goal = 1, feet = 25000},
 	{id = "trip_2", name = "Coast to the Sound", desc = "Drive the Pacific Coast Highway, Santa Monica to Seattle", stat = "drove_pacific", goal = 1, feet = 50000},

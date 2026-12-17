@@ -253,6 +253,18 @@ func _ready() -> void:
 	GameState.typing_record.connect(func(wpm): _celebrate("New record: %d words a minute!" % wpm, "achievement"))
 	GameState.goal_halfway.connect(func(): say("Halfway to today's goal!", 3.0))
 	GameState.town_reached.connect(_on_town_reached)
+	GameState.challenge_started.connect(func(_id): Sfx.play("horn"))
+	GameState.challenge_ended.connect(_on_challenge_ended)
+	GameState.road_works_changed.connect(func(on: bool):
+		if on:
+			say("Road works ahead! Slow going for a bit.", 4.0)
+			Sfx.play("horn")
+		elif GameState.settings.chatty:
+			say("Past the road works. Open road again!", 3.0))
+	GameState.dish_eaten.connect(func(dish: Dictionary, first: bool):
+		get_tree().create_timer(DINER_AFTER).timeout.connect(_on_dish_eaten.bind(dish, first)))
+	# At the turn of the year, once: your year in review is ready.
+	get_tree().create_timer(REVIEW_TOLD_AFTER).timeout.connect(_tell_review)
 	GameState.companion_befriended.connect(func(pet: Dictionary, level: int):
 		get_tree().create_timer(3.0).timeout.connect(_on_companion_befriended.bind(pet, level)))
 	GameState.souvenir_found.connect(func(souvenir):
@@ -333,6 +345,7 @@ func _process(delta: float) -> void:
 	_pet_rub = maxf(_pet_rub - PET_DECAY * delta, 0.0)
 	_companion_hop = maxf(_companion_hop - delta * 2.5, 0.0)
 	_update_trick(delta)
+	_dish_time = maxf(_dish_time - delta, 0.0)
 	_pet_cooldown -= delta
 	GameState.window_position = pos
 
@@ -981,6 +994,93 @@ func _spawn_here(at: Vector2, vel: Vector2, color: Color, life: float, size: flo
 			gravity = gravity, front = true, glow = glow})
 
 
+func _on_challenge_ended(id: String, won: bool) -> void:
+	var it: Dictionary = Challenges.ALL[id]
+	if won:
+		_celebrate("%s Your next %d keys count double!" % [it.won, Challenges.REWARD_KEYS], "achievement")
+	else:
+		say(it.lost)
+		Sfx.play("nope")
+
+
+## The typing challenge on now: what it is, a bar for how far along you
+## are, and the keys and seconds left.
+func _draw_challenge() -> void:
+	var it: Dictionary = Challenges.ALL[GameState.challenge.id]
+	var font: Font = FONT
+	var now := Time.get_ticks_msec() / 1000.0
+	var left := maxi(0, ceili(GameState.challenge.ends - now))
+	var title: String = it.title.to_upper()
+	var detail := "%d of %d keys · %ds" % [GameState.challenge.done, it.keys, left] if it.keys > 0 \
+			else "keep going! %ds · no stopping" % left
+	var width := maxf(font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x,
+			font.get_string_size(detail, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x) + 20.0
+	var window_width := ART_SIZE.x * SCALE
+	var size := Vector2(minf(maxf(width, 150.0), window_width - 4.0), 40.0)
+	var head := _head_position() * SCALE
+	# Up at the top of the window, clear of anything your buddy says.
+	var box := Rect2(Vector2(clampf(head.x - size.x / 2.0, 2.0, window_width - size.x - 2.0), 4.0), size)
+	# Hurry: it flashes in its last five seconds.
+	var hurry := left <= 5 and int(now * 4.0) % 2 == 0
+	_odometer_style.bg_color = Color(OUTLINE, 0.92)
+	_odometer_style.border_color = Color("ff6a3a") if hurry else UiTheme.GOLD
+	draw_style_box(_odometer_style, box)
+	draw_string(font, box.position + Vector2(0, 14), title, HORIZONTAL_ALIGNMENT_CENTER, box.size.x, 12, UiTheme.GOLD)
+	var bar := Rect2(box.position + Vector2(8, 19), Vector2(box.size.x - 16, 6))
+	draw_rect(bar, Color(1, 1, 1, 0.15))
+	draw_rect(Rect2(bar.position, Vector2(bar.size.x * GameState.challenge_progress(now), bar.size.y)), UiTheme.GREEN)
+	draw_string(font, box.position + Vector2(0, 36), detail, HORIZONTAL_ALIGNMENT_CENTER, box.size.x, 11,
+			Color(1, 1, 1, 0.85))
+
+
+## How long after reaching a stop your buddy tells of its diner, and how
+## long the dish shows by their head.
+const DINER_AFTER := 7.0
+const DISH_SHOWN := 6.0
+var _dish: Texture2D
+var _dish_time := 0.0
+
+
+func _on_dish_eaten(dish: Dictionary, first: bool) -> void:
+	var stop := Route.find(dish.stop)
+	_dish = load("res://art/food/%s.png" % dish.id) if ResourceLoader.exists("res://art/food/%s.png" % dish.id) else null
+	_dish_time = DISH_SHOWN
+	if first:
+		say("Diner stop in %s: %s! Yum. It's on the menu board in the garage now." % [stop.get("name", ""), dish.name],
+				DISH_SHOWN)
+		Sfx.play("coin")
+	else:
+		say("Back at the diner in %s: %s again!" % [stop.get("name", ""), dish.name], DISH_SHOWN)
+	Sfx.play("munch")
+
+
+## The dish your buddy's tucking into, by their head, after a diner stop.
+func _draw_dish() -> void:
+	if _dish == null or _dish_time <= 0.0:
+		return
+	var head := _head_position()
+	var bob := sin(anim_time * 5.0) * 0.5
+	var size := _dish.get_size() / ART_RES
+	var at := Vector2(head.x + (6.0 if facing >= 0.0 else -6.0 - size.x), head.y - size.y - 2.0 + bob)
+	at.x = clampf(at.x, 0.0, ART_SIZE.x - size.x)
+	at.y = maxf(at.y, 0.0)
+	var fade := clampf(_dish_time / 0.5, 0.0, 1.0)
+	draw_texture_rect(_dish, Rect2(at * SCALE, size * SCALE), false, Color(1, 1, 1, fade))
+
+
+## How long after starting your buddy tells you your year in review is ready.
+const REVIEW_TOLD_AFTER := 30.0
+
+
+func _tell_review() -> void:
+	var year := GameState.review_due()
+	if year == 0 or GameState.review_told >= year:
+		return
+	GameState.review_told = year
+	GameState.save_game()
+	_celebrate("Your %d in review is ready! It's pinned to the calendar in the garage." % year, "achievement")
+
+
 ## You and your companion are better friends: it says so, and wears what it's earned.
 func _on_companion_befriended(pet: Dictionary, level: int) -> void:
 	var it: Dictionary = Companion.LEVELS[level]
@@ -1275,7 +1375,10 @@ func _draw() -> void:
 	if _flash > 0.0:
 		draw_rect(Rect2(Vector2.ZERO, ART_SIZE * SCALE), Color(1, 1, 1, 0.55 * _flash))
 	_draw_text_particles()
-	if _town_sign_time > 0.0:
+	_draw_dish()
+	if not GameState.challenge.is_empty():
+		_draw_challenge()  # in the odometer's place
+	elif _town_sign_time > 0.0:
 		_draw_town_sign()  # in the odometer's place
 	else:
 		_draw_odometer()

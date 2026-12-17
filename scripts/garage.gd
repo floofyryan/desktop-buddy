@@ -910,10 +910,27 @@ func go_to_place(place: String) -> void:
 			vehicles = [TAB_VEHICLES, 0], paint = [TAB_VEHICLES, 1], collection = [TAB_COLLECTION, 0],
 			photos = [TAB_COLLECTION, 3], awards = [TAB_AWARDS, 0], stats = [TAB_STATS, 0],
 			settings = [TAB_SETTINGS, 0]}
+	if place == "review":
+		# The year just gone, to look back on.
+		Sfx.play("paper")
+		go_to([TAB_STATS, 3])
+		_show_year(GameState.review_due())
+		return
 	if not to.has(place):
 		return
 	Sfx.play("paper")
 	go_to(to[place])
+
+
+## Shows the year in review for `year` (if there's one), on the Year page.
+func _show_year(year: int) -> void:
+	if year <= 0 or _year_card == null:
+		return
+	_year_card.year = year
+	_year_card.queue_redraw()
+	for i in _year_picker.item_count:
+		if _year_picker.get_item_id(i) == year:
+			_year_picker.select(i)
 
 
 ## A strip under the trip summary on holidays, saying what's out by the road.
@@ -2218,7 +2235,7 @@ func _refresh_choices(hovered_slot := "", hovered := {}) -> void:
 
 ## An album of the postcards from the trip's big stops.
 func _build_postcards_tab(tab: VBoxContainer) -> void:
-	var pages := _sub_pages(tab, ["Postcards", "Road signs", "Souvenirs", "Photos"])
+	var pages := _sub_pages(tab, ["Postcards", "Road signs", "Souvenirs", "Photos", "Diner menu"])
 	var list: VBoxContainer = pages[0]
 	var top := HBoxContainer.new()
 	top.add_theme_constant_override("separation", 10)
@@ -2271,6 +2288,15 @@ func _build_postcards_tab(tab: VBoxContainer) -> void:
 	_build_road_signs(pages[1])
 	_build_souvenirs(pages[2])
 	_build_photos(pages[3])
+	var note := _dim_label("Some of the big stops have a diner, and your buddy pulls in for a bite of what the "
+			+ "place is known for. Every dish you've had is chalked up here; hover over one to read about it.")
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	pages[4].add_child(note)
+	var board := MenuBoard.new()
+	board.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	pages[4].add_child(board)
+	pages[4].visibility_changed.connect(board.queue_redraw)
+	GameState.dish_eaten.connect(func(_d, _f): board.queue_redraw())
 
 
 ## The photos you've taken on the road, newest first.
@@ -2917,7 +2943,7 @@ func _build_stats_tab(tab: VBoxContainer) -> void:
 	grid.add_theme_constant_override("h_separation", 24)
 	list.add_child(grid)
 	for key in ["Keys today", "Best day", "Streak", "All-time keys", "Typing speed today", "Typing speed this week", "Fastest minute", "Feet per key", "Feet travelled", "Miles travelled", "Trips completed", "Top speed",
-			"Throws", "Roadside stops", "Items unlocked", "Achievements"]:
+			"Throws", "Roadside stops", "Challenges won", "Items unlocked", "Achievements"]:
 		grid.add_child(_dim_label(key))
 		var value := Label.new()
 		grid.add_child(value)
@@ -3103,6 +3129,8 @@ func _build_settings_tab(tab: VBoxContainer) -> void:
 	_add_heading(list, "Trip")
 	_setting_box(list, "paused", "Pause the trip (typing doesn't move you)")
 	_setting_box(list, "roadside", "Roadside adventures")
+	_setting_box(list, "challenges", "Typing challenges on the road now and then (win one and your next keys count double)")
+	_setting_box(list, "traffic", "Traffic, hitchhikers and farm stands along the road")
 	_setting_box(list, "weather", "Weather on the road (rain, snow in winter, desert heat)")
 	_setting_box(list, "stop_card", "Show a card by the buddy at each stop (postcard, unlocks, the road ahead)")
 	_setting_box(list, "town_signs", "Show a town's sign as you pass through it")
@@ -3725,6 +3753,7 @@ func _refresh_stats() -> void:
 		"Top speed": GameState.COMBO_NAMES[GameState.stats.max_combo] if GameState.stats.max_combo > 0 else "-",
 		"Throws": Fmt.with_commas(GameState.stats.throws),
 		"Roadside stops": Fmt.with_commas(GameState.stats.roadside),
+		"Challenges won": Fmt.with_commas(GameState.stats.challenges),
 		"Items unlocked": str(GameState.stat_value("items_owned")),
 		"Achievements": "%d / %d" % [GameState.achievements.size(), Catalog.ACHIEVEMENTS.size()],
 	}
@@ -4060,11 +4089,12 @@ class YearCard extends Control:
 				_date(review.best_day)]
 		var numbers := [
 			["Keys typed", Fmt.with_commas(review.keys)],
+			["Fastest minute", "–" if review.fastest == 0 else "%d words a minute" % review.fastest],
 			["Miles on the road", Fmt.with_commas(miles)],
 			["Towns passed", Fmt.with_commas(review.stops)],
 			["Trips finished", Fmt.with_commas(review.trips) + (", %d new" % review.new_trips.size() if not review.new_trips.is_empty() else "")],
 			["Postcards", Fmt.with_commas(review.postcards)],
-			["Souvenirs", Fmt.with_commas(review.souvenirs)],
+			["Souvenirs · photos", "%s · %s" % [Fmt.with_commas(review.souvenirs), Fmt.with_commas(review.photos)]],
 			["Longest streak", "–" if review.streak == 0 else ("1 day" if review.streak == 1 else "%d days" % review.streak)],
 			["Best day", best],
 			["Favourite ride", _ride(review)],
@@ -4073,7 +4103,7 @@ class YearCard extends Control:
 			var at := Vector2(20 + (i % 2) * 180, 96 + (i / 2) * 44)
 			draw_string(font, at, numbers[i][0], HORIZONTAL_ALIGNMENT_LEFT, -1, 12, UiTheme.DIM_TEXT)
 			var big: String = numbers[i][1]
-			var long := i >= 7
+			var long := i >= 8 or i == 1
 			draw_string(bold, at + Vector2(0, 20), big, HORIZONTAL_ALIGNMENT_LEFT, 175 if i % 2 == 0 else 270,
 					18 if not long else 14, UiTheme.TEXT)
 		# A bar for each month, the busiest in gold.
@@ -4549,3 +4579,78 @@ class KeyShortcuts extends Node:
 		var owner_control := get_viewport().gui_get_focus_owner()
 		if owner_control and not (owner_control is LineEdit or owner_control is SpinBox):
 			get_viewport().gui_release_focus()
+
+
+## The diner menu board: a chalkboard in a wooden frame with every dish
+## from the diners along the way (Diners), the ones you've had chalked up
+## with their picture and where, the rest still to try.
+class MenuBoard extends Control:
+	const COLUMNS := 2
+	const ROW := 46.0
+	const TOP := 78.0
+	const WIDTH := 760.0
+	const CHALK := Color("eef0e6")
+	const CHALK_DIM := Color(0.93, 0.94, 0.9, 0.35)
+	const BOARD := Color("2f4a3a")
+	const FRAME := Color("8a5a34")
+	var _pictures := {}  # dish id -> texture (kept, so they aren't freed before they're drawn)
+
+	func _ready() -> void:
+		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		var rows := ceili(Diners.DISHES.size() / float(COLUMNS))
+		custom_minimum_size = Vector2(WIDTH, TOP + rows * ROW + 26.0)
+		tooltip_text = " "  # each dish says its own (_get_tooltip)
+		for dish in Diners.all():
+			_pictures[dish.id] = load("res://art/food/%s.png" % dish.id)
+
+	func _cell(i: int) -> Rect2:
+		var col_w := (WIDTH - 48.0) / COLUMNS
+		return Rect2(24.0 + (i % COLUMNS) * col_w, TOP + (i / COLUMNS) * ROW, col_w - 12.0, ROW - 4.0)
+
+	func _get_tooltip(at: Vector2) -> String:
+		var all := Diners.all()
+		for i in all.size():
+			if _cell(i).has_point(at):
+				var dish: Dictionary = all[i]
+				var stop := Route.find(dish.stop)
+				if not GameState.dishes.has(dish.id):
+					return "Still to try: served at the diner in %s (%s)." % [Route.label(stop), Route.trip_of(stop).name]
+				var had: Dictionary = GameState.dishes[dish.id]
+				return "%s\n%s\nFirst had in %s on %s%s." % [dish.name, dish.about, Route.label(stop),
+						Fmt.date_text(had.day), "" if had.times < 2 else ", %d times since" % had.times]
+		return ""
+
+	func _draw() -> void:
+		var font: Font = UiTheme.FONT
+		var bold: Font = UiTheme.FONT_BOLD
+		var r := Rect2(Vector2.ZERO, size)
+		draw_rect(r, FRAME.darkened(0.35))
+		draw_rect(r.grow(-3), FRAME)
+		draw_rect(Rect2(r.position + Vector2(3, 3), Vector2(r.size.x - 6, 3)), FRAME.lightened(0.25))
+		var board := r.grow(-12)
+		draw_rect(board, BOARD)
+		# Smudges of old chalk.
+		for k in 9:
+			var at := board.position + Vector2(fmod(k * 173.0, board.size.x), fmod(k * 97.0 + 40.0, board.size.y))
+			draw_circle(at, 18.0 + (k % 3) * 8.0, Color(1, 1, 1, 0.025))
+		var all := Diners.all()
+		var had := all.filter(func(dish): return GameState.dishes.has(dish.id)).size()
+		draw_string(bold, Vector2(0, 46), "~ DINER MENU ~", HORIZONTAL_ALIGNMENT_CENTER, size.x, 26, CHALK)
+		draw_string(font, Vector2(0, 66), "%d of %d tried" % [had, all.size()], HORIZONTAL_ALIGNMENT_CENTER, size.x, 13,
+				CHALK_DIM if had == 0 else Color(CHALK, 0.7))
+		for i in all.size():
+			var dish: Dictionary = all[i]
+			var cell := _cell(i)
+			var tried: bool = GameState.dishes.has(dish.id)
+			var picture: Texture2D = _pictures.get(dish.id)
+			if picture:
+				draw_texture_rect(picture, Rect2(cell.position + Vector2(0, (cell.size.y - 32.0) / 2.0), Vector2(32, 32)),
+						false, Color.WHITE if tried else Color(0.1, 0.18, 0.14, 0.8))
+			var stop := Route.find(dish.stop)
+			var text_x := cell.position.x + 40.0
+			draw_string(bold if tried else font, Vector2(text_x, cell.position.y + 18), dish.name if tried else "? ? ?",
+					HORIZONTAL_ALIGNMENT_LEFT, cell.size.x - 44.0, 15, CHALK if tried else CHALK_DIM)
+			draw_string(font, Vector2(text_x, cell.position.y + 35), Route.label(stop), HORIZONTAL_ALIGNMENT_LEFT,
+					cell.size.x - 44.0, 12, Color(CHALK, 0.6) if tried else CHALK_DIM)
+		# A stick of chalk on the ledge.
+		draw_rect(Rect2(size.x - 70, size.y - 11, 28, 5), CHALK)

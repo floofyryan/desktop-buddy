@@ -27,6 +27,7 @@ const KINDS := {
 	goal_streak = [Color("6b9a3c"), "target"],
 	weeks = [Color("4f9a8c"), "calendar"],
 	roadside = [Color("c98a2e"), "sign"],
+	challenges = [Color("d06a2a"), "bolt"],
 	items_owned = [Color("8a5cc2"), "gift"],
 	trips_seen = [Color("c49a2a"), "star"],
 	states = [Color("3d8f6a"), "pin"],

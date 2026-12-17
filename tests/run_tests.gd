@@ -44,6 +44,7 @@ func check(ok: bool, what: String) -> void:
 func fresh() -> Node:
 	var state: Node = _game_state.new()
 	state.save_path = TEST_SAVE
+	state._keys_to_works = 1 << 40
 	for ach in Catalog.ACHIEVEMENTS:
 		state.achievements[ach.id] = true
 	return state
@@ -401,6 +402,22 @@ func test_roadside_event() -> void:
 	state._keys_to_event = 1
 	state.add_keys(5)
 	check(events.size() == 1, "none when they're switched off")
+	state.free()
+	# Road works slow you down for a while, then the road's clear again.
+	state = fresh()
+	state.settings.roadside = true
+	var works := []
+	state.road_works_changed.connect(func(on): works.append(on))
+	state._keys_to_works = 10
+	state.add_keys(10)
+	check(works == [true] and state.road_works == state.WORKS_KEYS, "road works start: %s" % [works])
+	var before: int = state.feet
+	state.add_keys(100)
+	var slowed: int = state.feet - before
+	check(slowed == int(100 * state.stride() * state.WORKS_PACE) or slowed == int(100 * state.stride() * state.WORKS_PACE) + 1,
+			"slow going through the works: %d" % slowed)
+	state.add_keys(state.WORKS_KEYS)
+	check(works == [true, false] and state.road_works == 0, "and then they're done: %s" % [works])
 	state.free()
 	# Some only happen at their time of year.
 	var october := {}
@@ -1435,6 +1452,53 @@ func test_companions() -> void:
 	check(reloaded.feet_with("pet_dog") == state.feet_with("pet_dog"), "the miles together are saved")
 	check(reloaded.bowl_level() == 0.0, "and so is the empty bowl")
 	reloaded.free()
+	# Every diner dish is served at a big stop, once each, and has its picture;
+	# reaching the stop has your buddy try it, and it's kept.
+	var served := {}
+	for dish in Diners.all():
+		var stop := Route.find(dish.stop)
+		check(not stop.is_empty() and stop.get("major", false), "%s is served at a big stop" % dish.id)
+		check(not served.has(dish.stop), "one dish at %s" % dish.stop)
+		served[dish.stop] = true
+		check(ResourceLoader.exists("res://art/food/%s.png" % dish.id), "%s has a picture" % dish.id)
+	for trip in Route.TRIPS:
+		check(Diners.all().any(func(dish): return Route.trip_of(Route.find(dish.stop)).id == trip.id), "%s has a diner" % trip.id)
+	var eaten := []
+	state.dish_eaten.connect(func(dish, first): eaten.append([dish.id, first]))
+	state.add_feet(Route.feet_at(Route.find("albuquerque")) - state.trip_at + 5)
+	check(eaten.has(["green_chile_stew", true]), "green chile stew in Albuquerque: %s" % [eaten])
+	check(state.dishes.has("green_chile_stew"), "and it's on the menu")
+	# Typing challenges: type enough in time, or keep going without stopping.
+	var ended := []
+	state.challenge_ended.connect(func(id, won): ended.append([id, won]))
+	var boost_before: int = state.boost_keys
+	state.start_challenge("hill", 0.0)
+	state._challenge_keys(60, 5.0)
+	check(not state.challenge.is_empty() and is_equal_approx(state.challenge_progress(5.0), 0.5), "halfway up the hill")
+	state._challenge_keys(70, 10.0)
+	check(ended.back() == ["hill", true] and state.challenge.is_empty(), "over the top: %s" % [ended])
+	check(state.boost_keys == boost_before + Challenges.REWARD_KEYS and state.stats.challenges == 1, "and the next keys count double")
+	state.start_challenge("storm", 0.0)
+	state._challenge_keys(100, 10.0)
+	state.update_challenge(61.0)
+	check(ended.back() == ["storm", false] and state.stats.challenges == 1, "too slow for the storm")
+	state.start_challenge("tunnel", 0.0)
+	for t in range(1, 41, 2):
+		state._challenge_keys(5, float(t))
+	state.update_challenge(41.0)
+	check(ended.back() == ["tunnel", true], "through the tunnel without stopping: %s" % [ended])
+	state.start_challenge("tunnel", 0.0)
+	state._challenge_keys(5, 1.0)
+	state.update_challenge(5.0)
+	check(ended.back() == ["tunnel", false], "stalled in the tunnel")
+	for id in Challenges.ALL:
+		check(Challenges.text(id).length() > 10 and Challenges.ALL[id].seconds > 0, "%s says what to do" % id)
+	# The year in review is due at the turn of the year, for a year you drove in.
+	var year := int(state.today().left(4))
+	check(state.review_due("%d-12-27" % year) == year, "the year in review is due after Christmas")
+	check(state.review_due("%d-01-03" % (year + 1)) == year, "and into the new year")
+	check(state.review_due("%d-06-10" % year) == 0, "but not in June")
+	check(state.review_due("%d-12-27" % (year - 5)) == 0, "nor for a year you didn't drive in")
 	# Every companion has a trick, a head to wear things on in each picture,
 	# and its moves all take time.
 	for item in catalog.PETS:

@@ -430,8 +430,10 @@ func set_picking(on: bool) -> void:
 
 ## The hotspots: [kind, rect, place, tip].
 static func hotspots() -> Array:
+	var review := GameState.review_due()
 	return [
-		["calendar", CALENDAR, "stats", "Calendar: your typing stats, daily goal, journal and year in review"],
+		["calendar", CALENDAR, "review", "Calendar: your %d in review is ready! Click to look back on your year" % review]
+				if review else ["calendar", CALENDAR, "stats", "Calendar: your typing stats, daily goal, journal and year in review"],
 		["trophies", TROPHIES, "awards", "Trophy board: the awards you've earned and the ones to go for"],
 		["mirror", MIRROR, "buddy", "Mirror: change how your buddy looks"],
 		["hooks", HOOKS, "outfits", "Coat hooks: hats, outfits and extras to wear"],
@@ -1513,6 +1515,22 @@ func _draw_calendar() -> void:
 			draw_line(box.position + Vector2(3, 7), box.position + Vector2(8, 0), UiTheme.GREEN.darkened(0.2), 2.0)
 	if not _pixel:
 		draw_circle(Vector2(r.get_center().x, r.position.y - 2), 2.5, Color("9a9a9a"))
+	# At the turn of the year, a gold ribbon pinned across it: your year in review.
+	var review := GameState.review_due()
+	if review:
+		var band := Rect2(r.position.x - 6, r.end.y - 21, r.size.x + 12, 17)
+		draw_rect(Rect2(band.position + Vector2(2, 2), band.size), Color(0, 0, 0, 0.3))
+		draw_colored_polygon(PackedVector2Array([band.position, band.position + Vector2(-6, band.size.y / 2.0),
+				Vector2(band.position.x, band.end.y)]), UiTheme.GOLD.darkened(0.3))
+		draw_colored_polygon(PackedVector2Array([Vector2(band.end.x, band.position.y),
+				Vector2(band.end.x + 6, band.position.y + band.size.y / 2.0), band.end]), UiTheme.GOLD.darkened(0.3))
+		draw_rect(band, UiTheme.GOLD)
+		draw_rect(Rect2(band.position, Vector2(band.size.x, 2)), UiTheme.GOLD.lightened(0.4))
+		draw_string(font, Vector2(band.position.x, band.end.y - 4), "%d IN REVIEW" % review, HORIZONTAL_ALIGNMENT_CENTER,
+				band.size.x, 11, Color("3b2a1e"))
+		var star := Vector2(r.end.x - 4, r.position.y + 4)
+		draw_circle(star, 5.0, UiTheme.GOLD)
+		draw_circle(star, 2.0, Color.WHITE)
 
 
 func _draw_trophies() -> void:

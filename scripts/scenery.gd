@@ -338,6 +338,8 @@ var _sign := "sign66"
 var _time := 0.0
 var _month := 1
 var _thunder_beat := -1
+var _traffic := Traffic.new()
+var _works := 0.0  ## how far the road works have come in (0 to 1)
 
 
 ## The local time in hours (14.5 is half past two in the afternoon).
@@ -496,6 +498,7 @@ func advance(steps: float, facing: float) -> void:
 
 func update(delta: float) -> void:
 	_shown_drift = lerpf(_shown_drift, _drift, minf(1.0, delta * 4.0))
+	_works = move_toward(_works, 1.0 if GameState.road_works > 0 else 0.0, delta * 0.8)
 
 
 ## Draws in window art pixels on `canvas`, a layer behind the buddy without
@@ -531,12 +534,18 @@ func draw(canvas: CanvasItem, buddy: Buddy, region: String, floor_y: float, sign
 	if bridges:
 		_draw_sea(floor_y, left, width)
 	_draw_props(buddy, region, floor_y, left, width)
+	var road := not afloat and not on_rails
+	if road and GameState.settings.get("traffic", true):
+		_traffic.draw_roadside(self, region, floor_y - 2.5, left, width)
 	if afloat:
 		_draw_bank(floor_y, left, width)
 	elif on_rails:
 		_draw_rails(floor_y, left, width)
 	else:
 		_draw_road(buddy, floor_y, left, width)
+		_traffic.draw_works(self, floor_y - 3.0, left, width, _works)
+		if GameState.settings.get("traffic", true):
+			_traffic.draw_cars(self, region, floor_y - 3.0, width)
 	if bridges:
 		_draw_parapet(floor_y, left, width)
 	if _weather == "snow" and not afloat:

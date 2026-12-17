@@ -48,6 +48,13 @@ signal typing_record(wpm: int)
 signal photo_taken(photo: Dictionary)
 ## You and your companion reached a new friendship level (Companion.LEVELS).
 signal companion_befriended(pet: Dictionary, level: int)
+## Your buddy stopped for a bite at a diner (Diners); `first` the first time.
+signal dish_eaten(dish: Dictionary, first: bool)
+## A typing challenge (Challenges) started, and how it ended.
+signal challenge_started(id: String)
+signal challenge_ended(id: String, won: bool)
+## Road works began (true) or the road's clear again (false).
+signal road_works_changed(on: bool)
 
 const SAVE_PATH := "user://save.json"
 const AUTOSAVE_INTERVAL := 10.0
@@ -120,10 +127,10 @@ var decor := Decor.DEFAULT.duplicate(true)
 var engine_level := 0
 var history := {}  # "YYYY-MM-DD" -> keys typed that day
 var achievements := {}  # achievement id -> true
-var stats := {throws = 0, max_combo = 0, pets = 0, roadside = 0}
+var stats := {throws = 0, max_combo = 0, pets = 0, roadside = 0, challenges = 0}
 ## ui_scale 0 means "match the screen" (see UiTheme.ui_scale).
 var settings := {muted = false, paused = false, autostart = false, daily_goal = 2500, engine_sounds = true,
-		chatty = true, roadside = true, weather = true, stop_card = true, town_signs = true, terrain_map = false,
+		chatty = true, roadside = true, challenges = true, traffic = true, weather = true, stop_card = true, town_signs = true, terrain_map = false,
 		ui_scale = 0.0, volume = 1.0, check_updates = true, high_contrast = false, colour_blind = false, tour_done = false,
 		radio = "", garage_at_start = true}
 var last_bonus_day := ""
@@ -145,6 +152,21 @@ var companion_feet := {}
 ## The odometer (feet) when the garage's food bowl was last filled: it's
 ## empty after a day's goal of driving (-1: full, from now).
 var bowl_feet := -1
+## The last year whose year in review your buddy told you about.
+var review_told := 0
+## The diner dishes you've had (Diners): dish id -> {day, times}.
+var dishes := {}
+## The typing challenge on now (Challenges): {id, ends, done, last_key}, or empty.
+var challenge := {}
+var _challenges_on := {}  # day -> how many have started
+var _keys_to_challenge := randi_range(Challenges.GAP.x, Challenges.GAP.y)
+## Now and then the road's dug up: for WORKS_KEYS keys you go at WORKS_PACE.
+const WORKS_GAP := Vector2i(6000, 14000)
+const WORKS_KEYS := 240
+const WORKS_PACE := 0.6
+## Keys left through the road works on now (0 when the road's clear).
+var road_works := 0
+var _keys_to_works := randi_range(WORKS_GAP.x, WORKS_GAP.y)
 const RUNS_KEPT := 300
 ## How close a town has to be for a photo to be taken "near" it.
 const PLACE_NEAR_MILES := 15
@@ -212,6 +234,7 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_update_combo(delta)
+	update_challenge()
 	_autosave_timer += delta
 	if _dirty and _autosave_timer >= AUTOSAVE_INTERVAL:
 		save_game()
@@ -246,10 +269,13 @@ func add_keys(count: int) -> void:
 	keys_counted.emit(count)
 	var boosted := mini(count, boost_keys)
 	boost_keys -= boosted
-	_feet_fraction += (count + boosted) * stride()
+	_feet_fraction += (count + boosted) * stride() * (WORKS_PACE if road_works > 0 else 1.0)
+	_works_keys(count)
 	var gained := int(_feet_fraction)
 	_feet_fraction -= gained
 	add_feet(gained)
+
+	_challenge_keys(count, _now())
 
 	_keys_to_event -= count
 	if _keys_to_event <= 0:
@@ -678,6 +704,7 @@ func add_feet(amount: int) -> void:
 					trip_run.unlocked.append(id)
 			# Collected first, so the stop's card counts its own postcard.
 			_collect_postcard(stop)
+			_eat_at(stop, day)
 			stop_reached.emit(stop, trips_done.get(trip_id, 0) + 1, rewards)
 		if trip_at == length:
 			_finish_run(had_souvenirs)
@@ -752,6 +779,84 @@ func _last_town_between(from: int, to: int) -> int:
 		if not stops.has(MapShapes.route_towns()[marks[i][1]][0]):
 			return marks[i][1]
 	return -1
+
+
+# --- Typing challenges ----------------------------------------------------------
+
+func start_challenge(id: String, now := _now()) -> void:
+	var it: Dictionary = Challenges.ALL[id]
+	challenge = {id = id, ends = now + it.seconds, done = 0, last_key = now}
+	var day := today()
+	_challenges_on[day] = _challenges_on.get(day, 0) + 1
+	challenge_started.emit(id)
+
+
+## Counts keys towards the challenge on now, or towards starting the next.
+func _challenge_keys(count: int, now: float) -> void:
+	if challenge.is_empty():
+		_keys_to_challenge -= count
+		if _keys_to_challenge <= 0:
+			_keys_to_challenge = randi_range(Challenges.GAP.x, Challenges.GAP.y)
+			if settings.challenges and _challenges_on.get(today(), 0) < Challenges.PER_DAY:
+				start_challenge(Challenges.pick(), now)
+		return
+	update_challenge(now)
+	if challenge.is_empty():
+		return
+	challenge.done += count
+	challenge.last_key = now
+	var it: Dictionary = Challenges.ALL[challenge.id]
+	if it.keys > 0 and challenge.done >= it.keys:
+		_end_challenge(true)
+
+
+## Ends the challenge on now when its time is up (or you stopped typing in
+## a keep-going one).
+func update_challenge(now := _now()) -> void:
+	if challenge.is_empty():
+		return
+	var it: Dictionary = Challenges.ALL[challenge.id]
+	if it.keys == 0 and now - challenge.last_key > it.gap:
+		_end_challenge(false)
+	elif now >= challenge.ends:
+		_end_challenge(it.keys == 0)
+
+
+## How far through the challenge on now is, 0 to 1: the keys typed, or the time kept going.
+func challenge_progress(now := _now()) -> float:
+	if challenge.is_empty():
+		return 0.0
+	var it: Dictionary = Challenges.ALL[challenge.id]
+	if it.keys > 0:
+		return clampf(float(challenge.done) / it.keys, 0.0, 1.0)
+	return clampf(1.0 - (challenge.ends - now) / it.seconds, 0.0, 1.0)
+
+
+func _end_challenge(won: bool) -> void:
+	var id: String = challenge.id
+	challenge = {}
+	if won:
+		boost_keys += Challenges.REWARD_KEYS
+		stats.challenges += 1
+		_dirty = true
+	challenge_ended.emit(id, won)
+	if won:
+		_check_achievements()
+
+
+## Counts keys through the road works on now, or towards the next.
+func _works_keys(count: int) -> void:
+	if road_works > 0:
+		road_works = maxi(0, road_works - count)
+		if road_works == 0:
+			road_works_changed.emit(false)
+		return
+	_keys_to_works -= count
+	if _keys_to_works <= 0:
+		_keys_to_works = randi_range(WORKS_GAP.x, WORKS_GAP.y)
+		if settings.roadside and challenge.is_empty():
+			road_works = WORKS_KEYS
+			road_works_changed.emit(true)
 
 
 func _roadside_event() -> void:
@@ -980,7 +1085,7 @@ func year_review(year: int) -> Dictionary:
 	var prefix := str(year)
 	var review := {year = year, keys = 0, feet = 0, stops = 0, trips = 0, best_day = "", best_keys = 0,
 			month_keys = [], busiest_month = 0, postcards = 0, streak = 0, vehicles = {}, favourite = "",
-			favourite_feet = 0, souvenirs = 0, new_trips = []}
+			favourite_feet = 0, souvenirs = 0, new_trips = [], fastest = 0, photos = 0}
 	for m in 12:
 		var month: Dictionary = months.get("%s-%02d" % [prefix, m + 1], {})
 		var keys: int = month.get("keys", 0)
@@ -1006,11 +1111,47 @@ func year_review(year: int) -> Dictionary:
 	for id in postcards:
 		if str(postcards[id]).begins_with(prefix):
 			review.postcards += 1
+	for day in typing:
+		if str(day).begins_with(prefix):
+			review.fastest = maxi(review.fastest, typing[day].best)
+	for photo in photos:
+		if str(photo.get("day", "")).begins_with(prefix):
+			review.photos += 1
 	# Trips finished for the first time this year, in the order you did them.
 	for run in trip_runs:
 		if run.drive == 1 and run.ended.begins_with(prefix):
 			review.new_trips.append(run.trip)
 	return review
+
+
+## The year to look back on at the turn of the year (from Boxing Day to
+## the 7th of January), if you drove in it; else 0.
+func review_due(day := "") -> int:
+	if day == "":
+		var date := Scenery.date_now()  # (which a test can set)
+		day = "%04d-%02d-%02d" % [date.year, date.month, date.day]
+	var year := int(day.left(4))
+	var month := int(day.substr(5, 2))
+	var date := int(day.substr(8, 2))
+	var due := year if month == 12 and date >= 26 else (year - 1 if month == 1 and date <= 7 else 0)
+	if due == 0:
+		return 0
+	var review := year_review(due)
+	if review.keys == 0 and review.feet == 0:
+		return 0
+	return due
+
+
+## A bite at the stop's diner, if it has one.
+func _eat_at(stop: Dictionary, day: String) -> void:
+	var dish := Diners.at_stop(stop.id)
+	if dish.is_empty():
+		return
+	var first := not dishes.has(dish.id)
+	var had: Dictionary = dishes.get(dish.id, {day = day, times = 0})
+	had.times += 1
+	dishes[dish.id] = had
+	dish_eaten.emit(dish, first)
 
 
 func _collect_postcard(stop: Dictionary) -> void:
@@ -1232,6 +1373,8 @@ func stat_value(stat: String) -> int:
 			return stats.pets
 		"roadside":
 			return stats.roadside
+		"challenges":
+			return stats.challenges
 		"goal_streak":
 			return goal_streak()
 		"weeks":
@@ -1344,6 +1487,8 @@ func save_game() -> void:
 		photos = photos,
 		companion_feet = companion_feet,
 		bowl_feet = bowl_feet,
+		review_told = review_told,
+		dishes = dishes,
 		months = months,
 		typing = typing,
 		update_checked = update_checked,
@@ -1620,6 +1765,13 @@ func load_game() -> void:
 			if Catalog.find("pet", str(id)).get("id", "") == str(id):
 				companion_feet[str(id)] = maxi(0, int(together[id]))
 	bowl_feet = int(data.get("bowl_feet", -1))
+	review_told = int(data.get("review_told", 0))
+	var saved_dishes = data.get("dishes", {})
+	if saved_dishes is Dictionary:
+		for id in saved_dishes:
+			var had = saved_dishes[id]
+			if had is Dictionary and not Diners.find(str(id)).is_empty():
+				dishes[str(id)] = {day = str(had.get("day", "")), times = maxi(1, int(had.get("times", 1)))}
 	var saved_stats: Dictionary = data.get("stats", {})
 	for key in stats:
 		stats[key] = int(saved_stats.get(key, stats[key]))

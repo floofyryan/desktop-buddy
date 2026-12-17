@@ -1582,7 +1582,9 @@ func _build_style_tab(tabs: Container) -> void:
 
 ## The companions that can come along, each with a button to bring it.
 func _add_companions(list: Container) -> void:
-	var note := _dim_label("A companion trots along behind your ride on the desktop and follows your buddy round the garage.")
+	var note := _dim_label("A companion trots along behind your ride on the desktop and follows your buddy round the garage. "
+			+ "Click it to say hello, or a few times quickly for a trick. The more miles you go together, the better "
+			+ "friends you get, and it wears what it earns: a collar, then a bandana, then a bow.")
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	list.add_child(note)
 	var rows := []
@@ -1590,14 +1592,12 @@ func _add_companions(list: Container) -> void:
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 12)
 		list.add_child(row)
-		var picture := TextureRect.new()
-		# An exact 4x of the 28x22 sprite, so its pixels stay square.
+		# An exact 4x of the 28x22 sprite, so its pixels stay square, with
+		# what it's earned on.
+		var picture := Companion.Picture.new()
 		picture.custom_minimum_size = Vector2(112, 88)
-		picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		picture.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		if item.kind != "":
-			picture.texture = load("res://art/pets/%s_sit.png" % item.kind)
+		picture.kind = item.kind
 		row.add_child(_card(picture))
 		var words := VBoxContainer.new()
 		words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1610,11 +1610,20 @@ func _add_companions(list: Container) -> void:
 		var about := _dim_label(item.get("desc", "Ride on your own."))
 		about.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		words.add_child(about)
+		# How good friends you are, and how far to the next.
+		var friends := _dim_label("")
+		friends.add_theme_color_override("font_color", UiTheme.TEXT)
+		words.add_child(friends)
+		var meter := _progress_bar()
+		meter.custom_minimum_size = Vector2(0, 12)
+		meter.max_value = 1.0
+		meter.step = 0.0
+		words.add_child(meter)
 		var button := Button.new()
 		button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		button.pressed.connect(GameState.equip.bind("pet", item.id))
 		row.add_child(button)
-		rows.append({item = item, button = button, about = about})
+		rows.append({item = item, button = button, about = about, picture = picture, friends = friends, meter = meter})
 	var refresh := func():
 		for row in rows:
 			var owned := GameState.owns(row.item.id)
@@ -1625,7 +1634,24 @@ func _add_companions(list: Container) -> void:
 			var about: String = row.item.get("desc", "Ride on your own.")
 			var hint := "" if owned else GameState.unlock_hint(row.item.id)
 			row.about.text = about + (" %s." % hint if hint else "")
+			var together := GameState.feet_with(row.item.id)
+			var level := Companion.level_for(together)
+			row.picture.level = level
+			row.picture.queue_redraw()
+			row.friends.visible = owned and row.item.kind != ""
+			row.meter.visible = row.friends.visible
+			row.meter.value = Companion.level_progress(together)
+			var miles := together / Route.FEET_PER_MILE
+			if level < Companion.LEVELS.size() - 1:
+				var next: Dictionary = Companion.LEVELS[level + 1]
+				row.friends.text = "%s · %s of %s miles together to %s (%s)" % [Companion.LEVELS[level].name,
+						Fmt.with_commas(miles), Fmt.with_commas(next.miles), next.name.to_lower(), next.earned]
+			else:
+				row.friends.text = "%s · %s miles together" % [Companion.LEVELS[level].name, Fmt.with_commas(miles)]
 	refresh.call()
+	GameState.companion_befriended.connect(func(_p, _l): refresh.call())
+	list.visibility_changed.connect(func(): if list.is_visible_in_tree(): refresh.call())
+	GameState.feet_changed.connect(func(): if list.is_visible_in_tree(): refresh.call())
 	GameState.loadout_changed.connect(refresh)
 	GameState.item_unlocked.connect(func(_i): refresh.call())
 

@@ -110,6 +110,14 @@ const RUG_AT := Vector2(85, 152)  ## where the rug goes, in art pixels
 const BED_AT := Vector2(236, 147)  ## where your companion's bed goes, in art pixels
 ## How long your buddy stands still before your companion goes to its bed.
 const BED_AFTER := 8.0
+## The food bowl by the bed: click it to fill it, and your companion comes to eat.
+const BOWL := Rect2(772, 458, 46, 32)
+const EAT_AT := Vector2(832, 486)  ## where your companion stands to eat (its feet), right of the bowl
+const EAT_TIME := 4.0
+const PET_SPEED := 320.0
+var _pet_at := Vector2(-1, -1)  # where your companion is (its feet), once it's been out
+var _pet_moving := 0.0  # how long it's been trotting (for its run)
+var _eating := 0.0  # seconds of eating left
 var _art := {}  # name -> texture (or null when there's no such art)
 var _pixel := false  # whether the room is drawn from its pixel art (see _draw)
 const WALK_SPEED := 260.0
@@ -195,6 +203,8 @@ func _process(delta: float) -> void:
 			_walk_time = 0.0
 			_arm_bedtime()
 		_place_walker()
+	if _update_pet(delta):
+		busy = true
 	if not busy:
 		set_process(false)
 
@@ -482,6 +492,8 @@ func hit(at: Vector2) -> Dictionary:
 	for place in souvenir_places():
 		if place[1].grow(1).has_point(at):
 			return {kind = "souvenir", souvenir = place[0], found = found.has(place[0].id)}
+	if BOWL.has_point(at):
+		return bowl_thing()
 	if SPOT.has_point(at):
 		return {kind = "parking"}
 	for part in DECOR_AREAS:
@@ -568,6 +580,7 @@ func targets() -> Array:
 		list.append({thing = {kind = "souvenir", souvenir = place[0], found = found.has(place[0].id)},
 				at = place[1].get_center(), rect = place[1]})
 	list.append({thing = {kind = "parking"}, at = SPOT.get_center(), rect = SPOT})
+	list.append({thing = bowl_thing(), at = BOWL.get_center(), rect = BOWL})
 	for part in DECOR_AREAS:
 		list.append({thing = decor_thing(part), at = DECOR_AREAS[part].get_center(), rect = DECOR_AREAS[part]})
 	list.append({thing = {kind = "shelves", place = "collection", side = shelves()[0],
@@ -700,6 +713,8 @@ func click(at: Vector2) -> void:
 		"parking":
 			Sfx.play("pick")
 			set_picking(true)
+		"bowl":
+			feed()
 		"decor":
 			Sfx.play("pick")
 			decorate_requested.emit(thing.part)
@@ -1623,6 +1638,75 @@ func _draw_clipboard() -> void:
 	draw_rect(Rect2(r.get_center().x - 7, r.position.y - 2, 14, 7), Color("b0b0b0"))
 
 
+## The food bowl, as hit gives it, with a tip saying how full it is.
+static func bowl_thing() -> Dictionary:
+	var level := GameState.bowl_level()
+	var how := "full" if level > 0.67 else ("half full" if level > 0.34 else ("nearly empty" if level > 0.0 else "empty"))
+	var who: String = GameState.equipped("pet").get("name", "")
+	return {kind = "bowl", rect = BOWL, tip = "The food bowl: %s.\nClick to fill it up%s." % [how,
+			", and %s comes over to eat" % who if who != "" and GameState.equipped("pet").kind != "" else ""]}
+
+
+## Fills the bowl, and over your companion trots to eat.
+func feed() -> void:
+	GameState.fill_bowl()
+	Sfx.play("kibble")
+	if GameState.equipped("pet").get("kind", "") != "":
+		_eating = EAT_TIME
+		_pet_in_bed = false
+		_bed_armed = false
+		_bed_token += 1
+		set_process(true)
+	queue_redraw()
+
+
+## Moves your companion: to its bowl to eat, else after your buddy.
+## True while it's on the go.
+func _update_pet(delta: float) -> bool:
+	if GameState.equipped("pet").get("kind", "") == "":
+		return false
+	if _companion_in_bed():
+		_pet_at = BED_AT * ART + Vector2(38, 40)
+		_pet_moving = 0.0
+		return false
+	var target := EAT_AT if _eating > 0.0 else _follow_at()
+	if _pet_at.x < 0.0:
+		_pet_at = target
+	var gap := target - _pet_at
+	var busy := false
+	if gap.length() > 0.5:
+		if absf(gap.x) > 0.5:
+			_pet_face = signf(gap.x)
+		_pet_at = _pet_at.move_toward(target, PET_SPEED * delta)
+		_pet_moving += delta
+		busy = true
+	else:
+		_pet_moving = 0.0
+		if _eating > 0.0:
+			_pet_face = -1.0  # facing the bowl
+			var before := _eating
+			_eating -= delta
+			if int(before * 2.0) != int(_eating * 2.0) and _eating > 0.8:
+				Sfx.play("munch")
+			if _eating <= 0.0:
+				_eating = 0.0
+				Sfx.play(Companion.VOICES.get(GameState.equipped("pet").kind, ["", "pick"])[1])
+				_arm_bedtime()
+			busy = true
+		elif _walker:
+			_pet_face = _facing
+	queue_redraw()
+	return busy
+
+
+## Where your companion goes to be a step behind your buddy (its feet).
+func _follow_at() -> Vector2:
+	return Vector2(clampf(_walk_x - _facing * 52.0, 28.0, DESIGN.x - 28.0), WALK_Y + 2.0)
+
+
+var _pet_face := 1.0
+
+
 ## Once your buddy's been standing still BED_AFTER seconds, off your
 ## companion goes to its bed (a walk in between cancels it).
 func _arm_bedtime() -> void:
@@ -1639,7 +1723,7 @@ func _arm_bedtime() -> void:
 ## Whether your companion's curled up in its bed: once your buddy's been
 ## standing still a while, or while they're out on a ride.
 func _companion_in_bed() -> bool:
-	return _pet_in_bed or _walker == null or not _walker.visible
+	return _eating <= 0.0 and (_pet_in_bed or _walker == null or not _walker.visible)
 
 
 ## Your companion's bed and bowl, right of the rug, with your companion
@@ -1650,37 +1734,66 @@ func _draw_pet_bed() -> void:
 		return
 	var kind: String = GameState.equipped("pet").get("kind", "")
 	if kind != "" and _companion_in_bed():
-		var key := kind + "_sleep"
-		if not _companion_art.has(key):
-			_companion_art[key] = load("res://art/pets/%s.png" % key)
-		var texture: Texture2D = _companion_art[key]
+		var texture := _companion_texture(kind, "sleep")
 		if texture:
-			draw_texture_rect(texture, Rect2(BED_AT * ART + Vector2(10, -4), texture.get_size() * 2.0), false)
+			var spot := BED_AT * ART + Vector2(10, -4)
+			draw_texture_rect(texture, Rect2(spot, texture.get_size() * 2.0), false)
+			draw_set_transform(_offset() + spot * _zoom(), 0.0, Vector2.ONE * _zoom())
+			Companion.draw_gear(self, kind, "sleep", Companion.level_for(GameState.feet_with(GameState.loadout.pet)), 2.0)
+			draw_set_transform(_offset(), 0.0, Vector2.ONE * _zoom())
 	_blit("petbed_%s_front" % look.id, BED_AT)
+	_draw_food()
 
 
-## Your companion, a step behind your buddy: trotting when they walk,
-## sitting when they stop.
+## Your companion, a step behind your buddy: trotting when it's on the
+## move, sitting when it stops, and dipping its head into the bowl to eat.
 func _draw_companion() -> void:
 	var kind: String = GameState.equipped("pet").get("kind", "")
-	if kind == "" or _walker == null or not _walker.visible or _companion_in_bed():
+	if kind == "" or _companion_in_bed():
 		return
-	var pose := "run%d" % (int(_walk_time * Buddy.PET_RUN_FPS) % Buddy.PET_RUN_FRAMES) if _walk_time > 0.0 else "sit"
-	var key := kind + "_" + pose
-	if not _companion_art.has(key):
-		_companion_art[key] = load("res://art/pets/%s.png" % key)
-	var texture: Texture2D = _companion_art[key]
+	if _walker == null and _eating <= 0.0:
+		return
+	var at := _pet_at if _pet_at.x >= 0.0 else _follow_at()
+	var pose := "run%d" % (int(_pet_moving * Buddy.PET_RUN_FPS) % Buddy.PET_RUN_FRAMES) if _pet_moving > 0.0 else "sit"
+	var texture := _companion_texture(kind, pose)
 	if texture == null:
 		return
 	var art := texture.get_size() * 2.0
-	var x := clampf(_walk_x - _facing * 52.0, art.x / 2.0, DESIGN.x - art.x / 2.0)
-	var rect := Rect2(Vector2(x - art.x / 2.0, WALK_Y - art.y + 2.0), art)
-	if _facing < 0.0:
-		draw_set_transform(_offset() + Vector2(rect.end.x, rect.position.y) * _zoom(), 0.0, Vector2(-_zoom(), _zoom()))
-		draw_texture_rect(texture, Rect2(Vector2.ZERO, art), false)
-		draw_set_transform(_offset(), 0.0, Vector2.ONE * _zoom())
-	else:
-		draw_texture_rect(texture, rect, false)
+	var eating := _eating > 0.0 and _pet_moving == 0.0
+	# Eating, it bobs its head down to the bowl and up again.
+	var dip := (0.22 + absf(sin(_eating * 6.0)) * 0.12) if eating else 0.0
+	var feet := at * _zoom() + _offset()
+	var face := -1.0 if _pet_face < 0.0 else 1.0
+	var t := Transform2D(dip * face, Vector2(face, 1.0) * _zoom(), 0.0, feet) * Transform2D(0.0, Vector2(-art.x / 2.0, -art.y + 2.0))
+	draw_set_transform_matrix(t)
+	draw_texture_rect(texture, Rect2(Vector2.ZERO, art), false)
+	Companion.draw_gear(self, kind, pose, Companion.level_for(GameState.feet_with(GameState.loadout.pet)), 2.0)
+	draw_set_transform(_offset(), 0.0, Vector2.ONE * _zoom())
+	if eating and _eating < 1.2:
+		_text(at + Vector2(0, -art.y - 4), "Yum!", 14, Color("fff3e0"))
+
+
+func _companion_texture(kind: String, pose: String) -> Texture2D:
+	var key := kind + "_" + pose
+	if not _companion_art.has(key):
+		_companion_art[key] = load("res://art/pets/%s.png" % key)
+	return _companion_art[key]
+
+
+## The food in the bowl, as full as it is (it empties as you drive).
+func _draw_food() -> void:
+	var level := GameState.bowl_level()
+	if level <= 0.0:
+		return
+	# Kibble in three rows, a pixel of the art each: the bottom row first,
+	# heaped up when it's full.
+	var rows := [[12, [28, 29, 30]], [11, [27, 28, 29, 30, 31]], [10, [28, 29, 30]]]
+	var shades := [Color("6a4020"), Color("9a6534"), Color("b88048")]
+	var filled := ceili(level * 3.0)
+	for r in filled:
+		for x in rows[r][1]:
+			var colour: Color = shades[(x + r) % 3]
+			draw_rect(Rect2((BED_AT + Vector2(x, rows[r][0])) * ART, Vector2(ART, ART)), colour)
 
 
 var _companion_art := {}  # "dog_sit" -> texture (kept, so it isn't freed while drawn)

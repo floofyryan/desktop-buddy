@@ -46,6 +46,8 @@ signal souvenir_found(souvenir: Dictionary)
 signal typing_record(wpm: int)
 ## A photo was taken and saved: {file, day, time, trip, place}.
 signal photo_taken(photo: Dictionary)
+## You and your companion reached a new friendship level (Companion.LEVELS).
+signal companion_befriended(pet: Dictionary, level: int)
 
 const SAVE_PATH := "user://save.json"
 const AUTOSAVE_INTERVAL := 10.0
@@ -138,6 +140,11 @@ var trip_runs := []
 var trip_run := _new_run()
 ## Photos taken on the road, oldest first: {file, day, time, trip, place}.
 var photos := []
+## How far each companion has come with you: pet id -> feet.
+var companion_feet := {}
+## The odometer (feet) when the garage's food bowl was last filled: it's
+## empty after a day's goal of driving (-1: full, from now).
+var bowl_feet := -1
 const RUNS_KEPT := 300
 ## How close a town has to be for a photo to be taken "near" it.
 const PLACE_NEAR_MILES := 15
@@ -636,6 +643,7 @@ func add_feet(amount: int) -> void:
 	feet_today += amount
 	_dirty = true
 	var entry := _log_day(day, feet - amount)
+	_with_companion(amount)
 	entry.vehicles[loadout.vehicle] = entry.vehicles.get(loadout.vehicle, 0) + amount
 	var month := _month(day)
 	month.feet += amount
@@ -693,6 +701,36 @@ func add_feet(amount: int) -> void:
 	_run_claimed.clear()
 	if not _checks_held:
 		_check_achievements()
+
+
+func _with_companion(amount: int) -> void:
+	var id: String = loadout.get("pet", "pet_none")
+	if Catalog.find("pet", id).get("kind", "") == "":
+		return
+	var before: int = companion_feet.get(id, 0)
+	companion_feet[id] = before + amount
+	var level := Companion.level_for(before + amount)
+	if level > Companion.level_for(before):
+		companion_befriended.emit(Catalog.find("pet", id), level)
+
+
+## How far a companion has come with you, in feet.
+func feet_with(pet_id: String) -> int:
+	return companion_feet.get(pet_id, 0)
+
+
+## How full the garage's food bowl is, 0 to 1: it empties over a day's
+## goal of driving.
+func bowl_level() -> float:
+	if bowl_feet < 0:
+		bowl_feet = feet
+	var day_of_driving := maxf(settings.daily_goal * stride(), 1.0)
+	return clampf(1.0 - (feet - bowl_feet) / day_of_driving, 0.0, 1.0)
+
+
+func fill_bowl() -> void:
+	bowl_feet = feet
+	_dirty = true
 
 
 ## The last town along the road (its index in MapShapes.route_towns()) that's
@@ -1304,6 +1342,8 @@ func save_game() -> void:
 		trip_runs = trip_runs,
 		trip_run = trip_run,
 		photos = photos,
+		companion_feet = companion_feet,
+		bowl_feet = bowl_feet,
 		months = months,
 		typing = typing,
 		update_checked = update_checked,
@@ -1574,6 +1614,12 @@ func load_game() -> void:
 			_month(day).feet += maxi(0, trip_log[day].end - trip_log[day].start)
 			_month(day).stops += trip_log[day].stops.size()
 
+	var together = data.get("companion_feet", {})
+	if together is Dictionary:
+		for id in together:
+			if Catalog.find("pet", str(id)).get("id", "") == str(id):
+				companion_feet[str(id)] = maxi(0, int(together[id]))
+	bowl_feet = int(data.get("bowl_feet", -1))
 	var saved_stats: Dictionary = data.get("stats", {})
 	for key in stats:
 		stats[key] = int(saved_stats.get(key, stats[key]))

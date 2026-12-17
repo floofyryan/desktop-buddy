@@ -15,7 +15,7 @@ the souvenirs, the calendar's date, the photos, the vehicles) goes on top.
   front.png        320 x 248  ivy hanging from the beam, over everything on the wall
   petbed_<id>_back.png, petbed_<id>_front.png
                    36 x 16    your companion's bed (behind and in front of it, as it
-                              curls up there) with its water bowl, right of the rug
+                              curls up there) with its food bowl, right of the rug
   left_<id>.png    320 x 96   each look for the floor left of the parking spot
   right_<id>.png   320 x 96   and right of it (a junk pile, a workshop, a camp...)
   wear.png         320 x 248  cobwebs, rust and dust, which fade as you travel
@@ -1811,7 +1811,7 @@ def ground_shadows(sp, flat=None, lean=0.75, squash=0.22):
 
 # --- The pet bed ---------------------------------------------------------------
 # Drawn in two layers, so your companion can curl up in it: the back (the bed's
-# far rim and its lining) and the front (the near rim, and the water bowl).
+# far rim and its lining) and the front (the near rim, and the food bowl).
 BED_W, BED_H = 36, 16
 
 
@@ -1857,7 +1857,7 @@ def pet_bed(kind):
         front.fill(rim, "pink", mode="hcyl", bias=0.25, texture=0.3, seed=602)
         bowl, metal = s.ellipse(29, 12.4, 4.2, 2.4), "pink"
         front.fill(bowl, metal, mode="hcyl", bias=-0.1)
-        front.px([(28, 12), (29, 12), (30, 12)], "ffffff")
+        front.px([(28, 13), (29, 13), (30, 13)], "ffffff")
     else:
         # The royal bed: plum velvet, gold piping and tassels, a gold bowl.
         back.fill(s.rect(cx - w, 1, cx + w, 10, r=2), "purple", mode="vcyl", bias=0.05)
@@ -1869,8 +1869,9 @@ def pet_bed(kind):
             front.px([(tx, 12), (tx, 13)], RAMPS["gold"][4])
         bowl, metal = s.ellipse(29, 12.4, 4.2, 2.4), "gold"
         front.fill(bowl, metal, mode="hcyl", bias=0.2)
-    # The water in the bowl, and the shadow under it all.
-    front.put(s.ellipse(29, 11.6, 2.8, 0.8) & bowl & ~edge(bowl), RAMPS["cyan"][3])
+    # The inside of the bowl (the food in it is drawn in the game, as full
+    # as it is), and the shadow under it all.
+    front.put(s.ellipse(29, 11.6, 2.8, 0.8) & bowl & ~edge(bowl), RAMPS[metal][1])
     back.put(s.ellipse(cx + 1, 15, w + 2, 1.4) & ~back.filled, "120a18", alpha=0.3)
     front.put(s.ellipse(30, 15, 5, 1) & ~front.filled, "120a18", alpha=0.3)
     return back, front

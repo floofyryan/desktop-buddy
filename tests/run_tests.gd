@@ -1398,8 +1398,8 @@ func test_companions() -> void:
 		if item.kind == "":
 			continue
 		check(not Route.stop_for(item.id).is_empty(), "%s is found at a stop" % item.id)
-		check(Buddy.COMPANION_VOICES.has(item.kind), "%s has a voice" % item.kind)
-		var sound: String = Buddy.COMPANION_VOICES.get(item.kind, ["", ""])[1]
+		check(Companion.VOICES.has(item.kind), "%s has a voice" % item.kind)
+		var sound: String = Companion.VOICES.get(item.kind, ["", ""])[1]
 		check(("\t\t%s = func" % sound) in FileAccess.get_file_as_string("res://scripts/sfx.gd"), "%s's %s sound is made" % [item.kind, sound])
 		for pose in ["sit", "sleep"] + range(Buddy.PET_RUN_FRAMES).map(func(i): return "run%d" % i):
 			check(ResourceLoader.exists("res://art/pets/%s_%s.png" % [item.kind, pose]), "%s has a %s picture" % [item.kind, pose])
@@ -1412,6 +1412,49 @@ func test_companions() -> void:
 	var loaded := fresh()
 	loaded.load_game()
 	check(loaded.loadout.pet == "pet_dog", "and stays with you: %s" % [loaded.loadout])
+	# Your friendship grows with the miles, and is kept.
+	check(Companion.level_for(0) == 0 and Companion.level_for(50 * Route.FEET_PER_MILE) == 1
+			and Companion.level_for(5000 * Route.FEET_PER_MILE) == Companion.LEVELS.size() - 1, "friendship levels by the miles")
+	var befriended := []
+	state.companion_befriended.connect(func(pet, level): befriended.append([pet.id, level]))
+	var had: int = state.feet_with("pet_dog")
+	state.add_feet(60 * Route.FEET_PER_MILE)
+	check(state.feet_with("pet_dog") == had + 60 * Route.FEET_PER_MILE, "the dog's miles count up with yours")
+	check(befriended.has(["pet_dog", 1]), "and it's your pal after 50: %s" % [befriended])
+	check(state.feet_with("pet_cat") == 0, "not the cat's, who stayed home")
+	# The bowl empties as you drive, and fills when you click it.
+	state.fill_bowl()
+	check(is_equal_approx(state.bowl_level(), 1.0), "a filled bowl is full")
+	state.add_feet(int(state.settings.daily_goal * state.stride() / 2.0))
+	check(state.bowl_level() > 0.4 and state.bowl_level() < 0.6, "half a day's goal later it's half empty: %s" % state.bowl_level())
+	state.add_feet(int(state.settings.daily_goal * state.stride()))
+	check(state.bowl_level() == 0.0, "and then empty")
+	state.save_game()
+	var reloaded := fresh()
+	reloaded.load_game()
+	check(reloaded.feet_with("pet_dog") == state.feet_with("pet_dog"), "the miles together are saved")
+	check(reloaded.bowl_level() == 0.0, "and so is the empty bowl")
+	reloaded.free()
+	# Every companion has a trick, a head to wear things on in each picture,
+	# and its moves all take time.
+	for item in catalog.PETS:
+		if item.kind == "":
+			continue
+		var trick: Dictionary = Companion.trick(item.kind)
+		check(Companion.TRICKS.has(item.kind) and Companion.MOVE_TIME.has(trick.move), "%s has a trick" % item.kind)
+		for pose in ["sit", "sleep"] + range(Buddy.PET_RUN_FRAMES).map(func(i): return "run%d" % i):
+			check(CompanionAnchors.HEADS.has("%s_%s" % [item.kind, pose]), "%s's head is known in its %s picture" % [item.kind, pose])
+		for region in Scenery.REGIONS:
+			var it: Dictionary = Companion.reaction(item.kind, region)
+			check(Companion.MOVE_TIME.has(it.move) and it.text != "", "%s takes to %s" % [item.kind, region])
+	for kind in Companion.LOVES:
+		for region in Companion.LOVES[kind][0]:
+			check(Scenery.REGIONS.has(region), "%s loves a real place: %s" % [kind, region])
+	for move in Companion.MOVE_TIME:
+		for p in [0.0, 0.5, 1.0]:
+			var shape: Dictionary = Companion.shape(move, p)
+			check(shape.sink >= 0.0 and shape.sink <= 1.0, "%s's shape at %s" % [move, p])
+		check(Companion.shape(move, 1.0).sink == 0.0 and Companion.shape(move, 0.0).sink == 0.0, "%s starts and ends above ground" % move)
 	state.free()
 	loaded.free()
 	_cleanup()

@@ -5188,6 +5188,10 @@ SCENERY = {
 # sitting, asleep, and in RUN_FRAMES frames of a bounding run.
 
 RUN_FRAMES = 4
+# Where the last companion drawn has its head: (x, y, radius) in image px.
+# main() writes them all to scripts/companion_anchors.gd, so the game can
+# put a collar, a bandana or a bow on it.
+LAST_HEAD = [0, 0, 0]
 
 PETS = {
     "dog": {"coat": "wood", "belly": "cream", "ear": "brown", "tail": "wood"},
@@ -5373,6 +5377,7 @@ def bird(kind, pose):
     sp.put(edge(wing) & body & ~edge(body), RAMPS[coat][0])
     # The head.
     head = s.circle(hx, hy, 3.6 if kind == "puffin" else 2.8)
+    LAST_HEAD[:] = [hx, hy, 3.6 if kind == "puffin" else 2.8]
     sp.fill(head, {"goose": "black", "pelican": "white"}.get(kind, coat), radius=3, bias=0.2)
     if kind == "pelican":
         # The long bill with its pouch, and a yellow crown.
@@ -5428,6 +5433,7 @@ def gator(pose):
     y -= 1
     body = s.ellipse(12, y, 7.2, 4)
     head = s.circle(19.6, y - 1.8, 4.2) | s.ellipse(24.2, y - 0.2, 3.6, 2.2)
+    LAST_HEAD[:] = [19.6, y - 1.8, 4.2]
     sp.fill(body | head, "leaf", radius=3, bias=0.15, texture=0.2, seed=433)
     sp.put(s.ellipse(14, y + 2, 7, 1.2) & (body | head) & ~edge(body | head), RAMPS["sage"][3])
     # Ridges along the back and tail.
@@ -5504,6 +5510,7 @@ def _pet_head(sp, kind, look, hx, hy, asleep=False):
             mid = (bx + (tip[0] - bx) * 0.8, hy - 3 + (tip[1] - hy + 3) * 0.8)
             sp.put(s.line([(bx, hy - 3.6), mid], 1) & ear & ~edge(ear), RAMPS["pink"][3])
             sp.put(s.circle(*tip, 1.1) & ear, RAMPS["black"][2])
+    LAST_HEAD[:] = [hx, hy, 4.6]
     head = s.circle(hx, hy, 4.6)
     snout_len = 3 if kind == "dog" else 2.2
     snout = s.ellipse(hx + 3.4, hy + 1.6, snout_len, 2)
@@ -5555,9 +5562,18 @@ def main():
             sp.save(os.path.join(VEHICLES, "%s_%s%d" % (name, layer, i)))
 
     os.makedirs(os.path.join(ROOT, "pets"), exist_ok=True)
+    heads = {}
     for kind in PETS:
         for pose in ["sit", "sleep"] + ["run%d" % i for i in range(RUN_FRAMES)]:
             pet(kind, pose).save_flat(os.path.join(ROOT, "pets", "%s_%s.png" % (kind, pose)))
+            heads["%s_%s" % (kind, pose)] = [round(v, 2) for v in LAST_HEAD]
+    with open(os.path.join(ROOT, "..", "scripts", "companion_anchors.gd"), "w") as f:
+        f.write("class_name CompanionAnchors\n## Written by tools/make_sprites.py: where each companion's head is in\n"
+                "## each of its pictures (art/pets/<kind>_<pose>.png), [x, y, radius] in image px.\n\n"
+                "const HEADS := {\n")
+        for key, head in heads.items():
+            f.write('\t"%s": Vector3(%s, %s, %s),\n' % (key, *head))
+        f.write("}\n")
     vehicle("skateboard", "front", [skateboard(0), skateboard(1)])
     vehicle("bike", "back", [bike_back(0.0), bike_back(math.pi / 6)])
     vehicle("bike", "front", [bike_front(0), bike_front(1)])

@@ -23,13 +23,6 @@ const SCALE := 4.0
 ## A companion runs in this many frames (art/pets/<kind>_run0.png on), this fast.
 const PET_RUN_FRAMES := 4
 const PET_RUN_FPS := 11.0
-## What each companion says (and the sound it makes, from Sfx) when you click it.
-const COMPANION_VOICES := {
-	dog = ["Woof!", "bark"], cat = ["Mew!", "meow"], raccoon = ["Chitter!", "chitter"],
-	puffin = ["Grrr-ah!", "groan"], marmot = ["Wheeet!", "chirp"], jackrabbit = ["Thump thump!", "thump"],
-	goose = ["HONK!", "goose"], otter = ["Squeak!", "squeak"], gator = ["Hssss!", "hiss"],
-	bison = ["Mrrph!", "grunt"], pelican = ["Clack!", "clack"], prairiedog = ["Yip yip!", "yip"],
-}
 const ART_SIZE := Vector2(112, 48)
 ## Images in art/ have ART_RES pixels per art pixel (see tools/make_sprites.py).
 const ART_RES := 2.0
@@ -157,12 +150,22 @@ var _companion_art := {}
 var _companion_hop := 0.0
 ## Where the companion was last drawn, in window art px (empty: not shown).
 var _companion_box := Rect2()
+## What your companion's doing (Companion.shape): {move, time, length}, or empty.
+var _trick := {}
+var _companion_clicks: Array = []  # when it was last clicked (seconds), for a trick
+## How a big stop's place makes your companion feel, to show a moment after you get there.
+const COMPANION_REACTS_AFTER := 2.2
 var _last_hitbox := PackedVector2Array()
 ## Windows draws only inside the click-through shape (see _update_passthrough).
 var _clips_to_hitbox := OS.get_name() == "Windows"
 
 var _menu := PopupMenu.new()
 var _taking_photo := false
+## Whether your companion's posing in the corner of the photo being taken
+## (and so isn't in the shot itself).
+var _photo_cameo := false
+## One photo in this many has your companion posing in its corner.
+const PHOTO_CAMEO_CHANCE := 2
 var _flash := 0.0  ## a camera flash after a photo, 1 fading to 0
 var _garage: Window
 var _stop_card: StopCard
@@ -250,6 +253,8 @@ func _ready() -> void:
 	GameState.typing_record.connect(func(wpm): _celebrate("New record: %d words a minute!" % wpm, "achievement"))
 	GameState.goal_halfway.connect(func(): say("Halfway to today's goal!", 3.0))
 	GameState.town_reached.connect(_on_town_reached)
+	GameState.companion_befriended.connect(func(pet: Dictionary, level: int):
+		get_tree().create_timer(3.0).timeout.connect(_on_companion_befriended.bind(pet, level)))
 	GameState.souvenir_found.connect(func(souvenir):
 		get_tree().create_timer(1.5).timeout.connect(_on_souvenir_found.bind(souvenir)))
 	GameState.daily_goal_reached.connect(func(bonus, days):
@@ -327,6 +332,7 @@ func _process(delta: float) -> void:
 
 	_pet_rub = maxf(_pet_rub - PET_DECAY * delta, 0.0)
 	_companion_hop = maxf(_companion_hop - delta * 2.5, 0.0)
+	_update_trick(delta)
 	_pet_cooldown -= delta
 	GameState.window_position = pos
 
@@ -534,6 +540,8 @@ func _on_stop_reached(stop: Dictionary, drive: int, rewards: Array) -> void:
 			text += ". Now %s ft per key!" % Fmt.stride_text()
 	_celebrate(text, "achievement" if trip_end else "unlock")
 	_speech_time = 6.0
+	if stop.get("major", false):
+		get_tree().create_timer(COMPANION_REACTS_AFTER).timeout.connect(_companion_reacts.bind(stop))
 	if GameState.settings.stop_card:
 		_show_stop_card(stop, rewards)
 	if trip_end:
@@ -891,12 +899,105 @@ func _mouse_on_companion() -> bool:
 
 ## Your companion says hello when clicked: a hop, its own sound, and a word
 ## over its head.
+## Clicked a few times quickly, it does its trick (Companion.TRICKS).
 func _on_companion_clicked() -> void:
 	var kind: String = GameState.equipped("pet").get("kind", "")
-	var voice: Array = COMPANION_VOICES.get(kind, ["!", "pick"])
-	_companion_hop = 1.0
+	var voice: Array = Companion.VOICES.get(kind, ["!", "pick"])
+	if not _trick.is_empty():
+		return  # busy
+	var now := Time.get_ticks_msec() / 1000.0
+	_companion_clicks = _companion_clicks.filter(func(t): return now - t < Companion.TRICK_WINDOW)
+	_companion_clicks.append(now)
 	Sfx.play(voice[1])
+	if _companion_clicks.size() >= Companion.TRICK_CLICKS:
+		_companion_clicks.clear()
+		var it := Companion.trick(kind)
+		companion_does(it.move, it.text)
+		return
+	_companion_hop = 1.0
 	spawn_text(voice[0], _companion_box.position + Vector2(_companion_box.size.x / 2.0, -1.0), Vector2(0, -10), 1.2)
+
+
+## Your companion does `move` (see Companion.shape), saying `text` over it.
+func companion_does(move: String, text := "") -> void:
+	if _companion_box.size == Vector2.ZERO:
+		return
+	_trick = {move = move, time = 0.0, length = Companion.MOVE_TIME.get(move, 1.0)}
+	if text:
+		spawn_text(text, _companion_box.position + Vector2(_companion_box.size.x / 2.0, -2.0), Vector2(0, -6), 2.0)
+
+
+func _update_trick(delta: float) -> void:
+	if _trick.is_empty():
+		return
+	var before: float = _trick.time / _trick.length
+	_trick.time += delta
+	var p: float = _trick.time / _trick.length
+	var box := _companion_box
+	var ground := box.end.y
+	var crossed := func(at: float) -> bool: return before < at and p >= at
+	match _trick.move:
+		"wiggle":
+			if crossed.call(0.05) or crossed.call(0.4):
+				for i in 6:
+					_spawn_here(Vector2(box.get_center().x + randf_range(-4, 4), ground - 1),
+							Vector2(randf_range(-10, 10), randf_range(-8, -3)), Color("cdb680"), 0.6, 1.0, 1.5)
+		"flap":
+			if crossed.call(0.1) or crossed.call(0.5):
+				for i in 3:
+					_spawn_here(box.get_center() + Vector2(randf_range(-3, 3), -2),
+							Vector2(randf_range(-8, 8), randf_range(-6, 2)), Color.WHITE, 1.0, 0.8, 0.0, 6.0)
+		"hole":
+			if crossed.call(0.1) or crossed.call(0.75):
+				for i in 6:
+					_spawn_here(Vector2(box.get_center().x + randf_range(-3, 3), ground - 0.5),
+							Vector2(randf_range(-12, 12), randf_range(-14, -6)), Color("8a5a2c"), 0.6, 0.8, 0.0, 40.0)
+		"dive", "float":
+			if crossed.call(0.3 if _trick.move == "dive" else 0.12) or crossed.call(0.75):
+				Sfx.play("splash")
+				for i in 8:
+					_spawn_here(Vector2(box.get_center().x + randf_range(-4, 4), ground - 0.5),
+							Vector2(randf_range(-12, 12), randf_range(-18, -8)), Scenery.SEA_LIGHT, 0.7, 0.8, 0.0, 40.0)
+		"bask":
+			if int(before * 8.0) != int(p * 8.0):
+				_spawn_here(box.position + Vector2(randf() * box.size.x, randf() * 3.0), Vector2(0, -4),
+						Color("ffe680"), 0.7, 0.8, -0.5, 0.0, true)
+		"graze":
+			if int(before * 8.0) != int(p * 8.0):
+				var mouth := Vector2(box.end.x - 2.0 if facing >= 0.0 else box.position.x + 2.0, ground - 1.0)
+				_spawn_here(mouth, Vector2(randf_range(-6, 6), randf_range(-8, -4)), Color("6fae4a"), 0.5, 0.8, 0.0, 30.0)
+		"scoop":
+			if crossed.call(0.5):
+				Sfx.play("clack")
+				spawn_text("Gulp!", box.position + Vector2(box.size.x / 2.0, -2.0), Vector2(0, -8), 1.0)
+	if p >= 1.0:
+		_trick = {}
+
+
+## A particle at a point in the window (art px), not on the ride.
+func _spawn_here(at: Vector2, vel: Vector2, color: Color, life: float, size: float, grow: float,
+		gravity := 0.0, glow := false) -> void:
+	_particles.append({pos = at, vel = vel, age = 0.0, life = life, color = color, size = size, grow = grow,
+			gravity = gravity, front = true, glow = glow})
+
+
+## You and your companion are better friends: it says so, and wears what it's earned.
+func _on_companion_befriended(pet: Dictionary, level: int) -> void:
+	var it: Dictionary = Companion.LEVELS[level]
+	_celebrate("Your %s is now your %s! It earned %s." % [pet.name, it.name.to_lower(), it.earned], "achievement")
+	if GameState.loadout.pet == pet.id:
+		companion_does(Companion.trick(pet.kind).move)
+
+
+## A moment after you reach a big stop, your companion takes to the place.
+func _companion_reacts(stop: Dictionary) -> void:
+	var kind: String = GameState.equipped("pet").get("kind", "")
+	if kind == "" or state != State.ACTIVE or not _trick.is_empty():
+		return
+	var it := Companion.reaction(kind, stop.get("region", ""))
+	companion_does(it.move, it.text)
+	if it.loves:
+		Sfx.play(Companion.VOICES[kind][1])
 
 
 ## Only the vehicle's body (and your companion) catch the mouse; the rest of
@@ -955,6 +1056,8 @@ func _refresh_menu() -> void:
 func take_photo() -> Dictionary:
 	if _taking_photo:
 		return {}
+	var pet := GameState.equipped("pet")
+	_photo_cameo = pet.get("kind", "") != "" and randi() % PHOTO_CAMEO_CHANCE == 0
 	_taking_photo = true
 	queue_redraw()
 	_scenery_layer.queue_redraw()
@@ -973,6 +1076,11 @@ func take_photo() -> Dictionary:
 	frame.trip_name = photo.trip
 	frame.day = photo.day
 	frame.at_hour = Scenery.hour()
+	if _photo_cameo:
+		frame.cameo_kind = pet.kind
+		frame.cameo_name = pet.name
+		frame.cameo_level = Companion.level_for(GameState.feet_with(pet.id))
+	_photo_cameo = false
 	var viewport := SubViewport.new()
 	viewport.size = Photo.size_for(shot.get_size())
 	viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
@@ -1221,16 +1329,22 @@ func draw_pilot(at: Vector2, body: Texture2D = null) -> void:
 func _draw_companion() -> void:
 	_companion_box = Rect2()
 	var kind: String = GameState.equipped("pet").get("kind", "")
-	if kind == "" or vehicle.afloat or state == State.DRAG:
+	if kind == "" or vehicle.afloat or state == State.DRAG or (_taking_photo and _photo_cameo):
+		_trick = {}
 		return
 	var ground := floor_y()
 	if ground > ART_SIZE.y + 0.5 or ground < 12.0:
+		_trick = {}
 		return
 	var pose := "sit"
 	if state == State.ASLEEP:
 		pose = "sleep"
-	elif vehicle.is_moving():
+	elif vehicle.is_moving() and _trick.is_empty():
 		pose = "run%d" % (int(anim_time * PET_RUN_FPS) % PET_RUN_FRAMES)
+	var move := Companion.shape(_trick.move, _trick.time / _trick.length) if not _trick.is_empty() \
+			else Companion.shape("", 0.0)
+	if move.pose != "":
+		pose = move.pose
 	var texture := companion_texture(kind, pose)
 	if texture == null:
 		return
@@ -1243,11 +1357,55 @@ func _draw_companion() -> void:
 	left = clampf(left, 0.0, ART_SIZE.x - art_size.x)
 	var at := Vector2(snappedf(left, 0.5), snappedf(ground - art_size.y + hop, 0.5))
 	_companion_box = Rect2(at, art_size)
-	if facing >= 0.0:
-		draw_set_transform(at * SCALE, 0.0, Vector2(SCALE, SCALE))
-	else:
-		draw_set_transform((at + Vector2(art_size.x, 0)) * SCALE, 0.0, Vector2(-SCALE, SCALE))
-	draw_texture_rect(texture, Rect2(Vector2.ZERO, art_size), false)
+	var side := 1.0 if facing >= 0.0 else -1.0
+	# What's on the ground under it: a hole's mound of earth, or a splash of water.
+	var feet := Vector2(at.x + art_size.x / 2.0, ground)
+	if move.ground == "mound":
+		_draw_blob(feet + Vector2(0, -0.5), Vector2(5.5, 1.6), Color("6b4a2c"))
+		_draw_blob(feet + Vector2(0, -1.0), Vector2(4.0, 1.0), Color("8a5a2c"))
+	elif move.ground == "water":
+		_draw_blob(feet + Vector2(0, -0.5), Vector2(7.0, 1.6), Color(Scenery.SEA, 0.85))
+		_draw_blob(feet + Vector2(0, -0.8), Vector2(5.0, 0.8), Color(Scenery.SEA_LIGHT, 0.9))
+	# Turned, lifted, flipped or squashed round the middle of its feet,
+	# and sunk partway into the ground.
+	var pivot: Vector2 = Vector2(feet.x + move.nudge * side, ground - art_size.y / 2.0 + hop - move.lift)
+	var scale: Vector2 = move.scale * Vector2(side, 1.0) * SCALE
+	draw_set_transform_matrix(Transform2D(move.turn * side, scale, 0.0, pivot * SCALE))
+	var shown: float = 1.0 - move.sink
+	if shown <= 0.02:
+		return
+	var origin: Vector2 = -art_size / 2.0 + Vector2(0, art_size.y * move.sink)
+	draw_texture_rect_region(texture, Rect2(origin, Vector2(art_size.x, art_size.y * shown)),
+			Rect2(Vector2.ZERO, Vector2(texture.get_width(), texture.get_height() * shown)))
+	if move.sink == 0.0:
+		draw_set_transform_matrix(Transform2D(move.turn * side, scale, 0.0, pivot * SCALE) \
+				* Transform2D(0.0, -art_size / 2.0))
+		Companion.draw_gear(self, kind, pose, Companion.level_for(GameState.feet_with(GameState.loadout.pet)),
+				1.0 / ART_RES)
+	if not _trick.is_empty() and _trick.move == "scoop":
+		_draw_fish(_trick.time / _trick.length, art_size)
+
+
+## A fish leaping from the ground in front into your companion's bill, for
+## its scoop (drawn in the companion's own space, facing right).
+func _draw_fish(p: float, art_size: Vector2) -> void:
+	if p > 0.5:
+		return
+	var head: Vector3 = CompanionAnchors.HEADS.get("pelican_sit", Vector3(16, 4, 3)) / ART_RES
+	# From the ground behind it, up over its head and down into the bill.
+	var from := Vector2(-3.0, art_size.y - 1.0)
+	var to := Vector2(head.x + 3.0, head.y + 0.5)
+	var k := p / 0.5
+	var fish := from.lerp(to, k) + Vector2(0, -sin(k * PI) * 9.0)
+	draw_rect(Rect2(fish - Vector2(1.5, 0.5), Vector2(2.5, 1.0)), Color("b8c4d0"))
+	draw_rect(Rect2(fish + Vector2(1.0, -0.75), Vector2(1.0, 1.5)), Color("8a96a8"))
+
+
+## A flat oval on the ground (window art px).
+func _draw_blob(centre: Vector2, radii: Vector2, color: Color) -> void:
+	draw_set_transform(centre * SCALE, 0.0, radii * SCALE)
+	draw_circle(Vector2.ZERO, 1.0, color)
+	draw_set_transform(Vector2.ZERO)
 
 
 ## A companion's picture: `kind` ("dog") in `pose` ("sit", "run0" to "run3", "sleep").

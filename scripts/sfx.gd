@@ -88,7 +88,12 @@ func _ready() -> void:
 		click = func(): return _synth("square", [[2400, 2000, 0.008], [0, 0, 0.03], [1700, 1500, 0.01]], 0.12),
 		tick = func(): return _synth("noise", [[0, 0, 0.012]], 0.08),
 		giggle = func(): return _synth("sine", [[800, 1000, 0.06], [0, 0, 0.03], [900, 1150, 0.06], [0, 0, 0.03], [1000, 1300, 0.08]]),
-		# The companions, when you click them (Buddy.COMPANION_VOICES).
+		# Your companion's tricks, and eating from its bowl in the garage.
+		splash = func(): return _synth("noise", [[0, 0, 0.05], [0, 0, 0.25]], 0.3),
+		munch = func(): return _synth("noise", [[0, 0, 0.03], [0, 0, 0.05], [0, 0, 0.03], [0, 0, 0.05], [0, 0, 0.03]], 0.2),
+		kibble = func(): return _synth("noise", [[0, 0, 0.02], [0, 0, 0.01], [0, 0, 0.02], [0, 0, 0.01], [0, 0, 0.02],
+				[0, 0, 0.01], [0, 0, 0.03]], 0.22),
+		# The companions, when you click them (Companion.VOICES).
 		bark = func(): return _synth("square", [[520, 300, 0.07], [0, 0, 0.06], [560, 320, 0.09]], 0.35),
 		meow = func(): return _synth("sine", [[600, 950, 0.12], [950, 520, 0.28]], 0.45),
 		chitter = func(): return _synth("square", [[1200, 1500, 0.03], [0, 0, 0.02], [1250, 1550, 0.03], [0, 0, 0.02],

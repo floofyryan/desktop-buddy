@@ -220,6 +220,11 @@ func _ready() -> void:
 
 	_menu.theme = UiTheme.make()
 	_build_menu()
+	var clock := Timer.new()
+	clock.wait_time = 1.0
+	clock.timeout.connect(_check_countdown)
+	add_child(clock)
+	clock.start()
 	var garage_timer := Timer.new()
 	garage_timer.wait_time = 60.0
 	garage_timer.timeout.connect(_check_garage_idle)
@@ -606,6 +611,7 @@ func _on_keys_counted(keys: int) -> void:
 	_odometer_time = ODOMETER_SHOW
 	_odometer_bump = 1.0
 	_scenery.advance(keys * sqrt(GameState.stride() / 2.5), 1.0)  # the road always goes the same way
+	_cheer_new_year()
 
 
 func _on_combo_changed(tier: int) -> void:
@@ -1162,6 +1168,44 @@ func _draw_dish() -> void:
 	at.y = maxf(at.y, 0.0)
 	var fade := clampf(_dish_time / 0.5, 0.0, 1.0)
 	draw_texture_rect(_dish, Rect2(at * SCALE, size * SCALE), false, Color(1, 1, 1, fade))
+
+
+## The minutes to the New Year your buddy last counted down (so each is
+## said once), and the seconds they count out loud at the end.
+var _countdown_said := -1
+const COUNT_OUT_LOUD := 10
+
+
+## On New Year's Eve, says how long's left to midnight now and then (see
+## Scenery.COUNTDOWN), and counts the last ten seconds out loud. Checked
+## once a second.
+func _check_countdown() -> void:
+	var date := Scenery.date_now()
+	var minutes := Scenery.minutes_to_new_year(date, Scenery.hour())
+	if minutes < 0 or state == State.ASLEEP:
+		return
+	if minutes == 1 and OS.get_environment("DESKTOP_BUDDY_HOUR") == "":
+		var left := 60 - int(Time.get_time_dict_from_system().second)
+		if left <= COUNT_OUT_LOUD:
+			say("%d..." % left, 1.2)
+			return
+	if minutes != _countdown_said and Scenery.countdown_line(minutes) != "":
+		_countdown_said = minutes
+		say(Scenery.countdown_line(minutes), 5.0)
+		Sfx.play("coin")
+
+
+## In the first hour of New Year's Day, the first keys you type get a cheer
+## and fireworks, once a year.
+func _cheer_new_year() -> void:
+	var date := Scenery.date_now()
+	if not Scenery.new_year_hour(date, Scenery.hour()) or GameState.new_year_cheered >= date.year:
+		return
+	GameState.new_year_cheered = date.year
+	GameState.save_game()
+	_celebrate("Happy New Year! You typed your way into %d!" % date.year, "achievement")
+	for i in FIREWORKS:
+		get_tree().create_timer(0.4 + i * 0.45 + randf() * 0.2).timeout.connect(_firework)
 
 
 ## How long after starting your buddy tells you your year in review is ready.

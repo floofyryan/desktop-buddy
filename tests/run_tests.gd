@@ -583,6 +583,27 @@ func test_holidays() -> void:
 		check(scenery.HOLIDAY_CHATTER.has(holiday), "chatter for %s" % holiday)
 		var on_day: Array = {winter = [12, 20], halloween = [10, 20], fourth = [7, 4]}[holiday]
 		check(scenery.holiday_banner({year = 2026, month = on_day[0], day = on_day[1]}).size() == 2, "banner for %s" % holiday)
+	# New Year's Eve: the countdown, and the first hour of the new year.
+	var eve := {year = 2026, month = 12, day = 31}
+	check(scenery.minutes_to_new_year(eve, 23.0) == 60 and scenery.minutes_to_new_year(eve, 23.5) == 30,
+			"minutes to midnight")
+	check(scenery.minutes_to_new_year(eve, 23.0 + 59.0 / 60.0) == 1, "a minute to go")
+	check(scenery.minutes_to_new_year({year = 2026, month = 12, day = 30}, 23.5) == -1, "only on the 31st")
+	check(scenery.countdown_line(60) != "" and scenery.countdown_line(1) != "" and scenery.countdown_line(7) == "",
+			"what's said, and when")
+	for minutes in scenery.COUNTDOWN:
+		check(scenery.minutes_to_new_year(eve, 24.0 - minutes / 60.0) == minutes, "%d minutes is reached" % minutes)
+	check(scenery.new_year_hour({year = 2027, month = 1, day = 1}, 0.2), "just after midnight")
+	check(not scenery.new_year_hour({year = 2027, month = 1, day = 1}, 1.5) and not scenery.new_year_hour(eve, 0.2),
+			"only the first hour of New Year's Day")
+	var state := fresh()
+	state.new_year_cheered = 2027
+	state.save_game()
+	var loaded := fresh()
+	loaded.load_game()
+	check(loaded.new_year_cheered == 2027, "the New Year cheer is saved")
+	state.free()
+	loaded.free()
 	var bridges := 0
 	for span in 400:
 		if scenery.is_bridge(span * scenery.BRIDGE_SPAN + 1.0):
@@ -1309,6 +1330,13 @@ func test_saved_postcard() -> void:
 
 func test_garage_room() -> void:
 	var room: GDScript = load("res://scripts/garage_room.gd")
+	# The Christmas tree's lights are on the tree, and it stands clear of
+	# the bench's leg and the parking spot.
+	var tree_h: float = room.TREE_HEIGHT
+	for at in room.tree_lights():
+		var tier_half: float = 0.42 * at.y * tree_h
+		check(absf(at.x * tree_h) <= tier_half + 0.5 and at.y > 0.0 and at.y < 0.95, "a light on the tree: %s" % at)
+	check(room.TREE_AT.x + 0.42 * tree_h < room.BENCH.position.x + 10.0, "the tree stands clear of the bench's leg")
 	# A rainy day: left standing, your buddy potters off to the window.
 	OS.set_environment("DESKTOP_BUDDY_WEATHER", "rain")
 	var potter: Control = room.new()

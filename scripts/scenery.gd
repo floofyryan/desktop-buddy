@@ -409,6 +409,7 @@ const FIREWORKS := [Color("ff5a5a"), Color("ffffff"), Color("5aa8ff"), Color("ff
 var _weather := "clear"
 var _season := "summer"
 var _holiday := ""  ## see holiday()
+var _new_year := false  ## see new_year_hour()
 var _loaded := {}  ## seasonal and snow art, loaded the first time it's needed
 var _left := 0.0
 var _floor_y := 0.0
@@ -489,6 +490,33 @@ static func holiday_greeting(date: Dictionary) -> String:
 	if special.has(key):
 		return special[key]
 	return {winter = "Happy holidays!", halloween = "Boo! Spooky season!", fourth = "Happy Fourth!"}.get(holiday(date), "")
+
+
+## The minutes to midnight on New Year's Eve when your buddy says how long
+## is left, and what they say.
+const COUNTDOWN := {60: "An hour to go till the New Year!", 30: "Half an hour to midnight!",
+		10: "Ten minutes to the New Year!", 5: "Five minutes to go! Keep typing!",
+		1: "One minute to midnight!"}
+
+
+## How many whole minutes are left until the New Year, on December 31 (from
+## the hour, with minutes as its fraction), or -1 on any other day.
+static func minutes_to_new_year(date: Dictionary, at_hour: float) -> int:
+	if date.month != 12 or date.day != 31:
+		return -1
+	return maxi(roundi((24.0 - at_hour) * 60.0), 0)
+
+
+## What your buddy says with `minutes` left to the New Year, or "" if it's not
+## one of the times they say it (see COUNTDOWN).
+static func countdown_line(minutes: int) -> String:
+	return COUNTDOWN.get(minutes, "")
+
+
+## Whether it's the first hour of New Year's Day: fireworks over the road at
+## night, and your buddy cheers you typing into the new year.
+static func new_year_hour(date: Dictionary, at_hour: float) -> bool:
+	return date.month == 1 and date.day == 1 and at_hour < 1.0
 
 
 ## Things the buddy says now and then during a holiday.
@@ -589,6 +617,7 @@ func set_region(region: String) -> void:
 	var date := date_now()
 	_season = "summer" if region in EVERGREEN else season(date.month)
 	_holiday = holiday(date)
+	_new_year = new_year_hour(date, hour())
 	_month = date.month
 	_weather = weather(region, hour(), date) if GameState.settings.get("weather", true) else "clear"
 	GameState.note_weather(_weather)
@@ -632,7 +661,7 @@ func draw(canvas: CanvasItem, buddy: Buddy, region: String, floor_y: float, sign
 		_tint *= Color(0.9, 0.93, 1.0)
 	if _weather == "storm":
 		_draw_bolt(floor_y, width)
-	if _holiday == "fourth" and _dark > 0.5 and _weather not in ["rain", "storm"]:
+	if (_holiday == "fourth" or _new_year) and _dark > 0.5 and _weather not in ["rain", "storm"]:
 		_draw_fireworks(floor_y, width)
 	if region in NORTH and _month in AURORA_MONTHS and _dark > 0.5 and _weather == "clear":
 		_draw_aurora(floor_y, width, (_dark - 0.5) * 2.0)
@@ -863,7 +892,8 @@ func _draw_bulbs(prop: String, at: Vector2, alpha: float, slot: int) -> void:
 		_canvas.draw_rect(Rect2(spot, Vector2(0.5, 0.5)), Color(color.lightened(0.3 * _dark), alpha * lerpf(0.75, 1.0, twinkle)))
 
 
-## Fireworks over the road on the night of the Fourth: rockets climb, burst
+## Fireworks over the road on the night of the Fourth, and just after
+## midnight on New Year's Day: rockets climb, burst
 ## into a ring of sparks and fade, a few at a time.
 func _draw_fireworks(floor_y: float, width: float) -> void:
 	for n in 3:

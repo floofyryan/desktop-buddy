@@ -1044,6 +1044,7 @@ func _draw() -> void:
 	_draw_parking()
 	_draw_pet_bed()
 	_draw_companion()
+	_draw_tree(holiday)
 	_draw_top()
 	if _pixel:
 		_blit("front", Vector2.ZERO)
@@ -2690,6 +2691,7 @@ func night_lights() -> Array:
 	if Scenery.holiday(Scenery.date_now()) == "winter":
 		for x in range(60, 960, 120):
 			lights.append([Vector2(x, 80), 110.0, 90.0, 0.3])
+		lights.append([TREE_AT + Vector2(0, -TREE_HEIGHT * 0.5), 70.0, 60.0, 0.45])
 	for window in WINDOWS:
 		lights.append([window.get_center() + Vector2(0, 60), 160.0, 140.0, 0.25])
 	return lights
@@ -2871,6 +2873,7 @@ func _draw_holiday(holiday: String, hour: float) -> void:
 				k += 1
 			for window in WINDOWS:
 				draw_rect(Rect2(window.position.x - 7, window.end.y + 1, window.size.x + 14, 3), Color("f4f8fb"))
+			_draw_tree_lights(dark)
 		"halloween":
 			for window in WINDOWS:
 				for x in [window.position.x + 22, window.end.x - 26]:
@@ -2888,6 +2891,94 @@ func _draw_holiday(holiday: String, hour: float) -> void:
 				draw_colored_polygon(PackedVector2Array([at + Vector2(-9, -2), at + Vector2(9, -2), at + Vector2(0, 14)]),
 						colours[k % colours.size()])
 				k += 1
+
+
+## Where the little Christmas tree stands on the floor by the bench (the
+## middle of its foot), and how tall it is.
+const TREE_AT := Vector2(222, 478)
+const TREE_HEIGHT := 66.0
+
+
+## The tree's tiers, bottom first: [half width at the bottom, top, bottom]
+## as fractions of its height above the pot.
+const TREE_TIERS := [[0.42, 0.45, 0.92], [0.34, 0.22, 0.62], [0.24, 0.0, 0.36]]
+
+
+## The lights on the tree, as fractions of its size, [across, up].
+static func tree_lights() -> Array:
+	var lights := []
+	var rows := [[0.82, 5], [0.6, 4], [0.38, 3], [0.18, 2]]
+	for row in rows:
+		var down: float = row[0]
+		var n: int = row[1]
+		var half := 0.42 * down
+		for i in n:
+			lights.append(Vector2(-half + 2.0 * half * (i + 0.5) / n, down))
+	return lights
+
+
+## A little Christmas tree, with presents round it, from December 15 to New
+## Year's Day. It's drawn under the night, so it dims with the room; its
+## lights are drawn over the night in _draw_holiday().
+func _draw_tree(holiday: String) -> void:
+	if holiday != "winter":
+		return
+	var foot := TREE_AT
+	var h := TREE_HEIGHT
+	draw_rect(Rect2(foot + Vector2(-26, -2), Vector2(52, 5)), Color(0, 0, 0, 0.18))
+	var pot := Rect2(foot + Vector2(-8, -10), Vector2(16, 10))
+	draw_rect(Rect2(foot + Vector2(-2, -14), Vector2(4, 5)), Color("5a3a22"))
+	draw_rect(pot, Color("b0402e"))
+	draw_rect(Rect2(pot.position, Vector2(pot.size.x, 2)), Color("d65a42"))
+	var top := foot + Vector2(0, -12 - h)
+	var greens := [Color("1f5a32"), Color("26683a"), Color("2f7a44")]
+	for i in TREE_TIERS.size():
+		var tier: Array = TREE_TIERS[i]
+		var half: float = tier[0] * h
+		var y0: float = top.y + tier[1] * h
+		var y1: float = top.y + tier[2] * h
+		draw_colored_polygon(PackedVector2Array([Vector2(foot.x, y0), Vector2(foot.x + half, y1),
+				Vector2(foot.x - half, y1)]), greens[i])
+		draw_line(Vector2(foot.x - half, y1), Vector2(foot.x + half, y1), Color("173f24"), 1.5)
+	# A string of tinsel round each tier.
+	for k in 3:
+		var y := top.y + (0.3 + 0.22 * k) * h
+		var half := 0.42 * (0.3 + 0.22 * k + 0.08) * h
+		draw_line(Vector2(foot.x - half, y + 3), Vector2(foot.x + half * 0.9, y - 2), Color(UiTheme.GOLD, 0.6), 1.0)
+	# Presents.
+	var boxes := [[Vector2(-30, -12), Vector2(16, 12), Color("c83c3c"), UiTheme.GOLD],
+			[Vector2(14, -10), Vector2(14, 10), Color("3a6ab0"), Color("f4f4f4")],
+			[Vector2(-16, -7), Vector2(10, 7), Color("e0b040"), Color("c83c3c")]]
+	for box in boxes:
+		var r := Rect2(foot + box[0], box[1])
+		draw_rect(r, box[2])
+		draw_rect(Rect2(r.position.x + r.size.x / 2.0 - 1, r.position.y, 2, r.size.y), box[3])
+		draw_rect(Rect2(r.position.x, r.position.y + r.size.y / 2.0 - 1, r.size.x, 2), box[3])
+		draw_rect(Rect2(r.position, Vector2(r.size.x, 1)), Color(1, 1, 1, 0.25))
+
+
+## The tree's lights and star, over the night so they glow.
+func _draw_tree_lights(dark: float) -> void:
+	var foot := TREE_AT
+	var h := TREE_HEIGHT
+	var top := foot + Vector2(0, -12 - h)
+	var colours := [Color("ff4a4a"), UiTheme.GOLD, Color("4ad36a"), Color("5aa8ff")]
+	var k := 0
+	for at in tree_lights():
+		var p := Vector2(foot.x + at.x * h, top.y + at.y * h)
+		var c: Color = colours[k % colours.size()]
+		var twinkle := 0.6 + 0.4 * sin(_now() * 1.9 + k * 2.1)
+		draw_circle(p, 3.0 + 3.0 * dark, Color(c, (0.15 + 0.35 * dark) * twinkle))
+		draw_circle(p, 1.6, c.lightened(0.25 * twinkle))
+		k += 1
+	var star := top + Vector2(0, -1)
+	draw_circle(star, 6.0 + 4.0 * dark, Color(UiTheme.GOLD, 0.2 + 0.3 * dark))
+	var points := PackedVector2Array()
+	for i in 10:
+		var radius := 5.5 if i % 2 == 0 else 2.4
+		var angle := -PI / 2.0 + i * PI / 5.0
+		points.append(star + Vector2(cos(angle), sin(angle)) * radius)
+	draw_colored_polygon(points, Color("ffe27a"))
 
 
 ## Points along a string hung from the beam in loops, `step` apart.

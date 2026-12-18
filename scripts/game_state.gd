@@ -156,6 +156,8 @@ var companion_feet := {}
 var bowl_feet := -1
 ## The last year whose year in review your buddy told you about.
 var review_told := 0
+## The last New Year your buddy cheered you typing into (see Scenery.new_year_hour()).
+var new_year_cheered := 0
 ## The diner dishes you've had (Diners): dish id -> {day, times}.
 var dishes := {}
 ## The typing challenge on now (Challenges): {id, ends, done, last_key}, or empty.
@@ -1523,6 +1525,7 @@ func save_game() -> void:
 		companion_feet = companion_feet,
 		bowl_feet = bowl_feet,
 		review_told = review_told,
+		new_year_cheered = new_year_cheered,
 		dishes = dishes,
 		months = months,
 		typing = typing,
@@ -1802,6 +1805,7 @@ func load_game() -> void:
 				companion_feet[str(id)] = maxi(0, int(together[id]))
 	bowl_feet = int(data.get("bowl_feet", -1))
 	review_told = int(data.get("review_told", 0))
+	new_year_cheered = int(data.get("new_year_cheered", 0))
 	var saved_dishes = data.get("dishes", {})
 	if saved_dishes is Dictionary:
 		for id in saved_dishes:

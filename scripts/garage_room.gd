@@ -84,6 +84,8 @@ const TARP := Color("4d6a7d")
 const LABEL := Color("f3e6c8")
 
 static var _trip_lines := {}  # trip id -> the whole road, in room coordinates
+var _driven := PackedVector2Array()  # the road driven on this drive, on the map
+var _driven_key := ""  # what it's for: the trip, where the drive set off and where you are
 static var _souvenir_places: Array = []
 static var _places_for := -1  # the hash of the decor spots _souvenir_places was made for
 
@@ -439,8 +441,36 @@ static func _project(points: PackedVector2Array) -> PackedVector2Array:
 
 static func trip_line(trip: Dictionary) -> PackedVector2Array:
 	if not _trip_lines.has(trip.id):
-		_trip_lines[trip.id] = _project(Route.road_line(trip, Route.trip_feet(trip)))
+		_trip_lines[trip.id] = thinned(_project(Route.road_line(trip, Route.trip_feet(trip))))
 	return _trip_lines[trip.id]
+
+
+const ROAD_EXTRA := 0.6
+
+
+## A line with the points closer than `step` to the last one kept left out
+## (but never its ends), so a long road draws quickly on the small map.
+static func thinned(line: PackedVector2Array, step := 0.8) -> PackedVector2Array:
+	if line.size() <= 2:
+		return line
+	var out := PackedVector2Array([line[0]])
+	for i in range(1, line.size() - 1):
+		if line[i].distance_to(out[-1]) >= step:
+			out.append(line[i])
+	out.append(line[-1])
+	return out
+
+
+## A road on the wall map: one line, with round ends (a little wider than
+## `width`, as the old way of drawing it, a short line and a dot at every
+## bend, made it look).
+func _draw_road(line: PackedVector2Array, color: Color, width: float) -> void:
+	if line.size() < 2:
+		return
+	width += ROAD_EXTRA
+	draw_polyline(line, color, width, true)
+	draw_circle(line[0], width / 2.0, color, true, -1.0, true)
+	draw_circle(line[-1], width / 2.0, color, true, -1.0, true)
 
 
 ## Every spot a souvenir can sit: along the shelves, then on the bench,
@@ -1465,34 +1495,35 @@ func _draw_map() -> void:
 			MAP.size.x / 2.0 - 2, HORIZONTAL_ALIGNMENT_RIGHT)
 
 	draw_rect(MAP, SEA)
-	for outline in outlines():
-		if Geometry2D.triangulate_polygon(outline).size() > 0:
-			draw_colored_polygon(outline, LAND)
-		draw_polyline(outline, LAND_EDGE, 1.0)
+	UsMap.draw_land(self, MAP, VIEW, LAND, LAND_EDGE)
 	UsMap.draw_inset(self, MAP, SEA, LAND, LAND_EDGE, UiTheme.OUTLINE)
 	var hovered: Dictionary = _hover.get("trip", {}) if _hover.get("kind") == "trip" else {}
 	if not hovered.is_empty():
-		TripMap.draw_round_line(self, trip_line(hovered), Color(1, 1, 1, 0.85), 7.0)
+		_draw_road(trip_line(hovered), Color(1, 1, 1, 0.85), 7.0)
 	# Roads still to drive dotted, driven ones solid, the next trip in gold.
 	for trip in Route.TRIPS:
 		if trip.id == GameState.trip_id or trip.id == upcoming.id:
 			continue
 		if GameState.trips_done.get(trip.id, 0) > 0:
-			TripMap.draw_round_line(self, trip_line(trip), DONE, 2.0)
+			_draw_road(trip_line(trip), DONE, 2.0)
 		else:
-			_draw_dots(trip_line(trip), TO_DRIVE)
+			UsMap.draw_dots(self, UsMap.dots("room " + trip.id, trip_line(trip), DOT_STEP), TO_DRIVE, DOT_SIZE)
 	if upcoming.id != GameState.trip_id:
-		TripMap.draw_round_line(self, trip_line(upcoming), Color(UiTheme.OUTLINE, 0.6), 4.5)
-		TripMap.draw_round_line(self, trip_line(upcoming), UiTheme.GOLD, 2.6)
+		_draw_road(trip_line(upcoming), Color(UiTheme.OUTLINE, 0.85), 4.5)
+		_draw_road(trip_line(upcoming), UiTheme.GOLD, 2.6)
 	var current := GameState.trip()
-	_draw_dots(trip_line(current), ROAD)
+	UsMap.draw_dots(self, UsMap.dots("room " + current.id, trip_line(current), DOT_STEP), ROAD, DOT_SIZE)
 	# The road driven on this drive, which may have set off part-way along
 	# or from the far end.
 	var start := GameState.drive_start_feet()
-	var driven := _project(Route.road_between(current, mini(start, GameState.trip_at), maxi(start, GameState.trip_at)))
+	var key := "%s %d %d" % [current.id, start, GameState.trip_at]
+	if key != _driven_key:
+		_driven_key = key
+		_driven = thinned(_project(Route.road_between(current, mini(start, GameState.trip_at), maxi(start, GameState.trip_at))))
+	var driven := _driven
 	if driven.size() >= 2:
-		TripMap.draw_round_line(self, driven, Color(UiTheme.OUTLINE, 0.6), 4.5)
-		TripMap.draw_round_line(self, driven, ROAD, 2.8)
+		_draw_road(driven, Color(UiTheme.OUTLINE, 0.85), 4.5)
+		_draw_road(driven, ROAD, 2.8)
 	# A flag at the end of every trip you've finished, in its colour.
 	for i in Route.TRIPS.size():
 		var trip: Dictionary = Route.TRIPS[i]
@@ -1613,17 +1644,13 @@ func _fit(text: String, largest: int, width: float) -> int:
 	return font_size
 
 
+## How far apart the dots of a road still to drive are, and how big.
+const DOT_STEP := 4.5
+const DOT_SIZE := 2.2
+
+
 func _draw_dots(line: PackedVector2Array, color: Color) -> void:
-	var gap := 0.0
-	for i in range(1, line.size()):
-		var a := line[i - 1]
-		var b := line[i]
-		var length := a.distance_to(b)
-		var t := gap
-		while t < length:
-			draw_circle(a.lerp(b, t / length), 1.1, color)
-			t += 4.5
-		gap = t - length
+	UsMap.draw_dots(self, UsMap.dots_along(line, DOT_STEP), color, DOT_SIZE)
 
 
 func _draw_shelves() -> void:

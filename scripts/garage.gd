@@ -4799,10 +4799,7 @@ class TripCard extends Control:
 		draw_style_box(box, Rect2(Vector2.ZERO, custom_minimum_size))
 		# The map: sea, the states, then the trip's road with its ends.
 		draw_rect(MAP, SEA)
-		for outline in _outlines():
-			if Geometry2D.triangulate_polygon(outline).size() > 0:
-				draw_colored_polygon(outline, LAND)
-			draw_polyline(outline, LAND_EDGE, 1.0)
+		UsMap.draw_land(self, MAP, VIEW, LAND, LAND_EDGE)
 		UsMap.draw_inset(self, MAP, SEA, LAND, LAND_EDGE, UiTheme.OUTLINE)
 		var road := PackedVector2Array()
 		for stop in trip.stops:
@@ -4893,16 +4890,7 @@ class TravelMap extends Control:
 		return out
 
 	func _draw_dots(line: PackedVector2Array, color: Color) -> void:
-		var gap := 0.0
-		for i in range(1, line.size()):
-			var a := line[i - 1]
-			var b := line[i]
-			var length := a.distance_to(b)
-			var t := gap
-			while t < length:
-				draw_circle(a.lerp(b, t / length), 1.2, color)
-				t += 5.0
-			gap = t - length
+		UsMap.draw_dots(self, UsMap.dots_along(line, 5.0), color, 2.4)
 
 	func _draw_stamp(at: Vector2) -> void:
 		var box := Rect2(at + Vector2(-4, -12), Vector2(8, 9))
@@ -4929,14 +4917,12 @@ class TravelMap extends Control:
 		draw_string(font, Vector2(17, 52), summary, HORIZONTAL_ALIGNMENT_LEFT, CARD_SIZE.x - 30, 13, UiTheme.DIM_TEXT)
 
 		draw_rect(MAP, SEA)
-		for outline in _outlines():
-			if Geometry2D.triangulate_polygon(outline).size() > 0:
-				draw_colored_polygon(outline, LAND)
-			draw_polyline(outline, LAND_EDGE, 1.0)
+		UsMap.draw_land(self, MAP, VIEW, LAND, LAND_EDGE)
 		UsMap.draw_inset(self, MAP, SEA, LAND, LAND_EDGE, UiTheme.OUTLINE)
 		# Roads still to drive first, then the driven ones over them.
 		for trip in Route.TRIPS:
-			_draw_dots(_road(driven_line(trip, Route.trip_feet(trip))), TO_DRIVE)
+			var key := "travel %s %s" % [trip.id, MAP]
+			UsMap.draw_dots(self, UsMap.dots(key, _road(driven_line(trip, Route.trip_feet(trip))), 5.0), TO_DRIVE, 2.4)
 		for trip in Route.TRIPS:
 			var line := PackedVector2Array()
 			if GameState.trips_done.get(trip.id, 0) > 0:

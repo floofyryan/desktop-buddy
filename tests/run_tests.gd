@@ -1377,6 +1377,20 @@ func test_trip_page() -> void:
 
 func test_garage_room() -> void:
 	var room: GDScript = load("res://scripts/garage_room.gd")
+	# The wall map is quick to draw: long roads thinned to a point every
+	# so often (keeping their ends), and dots worked out once.
+	var long := PackedVector2Array()
+	for i in 1000:
+		long.append(Vector2(i * 0.1, sin(i * 0.01) * 20.0))
+	var thin: PackedVector2Array = room.thinned(long)
+	check(thin.size() < 200 and thin[0] == long[0] and thin[-1] == long[-1], "a thinned road keeps its ends: %d points" % thin.size())
+	for i in range(1, thin.size() - 1):
+		check(thin[i].distance_to(thin[i - 1]) >= 0.8 - 0.001, "thinned points are apart")
+	var dotted := UsMap.dots_along(PackedVector2Array([Vector2.ZERO, Vector2(10, 0), Vector2(10, 10)]), 4.5)
+	check(dotted.size() == 5 and dotted[0] == Vector2.ZERO and dotted[2].distance_to(Vector2(9, 0)) < 0.01
+			and dotted[3].distance_to(Vector2(10, 3.5)) < 0.01, "dots every 4.5 along the road, round corners: %s" % [dotted])
+	for trip in Route.TRIPS:
+		check(room.trip_line(trip).size() >= 2, "%s is on the wall map" % trip.id)
 	# The Christmas tree's lights are on the tree, and it stands clear of
 	# the bench's leg and the parking spot.
 	var tree_h: float = room.TREE_HEIGHT

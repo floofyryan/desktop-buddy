@@ -20,6 +20,7 @@ const INSETS := [
 const AWAY := ["ALASKA", "HAWAII"]
 
 static var _cache := {}
+static var _batches := {}  # key -> {points, indices, edges}: see draw_land()
 
 
 ## The rectangles of the insets in a map drawn in `rect`, left to right.
@@ -106,11 +107,90 @@ static func draw_inset(canvas: CanvasItem, rect: Rect2, sea: Color, land: Color,
 	for index in INSETS.size():
 		var box: Rect2 = boxes[index]
 		canvas.draw_rect(box, sea)
-		for outline in inset_outlines(rect, index):
-			if Geometry2D.triangulate_polygon(outline).size() > 0:
-				canvas.draw_colored_polygon(outline, land)
-			canvas.draw_polyline(outline, edge, 1.0)
+		_draw_batch(canvas, _batch("inset %d %s" % [index, rect], inset_outlines(rect, index)), land, edge)
 		canvas.draw_rect(box, frame, false, width)
+
+
+## Draws the lower 48's states (as outlines() gives them) on `canvas`, in
+## `land` with `edge` round each. Their triangles are worked out once, and
+## the land and the edges each go in one draw call, so a big map is quick
+## to draw again.
+static func draw_land(canvas: CanvasItem, rect: Rect2, view: Array, land: Color, edge: Color) -> void:
+	_draw_batch(canvas, _batch("48 %s %s" % [rect, view], outlines(rect, view)), land, edge)
+
+
+static func _batch(key: String, shapes: Array) -> Dictionary:
+	if not _batches.has(key):
+		var points := PackedVector2Array()
+		var indices := PackedInt32Array()
+		var edges := PackedVector2Array()
+		for outline in shapes:
+			var triangles := Geometry2D.triangulate_polygon(outline)
+			for i in triangles:
+				indices.append(points.size() + i)
+			points.append_array(outline)
+			for i in range(1, outline.size()):
+				edges.append(outline[i - 1])
+				edges.append(outline[i])
+		_batches[key] = {points = points, indices = indices, edges = edges}
+	return _batches[key]
+
+
+static func _draw_batch(canvas: CanvasItem, batch: Dictionary, land: Color, edge: Color) -> void:
+	if not batch.indices.is_empty():
+		var colors := PackedColorArray()
+		colors.append(land)
+		RenderingServer.canvas_item_add_triangle_array(canvas.get_canvas_item(), batch.indices, batch.points, colors)
+	if not batch.edges.is_empty():
+		canvas.draw_multiline(batch.edges, edge, 1.0)
+
+
+## The dots of a dotted road along `line`, `step` apart.
+static func dots_along(line: PackedVector2Array, step: float) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	var gap := 0.0
+	for i in range(1, line.size()):
+		var a := line[i - 1]
+		var b := line[i]
+		var length := a.distance_to(b)
+		var t := gap
+		while t < length:
+			out.append(a.lerp(b, t / length))
+			t += step
+		gap = t - length
+	return out
+
+
+## dots_along(), worked out once for each `key` (a road that doesn't change).
+static func dots(key: String, line: PackedVector2Array, step: float) -> PackedVector2Array:
+	if not _batches.has(key):
+		_batches[key] = dots_along(line, step)
+	return _batches[key]
+
+
+## Draws dots (as dots() gives them) `size` across, all in one call: each
+## a little octagon, which is round at this size.
+static func draw_dots(canvas: CanvasItem, points: PackedVector2Array, color: Color, size: float) -> void:
+	if points.is_empty():
+		return
+	var corners := PackedVector2Array()
+	for k in 8:
+		corners.append(Vector2.from_angle(TAU * (k + 0.5) / 8.0) * size / 2.0)
+	var shape := PackedVector2Array()
+	var indices := PackedInt32Array()
+	shape.resize(points.size() * 8)
+	indices.resize(points.size() * 18)
+	for i in points.size():
+		var first := i * 8
+		for k in 8:
+			shape[first + k] = points[i] + corners[k]
+		for k in 6:
+			indices[i * 18 + k * 3] = first
+			indices[i * 18 + k * 3 + 1] = first + k + 1
+			indices[i * 18 + k * 3 + 2] = first + k + 2
+	var colors := PackedColorArray()
+	colors.append(color)
+	RenderingServer.canvas_item_add_triangle_array(canvas.get_canvas_item(), indices, shape, colors)
 
 
 ## A line of [lon, lat] points (as Route.road_line gives) on the map.

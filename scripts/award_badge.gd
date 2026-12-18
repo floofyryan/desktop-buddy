@@ -26,10 +26,16 @@ const KINDS := {
 	throws = [Color("3f9ea6"), "arrow"],
 	goal_streak = [Color("6b9a3c"), "target"],
 	weeks = [Color("4f9a8c"), "calendar"],
+	weeks_spring = [Color("d97a9a"), "calendar"],
+	weeks_summer = [Color("d9a02e"), "calendar"],
+	weeks_autumn = [Color("c0642a"), "calendar"],
+	weeks_winter = [Color("5a8ac0"), "calendar"],
 	roadside = [Color("c98a2e"), "sign"],
+	challenges = [Color("d06a2a"), "bolt"],
 	items_owned = [Color("8a5cc2"), "gift"],
 	trips_seen = [Color("c49a2a"), "star"],
 	states = [Color("3d8f6a"), "pin"],
+	passport_pages = [Color("2b4a86"), "book"],
 	roads = [Color("2f6fb0"), "shield"],
 	souvenirs = [Color("b5487a"), "pennant"],
 	towns = [Color("9a6a3e"), "house"],
@@ -39,7 +45,7 @@ const KINDS := {
 const TRIP_COLOURS := [Color("b4473a"), Color("2e7fa8"), Color("3c7d5a"), Color("7a55a8"),
 		Color("b8752c"), Color("2f9a8f"), Color("a8513a"), Color("3a5f9e"),
 		Color("6f8a32"), Color("9c4a78"), Color("c0892f"), Color("3b8bb0"), Color("a0703a"),
-		Color("4a7a9c"), Color("c46a5a"), Color("3f5f9a")]
+		Color("4a7a9c"), Color("c46a5a"), Color("3f5f9a"), Color("2f8a7a"), Color("c8507a"), Color("3a9ab8"), Color("c9783a")]
 const CREAM := Color("fff8e8")
 const INK := Color("2a2238")
 
@@ -66,13 +72,19 @@ static func look_of(ach: Dictionary) -> Array:
 ## How far up the ladder of awards for the same thing this one is (1 for
 ## the first), and how many rungs there are.
 static func tier_of(ach: Dictionary) -> Vector2i:
+	if _tiers.has(ach.id):
+		return _tiers[ach.id]
 	var goals := []
 	for each in Catalog.ACHIEVEMENTS:
 		if each.stat == ach.stat:
 			goals.append(each.goal if each.goal > 0 else 1 << 40)
 	goals.sort()
 	var goal: int = ach.goal if ach.goal > 0 else 1 << 40
-	return Vector2i(goals.find(goal) + 1, goals.size())
+	_tiers[ach.id] = Vector2i(goals.find(goal) + 1, goals.size())
+	return _tiers[ach.id]
+
+
+static var _tiers := {}  # tier_of, worked out once for each award
 
 
 func _draw() -> void:
@@ -173,6 +185,12 @@ func _icon(look: Array, u: float, ink: Color) -> void:
 			shield.append(shield[0])
 			draw_polyline(shield, ink, w, true)
 			_text(str(look[2]) if look[1] == "trip" else "#", up + Vector2(0, u * 0.02), u * 0.8, ink)
+		"book":
+			var cover := Rect2(up + Vector2(-u * 0.5, -u * 0.7), Vector2(u * 1.0, u * 1.3))
+			draw_rect(cover, ink, false, w, true)
+			draw_arc(up + Vector2(0, -u * 0.12), u * 0.28, 0, TAU, 16, ink, w * 0.8, true)
+			draw_line(up + Vector2(-u * 0.28, -u * 0.12), up + Vector2(u * 0.28, -u * 0.12), ink, w * 0.6, true)
+			draw_line(up + Vector2(-u * 0.3, u * 0.38), up + Vector2(u * 0.3, u * 0.38), ink, w * 0.8, true)
 		"pennant":
 			draw_line(up + Vector2(-u * 0.55, -u * 0.7), up + Vector2(-u * 0.55, u * 0.75), ink, w, true)
 			draw_colored_polygon(_shape([[-0.5, -0.7], [0.7, -0.4], [-0.5, -0.05]], u, up), ink)

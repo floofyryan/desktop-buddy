@@ -13,6 +13,8 @@ func setup() -> void:
 	pilot_at = Vector2(22, 22)
 	hold_up = Vector2(1, -5)  # the front hand, over the side
 	speed = 40.0
+	lamps = [[Vector2(11.75, 25.75), Color(1.0, 0.97, 0.85), 1.6, BLINK], [Vector2(38.5, 38.0), Color(0.45, 1.0, 0.5), 1.4, STEADY]]
+	lit_windows = [Rect2(9.75, 31.25, 3.5, 1.25)]
 
 
 func chatter() -> Array:

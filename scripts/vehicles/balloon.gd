@@ -21,6 +21,7 @@ func setup() -> void:
 	pivot = Vector2(24, 24)
 	exhaust = Vector2(24, 25)
 	speed = 55.0
+	lamps = [[Vector2(24.0, 23.5), Color(1.0, 0.6, 0.25), 4.5, FLICKER]]
 
 
 func chatter() -> Array:

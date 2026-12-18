@@ -19,6 +19,14 @@ var place := ""
 var trip_name := ""
 var day := ""
 var at_hour := 12.0
+## Your companion, posing in the bottom corner (Catalog.PETS kind; "" for none),
+## its name and its friendship level (Companion.LEVELS).
+var cameo_kind := ""
+var cameo_name := ""
+var cameo_level := 0
+var _cameo_texture: Texture2D  # kept, so it isn't freed before it's drawn
+## How big your companion is in the corner: photo px per pixel of its picture.
+const CAMEO_ZOOM := 6.0
 var _texture: ImageTexture
 
 
@@ -83,9 +91,30 @@ func _draw() -> void:
 	draw_polygon(PackedVector2Array([picture.position, Vector2(picture.end.x, picture.position.y), picture.end,
 			Vector2(picture.position.x, picture.end.y)]), sky_strip)
 	draw_texture_rect(_texture, picture, false)
+	_draw_cameo(picture)
 	draw_rect(picture, Color(INK, 0.5), false, 2.0)
 	var font: Font = UiTheme.FONT_BOLD
 	var line := Vector2(BORDER, picture.end.y + 34)
 	draw_string(font, line, place, HORIZONTAL_ALIGNMENT_LEFT, size.x - BORDER * 2, 24, INK)
 	var under := caption_line(trip_name, day)
+	if cameo_name:
+		under += " · with %s" % cameo_name
 	draw_string(UiTheme.FONT, line + Vector2(0, 28), under, HORIZONTAL_ALIGNMENT_LEFT, size.x - BORDER * 2, 18, FADED)
+
+
+## Your companion, close up to the camera in the bottom right of the
+## picture and turned to look into it, wearing what it's earned.
+func _draw_cameo(picture: Rect2) -> void:
+	if cameo_kind == "":
+		return
+	if _cameo_texture == null:
+		_cameo_texture = load("res://art/pets/%s_sit.png" % cameo_kind)
+	var texture := _cameo_texture
+	if texture == null:
+		return
+	var art := texture.get_size() * CAMEO_ZOOM
+	var corner := Vector2(picture.end.x - 10.0, picture.end.y - art.y)
+	draw_set_transform(corner, 0.0, Vector2(-1.0, 1.0))
+	draw_texture_rect(texture, Rect2(Vector2.ZERO, art), false)
+	Companion.draw_gear(self, cameo_kind, "sit", cameo_level, CAMEO_ZOOM)
+	draw_set_transform(Vector2.ZERO)

@@ -61,6 +61,9 @@ var _buddy_box := Rect2()
 ## How much bigger than its usual size the map is drawn (it gets more detail
 ## and bigger, sharper text when there's room), and its size before that.
 var _k := 1.0
+## Set while the map's size is about to be changed (it's drawn once that's
+## done).
+var hold := false
 var _area := Vector2.ZERO
 var _shape_cache := {}
 var _base_cache := {}
@@ -474,6 +477,8 @@ func _clamp_view() -> void:
 
 
 func _draw() -> void:
+	if hold:
+		return
 	_night = night_level() if terrain_on() else 0.0
 	# Everything below is laid out for a map about 600 wide; a bigger map is
 	# drawn scaled up, with text drawn at its real size so it stays crisp.
@@ -523,6 +528,10 @@ func _layer(drawing: Callable) -> Control:
 ## Everything on the map: the land and water, the road, the stops, your
 ## buddy and the names.
 func _draw_sheet() -> void:
+	# The map was resized since it was laid out (it's drawn again in a
+	# moment, the same frame): the shapes would be clipped for nothing.
+	if hold or not _area.is_equal_approx(size / _k):
+		return
 	_c = _sheet
 	_c.draw_set_transform(Vector2.ZERO, 0.0, Vector2(_k, _k))
 	var font := get_theme_default_font()
@@ -587,14 +596,21 @@ func _draw_sheet() -> void:
 		_c.draw_circle(points[i], r, VISITED if visited else PAPER, true, -1.0, true)
 		_taken.append(Rect2(points[i] - Vector2(r + 2, r + 2), Vector2(r + 2, r + 2) * 2.0))
 
-	# Road signs along the road, like a real road map: the trip's own sign now
-	# and then, or zoomed in, the number of each road it takes.
+	# Road signs along the road, like a real road map: now and then the sign
+	# of the road that leg mostly takes (the trip's own sign, where it's the
+	# trip's own road), or zoomed in, the number of each road it takes.
 	if _zoom < ROAD_NUMBERS_FROM:
 		for i in range(1, points.size() - 1, 4):
 			var mid := _point_along(segments[i], 0.5)
 			if points[i].distance_to(points[i + 1]) > 28.0 and _inside(mid, 10.0):
-				_draw_shield(mid - Vector2(7, 8), 0.5)
-				_taken.append(Rect2(mid - Vector2(8, 9), Vector2(17, 18)))
+				var road := main_road(_stops[i + 1])
+				if road == "" or road_sign_text(road) == _trip.get("shield", "66"):
+					_draw_shield(mid - Vector2(7, 8), 0.5)
+					_taken.append(Rect2(mid - Vector2(8, 9), Vector2(17, 18)))
+				else:
+					var box := _road_sign_box(font, road, mid)
+					_draw_road_sign(font, road, box)
+					_taken.append(box.grow(2.0))
 	else:
 		var last := {}
 		for i in segments.size():
@@ -664,6 +680,8 @@ func _draw_sheet() -> void:
 
 ## Round the map: the paper's edge, the title, the hint and the compass.
 func _draw_frame() -> void:
+	if hold:
+		return
 	_c = _frame
 	_c.draw_set_transform(Vector2.ZERO, 0.0, Vector2(_k, _k))
 	var font := get_theme_default_font()
@@ -913,6 +931,17 @@ func _title_width(font: Font, title: String) -> float:
 
 ## What a road's sign says: "I-15" -> "15", "UT 12" -> "12", and a road
 ## known by its name by its initials ("Blue Ridge Parkway" -> "BRP").
+## The road a leg (to `stop`) mostly takes: the one at its middle ("" if none).
+static func main_road(stop: Dictionary) -> String:
+	var best := ""
+	var nearest := 2.0
+	for road in stop.get("roads", []):
+		if absf(road[1] - 0.5) < nearest:
+			nearest = absf(road[1] - 0.5)
+			best = road[0]
+	return best
+
+
 static func road_sign_text(road: String) -> String:
 	if road.begins_with("I-"):
 		return road.trim_prefix("I-")

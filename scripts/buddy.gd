@@ -14,7 +14,7 @@ extends Node2D
 ##   Right-click    menu (also on the tray icon)
 
 enum State { ACTIVE, DRAG, ASLEEP }
-enum MenuItem { GARAGE, PAUSE, MUTE, ENGINE, AUTOSTART, QUIT, PHOTO }
+enum MenuItem { GARAGE, PAUSE, MUTE, ENGINE, AUTOSTART, QUIT, PHOTO, PRACTICE }
 
 ## 1 art pixel = SCALE screen pixels. The window is ART_SIZE art pixels.
 ## Vehicles are laid out on a 48x48 grid; DESIGN_OFFSET centres that grid in
@@ -115,6 +115,10 @@ var _next_blink := 2.0
 var _idle_time := 0.0
 var _chatter_timer := 0.0
 var _zzz_timer := 0.0
+var _asleep_time := 0.0  ## seconds since it nodded off
+var _was_camping := false
+var _drawing_camp := false
+var _spark_timer := 0.0
 var _flame_timer := 0.0
 var _tray_timer := 0.0
 var _pet_rub := 0.0
@@ -148,12 +152,24 @@ var _town_style := StyleBoxFlat.new()
 ## when you pet your buddy.
 var _companion_art := {}
 var _companion_hop := 0.0
+## Where the companion was last drawn, in window art px (empty: not shown).
+var _companion_box := Rect2()
+## What your companion's doing (Companion.shape): {move, time, length}, or empty.
+var _trick := {}
+var _companion_clicks: Array = []  # when it was last clicked (seconds), for a trick
+## How a big stop's place makes your companion feel, to show a moment after you get there.
+const COMPANION_REACTS_AFTER := 2.2
 var _last_hitbox := PackedVector2Array()
 ## Windows draws only inside the click-through shape (see _update_passthrough).
 var _clips_to_hitbox := OS.get_name() == "Windows"
 
 var _menu := PopupMenu.new()
 var _taking_photo := false
+## Whether your companion's posing in the corner of the photo being taken
+## (and so isn't in the shot itself).
+var _photo_cameo := false
+## One photo in this many has your companion posing in its corner.
+const PHOTO_CAMEO_CHANCE := 2
 var _flash := 0.0  ## a camera flash after a photo, 1 fading to 0
 var _garage: Window
 var _stop_card: StopCard
@@ -204,6 +220,11 @@ func _ready() -> void:
 
 	_menu.theme = UiTheme.make()
 	_build_menu()
+	var clock := Timer.new()
+	clock.wait_time = 1.0
+	clock.timeout.connect(_check_countdown)
+	add_child(clock)
+	clock.start()
 	var garage_timer := Timer.new()
 	garage_timer.wait_time = 60.0
 	garage_timer.timeout.connect(_check_garage_idle)
@@ -241,6 +262,20 @@ func _ready() -> void:
 	GameState.typing_record.connect(func(wpm): _celebrate("New record: %d words a minute!" % wpm, "achievement"))
 	GameState.goal_halfway.connect(func(): say("Halfway to today's goal!", 3.0))
 	GameState.town_reached.connect(_on_town_reached)
+	GameState.challenge_started.connect(func(_id): Sfx.play("horn"))
+	GameState.challenge_ended.connect(_on_challenge_ended)
+	GameState.road_works_changed.connect(func(on: bool):
+		if on:
+			say("Road works ahead! Slow going for a bit.", 4.0)
+			Sfx.play("horn")
+		elif GameState.settings.chatty:
+			say("Past the road works. Open road again!", 3.0))
+	GameState.dish_eaten.connect(func(dish: Dictionary, first: bool):
+		get_tree().create_timer(DINER_AFTER).timeout.connect(_on_dish_eaten.bind(dish, first)))
+	# At the turn of the year, once: your year in review is ready.
+	get_tree().create_timer(REVIEW_TOLD_AFTER).timeout.connect(_tell_review)
+	GameState.companion_befriended.connect(func(pet: Dictionary, level: int):
+		get_tree().create_timer(3.0).timeout.connect(_on_companion_befriended.bind(pet, level)))
 	GameState.souvenir_found.connect(func(souvenir):
 		get_tree().create_timer(1.5).timeout.connect(_on_souvenir_found.bind(souvenir)))
 	GameState.daily_goal_reached.connect(func(bonus, days):
@@ -250,7 +285,7 @@ func _ready() -> void:
 		_celebrate(text, "achievement"))
 	GameState.weekly_done.connect(func(bonus, _weeks):
 		get_tree().create_timer(2.0).timeout.connect(
-				_celebrate.bind("Weekly challenge done! +%s ft" % Fmt.with_commas(bonus), "achievement")))
+				_celebrate.bind("%s done! +%s ft" % [GameState.weekly().get("name", "Weekly challenge"), Fmt.with_commas(bonus)], "achievement")))
 	GameState.decor_earned.connect(func(keys: Array):
 		var names := keys.map(func(key): return Decor.by_key(key).name)
 		var text := "New for the garage: %s!" % (names[0] if names.size() == 1 else "%s and %d more" % [names[0], names.size() - 1])
@@ -274,9 +309,10 @@ func _ready() -> void:
 	# The Garage opens with the game, so there's always a window to find
 	# (the buddy itself is small, down by the taskbar).
 	if GameState.settings.garage_at_start and DisplayServer.get_name() != "headless":
-		get_tree().create_timer(0.2).timeout.connect(func():
-			open_garage()
-			_garage.say_where_buddy_is())
+		# Its code is read on another thread straight away, and the Garage
+		# opens once that's done, so the buddy isn't held up meanwhile.
+		ResourceLoader.load_threaded_request(GARAGE_PATH)
+		_open_garage_when_loaded()
 	if GameState.recovered_from_backup:
 		get_tree().create_timer(3.0).timeout.connect(say.bind("Our save got damaged, but I had a backup. Phew!", 5.0))
 
@@ -311,13 +347,27 @@ func _process(delta: float) -> void:
 		State.DRAG:
 			_process_drag()
 		State.ASLEEP:
+			_asleep_time += delta
+			var camping := is_camping()
+			if camping and not _was_camping:
+				say(Camp.SETTLE.pick_random())
+			_was_camping = camping
 			_zzz_timer -= delta
 			if _zzz_timer <= 0.0:
 				_zzz_timer = 1.2
-				spawn_text("z", _head_position() + Vector2(4, -2), Vector2(4, -6), 2.0)
+				var zzz_at := _head_position() + Vector2(4, -2)
+				if camping:
+					var camp := _camp_layout()
+					zzz_at = (camp.tent.get_center() + Vector2(2, -6)) if in_tent() \
+							else camp.pilot.position + Vector2(10, 2)
+				spawn_text("z", zzz_at, Vector2(4, -6), 2.0)
+			if camping:
+				_update_campfire(delta)
 
 	_pet_rub = maxf(_pet_rub - PET_DECAY * delta, 0.0)
 	_companion_hop = maxf(_companion_hop - delta * 2.5, 0.0)
+	_update_trick(delta)
+	_dish_time = maxf(_dish_time - delta, 0.0)
 	_pet_cooldown -= delta
 	GameState.window_position = pos
 
@@ -351,7 +401,9 @@ func _input(event: InputEvent) -> void:
 	_idle_time = 0.0
 
 	if mb.button_index == MOUSE_BUTTON_LEFT:
-		if mb.pressed and state == State.ASLEEP:
+		if mb.pressed and state != State.DRAG and _mouse_on_companion() and not _mouse_on_vehicle():
+			_on_companion_clicked()
+		elif mb.pressed and state == State.ASLEEP:
 			_wake_up()
 		elif mb.pressed and mb.double_click:
 			vehicle.on_double_click()
@@ -463,16 +515,90 @@ func _release() -> void:
 
 func _fall_asleep() -> void:
 	state = State.ASLEEP
+	_asleep_time = 0.0
+	_was_camping = false
 	Engine.max_fps = ASLEEP_FPS
 	Sfx.play("yawn")
 	_speech_time = 0.0
 
 
 func _wake_up() -> void:
+	var camped := is_camping()
 	state = State.ACTIVE
 	Engine.max_fps = ACTIVE_FPS
 	_idle_time = 0.0
-	say(["I'm awake!", "Huh? What did I miss?", "Five more minutes..."].pick_random())
+	_was_camping = false
+	say(Camp.PACK_UP.pick_random() if camped else ["I'm awake!", "Huh? What did I miss?", "Five more minutes..."].pick_random())
+
+
+# --- Camping ------------------------------------------------------------------
+
+## Asleep after dark on the ground: camped by the road for the night.
+func is_camping() -> bool:
+	if state != State.ASLEEP or vehicle == null:
+		return false
+	var ground := floor_y()
+	return Camp.wanted(true, Scenery.darkness(Scenery.hour()), vehicle.afloat, ground <= ART_SIZE.y + 0.5 and ground >= 24.0)
+
+
+## Turned in for the night: in the tent with the door zipped.
+func in_tent() -> bool:
+	return is_camping() and _asleep_time > Camp.TURN_IN_AFTER
+
+
+func _camp_layout() -> Dictionary:
+	var t := art_transform(0.0, Vector2.ZERO, false)
+	var side := 1.0 if facing >= 0.0 else -1.0
+	var back: Vector2 = t * Vector2(vehicle.body.position.x, vehicle.body.end.y)
+	var front: Vector2 = t * Vector2(vehicle.body.end.x, vehicle.body.end.y)
+	var companion := _companion_box.size.x if _companion_box.size != Vector2.ZERO else 0.0
+	return Camp.layout(back.x, front.x, floor_y(), side, companion, ART_SIZE.x)
+
+
+## Sparks drifting up off the fire.
+func _update_campfire(delta: float) -> void:
+	_spark_timer -= delta
+	if _spark_timer > 0.0:
+		return
+	_spark_timer = randf_range(0.15, 0.5)
+	var fire: Vector2 = _camp_layout().fire
+	_particles.append({pos = fire + Vector2(randf_range(-1.5, 1.5), -5.0), vel = Vector2(randf_range(-2, 2), randf_range(-9, -5)),
+			age = 0.0, life = randf_range(0.8, 1.4), color = Camp.FLAME[randi_range(0, 2)], size = 0.5, grow = -0.2,
+			gravity = 0.0, front = false, glow = true})
+
+
+## The tent, the fire's glow, the fire and the buddy sitting up by it (until
+## it turns in), in window art px.
+func _draw_camp() -> void:
+	var camp := _camp_layout()
+	var side := 1.0 if facing >= 0.0 else -1.0
+	var fire: Vector2 = camp.fire
+	var flicker := 0.85 + 0.15 * sin(anim_time * 9.0) * sin(anim_time * 4.3)
+	for i in 3:
+		_draw_blob(fire + Vector2(0, -0.5), Vector2(14.0 - i * 4.0, 2.4 - i * 0.6), Color(Camp.GLOW, (0.12 + i * 0.08) * flicker))
+	draw_set_transform_matrix(Transform2D(0.0, Vector2(SCALE, SCALE), 0.0, Vector2.ZERO))
+	var tent: Rect2 = camp.tent
+	var shut := in_tent()
+	draw_texture_rect(Camp.TENT_SHUT if shut else Camp.TENT_OPEN, tent, false)
+	if not shut:
+		# The firelight on the tent's near side.
+		draw_texture_rect(Camp.TENT_OPEN, tent, false, Color(1.0, 0.7, 0.4, 0.18 * flicker))
+	var logs := Camp.LOGS.get_size() / ART_RES
+	draw_texture_rect(Camp.LOGS, Rect2(fire - Vector2(logs.x / 2.0, logs.y), logs), false)
+	for flame in Camp.flames(fire, anim_time):
+		draw_colored_polygon(flame[0], flame[1])
+	if shut:
+		return
+	var pilot: Rect2 = camp.pilot
+	if side > 0.0:
+		draw_set_transform_matrix(Transform2D(0.0, Vector2(SCALE, SCALE), 0.0, Vector2.ZERO))
+	else:
+		draw_set_transform_matrix(Transform2D(Vector2(-SCALE, 0), Vector2(0, SCALE),
+				Vector2((2.0 * pilot.position.x + pilot.size.x) * SCALE, 0)))
+	_drawing_camp = true
+	draw_pilot(pilot.position)
+	_drawing_camp = false
+	draw_set_transform_matrix(Transform2D(0.0, Vector2(SCALE, SCALE), 0.0, Vector2.ZERO))
 
 
 # --- Typing & celebrations -----------------------------------------------------
@@ -485,6 +611,7 @@ func _on_keys_counted(keys: int) -> void:
 	_odometer_time = ODOMETER_SHOW
 	_odometer_bump = 1.0
 	_scenery.advance(keys * sqrt(GameState.stride() / 2.5), 1.0)  # the road always goes the same way
+	_cheer_new_year()
 
 
 func _on_combo_changed(tier: int) -> void:
@@ -523,6 +650,8 @@ func _on_stop_reached(stop: Dictionary, drive: int, rewards: Array) -> void:
 			text += ". Now %s ft per key!" % Fmt.stride_text()
 	_celebrate(text, "achievement" if trip_end else "unlock")
 	_speech_time = 6.0
+	if stop.get("major", false):
+		get_tree().create_timer(COMPANION_REACTS_AFTER).timeout.connect(_companion_reacts.bind(stop))
 	if GameState.settings.stop_card:
 		_show_stop_card(stop, rewards)
 	if trip_end:
@@ -628,6 +757,10 @@ func _on_petted() -> void:
 	else:
 		say(["Hehe!", "That tickles!", "Aww, thanks!", "Best friends!", "More pets please!"].pick_random(), 2.0)
 	var from := _head_position()
+	if _companion_box.size != Vector2.ZERO:
+		# Your companion perks up too, with a heart of its own.
+		_particles.append({pos = _companion_box.get_center() - Vector2(0, _companion_box.size.y / 2.0), vel = Vector2(0, -10),
+				age = 0.0, life = 1.4, color = HEART, heart = true, front = true})
 	for i in 5:
 		_particles.append({pos = from + Vector2(randf_range(-8, 8), randf_range(-2, 2)),
 				vel = Vector2(randf_range(-6, 6), randf_range(-14, -8)), age = 0.0, life = 1.4,
@@ -683,7 +816,12 @@ func _greeting() -> String:
 
 ## A holiday's chatter, said twice as often as anything else.
 func _holiday_chatter() -> Array:
-	var lines: Array = Scenery.HOLIDAY_CHATTER.get(Scenery.holiday(Scenery.date_now()), [])
+	var date := Scenery.date_now()
+	var lines: Array = Scenery.HOLIDAY_CHATTER.get(Scenery.holiday(date), [])
+	if lines.is_empty():
+		# No holiday: a line or two about the season instead, said as often
+		# as anything else.
+		return Scenery.SEASON_CHATTER.get(Scenery.outdoor_season(date), [])
 	return lines + lines
 
 
@@ -846,8 +984,14 @@ func _body_shape() -> PackedVector2Array:
 	return polygon
 
 
-## Whether the mouse is on the buddy (its vehicle's body, and a little round it).
+## Whether the mouse is on the buddy (its vehicle's body, and a little round
+## it) or on your companion.
 func _mouse_on_body() -> bool:
+	return _mouse_on_vehicle() or _mouse_on_companion()
+
+
+## Whether the mouse is on the vehicle's body, or a little round it.
+func _mouse_on_vehicle() -> bool:
 	var mouse := Vector2(DisplayServer.mouse_get_position() - _window.position)
 	var shape := _body_shape()
 	if Geometry2D.is_point_in_polygon(mouse, shape):
@@ -860,10 +1004,261 @@ func _mouse_on_body() -> bool:
 	return false
 
 
-## Only the vehicle's body catches the mouse; the rest of the window is click-through.
+## Whether the mouse is on your companion (a little round it, too).
+func _mouse_on_companion() -> bool:
+	if _companion_box.size == Vector2.ZERO:
+		return false
+	var mouse := Vector2(DisplayServer.mouse_get_position() - _window.position)
+	return Rect2(_companion_box.position * SCALE, _companion_box.size * SCALE).grow(4.0).has_point(mouse)
+
+
+## Your companion says hello when clicked: a hop, its own sound, and a word
+## over its head.
+## Clicked a few times quickly, it does its trick (Companion.TRICKS).
+func _on_companion_clicked() -> void:
+	var kind: String = GameState.equipped("pet").get("kind", "")
+	var voice: Array = Companion.VOICES.get(kind, ["!", "pick"])
+	if not _trick.is_empty():
+		return  # busy
+	var now := Time.get_ticks_msec() / 1000.0
+	_companion_clicks = _companion_clicks.filter(func(t): return now - t < Companion.TRICK_WINDOW)
+	_companion_clicks.append(now)
+	Sfx.play(voice[1])
+	if _companion_clicks.size() >= Companion.TRICK_CLICKS:
+		_companion_clicks.clear()
+		var it := Companion.trick(kind)
+		companion_does(it.move, it.text)
+		return
+	_companion_hop = 1.0
+	spawn_text(voice[0], _companion_box.position + Vector2(_companion_box.size.x / 2.0, -1.0), Vector2(0, -10), 1.2)
+
+
+## Your companion does `move` (see Companion.shape), saying `text` over it.
+func companion_does(move: String, text := "") -> void:
+	if _companion_box.size == Vector2.ZERO:
+		return
+	_trick = {move = move, time = 0.0, length = Companion.MOVE_TIME.get(move, 1.0)}
+	if text:
+		spawn_text(text, _companion_box.position + Vector2(_companion_box.size.x / 2.0, -2.0), Vector2(0, -6), 2.0)
+
+
+func _update_trick(delta: float) -> void:
+	if _trick.is_empty():
+		return
+	var before: float = _trick.time / _trick.length
+	_trick.time += delta
+	var p: float = _trick.time / _trick.length
+	var box := _companion_box
+	var ground := box.end.y
+	var crossed := func(at: float) -> bool: return before < at and p >= at
+	match _trick.move:
+		"wiggle":
+			if crossed.call(0.05) or crossed.call(0.4):
+				for i in 6:
+					_spawn_here(Vector2(box.get_center().x + randf_range(-4, 4), ground - 1),
+							Vector2(randf_range(-10, 10), randf_range(-8, -3)), Color("cdb680"), 0.6, 1.0, 1.5)
+		"flap":
+			if crossed.call(0.1) or crossed.call(0.5):
+				for i in 3:
+					_spawn_here(box.get_center() + Vector2(randf_range(-3, 3), -2),
+							Vector2(randf_range(-8, 8), randf_range(-6, 2)), Color.WHITE, 1.0, 0.8, 0.0, 6.0)
+		"hole":
+			if crossed.call(0.1) or crossed.call(0.75):
+				for i in 6:
+					_spawn_here(Vector2(box.get_center().x + randf_range(-3, 3), ground - 0.5),
+							Vector2(randf_range(-12, 12), randf_range(-14, -6)), Color("8a5a2c"), 0.6, 0.8, 0.0, 40.0)
+		"dive", "float":
+			if crossed.call(0.3 if _trick.move == "dive" else 0.12) or crossed.call(0.75):
+				Sfx.play("splash")
+				for i in 8:
+					_spawn_here(Vector2(box.get_center().x + randf_range(-4, 4), ground - 0.5),
+							Vector2(randf_range(-12, 12), randf_range(-18, -8)), Scenery.SEA_LIGHT, 0.7, 0.8, 0.0, 40.0)
+		"bask":
+			if int(before * 8.0) != int(p * 8.0):
+				_spawn_here(box.position + Vector2(randf() * box.size.x, randf() * 3.0), Vector2(0, -4),
+						Color("ffe680"), 0.7, 0.8, -0.5, 0.0, true)
+		"graze":
+			if int(before * 8.0) != int(p * 8.0):
+				var mouth := Vector2(box.end.x - 2.0 if facing >= 0.0 else box.position.x + 2.0, ground - 1.0)
+				_spawn_here(mouth, Vector2(randf_range(-6, 6), randf_range(-8, -4)), Color("6fae4a"), 0.5, 0.8, 0.0, 30.0)
+		"scoop":
+			if crossed.call(0.5):
+				Sfx.play("clack")
+				spawn_text("Gulp!", box.position + Vector2(box.size.x / 2.0, -2.0), Vector2(0, -8), 1.0)
+	if p >= 1.0:
+		_trick = {}
+
+
+## A particle at a point in the window (art px), not on the ride.
+func _spawn_here(at: Vector2, vel: Vector2, color: Color, life: float, size: float, grow: float,
+		gravity := 0.0, glow := false) -> void:
+	_particles.append({pos = at, vel = vel, age = 0.0, life = life, color = color, size = size, grow = grow,
+			gravity = gravity, front = true, glow = glow})
+
+
+func _on_challenge_ended(id: String, won: bool) -> void:
+	var it: Dictionary = Challenges.ALL[id]
+	if GameState.last_practice:
+		if won:
+			_celebrate("%s Good practice!" % it.won, "coin")
+		else:
+			say("%s Have another go any time." % it.lost.trim_suffix(" Next time!").trim_suffix(" Next time.").trim_suffix(" Next one!"))
+			Sfx.play("nope")
+		return
+	if won:
+		_celebrate("%s Your next %d keys count double!" % [it.won, Challenges.REWARD_KEYS], "achievement")
+	else:
+		say(it.lost)
+		Sfx.play("nope")
+
+
+## The typing challenge on now: what it is, a bar for how far along you
+## are, and the keys and seconds left.
+func _draw_challenge() -> void:
+	var it: Dictionary = Challenges.ALL[GameState.challenge.id]
+	var font: Font = FONT
+	var now := Time.get_ticks_msec() / 1000.0
+	var left := maxi(0, ceili(GameState.challenge.ends - now))
+	var title: String = (("Practice: " if GameState.challenge.get("practice", false) else "") + it.title).to_upper()
+	var keys: int = GameState.challenge.get("keys", it.keys)
+	var detail := "%d of %d keys · %ds" % [GameState.challenge.done, keys, left] if keys > 0 \
+			else "keep going! %ds · no stopping" % left
+	var width := maxf(font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x,
+			font.get_string_size(detail, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x) + 20.0
+	var window_width := ART_SIZE.x * SCALE
+	var size := Vector2(minf(maxf(width, 150.0), window_width - 4.0), 40.0)
+	var head := _head_position() * SCALE
+	# Up at the top of the window, clear of anything your buddy says.
+	var box := Rect2(Vector2(clampf(head.x - size.x / 2.0, 2.0, window_width - size.x - 2.0), 4.0), size)
+	# Hurry: it flashes in its last five seconds.
+	var hurry := left <= 5 and int(now * 4.0) % 2 == 0
+	_odometer_style.bg_color = Color(OUTLINE, 0.92)
+	_odometer_style.border_color = Color("ff6a3a") if hurry else UiTheme.GOLD
+	draw_style_box(_odometer_style, box)
+	draw_string(font, box.position + Vector2(0, 14), title, HORIZONTAL_ALIGNMENT_CENTER, box.size.x, 12, UiTheme.GOLD)
+	var bar := Rect2(box.position + Vector2(8, 19), Vector2(box.size.x - 16, 6))
+	draw_rect(bar, Color(1, 1, 1, 0.15))
+	draw_rect(Rect2(bar.position, Vector2(bar.size.x * GameState.challenge_progress(now), bar.size.y)), UiTheme.GREEN)
+	draw_string(font, box.position + Vector2(0, 36), detail, HORIZONTAL_ALIGNMENT_CENTER, box.size.x, 11,
+			Color(1, 1, 1, 0.85))
+
+
+## How long after reaching a stop your buddy tells of its diner, and how
+## long the dish shows by their head.
+const DINER_AFTER := 7.0
+const DISH_SHOWN := 6.0
+var _dish: Texture2D
+var _dish_time := 0.0
+
+
+func _on_dish_eaten(dish: Dictionary, first: bool) -> void:
+	var stop := Route.find(dish.stop)
+	_dish = load("res://art/food/%s.png" % dish.id) if ResourceLoader.exists("res://art/food/%s.png" % dish.id) else null
+	_dish_time = DISH_SHOWN
+	if first:
+		say("Diner stop in %s: %s! Yum. It's on the menu board in the garage now." % [stop.get("name", ""), dish.name],
+				DISH_SHOWN)
+		Sfx.play("coin")
+	else:
+		say("Back at the diner in %s: %s again!" % [stop.get("name", ""), dish.name], DISH_SHOWN)
+	Sfx.play("munch")
+
+
+## The dish your buddy's tucking into, by their head, after a diner stop.
+func _draw_dish() -> void:
+	if _dish == null or _dish_time <= 0.0:
+		return
+	var head := _head_position()
+	var bob := sin(anim_time * 5.0) * 0.5
+	var size := _dish.get_size() / ART_RES
+	var at := Vector2(head.x + (6.0 if facing >= 0.0 else -6.0 - size.x), head.y - size.y - 2.0 + bob)
+	at.x = clampf(at.x, 0.0, ART_SIZE.x - size.x)
+	at.y = maxf(at.y, 0.0)
+	var fade := clampf(_dish_time / 0.5, 0.0, 1.0)
+	draw_texture_rect(_dish, Rect2(at * SCALE, size * SCALE), false, Color(1, 1, 1, fade))
+
+
+## The minutes to the New Year your buddy last counted down (so each is
+## said once), and the seconds they count out loud at the end.
+var _countdown_said := -1
+const COUNT_OUT_LOUD := 10
+
+
+## On New Year's Eve, says how long's left to midnight now and then (see
+## Scenery.COUNTDOWN), and counts the last ten seconds out loud. Checked
+## once a second.
+func _check_countdown() -> void:
+	var date := Scenery.date_now()
+	var minutes := Scenery.minutes_to_new_year(date, Scenery.hour())
+	if minutes < 0 or state == State.ASLEEP:
+		return
+	if minutes == 1 and OS.get_environment("DESKTOP_BUDDY_HOUR") == "":
+		var left := 60 - int(Time.get_time_dict_from_system().second)
+		if left <= COUNT_OUT_LOUD:
+			say("%d..." % left, 1.2)
+			return
+	if minutes != _countdown_said and Scenery.countdown_line(minutes) != "":
+		_countdown_said = minutes
+		say(Scenery.countdown_line(minutes), 5.0)
+		Sfx.play("coin")
+
+
+## In the first hour of New Year's Day, the first keys you type get a cheer
+## and fireworks, once a year.
+func _cheer_new_year() -> void:
+	var date := Scenery.date_now()
+	if not Scenery.new_year_hour(date, Scenery.hour()) or GameState.new_year_cheered >= date.year:
+		return
+	GameState.new_year_cheered = date.year
+	GameState.save_game()
+	_celebrate("Happy New Year! You typed your way into %d!" % date.year, "achievement")
+	for i in FIREWORKS:
+		get_tree().create_timer(0.4 + i * 0.45 + randf() * 0.2).timeout.connect(_firework)
+
+
+## How long after starting your buddy tells you your year in review is ready.
+const REVIEW_TOLD_AFTER := 30.0
+
+
+func _tell_review() -> void:
+	var year := GameState.review_due()
+	if year == 0 or GameState.review_told >= year:
+		return
+	GameState.review_told = year
+	GameState.save_game()
+	_celebrate("Your %d in review is ready! It's pinned to the calendar in the garage." % year, "achievement")
+
+
+## You and your companion are better friends: it says so, and wears what it's earned.
+func _on_companion_befriended(pet: Dictionary, level: int) -> void:
+	var it: Dictionary = Companion.LEVELS[level]
+	_celebrate("Your %s is now your %s! It earned %s." % [pet.name, it.name.to_lower(), it.earned], "achievement")
+	if GameState.loadout.pet == pet.id:
+		companion_does(Companion.trick(pet.kind).move)
+
+
+## A moment after you reach a big stop, your companion takes to the place.
+func _companion_reacts(stop: Dictionary) -> void:
+	var kind: String = GameState.equipped("pet").get("kind", "")
+	if kind == "" or state != State.ACTIVE or not _trick.is_empty():
+		return
+	var it := Companion.reaction(kind, stop.get("region", ""))
+	companion_does(it.move, it.text)
+	if it.loves:
+		Sfx.play(Companion.VOICES[kind][1])
+
+
+## Only the vehicle's body (and your companion) catch the mouse; the rest of
+## the window is click-through.
 ## Rotation is rounded so we don't reshape the window on every frame.
 func _update_passthrough() -> void:
 	var polygon := _body_shape()
+	if _companion_box.size != Vector2.ZERO:
+		var points := PackedVector2Array(polygon)
+		var box := Rect2(_companion_box.position * SCALE, _companion_box.size * SCALE)
+		for corner in [box.position, Vector2(box.end.x, box.position.y), box.end, Vector2(box.position.x, box.end.y)]:
+			points.append(corner.round())
+		polygon = Geometry2D.convex_hull(points)
 	# On Windows the click-through shape also clips what's drawn: only the
 	# body would show, without the road, the scenery or the speech bubbles.
 	# So there the whole window shows and takes the clicks (those off the
@@ -882,6 +1277,7 @@ func _update_passthrough() -> void:
 func _build_menu() -> void:
 	_menu.add_item("Garage…", MenuItem.GARAGE)
 	_menu.add_item("Take a photo", MenuItem.PHOTO)
+	_menu.add_item("Practice a typing challenge", MenuItem.PRACTICE)
 	_menu.add_separator()
 	_menu.add_check_item("Pause the trip", MenuItem.PAUSE)
 	_menu.add_check_item("Mute sounds", MenuItem.MUTE)
@@ -891,11 +1287,13 @@ func _build_menu() -> void:
 	_menu.add_separator()
 	_menu.add_item("Quit", MenuItem.QUIT)
 	_menu.id_pressed.connect(_on_menu_item)
+	_menu.about_to_popup.connect(_refresh_menu)
 	add_child(_menu)
 	_refresh_menu()
 
 
 func _refresh_menu() -> void:
+	_menu.set_item_disabled(_menu.get_item_index(MenuItem.PRACTICE), not GameState.challenge.is_empty())
 	_menu.set_item_checked(_menu.get_item_index(MenuItem.PAUSE), GameState.settings.paused)
 	_menu.set_item_checked(_menu.get_item_index(MenuItem.MUTE), GameState.settings.muted)
 	_menu.set_item_checked(_menu.get_item_index(MenuItem.ENGINE), GameState.settings.engine_sounds)
@@ -909,6 +1307,8 @@ func _refresh_menu() -> void:
 func take_photo() -> Dictionary:
 	if _taking_photo:
 		return {}
+	var pet := GameState.equipped("pet")
+	_photo_cameo = pet.get("kind", "") != "" and randi() % PHOTO_CAMEO_CHANCE == 0
 	_taking_photo = true
 	queue_redraw()
 	_scenery_layer.queue_redraw()
@@ -927,6 +1327,11 @@ func take_photo() -> Dictionary:
 	frame.trip_name = photo.trip
 	frame.day = photo.day
 	frame.at_hour = Scenery.hour()
+	if _photo_cameo:
+		frame.cameo_kind = pet.kind
+		frame.cameo_name = pet.name
+		frame.cameo_level = Companion.level_for(GameState.feet_with(pet.id))
+	_photo_cameo = false
 	var viewport := SubViewport.new()
 	viewport.size = Photo.size_for(shot.get_size())
 	viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
@@ -1014,6 +1419,17 @@ func _log_setup() -> void:
 
 
 ## The Garage's script: the one read ahead on another thread if it was.
+## Opens the Garage (saying where your buddy is) as soon as its code has
+## been read on its thread, checking every few frames until then.
+func _open_garage_when_loaded() -> void:
+	if ResourceLoader.load_threaded_get_status(GARAGE_PATH) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+		get_tree().create_timer(0.05).timeout.connect(_open_garage_when_loaded)
+		return
+	if _garage == null:
+		open_garage()
+		_garage.say_where_buddy_is()
+
+
 func _garage_script() -> GDScript:
 	if ResourceLoader.load_threaded_get_status(GARAGE_PATH) != ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
 		var script := ResourceLoader.load_threaded_get(GARAGE_PATH) as GDScript
@@ -1075,6 +1491,9 @@ func _on_menu_item(id: int) -> void:
 				say("Couldn't change that, sorry.")
 		MenuItem.PHOTO:
 			take_photo()
+		MenuItem.PRACTICE:
+			if GameState.start_practice():
+				say("Practice run! Just for fun.", 2.5)
 		MenuItem.QUIT:
 			GameState.save_game()
 			get_tree().quit()
@@ -1105,11 +1524,14 @@ func _draw() -> void:
 	_draw_particles(false)
 
 	_draw_companion()
+	if is_camping():
+		draw_set_transform_matrix(to_window)
+		_draw_camp()
 
 	draw_set_transform_matrix(art_transform() * _squash_transform())
 	vehicle.draw()
 	var dark := Scenery.darkness(Scenery.hour())
-	if dark > 0.25:
+	if dark > 0.25 and not is_camping():  # parked for the night, the lights go off
 		vehicle.draw_lights((dark - 0.25) / 0.75)
 
 	draw_set_transform_matrix(to_window)
@@ -1121,7 +1543,10 @@ func _draw() -> void:
 	if _flash > 0.0:
 		draw_rect(Rect2(Vector2.ZERO, ART_SIZE * SCALE), Color(1, 1, 1, 0.55 * _flash))
 	_draw_text_particles()
-	if _town_sign_time > 0.0:
+	_draw_dish()
+	if not GameState.challenge.is_empty():
+		_draw_challenge()  # in the odometer's place
+	elif _town_sign_time > 0.0:
 		_draw_town_sign()  # in the odometer's place
 	else:
 		_draw_odometer()
@@ -1140,7 +1565,7 @@ func _draw_scenery() -> void:
 ## and a glow, behind the vehicle so its lamp sits at the beam's point.
 func _draw_headlight() -> void:
 	var dark := Scenery.darkness(Scenery.hour())
-	if vehicle.headlight == Vector2.ZERO or dark < 0.25 or vehicle.motion == Vehicle.Motion.FALL:
+	if vehicle.headlight == Vector2.ZERO or dark < 0.25 or vehicle.motion == Vehicle.Motion.FALL or is_camping():
 		return
 	var strength := (dark - 0.25) / 0.75
 	var lamp := vehicle.headlight
@@ -1160,30 +1585,39 @@ func draw_art(texture: Texture2D, at: Vector2, color := Color.WHITE) -> void:
 ## Draws the pilot and outfit with its canvas (16x22 art px) at `at`.
 ## `body` replaces the standing pose (e.g. a walking frame).
 func draw_pilot(at: Vector2, body: Texture2D = null) -> void:
+	if not _drawing_camp and is_camping():
+		return  # out by the campfire (see _draw_camp)
 	# Breathe: the upper body (and everything worn on it) dips by one image pixel.
 	var breath_time := BREATH_TIME * (1.6 if state == State.ASLEEP else 1.0)
 	var breathe := body == null and state != State.DRAG and fmod(anim_time, breath_time) > breath_time * 0.5
 	var worn := at + Vector2(0, 1.0 / ART_RES) if breathe else at
 	var frame: Texture2D = body if body else (PILOT_BREATHE if breathe else PILOT_IDLE)
 	Look.draw_pilot(draw_art, GameState.look, frame, at, worn, _blink > 0.0 or state != State.ACTIVE,
-			_outfit, vehicle.hold_up if vehicle else Vector2.ZERO)
+			_outfit, vehicle.hold_up if vehicle and not _drawing_camp else Vector2.ZERO)
 
 
 ## Your companion, on the ground just behind your ride: sitting, trotting
 ## to keep up while you're moving, or curled up asleep. It waits on the
 ## ground while you're up in the air, and stays ashore when you're afloat.
 func _draw_companion() -> void:
+	_companion_box = Rect2()
 	var kind: String = GameState.equipped("pet").get("kind", "")
-	if kind == "" or vehicle.afloat or state == State.DRAG:
+	if kind == "" or vehicle.afloat or state == State.DRAG or (_taking_photo and _photo_cameo):
+		_trick = {}
 		return
 	var ground := floor_y()
 	if ground > ART_SIZE.y + 0.5 or ground < 12.0:
+		_trick = {}
 		return
 	var pose := "sit"
 	if state == State.ASLEEP:
 		pose = "sleep"
-	elif vehicle.is_moving():
+	elif vehicle.is_moving() and _trick.is_empty():
 		pose = "run%d" % (int(anim_time * PET_RUN_FPS) % PET_RUN_FRAMES)
+	var move := Companion.shape(_trick.move, _trick.time / _trick.length) if not _trick.is_empty() \
+			else Companion.shape("", 0.0)
+	if move.pose != "":
+		pose = move.pose
 	var texture := companion_texture(kind, pose)
 	if texture == null:
 		return
@@ -1195,11 +1629,56 @@ func _draw_companion() -> void:
 	var left := back.x - art_size.x - 1.0 if facing >= 0.0 else back.x + 1.0
 	left = clampf(left, 0.0, ART_SIZE.x - art_size.x)
 	var at := Vector2(snappedf(left, 0.5), snappedf(ground - art_size.y + hop, 0.5))
-	if facing >= 0.0:
-		draw_set_transform(at * SCALE, 0.0, Vector2(SCALE, SCALE))
-	else:
-		draw_set_transform((at + Vector2(art_size.x, 0)) * SCALE, 0.0, Vector2(-SCALE, SCALE))
-	draw_texture_rect(texture, Rect2(Vector2.ZERO, art_size), false)
+	_companion_box = Rect2(at, art_size)
+	var side := 1.0 if facing >= 0.0 else -1.0
+	# What's on the ground under it: a hole's mound of earth, or a splash of water.
+	var feet := Vector2(at.x + art_size.x / 2.0, ground)
+	if move.ground == "mound":
+		_draw_blob(feet + Vector2(0, -0.5), Vector2(5.5, 1.6), Color("6b4a2c"))
+		_draw_blob(feet + Vector2(0, -1.0), Vector2(4.0, 1.0), Color("8a5a2c"))
+	elif move.ground == "water":
+		_draw_blob(feet + Vector2(0, -0.5), Vector2(7.0, 1.6), Color(Scenery.SEA, 0.85))
+		_draw_blob(feet + Vector2(0, -0.8), Vector2(5.0, 0.8), Color(Scenery.SEA_LIGHT, 0.9))
+	# Turned, lifted, flipped or squashed round the middle of its feet,
+	# and sunk partway into the ground.
+	var pivot: Vector2 = Vector2(feet.x + move.nudge * side, ground - art_size.y / 2.0 + hop - move.lift)
+	var scale: Vector2 = move.scale * Vector2(side, 1.0) * SCALE
+	draw_set_transform_matrix(Transform2D(move.turn * side, scale, 0.0, pivot * SCALE))
+	var shown: float = 1.0 - move.sink
+	if shown <= 0.02:
+		return
+	var origin: Vector2 = -art_size / 2.0 + Vector2(0, art_size.y * move.sink)
+	draw_texture_rect_region(texture, Rect2(origin, Vector2(art_size.x, art_size.y * shown)),
+			Rect2(Vector2.ZERO, Vector2(texture.get_width(), texture.get_height() * shown)))
+	if move.sink == 0.0:
+		draw_set_transform_matrix(Transform2D(move.turn * side, scale, 0.0, pivot * SCALE) \
+				* Transform2D(0.0, -art_size / 2.0))
+		Companion.draw_gear(self, kind, pose, Companion.level_for(GameState.feet_with(GameState.loadout.pet)),
+				1.0 / ART_RES)
+	if not _trick.is_empty() and _trick.move == "scoop":
+		_draw_fish(_trick.time / _trick.length, art_size)
+
+
+## A fish leaping from the ground in front into your companion's bill, for
+## its scoop (drawn in the companion's own space, facing right).
+func _draw_fish(p: float, art_size: Vector2) -> void:
+	if p > 0.5:
+		return
+	var head: Vector3 = CompanionAnchors.HEADS.get("pelican_sit", Vector3(16, 4, 3)) / ART_RES
+	# From the ground behind it, up over its head and down into the bill.
+	var from := Vector2(-3.0, art_size.y - 1.0)
+	var to := Vector2(head.x + 3.0, head.y + 0.5)
+	var k := p / 0.5
+	var fish := from.lerp(to, k) + Vector2(0, -sin(k * PI) * 9.0)
+	draw_rect(Rect2(fish - Vector2(1.5, 0.5), Vector2(2.5, 1.0)), Color("b8c4d0"))
+	draw_rect(Rect2(fish + Vector2(1.0, -0.75), Vector2(1.0, 1.5)), Color("8a96a8"))
+
+
+## A flat oval on the ground (window art px).
+func _draw_blob(centre: Vector2, radii: Vector2, color: Color) -> void:
+	draw_set_transform(centre * SCALE, 0.0, radii * SCALE)
+	draw_circle(Vector2.ZERO, 1.0, color)
+	draw_set_transform(Vector2.ZERO)
 
 
 ## A companion's picture: `kind` ("dog") in `pose` ("sit", "run0" to "run3", "sleep").

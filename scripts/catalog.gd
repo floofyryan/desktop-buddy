@@ -54,6 +54,14 @@ const VEHICLES := [
 		desc = "An open touring car from the early days of motoring, with brass lamps, wooden spokes and a top folded back. Double-click for the bulb horn."},
 	{id = "wagon", name = "Covered Wagon", feet = 49.0, script = "res://scripts/vehicles/wagon.gd",
 		desc = "A prairie schooner with a white canvas top, pulled by a patient ox along the old trail. Double-click to crack on."},
+	{id = "dogsled", name = "Dog Sled", feet = 50.0, script = "res://scripts/vehicles/dogsled.gd",
+		desc = "A birch sled on long runners, two huskies out front on the gangline and the buddy riding the back. Double-click to call \"Hike!\""},
+	{id = "outrigger", name = "Outrigger Canoe", feet = 50.0, script = "res://scripts/vehicles/outrigger.gd",
+		desc = "A long slim canoe with a float lashed on beside it and a lei on the bow, paddled along the Maui coast. Double-click to catch a wave."},
+	{id = "snowcoach", name = "Glacier Snowcoach", feet = 50.0, script = "res://scripts/vehicles/snowcoach.gd",
+		desc = "A tall coach on giant balloon tyres, built to drive up onto the Athabasca Glacier. Double-click to sound the horn."},
+	{id = "buggy", name = "Dune Buggy", feet = 50.0, script = "res://scripts/vehicles/buggy.gd",
+		desc = "A little fibreglass buggy on fat sand tyres, for skipping over the Mesquite Flat dunes. Double-click to jump a dune."},
 	{id = "balloon", name = "Hot Air Balloon", feet = 22.0, script = "res://scripts/vehicles/balloon.gd",
 		desc = "Drifts on the breeze and floats over to visit your mouse. Double-click to fire the burner."},
 	{id = "dragon", name = "Dragon", feet = 50.0, script = "res://scripts/vehicles/dragon.gd",
@@ -107,6 +115,10 @@ const HATS := [
 	{id = "hat_bison", name = "Bison Cap", texture = "res://art/hat_bison.png"},
 	{id = "hat_shrimp", name = "Shrimp Cap", texture = "res://art/hat_shrimp.png"},
 	{id = "hat_motoring", name = "Motoring Cap and Goggles", texture = "res://art/hat_motoring.png"},
+	{id = "hat_raven", name = "Raven", texture = "res://art/hat_raven.png", perch = true},
+	{id = "hat_hibiscus", name = "Hibiscus Flower", texture = "res://art/hat_hibiscus.png", perch = true},
+	{id = "hat_toque", name = "Toque", texture = "res://art/hat_toque.png"},
+	{id = "hat_desertcap", name = "Desert Cap", texture = "res://art/hat_desertcap.png"},
 ]
 
 ## The default jumpsuit is part of the pilot sprite; the others are drawn over it.
@@ -185,6 +197,11 @@ const EXTRAS := [
 	{id = "extra_lasso", name = "Lasso", texture = "res://art/extra_lasso.png", hold = "up"},
 	{id = "extra_basket", name = "Sweetgrass Basket", texture = "res://art/extra_basket.png", hold = "up"},
 	{id = "extra_roadmap", name = "Road Map", texture = "res://art/extra_roadmap.png", hold = "up"},
+	{id = "extra_goldpan", name = "Gold Pan", texture = "res://art/extra_goldpan.png", hold = "up"},
+	{id = "extra_ukulele", name = "Ukulele", texture = "res://art/extra_ukulele.png", hold = "up"},
+	{id = "extra_bearbell", name = "Bear Bell", texture = "res://art/extra_bearbell.png", hold = "up"},
+	{id = "extra_fan", name = "Paper Fan", texture = "res://art/extra_fan.png", hold = "up"},
+	{id = "extra_passport", name = "Passport", texture = "res://art/extra_passport.png", hold = "up"},
 ]
 
 ## Paint applies to whichever vehicle you're using. "rainbow" cycles colours.
@@ -417,6 +434,65 @@ const PAINTS := [
 	{id = "paint_toiyabe", name = "Toiyabe Silver", color = "b9bec4"},
 	{id = "paint_tahoe", name = "Tahoe Blue", color = "1f6fa8"},
 	{id = "paint_landsend", name = "Land's End Fog", color = "c7cdd0"},
+	{id = "paint_mile0", name = "Mile Zero White", color = "eeeae0"},
+	{id = "paint_muskwa", name = "Muskwa River", color = "5f7f8c"},
+	{id = "paint_stonesheep", name = "Stone Sheep", color = "6e6660"},
+	{id = "paint_jade", name = "Muncho Jade", color = "2f9a86"},
+	{id = "paint_hotspring", name = "Hot Spring Steam", color = "cfe0dc"},
+	{id = "paint_signpost", name = "Sign Post Green", color = "3d6b45"},
+	{id = "paint_nisutlin", name = "Nisutlin Bay", color = "3e6fa0"},
+	{id = "paint_klondike", name = "Klondike Gold", color = "d9a933"},
+	{id = "paint_kluane", name = "Kluane Ice", color = "9cc8dc"},
+	{id = "paint_icefield", name = "Icefield Blue", color = "c9e4ef"},
+	{id = "paint_beringia", name = "Beringia Tundra", color = "8a8f5e"},
+	{id = "paint_tanana", name = "Tanana Silt", color = "a8a090"},
+	{id = "paint_endofhwy", name = "End of the Highway", color = "7c3b2f"},
+	{id = "paint_candycane", name = "Candy Cane", color = "d8333f"},
+	{id = "paint_aurora", name = "Aurora Green", color = "54e0a0"},
+	{id = "paint_paia", name = "Pa'ia Storefront", color = "e0a95a"},
+	{id = "paint_hookipa", name = "Ho'okipa Surf", color = "2fb5c8"},
+	{id = "paint_twinfalls", name = "Twin Falls Mist", color = "b9e2d6"},
+	{id = "paint_eucalyptus", name = "Rainbow Eucalyptus", color = "8f6fb0"},
+	{id = "paint_taro", name = "Taro Leaf", color = "4c8a3a"},
+	{id = "paint_wailua", name = "Wailua Coral", color = "e9846a"},
+	{id = "paint_threebears", name = "Three Bears Moss", color = "6c9a4a"},
+	{id = "paint_nahiku", name = "Nahiku Coconut", color = "8a5a36"},
+	{id = "paint_blacksand", name = "Black Sand", color = "2e2c30"},
+	{id = "paint_hanabay", name = "Hana Bay Blue", color = "1e7fb0"},
+	{id = "paint_hamoa", name = "Hamoa Sand", color = "e8d3a6"},
+	{id = "paint_plumeria", name = "Plumeria Pink", color = "f3a6c0"},
+	{id = "paint_oheo", name = "'Ohe'o Pools", color = "3aa08f"},
+	{id = "paint_johnston", name = "Johnston Canyon Mist", color = "b8d4d0"},
+	{id = "paint_louise", name = "Lake Louise", color = "3fb5b5"},
+	{id = "paint_hector", name = "Hector Green", color = "4f9a7a"},
+	{id = "paint_bowlake", name = "Num-Ti-Jah Red", color = "b8473a"},
+	{id = "paint_peyto", name = "Peyto Blue", color = "2aa7d8"},
+	{id = "paint_mistaya", name = "Mistaya Slate", color = "6a7682"},
+	{id = "paint_crossing", name = "Saskatchewan Crossing", color = "b07a4a"},
+	{id = "paint_weeping", name = "Weeping Wall Ice", color = "cfe6ee"},
+	{id = "paint_athabasca", name = "Athabasca Glacier", color = "a9cfe0"},
+	{id = "paint_sunwapta", name = "Sunwapta Spruce", color = "2f5a42"},
+	{id = "paint_quartzite", name = "Quartzite", color = "c9b8a8"},
+	{id = "paint_pyramid", name = "Pyramid Mountain", color = "c0643f"},
+	{id = "paint_artists", name = "Artists Palette", color = "c48ab0"},
+	{id = "paint_dunes", name = "Mesquite Dunes", color = "e3c58e"},
+	{id = "paint_panamint", name = "Panamint Dusk", color = "8a6a9a"},
+	{id = "paint_whitney", name = "Mount Whitney", color = "8f9aa8"},
+	{id = "paint_alabama", name = "Alabama Hills", color = "c9925a"},
+	{id = "paint_inyo", name = "Inyo Sky", color = "4f8fd0"},
+	{id = "paint_bristlecone", name = "Bristlecone", color = "a8834f"},
+	{id = "paint_bishop", name = "Bishop Creek Aspen", color = "e8b830"},
+	{id = "paint_mammoth", name = "Mammoth Powder", color = "e4eef4"},
+	{id = "paint_junelake", name = "June Lake", color = "2f7f9a"},
+	{id = "paint_mono", name = "Mono Tufa", color = "d8ceb8"},
+	{id = "paint_tioga", name = "Tioga Pass", color = "5a6f80"},
+	{id = "paint_tuolumne", name = "Tuolumne Meadows", color = "8aa85a"},
+	{id = "paint_olmsted", name = "Olmsted Granite", color = "b8b2a6"},
+	{id = "paint_halfdome", name = "Half Dome Alpenglow", color = "e8946a"},
+	{id = "paint_petal", name = "Cherry Petal", color = "f4b8c8"},
+	{id = "paint_fairground", name = "Fairground Red", color = "e04a3a"},
+	{id = "paint_leafpile", name = "Leaf Pile", color = "d2782e"},
+	{id = "paint_snowday", name = "Snow Day", color = "cfe0f0"},
 	{id = "paint_rainbow", name = "Rainbow", color = "rainbow"},
 ]
 
@@ -473,6 +549,17 @@ const DECALS := [
 	{id = "decal_lh", name = "Highway Marker", texture = "res://art/vehicles/decal_lh.png"},
 	{id = "decal_corn", name = "Corn Cob", texture = "res://art/vehicles/decal_corn.png"},
 	{id = "decal_beehive", name = "Beehive", texture = "res://art/vehicles/decal_beehive.png"},
+	{id = "decal_milepost", name = "Milepost", texture = "res://art/vehicles/decal_milepost.png"},
+	{id = "decal_aurora", name = "Northern Lights", texture = "res://art/vehicles/decal_aurora.png"},
+	{id = "decal_northpole", name = "North Pole", texture = "res://art/vehicles/decal_northpole.png"},
+	{id = "decal_plumeria", name = "Plumeria", texture = "res://art/vehicles/decal_plumeria.png"},
+	{id = "decal_gecko", name = "Gecko", texture = "res://art/vehicles/decal_gecko.png"},
+	{id = "decal_rainbow", name = "Maui Rainbow", texture = "res://art/vehicles/decal_rainbow.png"},
+	{id = "decal_mapleleaf", name = "Maple Leaf", texture = "res://art/vehicles/decal_mapleleaf.png"},
+	{id = "decal_glacier", name = "Glacier", texture = "res://art/vehicles/decal_glacier.png"},
+	{id = "decal_thermometer", name = "Big Thermometer", texture = "res://art/vehicles/decal_thermometer.png"},
+	{id = "decal_halfdome", name = "Half Dome", texture = "res://art/vehicles/decal_halfdome.png"},
+	{id = "decal_visa", name = "Entry Stamp", texture = "res://art/vehicles/decal_visa.png"},
 ]
 
 ## Speeds up every vehicle and multiplies your feet per key, installed as soon
@@ -503,6 +590,7 @@ const ACHIEVEMENTS := [
 	{id = "throws_25", name = "Frequent Flyer", desc = "Throw your buddy 25 times", stat = "throws", goal = 25, feet = 1500},
 	{id = "goal_7", name = "Goal Getter", desc = "Meet your daily goal 7 days in a row", stat = "goal_streak", goal = 7, feet = 10000},
 	{id = "roadside_25", name = "Roadside Regular", desc = "Have 25 roadside adventures", stat = "roadside", goal = 25, feet = 5000},
+	{id = "challenges_10", name = "Beat the Clock", desc = "Win 10 typing challenges on the road", stat = "challenges", goal = 10, feet = 7500},
 	{id = "items_15", name = "Collector", desc = "Unlock 15 items", stat = "items_owned", goal = 15, feet = 10000},
 	{id = "trip_1", name = "End of the Trail", desc = "Drive all of Route 66, Chicago to Santa Monica", stat = "drove_route66", goal = 1, feet = 25000},
 	{id = "trip_2", name = "Coast to the Sound", desc = "Drive the Pacific Coast Highway, Santa Monica to Seattle", stat = "drove_pacific", goal = 1, feet = 50000},
@@ -520,13 +608,23 @@ const ACHIEVEMENTS := [
 	{id = "trip_14", name = "Big Sky", desc = "Drive Big Sky Country, Jackson to St. Mary", stat = "drove_bigsky", goal = 1, feet = 50000},
 	{id = "trip_15", name = "Atlantic Coast", desc = "Drive the Atlantic Coast, Cape Hatteras to St. Augustine", stat = "drove_atlantic", goal = 1, feet = 50000},
 	{id = "trip_16", name = "The Main Street of America", desc = "Drive the Lincoln Highway, Times Square to San Francisco", stat = "drove_lincoln", goal = 1, feet = 50000},
+	{id = "trip_17", name = "North to Alaska", desc = "Drive the Alaska Highway, Dawson Creek to Fairbanks", stat = "drove_alaska", goal = 1, feet = 50000},
+	{id = "trip_18", name = "Hana Hou!", desc = "Drive the Road to Hana, Kahului to Kipahulu", stat = "drove_hana", goal = 1, feet = 50000},
+	{id = "trip_19", name = "Ice and Sky", desc = "Drive the Icefields Parkway, Banff to Jasper", stat = "drove_icefields", goal = 1, feet = 50000},
+	{id = "trip_20", name = "Fire and Granite", desc = "Drive Death Valley to Yosemite, Badwater to Yosemite Valley", stat = "drove_sierra", goal = 1, feet = 50000},
 	{id = "all_trips", name = "See the USA", desc = "Finish every trip at least once", stat = "trips_seen", goal = -1, item = "hat_stars"},
 	{id = "weeks_1", name = "Challenge Accepted", desc = "Do a weekly challenge", stat = "weeks", goal = 1, feet = 10000},
 	{id = "weeks_10", name = "Week After Week", desc = "Do 10 weekly challenges", stat = "weeks", goal = 10, item = "paint_weekender"},
+	{id = "weeks_spring", name = "Petal Sprint", desc = "Do a weekly challenge in the spring (April or May)", stat = "weeks_spring", goal = 1, item = "paint_petal"},
+	{id = "weeks_summer", name = "Fair Tickets", desc = "Do a weekly challenge in the summer (June to August)", stat = "weeks_summer", goal = 1, item = "paint_fairground"},
+	{id = "weeks_autumn", name = "Leaf Pile", desc = "Do a weekly challenge in the autumn (September to November)", stat = "weeks_autumn", goal = 1, item = "paint_leafpile"},
+	{id = "weeks_winter", name = "Snow Day", desc = "Do a weekly challenge in the winter (December to March)", stat = "weeks_winter", goal = 1, item = "paint_snowday"},
 	{id = "states_5", name = "State Line", desc = "Pass a stop in 5 different states", stat = "states", goal = 5, feet = 5000},
 	{id = "states_10", name = "State Hopper", desc = "Pass a stop in 10 different states", stat = "states", goal = 10, item = "decal_stickers"},
 	{id = "states_20", name = "Across America", desc = "Pass a stop in 20 different states", stat = "states", goal = 20, item = "paint_atlas"},
 	{id = "states_all", name = "Every State on the Map", desc = "Pass a stop in every state the trips go through", stat = "states", goal = -1, feet = 100000},
+	{id = "passport_page", name = "Full Page", desc = "Fill a whole page of your passport with stamps", stat = "passport_pages", goal = 1, item = "decal_visa"},
+	{id = "passport_book", name = "Well Travelled", desc = "Fill every page of your passport", stat = "passport_pages", goal = -1, item = "extra_passport"},
 	{id = "roads_10", name = "Road Collector", desc = "Drive on 10 different numbered roads", stat = "roads", goal = 10, feet = 10000},
 	{id = "roads_25", name = "Shield Spotter", desc = "Drive on 25 different numbered roads", stat = "roads", goal = 25, item = "paint_interstate"},
 	{id = "souvenirs_10", name = "Gift Shop Regular", desc = "Pick up 10 souvenirs along the road", stat = "souvenirs", goal = 10, feet = 10000},
@@ -548,6 +646,15 @@ const PETS := [
 	{id = "pet_marmot", name = "Whistling Marmot", kind = "marmot", desc = "A plump yellow-bellied marmot who whistled hello from the rocks on Trail Ridge Road."},
 	{id = "pet_jackrabbit", name = "Jackrabbit", kind = "jackrabbit", desc = "A long-eared jackrabbit from the desert grass outside Marfa, quick as anything."},
 	{id = "pet_goose", name = "Farm Goose", kind = "goose", desc = "A Canada goose off a farm pond in Iowa, loud but loyal."},
+	{id = "pet_otter", name = "Sea Otter", kind = "otter", desc = "A whiskery sea otter from the kelp beds of Monterey Bay, who'd rather ride than swim."},
+	{id = "pet_gator", name = "Baby Gator", kind = "gator", desc = "A little alligator from the Everglades, all grin. Keep your fingers clear."},
+	{id = "pet_bison", name = "Bison Calf", kind = "bison", desc = "A gingery bison calf that wandered over from the herd in the Lamar Valley."},
+	{id = "pet_pelican", name = "Brown Pelican", kind = "pelican", desc = "A pelican from the Outer Banks with a bill big enough for your lunch."},
+	{id = "pet_prairiedog", name = "Prairie Dog", kind = "prairiedog", desc = "A prairie dog from the plains below Chimney Rock, always up on the lookout."},
+	{id = "pet_husky", name = "Sled Husky", kind = "husky", desc = "A blue-eyed husky from a sled team at Muncho Lake, who'd run all day if you let it."},
+	{id = "pet_nene", name = "Nene", kind = "nene", desc = "Hawaii's own goose, rare and gentle, who walked out of the ferns at Hana and stayed."},
+	{id = "pet_goat", name = "Mountain Goat", kind = "goat", desc = "A shaggy white goat with little black horns, who hopped down off the rocks by the Athabasca Glacier."},
+	{id = "pet_roadrunner", name = "Roadrunner", kind = "roadrunner", desc = "A streaky roadrunner from Furnace Creek, who can outrun the buggy and knows it."},
 ]
 
 const SLOTS := {
@@ -579,11 +686,24 @@ static func find(slot: String, id: String) -> Dictionary:
 
 
 static func find_any(id: String) -> Dictionary:
-	for slot in SLOTS:
-		var item := find(slot, id)
-		if not item.is_empty():
-			return item
-	return find_engine(id)
+	if _by_id.is_empty():
+		for level in ENGINE_LEVELS:
+			_by_id[level.id] = level
+		# Backwards, so the first slot to list an id wins, as before.
+		var slots := SLOTS.keys()
+		slots.reverse()
+		for slot in slots:
+			var items: Array = SLOTS[slot].duplicate()
+			items.reverse()
+			for item in items:
+				_by_id[item.id] = item
+	return _by_id.get(id, {})
+
+
+## Every item and engine level by id, built on first use; and the
+## achievement that gives each item.
+static var _by_id := {}
+static var _achievement_items := {}
 
 
 static func slot_of(id: String) -> String:
@@ -609,6 +729,8 @@ static func goal_of(achievement: Dictionary) -> int:
 			return Route.TRIPS.size()
 		"states":
 			return Route.all_states().size()
+		"passport_pages":
+			return Route.passport_pages().size()
 		"souvenirs":
 			return Souvenirs.reachable().size()
 		"roads":
@@ -621,7 +743,9 @@ static func goal_of(achievement: Dictionary) -> int:
 
 ## The achievement that unlocks an item, or {}.
 static func achievement_for(item_id: String) -> Dictionary:
-	for ach in ACHIEVEMENTS:
-		if ach.get("item", "") == item_id:
-			return ach
-	return {}
+	if _achievement_items.is_empty():
+		var achs := ACHIEVEMENTS.duplicate()
+		achs.reverse()
+		for ach in achs:
+			_achievement_items[ach.get("item", "")] = ach
+	return _achievement_items.get(item_id, {})

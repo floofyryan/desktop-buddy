@@ -22,7 +22,8 @@ const STATE_LABELS := {
 	"RHODE ISLAND" = [41.62, -71.52], "NEW JERSEY" = [40.15, -74.55], "New Brunswick" = [46.3, -66.4], "Québec" = [46.6, -71.6],
 	"Nova Scotia" = [44.9, -64.9],
 	Ontario = [48.5, -86.0], Manitoba = [51.0, -97.5], Saskatchewan = [51.5, -106.0], Alberta = [51.5, -114.5],
-	"British Columbia" = [51.3, -121.5],
+	"British Columbia" = [51.3, -121.5], ALASKA = [62.2, -148.2], Yukon = [63.4, -134.5],
+	"Northwest Territories" = [62.2, -124.0], HAWAII = [19.6, -155.5],
 }
 
 const LAKE_LABEL := [42.75, -87.15]
@@ -44,6 +45,8 @@ const RIVER_LABELS := [
 	["Cumberland R.", [36.45, -87.5]], ["Shenandoah R.", [38.75, -78.6]], ["James R.", [37.55, -77.9]],
 	["Pearl R.", [31.6, -89.95]], ["Tombigbee R.", [33.0, -88.45]], ["Suwannee R.", [29.9, -83.0]],
 	["Apalachicola R.", [30.5, -85.1]], ["St. Johns R.", [29.6, -81.65]],
+	["Yukon R.", [62.1, -136.6]], ["Tanana R.", [64.35, -146.6]], ["Liard R.", [60.1, -127.6]],
+	["Peace R.", [56.15, -121.4]],
 ]
 
 ## Mountain peaks [lat, lon], and some rolling hills.
@@ -59,6 +62,17 @@ const PEAKS := [
 	[35.56, -83.5], [35.75, -83.2],
 	# The Davis Mountains, the Chisos and the Guadalupes.
 	[30.6, -104.1], [30.75, -104.0], [29.25, -103.3], [29.33, -103.42], [31.89, -104.86],
+	# The northern Rockies, the St. Elias Mountains and the Alaska Range.
+	[58.6, -124.6], [58.9, -125.3], [59.3, -125.0], [60.4, -139.2], [60.8, -139.8], [61.2, -140.4],
+	[60.3, -140.6], [63.1, -151.0], [63.4, -146.6], [63.6, -147.6], [63.3, -145.6],
+	# The Canadian Rockies along the Icefields Parkway.
+	[51.14, -115.6], [51.36, -116.27], [51.6, -116.5], [51.83, -116.75], [52.15, -117.43], [52.3, -117.3],
+	[52.45, -117.65], [52.68, -117.95], [52.93, -118.13], [51.1, -116.0], [51.95, -116.95], [52.6, -117.6],
+	# The Sierra Nevada over the Owens Valley, the White Mountains and the Panamints.
+	[36.578, -118.292], [36.656, -118.311], [37.094, -118.514], [37.36, -118.66], [37.69, -119.2], [37.9, -119.22],
+	[37.967, -119.32], [37.766, -119.49], [37.634, -118.256], [37.846, -118.35], [36.17, -117.09],
+	# Haleakala, and the West Maui Mountains.
+	[20.71, -156.25], [20.75, -156.17], [20.85, -156.59],
 ]
 const HILLS := [[37.0, -92.6], [36.6, -93.5], [37.4, -91.6], [36.2, -92.2],
 	[37.0, -80.6], [36.5, -81.2], [38.4, -79.4], [35.9, -84.9], [35.3, -85.5],
@@ -229,11 +243,34 @@ const LANDMARKS := [
 	["Maroon Bells", [39.07, -106.99], "Two striped, pyramid-shaped peaks over a lake: the most photographed mountains in Colorado."],
 	["Royal Gorge Bridge", [38.46, -105.33], "A suspension bridge nearly 1,000 feet above the Arkansas River."],
 	["Hanging Lake", [39.6, -107.19], "A turquoise lake perched on a cliff ledge, fed by waterfalls."],
+	["Sign Post Forest", [60.063, -128.712], "Over 100,000 signs from hometowns all over the world, started by a homesick soldier building the highway in 1942."],
+	["Liard River Hot Springs", [59.426, -126.10], "Steaming natural pools in a warm swampy forest, where travellers have soaked since the highway was built."],
+	["S.S. Klondike", [60.714, -135.047], "A sternwheeler on the bank of the Yukon River, the biggest of the boats that carried freight to Dawson City."],
+	["Kluane N.P.", [60.75, -138.6], "Canada's highest mountains and the biggest icefields outside the poles."],
+	["Santa Claus House", [64.755, -147.35], "A big red-and-white store in North Pole, Alaska, where letters to Santa get answered."],
+	["Moraine Lake", [51.32, -116.18], "A turquoise lake under the Valley of the Ten Peaks, once on the back of the Canadian twenty."],
+	["Athabasca Glacier", [52.19, -117.25], "A tongue of the Columbia Icefield you can walk up to from the road, shrinking a little every year."],
+	["Maligne Canyon", [52.92, -118.0], "A slot canyon 50 metres deep, carved through the limestone just outside Jasper."],
+	["Zabriskie Point", [36.42, -116.81], "Golden badlands folded like crumpled paper, best at sunrise."],
+	["Mount Whitney", [36.578, -118.292], "The highest peak in the lower 48 states, 14,505 feet, less than 90 miles from Badwater."],
+	["Ancient Bristlecone Pines", [37.385, -118.18], "Twisted old trees high in the White Mountains, some nearly five thousand years old."],
+	["Glacier Point", [37.73, -119.574], "A rail on the edge of a 3,200-foot drop, with Half Dome right across the valley."],
+	["Devils Postpile", [37.625, -119.085], "Columns of basalt as neat as a stack of pencils, near Mammoth."],
+	["Cave and Basin", [51.17, -115.6], "The warm springs in a cave where Canada's first national park began in 1885."],
+	["Denali", [63.07, -151.0], "The tallest mountain in North America, 20,310 feet, often hidden in its own clouds."],
+	["Haleakala", [20.71, -156.25], "The great volcano that makes up most of East Maui, 10,023 feet, its summit crater like the surface of the moon."],
+	["Pipiwai Trail", [20.675, -156.07], "A trail up through a bamboo forest so thick it creaks and clacks in the wind, to the 400-foot Waimoku Falls."],
+	["Garden of Eden", [20.906, -156.226], "An arboretum in the rainforest above the road, with a view of Puohokamoa Falls."],
 ]
 ## Cities off the route, for bearings: name, [lat, lon].
 const CITIES := [
 	["Kansas City", [39.1, -94.58]], ["Denver", [39.74, -104.99]], ["Las Vegas", [36.17, -115.14]],
-	["Memphis", [35.15, -90.05]], ["Wichita", [37.69, -97.34]],
+	["Memphis", [35.15, -90.05]], ["Wichita", [37.69, -97.34]], ["Anchorage", [61.22, -149.9]], ["Juneau", [58.3, -134.42]],
+	["Lahaina", [20.88, -156.68]], ["Kihei", [20.76, -156.45]], ["Wailuku", [20.89, -156.5]], ["Makawao", [20.857, -156.313]],
+	["Dawson City", [64.06, -139.43]], ["Canmore", [51.09, -115.36]], ["Golden", [51.3, -116.96]],
+	["Hinton", [53.4, -117.58]], ["Valemount", [52.83, -119.26]],
+	["Ridgecrest", [35.62, -117.67]], ["Beatty", [36.91, -116.76]], ["Pahrump", [36.21, -115.98]],
+	["Oakhurst", [37.33, -119.65]], ["Bridgeport", [38.26, -119.23]], ["Prince George", [53.92, -122.75]], ["Grande Prairie", [55.17, -118.8]],
 	["Santa Fe", [35.69, -105.94]], ["Salt Lake City", [40.76, -111.89]], ["Little Rock", [34.75, -92.29]],
 	["Omaha", [41.26, -95.94]], ["Des Moines", [41.59, -93.62]], ["Phoenix", [33.45, -112.07]],
 	["Colorado Springs", [38.83, -104.82]], ["Topeka", [39.05, -95.68]], ["Lincoln", [40.81, -96.7]],

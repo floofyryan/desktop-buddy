@@ -1092,6 +1092,252 @@ def wooden_boat():
     return sp
 
 
+def jade_stone():
+    sp = Sprite(N, N)
+    s = sp.s
+    shadow(sp, 8, 6)
+    stone = s.ellipse(8, 11.5, 5.6, 3.6)
+    sp.fill(stone, "green", radius=3, bias=0.15)
+    sp.put(s.ellipse(6.5, 10.2, 1.8, 0.8), WHITE, alpha=0.6)
+    return sp
+
+
+def sign_post():
+    sp = Sprite(N, N)
+    s = sp.s
+    shadow(sp, 8, 5)
+    sp.fill(s.rect(7.2, 3, 8.8, 15), "wood", mode="vcyl")
+    for y, x0, x1, ramp in ((3.5, 2, 12, "green"), (7, 5, 15, "blue"), (10.5, 1, 10, "red")):
+        sp.fill(s.rect(x0, y, x1, y + 2.6), ramp, mode="flat", bias=0.05)
+        sp.put(s.rect(x0 + 1.5, y + 1.1, x1 - 1.5, y + 1.6), WHITE, alpha=0.8)
+    return sp
+
+
+def sternwheeler():
+    sp = Sprite(N, N)
+    s = sp.s
+    shadow(sp, 8, 7)
+    sp.fill(s.poly([(2.5, 11), (15, 11), (14, 14), (3, 14)]), "white", mode="hcyl", bias=0.05)
+    sp.fill(s.rect(4, 8, 14, 11), "white", mode="flat", bias=0.15)
+    sp.fill(s.rect(6, 5.5, 12, 8), "white", mode="flat", bias=0.2)
+    sp.fill(s.rect(9, 1.5, 10.5, 5.5), "black", mode="flat")
+    sp.fill(s.rect(0.5, 8.5, 3, 14), "red", mode="flat")
+    sp.px([(5, 9), (7, 9), (9, 9), (11, 9), (13, 9)], RAMPS["navy"][2])
+    return sp
+
+
+def candy_cane():
+    sp = Sprite(N, N)
+    s = sp.s
+    shadow(sp, 8, 3)
+    cane = s.line([(7, 15), (7, 6), (7.6, 3.2), (9.6, 1.8), (11.6, 3.2), (12.2, 6)], 2.4)
+    sp.fill(cane, "white", mode="hcyl", bias=0.15)
+    for y in (13, 10, 7):
+        sp.put(s.poly([(5, y + 1.6), (9, y), (9, y + 1.4), (5, y + 3)]) & cane, RAMPS["red"][2])
+    sp.put(s.rect(9, 0, 10.6, 5) & cane, RAMPS["red"][2])
+    return sp
+
+
+def ulu():
+    sp = Sprite(N, N)
+    s = sp.s
+    shadow(sp, 8, 6)
+    sp.fill(s.rect(3, 13.4, 13, 15, r=0.5), "wood", mode="flat")
+    blade = s.ellipse(8, 10, 5.6, 4.2) & s.below(9)
+    sp.fill(blade, "steel", mode="hcyl", bias=0.2)
+    sp.put(s.line([(3.6, 10.6), (12.4, 10.6)], 0.3), WHITE, alpha=0.6)
+    sp.fill(s.rect(6.6, 6, 9.4, 9), "steel", mode="flat")
+    sp.fill(s.rect(3.5, 3.6, 12.5, 6.4, r=1.2), "wood", mode="hcyl", bias=0.1)
+    return sp
+
+
+def lei():
+    sp = Sprite(N, N)
+    s = sp.s
+    shadow(sp, 8, 6)
+    colours = ["pink", "gold", "white", "red", "purple", "orange"]
+    for k in range(14):
+        a = k * 2 * math.pi / 14
+        x, y = 8 + math.cos(a) * 5.2, 9.5 + math.sin(a) * 3.8
+        sp.fill(s.circle(x, y, 1.35), colours[k % len(colours)], radius=1, bias=0.15)
+    return sp
+
+
+def mini_surfboard():
+    sp = Sprite(N, N)
+    s = sp.s
+    shadow(sp, 8, 3)
+    board = s.ellipse(8, 8, 2.8, 7)
+    sp.fill(board, "white", mode="hcyl", bias=0.1)
+    sp.put(board & s.rect(7.4, 0, 8.6, 16), RAMPS["cyan"][2])
+    sp.put(board & s.rect(0, 10, 16, 11.4), RAMPS["red"][2])
+    sp.fill(s.poly([(7, 14), (9, 14), (8, 15.6)]), "navy", mode="flat", outline=False)
+    return sp
+
+
+def coconut():
+    sp = Sprite(N, N)
+    s = sp.s
+    shadow(sp, 8, 5)
+    nut = s.ellipse(8, 9.6, 5, 5)
+    sp.fill(nut, "brown", radius=4, texture=0.35, seed=901)
+    sp.put(s.ellipse(8, 9, 3, 1.4), RAMPS["cream"][3])
+    sp.px([(6, 9), (8, 8), (10, 9)], RAMPS["red"][2])  # a painted hibiscus
+    sp.px([(7, 12), (9, 12)], RAMPS["brown"][0])
+    sp.put(s.rect(10, 2, 11, 5.5), RAMPS["green"][2])  # a little straw
+    sp.put(s.rect(10.8, 2, 12.4, 2.8), RAMPS["green"][2])
+    return sp
+
+
+def black_sand():
+    sp = Sprite(N, N)
+    s = sp.s
+    shadow(sp, 8, 4)
+    jar = s.rect(4.5, 4, 11.5, 15, r=1.6)
+    sp.fill(jar, "glass", mode="hcyl", bias=0.2)
+    sp.fill(s.rect(5.2, 9, 10.8, 14.4, r=1.2), "black", mode="flat", outline=False, texture=0.6, clump=0.6, seed=902)
+    sp.px([(6, 11), (9, 12), (7, 13)], RAMPS["steel"][3])
+    sp.fill(s.rect(5, 2.4, 11, 4.4, r=0.6), "wood", mode="vcyl")
+    return sp
+
+
+def survivor_shirt():
+    sp = Sprite(N, N)
+    s = sp.s
+    shadow(sp, 8, 6)
+    shirt = s.poly([(4, 3), (6.5, 2), (9.5, 2), (12, 3), (15, 6), (13, 8), (12, 7), (12, 15), (4, 15), (4, 7), (3, 8), (1, 6)])
+    sp.fill(shirt, "gold", mode="flat", bias=0.05, texture=0.15, seed=903)
+    sp.put(s.ellipse(8, 2.4, 1.8, 1.2), RAMPS["gold"][1])
+    # The winding road printed on the front, under "I SURVIVED".
+    sp.put(s.rect(5.5, 5, 10.5, 5.8), RAMPS["brown"][1])
+    sp.put(s.line([(6, 13.5), (9.5, 12), (6.5, 10), (9.5, 8)], 0.6), RAMPS["brown"][1])
+    return sp
+
+
+def maple_syrup():
+    sp = Sprite(N, N)
+    s = sp.s
+    shadow(sp, 8, 4)
+    # A glass jug of amber syrup with a red maple-leaf label and a little handle.
+    jug = s.ellipse(8, 10.6, 4.6, 4.4) | s.rect(6.4, 3, 9.6, 7)
+    sp.fill(jug, "orange", mode="hcyl", bias=-0.05)
+    sp.put(s.rect(6.8, 3.2, 9.2, 6.4) & jug, RAMPS["glass"][3], alpha=0.8)
+    sp.fill(s.rect(5, 9, 11, 13, r=0.6), "white", mode="flat", outline=False, bias=0.15)
+    sp.px([(8, 9), (7, 10), (8, 10), (9, 10), (6, 11), (8, 11), (10, 11), (8, 12)], RAMPS["red"][2])
+    sp.fill(s.rect(6.2, 1.2, 9.8, 3), "red", mode="flat")
+    sp.put(s.ellipse(5.6, 10, 0.6, 2) & jug, WHITE, alpha=0.5)
+    return sp
+
+
+def red_canoe():
+    sp = Sprite(N, N)
+    s = sp.s
+    shadow(sp, 8, 7)
+    hull = s.poly([(0.5, 8.6), (2.6, 10), (13.4, 10), (15.5, 8.6), (14, 12.6), (2, 12.6)])
+    sp.fill(hull, "red", mode="hcyl", bias=0.1)
+    sp.put(s.rect(2.6, 9.4, 13.4, 10.2), RAMPS["wood"][3])
+    for x in (5.5, 10.5):
+        sp.put(s.rect(x, 9.4, x + 0.8, 11.6), RAMPS["wood"][2])
+    paddle = s.line([(9, 2), (12.6, 9)], 0.7) | s.ellipse(12.8, 9.4, 1, 1.8)
+    sp.fill(paddle, "wood", mode="flat", bias=0.1)
+    return sp
+
+
+def inukshuk():
+    sp = Sprite(N, N)
+    s = sp.s
+    shadow(sp, 8, 5)
+    for x0, y0, x1, y1 in ((4, 11, 6.6, 15), (9.4, 11, 12, 15), (3, 8.6, 13, 11), (5.6, 5, 10.4, 8.6), (1, 3.4, 15, 5),
+                           (6.4, 0.8, 9.6, 3.4)):
+        sp.fill(s.rect(x0, y0, x1, y1, r=0.6), "steel", mode="flat", bias=0.05, texture=0.3, seed=int(x0 * 10 + y0))
+    return sp
+
+
+def glacier_water():
+    sp = Sprite(N, N)
+    s = sp.s
+    shadow(sp, 8, 3)
+    bottle = s.rect(5, 5, 11, 15, r=1.6) | s.rect(6.6, 2.4, 9.4, 5)
+    sp.fill(bottle, "glass", mode="hcyl", bias=0.25)
+    sp.put(s.rect(5.6, 8, 10.4, 14.4) & bottle, RAMPS["cyan"][3], alpha=0.6)
+    sp.fill(s.rect(5, 9.4, 11, 12.4), "white", mode="flat", outline=False, bias=0.1)
+    sp.put(s.poly([(6, 12), (8, 9.8), (10, 12)]), RAMPS["cyan"][2])
+    sp.fill(s.rect(6.4, 1, 9.6, 2.6), "navy", mode="flat")
+    return sp
+
+
+def edge_of(s, mask):
+    """The ring of pixels just inside a mask."""
+    inner = mask.copy()
+    inner[1:, :] &= mask[:-1, :]
+    inner[:-1, :] &= mask[1:, :]
+    inner[:, 1:] &= mask[:, :-1]
+    inner[:, :-1] &= mask[:, 1:]
+    return mask & ~inner
+
+
+def badwater_salt():
+    sp = Sprite(N, N)
+    s = sp.s
+    shadow(sp, 8, 4)
+    # A little shaker of salt from the lowest place in North America.
+    shaker = s.rect(5, 4.4, 11, 14.6, r=1.8)
+    sp.fill(shaker, "glass", mode="hcyl", bias=0.25)
+    sp.put(s.rect(5.6, 7, 10.4, 14) & shaker, RAMPS["white"][4])
+    sp.fill(s.rect(5, 9, 11, 12, r=0.4), "navy", mode="flat", outline=False)
+    sp.put(s.rect(6, 10.2, 10, 10.8), RAMPS["white"][3])
+    sp.fill(s.ellipse(8, 3.8, 3, 1.6) | s.rect(5, 3.8, 11, 5), "steel", mode="hcyl", bias=0.2)
+    sp.px([(7, 3), (9, 3)], OUTLINE)
+    return sp
+
+
+def film_reel():
+    sp = Sprite(N, N)
+    s = sp.s
+    shadow(sp, 8, 5)
+    reel = s.circle(8, 8.4, 6)
+    sp.fill(reel, "steel", mode="flat", bias=0.1)
+    for a in range(0, 360, 60):
+        r = math.radians(a + 30)
+        sp.fill(s.circle(8 + math.cos(r) * 3.4, 8.4 + math.sin(r) * 3.4, 1.4), "black", mode="flat", outline=False)
+    sp.fill(s.circle(8, 8.4, 1), "white", mode="flat", outline=False)
+    sp.fill(s.rect(10, 12.4, 16, 14.6), "black", mode="flat")
+    for x in (11, 13, 15):
+        sp.px([(x, 13)], RAMPS["white"][3])
+    return sp
+
+
+def bristlecone_cone():
+    sp = Sprite(N, N)
+    s = sp.s
+    shadow(sp, 8, 4)
+    cone = s.ellipse(8, 8.8, 3.6, 5.6)
+    sp.fill(cone, "brown", mode="vcyl", bias=0.05)
+    for y in range(5, 15, 2):
+        for x in (6, 8, 10):
+            if cone[y, x]:
+                sp.px([(x + (y // 2) % 2, y)], RAMPS["wood"][3])
+    sp.put(s.line([(8, 3.4), (8.6, 1.2)], 0.4), RAMPS["wood"][2])
+    for x, y in ((6, 6), (10, 9), (7, 12)):
+        sp.px([(x, y)], RAMPS["white"][3])  # little sticky drops of resin
+    return sp
+
+
+def halfdome_globe():
+    sp = Sprite(N, N)
+    s = sp.s
+    shadow(sp, 8, 5)
+    sp.fill(s.rect(3.4, 12, 12.6, 15, r=0.8), "wood", mode="hcyl")
+    glass = s.circle(8, 7.4, 5.4)
+    sp.fill(glass, "glass", mode="flat", bias=0.2)
+    dome = s.poly([(4.4, 11.4), (5.6, 6.4), (6.8, 4.6), (9, 4.8), (11, 7.4), (11.8, 11.4)]) & glass
+    sp.fill(dome, "steel", mode="flat", outline=False, bias=0.1)
+    sp.put(s.rect(5, 4, 7, 12) & dome, RAMPS["steel"][1])
+    sp.px([(4, 5), (10, 3), (12, 6), (6, 2)], RAMPS["white"][4])
+    sp.put(s.ellipse(5.6, 5.4, 0.8, 1.6) & glass, WHITE, alpha=0.5)
+    return sp
+
+
 SOUVENIRS = {
     "rocket": rocket, "blue_whale": blue_whale, "spray_can": spray_can, "meteorite": meteorite,
     "petrified_wood": petrified_wood, "ferris_wheel": ferris_wheel, "sea_otter": sea_otter, "cable_car": cable_car,
@@ -1114,6 +1360,12 @@ SOUVENIRS = {
     "sweetgrass_rose": sweetgrass_rose, "pralines": pralines, "fort_cannon": fort_cannon,
     "time_ball": time_ball, "stovepipe_hat": stovepipe_hat, "coffee_pot": coffee_pot, "incline_car": incline_car,
     "highway_post": highway_post, "summit_pennant": summit_pennant, "wooden_boat": wooden_boat,
+    "jade_stone": jade_stone, "sign_post": sign_post, "sternwheeler": sternwheeler, "candy_cane": candy_cane, "ulu": ulu,
+    "lei": lei, "mini_surfboard": mini_surfboard, "coconut": coconut, "black_sand": black_sand,
+    "survivor_shirt": survivor_shirt,
+    "maple_syrup": maple_syrup, "red_canoe": red_canoe, "inukshuk": inukshuk, "glacier_water": glacier_water,
+    "badwater_salt": badwater_salt, "film_reel": film_reel, "bristlecone_cone": bristlecone_cone,
+    "halfdome_globe": halfdome_globe,
 }
 
 

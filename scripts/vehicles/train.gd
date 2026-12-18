@@ -17,6 +17,7 @@ func setup() -> void:
 	hold_up = Vector2(1, -1.5)  # the front hand, over the side
 	exhaust = STACK
 	headlight = Vector2(37.5, 34.75)
+	taillight = Vector2.ZERO
 	speed = 60.0
 	on_rails = true
 

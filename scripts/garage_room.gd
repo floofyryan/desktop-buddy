@@ -48,18 +48,22 @@ const PAINT := Rect2(636, 386, 60, 28)
 const PICTURE := Rect2(380, 362, 58, 52)
 const RADIO := Rect2(594, 380, 38, 34)
 ## Shelves either side of the map: the top of each plank.
-const SHELF_YS := [218.0, 262.0, 306.0, 350.0, 394.0, 438.0]
+const SHELF_YS := [218.0, 255.0, 292.0, 329.0, 366.0, 403.0, 440.0]
 const SHELF_SIDES := [Vector2(14, 250), Vector2(710, 946)]
 const PER_SHELF := 7
 const SOUVENIR_SIZE := 32.0
+## Souvenirs that don't fit on the shelves or the bench stand on the window sills.
+const SILL_SPOTS := 5
 ## The parking spot on the floor, where the ride you're on is parked.
 const SPOT := Rect2(288, 492, 384, 240)
 const PLATE_HEIGHT := 32.0  ## the name plate along the front of the spot
 ## The ride picker, over the room: a spot for every vehicle, in rows.
 const PICKER := Rect2(96, 56, 768, 632)
-const PICKER_COLUMNS := 6
-const PICKER_CELL := Vector2(120, 124)
+const PICKER_COLUMNS := 7
+const PICKER_CELL := Vector2(108, 122)
 const PICKER_TOP := 76.0  ## from the picker's top to its first row
+const PICKER_ROWS := 4  ## rows on a page of the picker
+const PICKER_PAGE := PICKER_COLUMNS * PICKER_ROWS  ## rides on a page
 const VIEW := [-125.0, -66.5, 49.6, 24.0]  ## the map's [west, east, north, south]
 
 const WALL := Color("5a3f2e")
@@ -79,12 +83,18 @@ const TARP := Color("4d6a7d")
 ## Tarps over the rides still to unlock, in a mix of colours.
 const LABEL := Color("f3e6c8")
 
-static var _outlines: Array = []
 static var _trip_lines := {}  # trip id -> the whole road, in room coordinates
+var _driven := PackedVector2Array()  # the road driven on this drive, on the map
+var _driven_key := ""  # what it's for: the trip, where the drive set off and where you are
 static var _souvenir_places: Array = []
 static var _places_for := -1  # the hash of the decor spots _souvenir_places was made for
 
 var _hover := {}  # what the mouse is over (see _hit)
+## A trip just picked on the wall map: its name, and when, for the
+## "Next trip" flash over the map.
+var _picked_name := ""
+var _picked_ms := -100000
+const PICKED_FLASH_MS := 1800
 ## The radio on the bench: plays while the Garage is open (see listen).
 var radio := Radio.new()
 var _photo_textures := {}  # file -> texture, the newest few photos
@@ -98,17 +108,56 @@ var _walk_x := 480.0
 var _walk_to := 480.0
 var _walk_time := 0.0  # how long they've been walking (for the bob of their steps)
 var _facing := 1.0
+var _pet_in_bed := false  # your companion's gone to its bed
+var _bed_token := 0  # moves on each walk, so an old bedtime timer is ignored
+var _bed_armed := false
 var _boarding := ""  # the ride your buddy is walking to, to roll it out
+## On a rainy day your buddy potters about the garage once left standing a
+## while: [where to stand, what they say there] ("window" says what the
+## weather's doing; "wash" washes your ride, with soap suds, and it shines
+## for a while after).
+const POTTERING := [
+	[122.0, "window"],
+	[404.0, "wash"],
+	[298.0, "*tightens a few bolts in the toolbox*"],
+	[828.0, "*dusts the souvenirs*"],
+	[480.0, "*traces a sunny-day drive on the map*"],
+	[613.0, "*tunes the radio to the weather*"],
+	[355.0, "*makes a list of places to go*"],
+]
+const POTTER_AFTER := 12.0
+const POTTER_SAY := 4.0
+const POTTER_PAPER := Color("fff8e8")
+var _pottering := -1  # the spot your buddy's pottering over to
+var _potter_next := 0
+var _potter_wait := 0.0
+var _potter_say := 0.0
+var _potter_line := ""
+var _wash_until := 0.0  # soap suds on the parked ride till then (see _now())
+var _shine_until := 0.0  # and then it shines till then
+const WASH_SHINE := 40.0
 const WALK_Y := 462.0  # where your buddy's feet are
 ## The room's pixel art (art/garage, painted by tools/make_garage.py) is a
 ## third of the room's size: each pixel is drawn ART units across.
 const ART := 3.0
 const RUG_AT := Vector2(85, 152)  ## where the rug goes, in art pixels
+const BED_AT := Vector2(236, 147)  ## where your companion's bed goes, in art pixels
+## How long your buddy stands still before your companion goes to its bed.
+const BED_AFTER := 8.0
+## The food bowl by the bed: click it to fill it, and your companion comes to eat.
+const BOWL := Rect2(772, 458, 46, 32)
+const EAT_AT := Vector2(832, 486)  ## where your companion stands to eat (its feet), right of the bowl
+const EAT_TIME := 4.0
+const PET_SPEED := 320.0
+var _pet_at := Vector2(-1, -1)  # where your companion is (its feet), once it's been out
+var _pet_moving := 0.0  # how long it's been trotting (for its run)
+var _eating := 0.0  # seconds of eating left
 var _art := {}  # name -> texture (or null when there's no such art)
 var _pixel := false  # whether the room is drawn from its pixel art (see _draw)
 const WALK_SPEED := 260.0
 var _rolling := ""  # the vehicle rolling out of its spot, just picked
 var picking := false  # the ride picker is open
+var picker_page := 0  # the page of the picker that's showing
 var _night: Texture2D = null
 var _night_key := ""
 var _rolling_ms := 0
@@ -148,6 +197,7 @@ func _ready() -> void:
 	life.wait_time = LIFE_STEP
 	life.autostart = true
 	life.timeout.connect(_redraw)
+	life.timeout.connect(func(): _potter_tick(LIFE_STEP))
 	add_child(life)
 	set_process(false)
 	mouse_exited.connect(func():
@@ -168,6 +218,11 @@ func _process(delta: float) -> void:
 	if _walker:
 		var gap := _walk_to - _walk_x
 		if absf(gap) > 0.5:
+			if _pet_in_bed or _bed_armed:
+				# Up it gets, to follow along.
+				_pet_in_bed = false
+				_bed_armed = false
+				_bed_token += 1
 			_walk_x = move_toward(_walk_x, _walk_to, WALK_SPEED * delta)
 			_walk_time += delta
 			_facing = signf(gap)
@@ -182,7 +237,13 @@ func _process(delta: float) -> void:
 			busy = true
 		else:
 			_walk_time = 0.0
+			_arm_bedtime()
 		_place_walker()
+	if _update_pet(delta):
+		busy = true
+	if Time.get_ticks_msec() - _picked_ms < PICKED_FLASH_MS:
+		busy = true
+		queue_redraw()
 	if not busy:
 		set_process(false)
 
@@ -195,6 +256,7 @@ func set_walker(control: Control) -> void:
 	control.size = Vector2(32, 46)  # the pilot at 1x, scaled up in _place_walker
 	add_child(control)
 	_place_walker()
+	_arm_bedtime()
 
 
 func _place_walker() -> void:
@@ -212,8 +274,120 @@ func _place_walker() -> void:
 func walk_to(x: float) -> void:
 	if _walker == null or _boarding != "":
 		return
+	_stop_pottering()
 	_walk_to = clampf(x, 40.0, DESIGN.x - 40.0)
 	set_process(true)
+
+
+## Whether it's a day for staying in: raining, storming or snowing outside.
+func rainy_day() -> bool:
+	return _outside_weather(Scenery.hour()) in ["rain", "storm", "snow"]
+
+
+func _stop_pottering() -> void:
+	_pottering = -1
+	_potter_wait = 0.0
+	if _potter_line != "":
+		_potter_line = ""
+		queue_redraw()
+
+
+## Pottering about on a rainy day: after POTTER_AFTER seconds standing
+## still, off your buddy goes to the next thing in POTTERING, says what
+## they're up to for POTTER_SAY seconds, and then waits again.
+func _potter_tick(step: float) -> void:
+	if _walker == null or not _walker.visible or picking or _boarding != "" or not visible \
+			or not rainy_day():
+		_stop_pottering()
+		return
+	if absf(_walk_to - _walk_x) > 0.5:
+		return  # still on the way
+	if _pottering >= 0:
+		_potter_line = potter_line(_pottering, _outside_weather(Scenery.hour()), GameState.loadout.vehicle)
+		_potter_say = POTTER_SAY
+		if POTTERING[_pottering][1] == "wash" and GameState.loadout.vehicle != "feet":
+			_wash_until = _now() + POTTER_SAY
+			_shine_until = _wash_until + WASH_SHINE
+		_pottering = -1
+		queue_redraw()
+		return
+	if _potter_say > 0.0:
+		_potter_say -= step
+		if _potter_say <= 0.0:
+			_potter_line = ""
+			queue_redraw()
+		return
+	_potter_wait += step
+	if _potter_wait >= POTTER_AFTER:
+		_potter_wait = 0.0
+		_pottering = _potter_next % POTTERING.size()
+		_potter_next += 1
+		_walk_to = POTTERING[_pottering][0]
+		set_process(true)
+
+
+## What your buddy says at pottering spot `index`, in `weather` outside,
+## with `ride` parked.
+static func potter_line(index: int, weather: String, ride := "feet") -> String:
+	var line: String = POTTERING[index][1]
+	if line == "window":
+		return {storm = "*counts the seconds after the lightning*", snow = "*watches the snow come down*"}.get(
+				weather, "*watches the rain run down the glass*")
+	if line == "wash":
+		var item := Catalog.find("vehicle", ride)
+		if ride == "feet" or item.is_empty():
+			return "*mops up the drips from the roof*"
+		return "*gives the %s a good wash*" % String(item.name).to_lower().replace("ufo", "UFO")
+	return line
+
+
+## Soap suds over the parked ride while your buddy washes it, and a few
+## glints on it for a while after.
+func _draw_wash(at: Rect2) -> void:
+	var now := _now()
+	if now < _wash_until:
+		# A bucket of suds at your buddy's feet.
+		var foot := Vector2(_walk_x + 24.0, WALK_Y + 2.0)
+		draw_colored_polygon(PackedVector2Array([foot + Vector2(-9, -16), foot + Vector2(9, -16), foot + Vector2(7, 0),
+				foot + Vector2(-7, 0)]), Color("3f7fc4"))
+		draw_line(foot + Vector2(-9, -16), foot + Vector2(9, -16), Color("2a5a90"), 2.0)
+		draw_arc(foot + Vector2(0, -16), 8.0, PI, TAU, 10, Color("8a8f99"), 1.5)
+		for k in 3:
+			draw_circle(foot + Vector2(-5 + k * 5, -18 - (k % 2) * 2), 3.5, Color(1, 1, 1, 0.9))
+		for k in 14:
+			var phase := fmod(now * 0.6 + k * 0.37, 1.0)
+			var x := at.position.x + at.size.x * fmod(k * 0.618, 1.0)
+			var p := Vector2(x + sin(now * 2.0 + k) * 6.0, at.position.y + at.size.y * 0.7 - phase * at.size.y * 0.8)
+			var r := 3.0 + (k % 3) * 2.0
+			draw_circle(p, r, Color(1, 1, 1, 0.35 * (1.0 - phase)))
+			draw_arc(p, r, 0.0, TAU, 12, Color(0.75, 0.9, 1.0, 0.7 * (1.0 - phase)), 1.0)
+		for k in 9:
+			var x := at.position.x + 8.0 + (at.size.x - 16.0) * k / 8.0
+			draw_circle(Vector2(x, at.end.y - 6.0 + sin(k * 2.3) * 3.0), 5.0 + (k % 2) * 2.0, Color(1, 1, 1, 0.7))
+	elif now < _shine_until:
+		var fade := clampf((_shine_until - now) / 6.0, 0.0, 1.0)
+		for k in 4:
+			var twinkle := maxf(sin(now * 2.5 + k * 1.9), 0.0)
+			var p := at.position + at.size * Vector2(fmod(0.2 + k * 0.29, 0.9) + 0.05, 0.25 + 0.15 * (k % 3))
+			var arm := 3.0 + 6.0 * twinkle
+			var c := Color(1, 1, 0.92, 0.9 * twinkle * fade)
+			draw_line(p - Vector2(arm, 0), p + Vector2(arm, 0), c, 1.5)
+			draw_line(p - Vector2(0, arm), p + Vector2(0, arm), c, 1.5)
+
+
+func _draw_potter_line() -> void:
+	if _potter_line == "" or _walker == null or not _walker.visible:
+		return
+	var font := _font()
+	var width := font.get_string_size(_potter_line, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
+	var x := clampf(_walk_x, width / 2.0 + 10.0, DESIGN.x - width / 2.0 - 10.0)
+	var box := Rect2(x - width / 2.0 - 7.0, WALK_Y - 126.0, width + 14.0, 22.0)
+	draw_rect(box, Color(POTTER_PAPER, 0.95))
+	draw_rect(box, UiTheme.OUTLINE, false, 2.0)
+	draw_colored_polygon(PackedVector2Array([Vector2(_walk_x - 5, box.end.y), Vector2(_walk_x + 5, box.end.y),
+			Vector2(_walk_x, box.end.y + 7)]), Color(POTTER_PAPER, 0.95))
+	draw_string(font, Vector2(box.position.x + 7.0, box.end.y - 6.0), _potter_line, HORIZONTAL_ALIGNMENT_LEFT, -1, 13,
+			UiTheme.INK)
 
 
 func _redraw() -> void:
@@ -258,32 +432,49 @@ static func map_at(lon: float, lat: float) -> Vector2:
 
 
 static func outlines() -> Array:
-	if _outlines.is_empty():
-		for state in MapShapes.STATES:
-			if not state.us:
-				continue
-			for part in state.parts:
-				var points := PackedVector2Array()
-				for i in range(0, part.size(), 2):
-					points.append(map_at(part[i], part[i + 1]))
-				_outlines.append_array(MapShapes.fillable(points, 0.8))
-	return _outlines
+	return UsMap.outlines(MAP, VIEW)
 
 
 static func _project(points: PackedVector2Array) -> PackedVector2Array:
-	var out := PackedVector2Array()
-	for p in points:
-		out.append(map_at(p.x, p.y))
-	return out
+	return UsMap.project(MAP, VIEW, points)
 
 
 static func trip_line(trip: Dictionary) -> PackedVector2Array:
 	if not _trip_lines.has(trip.id):
-		_trip_lines[trip.id] = _project(Route.road_line(trip, Route.trip_feet(trip)))
+		_trip_lines[trip.id] = thinned(_project(Route.road_line(trip, Route.trip_feet(trip))))
 	return _trip_lines[trip.id]
 
 
-## Every spot a souvenir can sit: along the shelves, then on the bench.
+const ROAD_EXTRA := 0.6
+
+
+## A line with the points closer than `step` to the last one kept left out
+## (but never its ends), so a long road draws quickly on the small map.
+static func thinned(line: PackedVector2Array, step := 0.8) -> PackedVector2Array:
+	if line.size() <= 2:
+		return line
+	var out := PackedVector2Array([line[0]])
+	for i in range(1, line.size() - 1):
+		if line[i].distance_to(out[-1]) >= step:
+			out.append(line[i])
+	out.append(line[-1])
+	return out
+
+
+## A road on the wall map: one line, with round ends (a little wider than
+## `width`, as the old way of drawing it, a short line and a dot at every
+## bend, made it look).
+func _draw_road(line: PackedVector2Array, color: Color, width: float) -> void:
+	if line.size() < 2:
+		return
+	width += ROAD_EXTRA
+	draw_polyline(line, color, width, true)
+	draw_circle(line[0], width / 2.0, color, true, -1.0, true)
+	draw_circle(line[-1], width / 2.0, color, true, -1.0, true)
+
+
+## Every spot a souvenir can sit: along the shelves, then on the bench,
+## then (once all those are full) on the window sills.
 static func souvenir_spots() -> Array:
 	var spots := []
 	for side in SHELF_SIDES:
@@ -298,6 +489,10 @@ static func souvenir_spots() -> Array:
 	while x + SOUVENIR_SIZE <= bench_to:
 		spots.append(Rect2(x, BENCH.position.y - SOUVENIR_SIZE, SOUVENIR_SIZE, SOUVENIR_SIZE))
 		x += SOUVENIR_SIZE + 4
+	for window in WINDOWS:
+		for i in SILL_SPOTS:
+			spots.append(Rect2(window.position.x + 8 + i * (SOUVENIR_SIZE + 6), window.end.y - SOUVENIR_SIZE,
+					SOUVENIR_SIZE, SOUVENIR_SIZE))
 	return spots
 
 
@@ -308,7 +503,8 @@ static func souvenir_places() -> Array:
 	if not _souvenir_places.is_empty() and _places_for == chosen.hash():
 		return _souvenir_places
 	var spots := souvenir_spots()
-	var order := range(spots.size())
+	var sills := WINDOWS.size() * SILL_SPOTS
+	var order := range(spots.size() - sills)
 	var dice := RandomNumberGenerator.new()
 	dice.seed = 66
 	for i in range(order.size() - 1, 0, -1):
@@ -316,6 +512,7 @@ static func souvenir_places() -> Array:
 		var keep = order[i]
 		order[i] = order[j]
 		order[j] = keep
+	order.append_array(range(spots.size() - sills, spots.size()))
 	var places := []
 	var list := Souvenirs.reachable()
 	var valid := {}
@@ -368,8 +565,25 @@ static func choices() -> Array:
 	return Catalog.VEHICLES
 
 
-## The picker's spot for choice `index`.
+## How many pages the picker has.
+static func picker_pages() -> int:
+	return maxi(1, ceili(choices().size() / float(PICKER_PAGE)))
+
+
+## The choices (as indexes into choices()) on page `page`.
+static func picker_range(page: int) -> Array:
+	return range(page * PICKER_PAGE, mini((page + 1) * PICKER_PAGE, choices().size()))
+
+
+## The buttons to turn the picker's pages: -1 back, 1 on.
+static func picker_turn(dir: int) -> Rect2:
+	var more := picker_more()
+	return Rect2(more.position.x - (124.0 if dir < 0 else 48.0), more.position.y, 36, more.size.y)
+
+
+## The picker's spot for choice `index` (on its own page).
 static func picker_cell(index: int) -> Rect2:
+	index = index % PICKER_PAGE
 	var columns := PICKER_COLUMNS
 	var left := PICKER.position.x + (PICKER.size.x - PICKER_CELL.x * columns) / 2.0
 	return Rect2(left + PICKER_CELL.x * (index % columns), PICKER.position.y + PICKER_TOP + PICKER_CELL.y * (index / columns),
@@ -396,6 +610,10 @@ static func shelves() -> Array:
 ## out of sight while it's open, as they'd be drawn over it.
 func set_picking(on: bool) -> void:
 	picking = on
+	if on:
+		# Open on the page with the ride you're on.
+		var at := choices().map(func(item): return item.id).find(GameState.loadout.vehicle)
+		picker_page = clampi(maxi(at, 0) / PICKER_PAGE, 0, picker_pages() - 1)
 	_hover = {}
 	_focused = {}
 	if _walker:
@@ -407,8 +625,10 @@ func set_picking(on: bool) -> void:
 
 ## The hotspots: [kind, rect, place, tip].
 static func hotspots() -> Array:
+	var review := GameState.review_due()
 	return [
-		["calendar", CALENDAR, "stats", "Calendar: your typing stats, daily goal, journal and year in review"],
+		["calendar", CALENDAR, "review", "Calendar: your %d in review is ready! Click to look back on your year" % review]
+				if review else ["calendar", CALENDAR, "stats", "Calendar: your typing stats, daily goal, journal and year in review"],
 		["trophies", TROPHIES, "awards", "Trophy board: the awards you've earned and the ones to go for"],
 		["mirror", MIRROR, "buddy", "Mirror: change how your buddy looks"],
 		["hooks", HOOKS, "outfits", "Coat hooks: hats, outfits and extras to wear"],
@@ -430,8 +650,11 @@ func hit(at: Vector2) -> Dictionary:
 			return {kind = "close"}
 		if picker_more().has_point(at):
 			return {kind = "more", place = "vehicles"}
+		for dir in [-1, 1]:
+			if picker_pages() > 1 and picker_turn(dir).has_point(at):
+				return {kind = "turn", dir = dir}
 		var all := choices()
-		for i in all.size():
+		for i in picker_range(picker_page):
 			if picker_cell(i).has_point(at):
 				return {kind = "choice", item = all[i]}
 		return {kind = "panel"} if PICKER.has_point(at) else {kind = "outside"}
@@ -469,6 +692,8 @@ func hit(at: Vector2) -> Dictionary:
 	for place in souvenir_places():
 		if place[1].grow(1).has_point(at):
 			return {kind = "souvenir", souvenir = place[0], found = found.has(place[0].id)}
+	if BOWL.has_point(at):
+		return bowl_thing()
 	if SPOT.has_point(at):
 		return {kind = "parking"}
 	for part in DECOR_AREAS:
@@ -481,10 +706,10 @@ func hit(at: Vector2) -> Dictionary:
 	return {}
 
 
-## What you can do up by clicking it: the rug and what stands either side of
-## the parking spot.
+## What you can do up by clicking it: the rug, what stands either side of
+## the parking spot, and your companion's bed.
 const DECOR_AREAS := {left = Rect2(12, 560, 262, 176), right = Rect2(686, 560, 262, 176),
-		rug = Rect2(264, 456, 432, 36)}
+		rug = Rect2(264, 456, 432, 36), petbed = Rect2(712, 444, 112, 48)}
 
 
 ## The rug or a corner, as hit gives it, with a tip saying what's next.
@@ -537,8 +762,11 @@ func targets() -> Array:
 	var list := []
 	if picking:
 		var all := choices()
-		for i in all.size():
+		for i in picker_range(picker_page):
 			list.append({thing = {kind = "choice", item = all[i]}, at = picker_cell(i).get_center(), rect = picker_cell(i)})
+		if picker_pages() > 1:
+			for dir in [-1, 1]:
+				list.append({thing = {kind = "turn", dir = dir}, at = picker_turn(dir).get_center(), rect = picker_turn(dir)})
 		list.append({thing = {kind = "more", place = "vehicles"}, at = picker_more().get_center(), rect = picker_more()})
 		list.append({thing = {kind = "close"}, at = picker_close().get_center(), rect = picker_close()})
 		return list
@@ -555,6 +783,7 @@ func targets() -> Array:
 		list.append({thing = {kind = "souvenir", souvenir = place[0], found = found.has(place[0].id)},
 				at = place[1].get_center(), rect = place[1]})
 	list.append({thing = {kind = "parking"}, at = SPOT.get_center(), rect = SPOT})
+	list.append({thing = bowl_thing(), at = BOWL.get_center(), rect = BOWL})
 	for part in DECOR_AREAS:
 		list.append({thing = decor_thing(part), at = DECOR_AREAS[part].get_center(), rect = DECOR_AREAS[part]})
 	list.append({thing = {kind = "shelves", place = "collection", side = shelves()[0],
@@ -631,6 +860,8 @@ static func _same(a: Dictionary, b: Dictionary) -> bool:
 			return a.stop.id == b.stop.id
 		"choice":
 			return a.item.id == b.item.id
+		"turn":
+			return a.dir == b.dir
 		"spot":
 			return a.index == b.index
 	return a.get("place") == b.get("place")
@@ -675,6 +906,10 @@ func click(at: Vector2) -> void:
 				go.emit("trip")
 			else:
 				trip_picked.emit(thing.trip)
+				_picked_name = thing.trip.name
+				_picked_ms = Time.get_ticks_msec()
+				Sfx.play("coin")
+				set_process(true)
 		"map":
 			go.emit("trip")
 		"souvenir":
@@ -687,6 +922,8 @@ func click(at: Vector2) -> void:
 		"parking":
 			Sfx.play("pick")
 			set_picking(true)
+		"bowl":
+			feed()
 		"decor":
 			Sfx.play("pick")
 			decorate_requested.emit(thing.part)
@@ -695,6 +932,10 @@ func click(at: Vector2) -> void:
 		"more":
 			set_picking(false)
 			go.emit("vehicles")
+		"turn":
+			picker_page = posmod(picker_page + thing.dir, picker_pages())
+			_hover = {}
+			Sfx.play("paper")
 		"panel":
 			pass
 		"choice":
@@ -780,8 +1021,8 @@ func tip(thing: Dictionary) -> String:
 			return text + "\nClick to make it your next trip."
 		"calendar":
 			var week := GameState.weekly()
-			return "Calendar: your stats, daily goal, journal and year in review.\nThis week: %s (%s%s)\nClick for your stats." \
-					% [week.text, Weekly.progress_text(week, week.progress), ", done!" if week.done else ""]
+			return "Calendar: your stats, daily goal, journal and year in review.\nThis week's %s: %s (%s%s)\nClick for your stats." \
+					% [week.name, week.text, Weekly.progress_text(week, week.progress), ", done!" if week.done else ""]
 		"trophies":
 			var finished := Route.TRIPS.filter(func(t): return GameState.trips_done.get(t.id, 0) > 0).size()
 			return "Trophy board: a ribbon for each trip you've finished (%d of %d) and your awards (%d of %d).\n" \
@@ -835,6 +1076,8 @@ func tip(thing: Dictionary) -> String:
 			return text + "\nClick to ride it."
 		"close":
 			return "Close (Esc)"
+		"turn":
+			return "Page %d of %d" % [posmod(picker_page + thing.dir, picker_pages()) + 1, picker_pages()]
 		"more":
 			return "Every vehicle with how to unlock it, and paint, decals and engines"
 		"panel", "outside":
@@ -877,7 +1120,9 @@ func _draw() -> void:
 	_draw_hotspots()
 	_draw_souvenirs()
 	_draw_parking()
+	_draw_pet_bed()
 	_draw_companion()
+	_draw_tree(holiday)
 	_draw_top()
 	if _pixel:
 		_blit("front", Vector2.ZERO)
@@ -890,9 +1135,12 @@ func _draw() -> void:
 	_draw_lamps(hour)
 	_draw_glow(hour)
 	_draw_holiday(holiday, hour)
+	_draw_season(holiday, hour)
 	_draw_labels()
+	_draw_trip_hover()
 	_draw_picker()
 	_draw_caption()
+	_draw_potter_line()
 	_draw_spotlight()
 	draw_set_transform(Vector2.ZERO)
 
@@ -1247,33 +1495,35 @@ func _draw_map() -> void:
 			MAP.size.x / 2.0 - 2, HORIZONTAL_ALIGNMENT_RIGHT)
 
 	draw_rect(MAP, SEA)
-	for outline in outlines():
-		if Geometry2D.triangulate_polygon(outline).size() > 0:
-			draw_colored_polygon(outline, LAND)
-		draw_polyline(outline, LAND_EDGE, 1.0)
+	UsMap.draw_land(self, MAP, VIEW, LAND, LAND_EDGE)
+	UsMap.draw_inset(self, MAP, SEA, LAND, LAND_EDGE, UiTheme.OUTLINE)
 	var hovered: Dictionary = _hover.get("trip", {}) if _hover.get("kind") == "trip" else {}
 	if not hovered.is_empty():
-		TripMap.draw_round_line(self, trip_line(hovered), Color(1, 1, 1, 0.85), 7.0)
+		_draw_road(trip_line(hovered), Color(1, 1, 1, 0.85), 7.0)
 	# Roads still to drive dotted, driven ones solid, the next trip in gold.
 	for trip in Route.TRIPS:
 		if trip.id == GameState.trip_id or trip.id == upcoming.id:
 			continue
 		if GameState.trips_done.get(trip.id, 0) > 0:
-			TripMap.draw_round_line(self, trip_line(trip), DONE, 2.0)
+			_draw_road(trip_line(trip), DONE, 2.0)
 		else:
-			_draw_dots(trip_line(trip), TO_DRIVE)
+			UsMap.draw_dots(self, UsMap.dots("room " + trip.id, trip_line(trip), DOT_STEP), TO_DRIVE, DOT_SIZE)
 	if upcoming.id != GameState.trip_id:
-		TripMap.draw_round_line(self, trip_line(upcoming), Color(UiTheme.OUTLINE, 0.6), 4.5)
-		TripMap.draw_round_line(self, trip_line(upcoming), UiTheme.GOLD, 2.6)
+		_draw_road(trip_line(upcoming), Color(UiTheme.OUTLINE, 0.85), 4.5)
+		_draw_road(trip_line(upcoming), UiTheme.GOLD, 2.6)
 	var current := GameState.trip()
-	_draw_dots(trip_line(current), ROAD)
+	UsMap.draw_dots(self, UsMap.dots("room " + current.id, trip_line(current), DOT_STEP), ROAD, DOT_SIZE)
 	# The road driven on this drive, which may have set off part-way along
 	# or from the far end.
 	var start := GameState.drive_start_feet()
-	var driven := _project(Route.road_between(current, mini(start, GameState.trip_at), maxi(start, GameState.trip_at)))
+	var key := "%s %d %d" % [current.id, start, GameState.trip_at]
+	if key != _driven_key:
+		_driven_key = key
+		_driven = thinned(_project(Route.road_between(current, mini(start, GameState.trip_at), maxi(start, GameState.trip_at))))
+	var driven := _driven
 	if driven.size() >= 2:
-		TripMap.draw_round_line(self, driven, Color(UiTheme.OUTLINE, 0.6), 4.5)
-		TripMap.draw_round_line(self, driven, ROAD, 2.8)
+		_draw_road(driven, Color(UiTheme.OUTLINE, 0.85), 4.5)
+		_draw_road(driven, ROAD, 2.8)
 	# A flag at the end of every trip you've finished, in its colour.
 	for i in Route.TRIPS.size():
 		var trip: Dictionary = Route.TRIPS[i]
@@ -1314,17 +1564,93 @@ func _draw_map() -> void:
 	draw_string(font, Vector2(506, y), "Still to drive", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, LABEL)
 
 
+## A little card over the wall map for the trip under the mouse: its
+## first postcard, where it goes, how long it is, what you've collected
+## from it and how many times you've driven it. And, just after you pick
+## one, a gold "Next trip" flash across the map.
+func _draw_trip_hover() -> void:
+	if picking:
+		return
+	var since := Time.get_ticks_msec() - _picked_ms
+	if since < PICKED_FLASH_MS and _picked_name != "":
+		var fade := clampf((PICKED_FLASH_MS - since) / 400.0, 0.0, 1.0)
+		var pop := 1.0 + 0.08 * maxf(0.0, 1.0 - since / 200.0)
+		var band := Rect2(MAP.position.x, MAP.get_center().y - 22 * pop, MAP.size.x, 44 * pop)
+		draw_rect(band, Color(UiTheme.OUTLINE, 0.82 * fade))
+		draw_rect(Rect2(band.position, Vector2(band.size.x, 2)), Color(UiTheme.GOLD, fade))
+		draw_rect(Rect2(band.position + Vector2(0, band.size.y - 2), Vector2(band.size.x, 2)), Color(UiTheme.GOLD, fade))
+		_text(Vector2(MAP.get_center().x, band.position.y + 18), "NEXT TRIP SET", 11, Color(UiTheme.GOLD, fade))
+		_text(Vector2(MAP.get_center().x, band.position.y + 36), _picked_name, 17, Color(1, 1, 1, fade))
+		return
+	if _hover.get("kind") != "trip":
+		return
+	var trip: Dictionary = _hover.trip
+	var line := trip_line(trip)
+	var middle: Vector2 = line[line.size() / 2]
+	var card_size := Vector2(262, 84)
+	# On the side of the map away from the road, so it doesn't hide it.
+	var x := MAP.position.x + 8 if middle.x > MAP.get_center().x else MAP.end.x - card_size.x - 8
+	var y := MAP.position.y + 8 if middle.y > MAP.get_center().y else MAP.end.y - card_size.y - 30
+	var card := Rect2(Vector2(x, y), card_size)
+	draw_rect(Rect2(card.position + Vector2(3, 4), card.size), Color(0, 0, 0, 0.3))
+	draw_rect(card, Color("f6ecd2"))
+	draw_rect(card, UiTheme.OUTLINE, false, 1.5)
+	var picture: Texture2D = null
+	for stop in trip.stops:
+		picture = _postcard_texture(stop.id)
+		if picture:
+			break
+	var photo := Rect2(card.position + Vector2(7, 7), Vector2(80, 50))
+	if picture:
+		draw_rect(photo.grow(2), Color.WHITE)
+		draw_texture_rect(picture, photo, false)
+		draw_rect(photo.grow(2), Color(UiTheme.OUTLINE, 0.4), false, 1.0)
+	var ink := Color("3a2a1e")
+	var left := photo.end.x + 8
+	var width := card.end.x - left - 6
+	_text(Vector2(left, card.position.y + 19), trip.name, _fit(trip.name, 13, width), ink, width, HORIZONTAL_ALIGNMENT_LEFT)
+	var ends := "%s to %s" % [trip.from, trip.to]
+	_text(Vector2(left, card.position.y + 35), ends, _fit(ends, 10, width), Color(ink, 0.75), width, HORIZONTAL_ALIGNMENT_LEFT)
+	_text(Vector2(left, card.position.y + 50), "%s miles" % Fmt.with_commas(Route.trip_feet(trip) / Route.FEET_PER_MILE),
+			10, Color(ink, 0.75), width, HORIZONTAL_ALIGNMENT_LEFT)
+	var rewards := 0
+	var owned := 0
+	for stop in trip.stops:
+		for id in stop.rewards:
+			rewards += 1
+			if GameState.owns(id):
+				owned += 1
+	_text(Vector2(left, card.position.y + 65), "%d of %d rewards" % [owned, rewards], 10,
+			Color("2f7a3a") if owned == rewards else Color(ink, 0.75), width, HORIZONTAL_ALIGNMENT_LEFT)
+	# A tape-measure bar of the rewards collected.
+	var bar := Rect2(Vector2(left, card.position.y + 69), Vector2(width, 4))
+	draw_rect(bar, Color(ink, 0.15))
+	if rewards > 0:
+		draw_rect(Rect2(bar.position, Vector2(bar.size.x * owned / rewards, bar.size.y)), UiTheme.GOLD)
+	var times: int = GameState.trips_done.get(trip.id, 0)
+	var status := "You're on it" if trip.id == GameState.trip_id else ("Up next" if trip.id == GameState.upcoming_trip().id \
+			else "Click to drive it next")
+	if times > 0:
+		status = "Driven %s · %s" % ["once" if times == 1 else "%d times" % times, status]
+	_text(Vector2(card.position.x + 7, card.end.y - 6), status, 10, UiTheme.ACCENT if trip.id == GameState.trip_id else ink,
+			card.size.x - 14, HORIZONTAL_ALIGNMENT_LEFT)
+
+
+## The biggest font size, up to `largest`, that fits `text` in `width`.
+func _fit(text: String, largest: int, width: float) -> int:
+	var font_size := largest
+	while font_size > 8 and _font().get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x > width:
+		font_size -= 1
+	return font_size
+
+
+## How far apart the dots of a road still to drive are, and how big.
+const DOT_STEP := 4.5
+const DOT_SIZE := 2.2
+
+
 func _draw_dots(line: PackedVector2Array, color: Color) -> void:
-	var gap := 0.0
-	for i in range(1, line.size()):
-		var a := line[i - 1]
-		var b := line[i]
-		var length := a.distance_to(b)
-		var t := gap
-		while t < length:
-			draw_circle(a.lerp(b, t / length), 1.1, color)
-			t += 4.5
-		gap = t - length
+	UsMap.draw_dots(self, UsMap.dots_along(line, DOT_STEP), color, DOT_SIZE)
 
 
 func _draw_shelves() -> void:
@@ -1484,6 +1810,22 @@ func _draw_calendar() -> void:
 			draw_line(box.position + Vector2(3, 7), box.position + Vector2(8, 0), UiTheme.GREEN.darkened(0.2), 2.0)
 	if not _pixel:
 		draw_circle(Vector2(r.get_center().x, r.position.y - 2), 2.5, Color("9a9a9a"))
+	# At the turn of the year, a gold ribbon pinned across it: your year in review.
+	var review := GameState.review_due()
+	if review:
+		var band := Rect2(r.position.x - 6, r.end.y - 21, r.size.x + 12, 17)
+		draw_rect(Rect2(band.position + Vector2(2, 2), band.size), Color(0, 0, 0, 0.3))
+		draw_colored_polygon(PackedVector2Array([band.position, band.position + Vector2(-6, band.size.y / 2.0),
+				Vector2(band.position.x, band.end.y)]), UiTheme.GOLD.darkened(0.3))
+		draw_colored_polygon(PackedVector2Array([Vector2(band.end.x, band.position.y),
+				Vector2(band.end.x + 6, band.position.y + band.size.y / 2.0), band.end]), UiTheme.GOLD.darkened(0.3))
+		draw_rect(band, UiTheme.GOLD)
+		draw_rect(Rect2(band.position, Vector2(band.size.x, 2)), UiTheme.GOLD.lightened(0.4))
+		draw_string(font, Vector2(band.position.x, band.end.y - 4), "%d IN REVIEW" % review, HORIZONTAL_ALIGNMENT_CENTER,
+				band.size.x, 11, Color("3b2a1e"))
+		var star := Vector2(r.end.x - 4, r.position.y + 4)
+		draw_circle(star, 5.0, UiTheme.GOLD)
+		draw_circle(star, 2.0, Color.WHITE)
 
 
 func _draw_trophies() -> void:
@@ -1609,28 +1951,162 @@ func _draw_clipboard() -> void:
 	draw_rect(Rect2(r.get_center().x - 7, r.position.y - 2, 14, 7), Color("b0b0b0"))
 
 
-## Your companion, a step behind your buddy: trotting when they walk,
-## sitting when they stop.
+## The food bowl, as hit gives it, with a tip saying how full it is.
+static func bowl_thing() -> Dictionary:
+	var level := GameState.bowl_level()
+	var how := "full" if level > 0.67 else ("half full" if level > 0.34 else ("nearly empty" if level > 0.0 else "empty"))
+	var who: String = GameState.equipped("pet").get("name", "")
+	return {kind = "bowl", rect = BOWL, tip = "The food bowl: %s.\nClick to fill it up%s." % [how,
+			", and %s comes over to eat" % who if who != "" and GameState.equipped("pet").kind != "" else ""]}
+
+
+## Fills the bowl, and over your companion trots to eat.
+func feed() -> void:
+	GameState.fill_bowl()
+	Sfx.play("kibble")
+	if GameState.equipped("pet").get("kind", "") != "":
+		_eating = EAT_TIME
+		_pet_in_bed = false
+		_bed_armed = false
+		_bed_token += 1
+		set_process(true)
+	queue_redraw()
+
+
+## Moves your companion: to its bowl to eat, else after your buddy.
+## True while it's on the go.
+func _update_pet(delta: float) -> bool:
+	if GameState.equipped("pet").get("kind", "") == "":
+		return false
+	if _companion_in_bed():
+		_pet_at = BED_AT * ART + Vector2(38, 40)
+		_pet_moving = 0.0
+		return false
+	var target := EAT_AT if _eating > 0.0 else _follow_at()
+	if _pet_at.x < 0.0:
+		_pet_at = target
+	var gap := target - _pet_at
+	var busy := false
+	if gap.length() > 0.5:
+		if absf(gap.x) > 0.5:
+			_pet_face = signf(gap.x)
+		_pet_at = _pet_at.move_toward(target, PET_SPEED * delta)
+		_pet_moving += delta
+		busy = true
+	else:
+		_pet_moving = 0.0
+		if _eating > 0.0:
+			_pet_face = -1.0  # facing the bowl
+			var before := _eating
+			_eating -= delta
+			if int(before * 2.0) != int(_eating * 2.0) and _eating > 0.8:
+				Sfx.play("munch")
+			if _eating <= 0.0:
+				_eating = 0.0
+				Sfx.play(Companion.VOICES.get(GameState.equipped("pet").kind, ["", "pick"])[1])
+				_arm_bedtime()
+			busy = true
+		elif _walker:
+			_pet_face = _facing
+	queue_redraw()
+	return busy
+
+
+## Where your companion goes to be a step behind your buddy (its feet).
+func _follow_at() -> Vector2:
+	return Vector2(clampf(_walk_x - _facing * 52.0, 28.0, DESIGN.x - 28.0), WALK_Y + 2.0)
+
+
+var _pet_face := 1.0
+
+
+## Once your buddy's been standing still BED_AFTER seconds, off your
+## companion goes to its bed (a walk in between cancels it).
+func _arm_bedtime() -> void:
+	if _bed_armed or not is_inside_tree():
+		return
+	_bed_armed = true
+	var token := _bed_token
+	get_tree().create_timer(BED_AFTER).timeout.connect(func():
+		if token == _bed_token and _bed_armed and is_instance_valid(self):
+			_pet_in_bed = true
+			queue_redraw())
+
+
+## Whether your companion's curled up in its bed: once your buddy's been
+## standing still a while, or while they're out on a ride.
+func _companion_in_bed() -> bool:
+	return _eating <= 0.0 and (_pet_in_bed or _walker == null or not _walker.visible)
+
+
+## Your companion's bed and bowl, right of the rug, with your companion
+## curled up asleep in it when it's there.
+func _draw_pet_bed() -> void:
+	var look := Decor.find(Decor.PET_BEDS, GameState.decor.get("petbed", ""))
+	if not _blit("petbed_%s_back" % look.id, BED_AT):
+		return
+	var kind: String = GameState.equipped("pet").get("kind", "")
+	if kind != "" and _companion_in_bed():
+		var texture := _companion_texture(kind, "sleep")
+		if texture:
+			var spot := BED_AT * ART + Vector2(10, -4)
+			draw_texture_rect(texture, Rect2(spot, texture.get_size() * 2.0), false)
+			draw_set_transform(_offset() + spot * _zoom(), 0.0, Vector2.ONE * _zoom())
+			Companion.draw_gear(self, kind, "sleep", Companion.level_for(GameState.feet_with(GameState.loadout.pet)), 2.0)
+			draw_set_transform(_offset(), 0.0, Vector2.ONE * _zoom())
+	_blit("petbed_%s_front" % look.id, BED_AT)
+	_draw_food()
+
+
+## Your companion, a step behind your buddy: trotting when it's on the
+## move, sitting when it stops, and dipping its head into the bowl to eat.
 func _draw_companion() -> void:
 	var kind: String = GameState.equipped("pet").get("kind", "")
-	if kind == "" or _walker == null or not _walker.visible:
+	if kind == "" or _companion_in_bed():
 		return
-	var pose := "run%d" % (int(_walk_time * Buddy.PET_RUN_FPS) % Buddy.PET_RUN_FRAMES) if _walk_time > 0.0 else "sit"
-	var key := kind + "_" + pose
-	if not _companion_art.has(key):
-		_companion_art[key] = load("res://art/pets/%s.png" % key)
-	var texture: Texture2D = _companion_art[key]
+	if _walker == null and _eating <= 0.0:
+		return
+	var at := _pet_at if _pet_at.x >= 0.0 else _follow_at()
+	var pose := "run%d" % (int(_pet_moving * Buddy.PET_RUN_FPS) % Buddy.PET_RUN_FRAMES) if _pet_moving > 0.0 else "sit"
+	var texture := _companion_texture(kind, pose)
 	if texture == null:
 		return
 	var art := texture.get_size() * 2.0
-	var x := clampf(_walk_x - _facing * 52.0, art.x / 2.0, DESIGN.x - art.x / 2.0)
-	var rect := Rect2(Vector2(x - art.x / 2.0, WALK_Y - art.y + 2.0), art)
-	if _facing < 0.0:
-		draw_set_transform(_offset() + Vector2(rect.end.x, rect.position.y) * _zoom(), 0.0, Vector2(-_zoom(), _zoom()))
-		draw_texture_rect(texture, Rect2(Vector2.ZERO, art), false)
-		draw_set_transform(_offset(), 0.0, Vector2.ONE * _zoom())
-	else:
-		draw_texture_rect(texture, rect, false)
+	var eating := _eating > 0.0 and _pet_moving == 0.0
+	# Eating, it bobs its head down to the bowl and up again.
+	var dip := (0.22 + absf(sin(_eating * 6.0)) * 0.12) if eating else 0.0
+	var feet := at * _zoom() + _offset()
+	var face := -1.0 if _pet_face < 0.0 else 1.0
+	var t := Transform2D(dip * face, Vector2(face, 1.0) * _zoom(), 0.0, feet) * Transform2D(0.0, Vector2(-art.x / 2.0, -art.y + 2.0))
+	draw_set_transform_matrix(t)
+	draw_texture_rect(texture, Rect2(Vector2.ZERO, art), false)
+	Companion.draw_gear(self, kind, pose, Companion.level_for(GameState.feet_with(GameState.loadout.pet)), 2.0)
+	draw_set_transform(_offset(), 0.0, Vector2.ONE * _zoom())
+	if eating and _eating < 1.2:
+		_text(at + Vector2(0, -art.y - 4), "Yum!", 14, Color("fff3e0"))
+
+
+func _companion_texture(kind: String, pose: String) -> Texture2D:
+	var key := kind + "_" + pose
+	if not _companion_art.has(key):
+		_companion_art[key] = load("res://art/pets/%s.png" % key)
+	return _companion_art[key]
+
+
+## The food in the bowl, as full as it is (it empties as you drive).
+func _draw_food() -> void:
+	var level := GameState.bowl_level()
+	if level <= 0.0:
+		return
+	# Kibble in three rows, a pixel of the art each: the bottom row first,
+	# heaped up when it's full.
+	var rows := [[12, [28, 29, 30]], [11, [27, 28, 29, 30, 31]], [10, [28, 29, 30]]]
+	var shades := [Color("6a4020"), Color("9a6534"), Color("b88048")]
+	var filled := ceili(level * 3.0)
+	for r in filled:
+		for x in rows[r][1]:
+			var colour: Color = shades[(x + r) % 3]
+			draw_rect(Rect2((BED_AT + Vector2(x, rows[r][0])) * ART, Vector2(ART, ART)), colour)
 
 
 var _companion_art := {}  # "dog_sit" -> texture (kept, so it isn't freed while drawn)
@@ -1741,6 +2217,7 @@ func _draw_parking() -> void:
 				var puff := Vector2(at.position.x - 6 - k * 12, at.end.y - 8 - k * 4)
 				draw_circle(puff, (8.0 - k * 2) * sin(PI * t), Color(0.85, 0.82, 0.75, 0.5 * sin(PI * t)))
 		_draw_vehicle(layers, at, GameState.paint_color(Time.get_ticks_msec() / 1000.0))
+		_draw_wash(at)
 		var item := Catalog.find("vehicle", id)
 		_draw_plate(plate, String(item.get("name", "")).to_upper(), "%s ft per key" % Fmt.number(item.get("feet", 0)))
 	if _walker and _walker.visible:
@@ -1798,7 +2275,7 @@ func _draw_picker() -> void:
 	draw_line(close.position + Vector2(9, 9), close.end - Vector2(9, 9), Color.WHITE, 3.0)
 	draw_line(Vector2(close.end.x - 9, close.position.y + 9), Vector2(close.position.x + 9, close.end.y - 9), Color.WHITE, 3.0)
 	var paint := GameState.paint_color(Time.get_ticks_msec() / 1000.0)
-	for i in all.size():
+	for i in picker_range(picker_page):
 		var item: Dictionary = all[i]
 		var cell := picker_cell(i)
 		var mine := GameState.owns(item.id)
@@ -1837,8 +2314,20 @@ func _draw_picker() -> void:
 			_text(Vector2(cell.get_center().x, cell.position.y + 18), "Riding", 12, UiTheme.GOLD)
 		elif hovered:
 			draw_rect(cell.grow(3), Color.WHITE, false, 2.5)
+	var paged := picker_pages() > 1
 	_text(Vector2(p.position.x + 24, p.end.y - 16), "Finish trips and weekly challenges to unlock more rides · Esc closes",
-			12, Color(LABEL, 0.7), p.size.x - 320, HORIZONTAL_ALIGNMENT_LEFT)
+			12, Color(LABEL, 0.7), p.size.x - (460 if paged else 320), HORIZONTAL_ALIGNMENT_LEFT)
+	if paged:
+		for dir in [-1, 1]:
+			var turn := picker_turn(dir)
+			var on: bool = _hover.get("kind") == "turn" and _hover.dir == dir
+			draw_rect(turn.grow(2), UiTheme.OUTLINE)
+			draw_rect(turn, Color("5a4a6a") if on else Color("44384f"))
+			draw_rect(Rect2(turn.position, Vector2(turn.size.x, 2)), Color(1, 1, 1, 0.15))
+			_text(Vector2(turn.get_center().x, turn.position.y + 19), "‹" if dir < 0 else "›", 20,
+					UiTheme.GOLD if on else LABEL)
+		_text(Vector2((picker_turn(-1).end.x + picker_turn(1).position.x) / 2.0, picker_turn(1).position.y + 18),
+				"%d/%d" % [picker_page + 1, picker_pages()], 12, LABEL)
 	var more := picker_more()
 	var lit: bool = _hover.get("kind") == "more"
 	draw_rect(more.grow(2), UiTheme.OUTLINE)
@@ -1958,8 +2447,10 @@ func _draw_window(r: Rect2, hour: float, holiday: String) -> void:
 		x += 6.0
 	hills.append(Vector2(r.end.x, r.end.y - 9 - 5 * sin(r.end.x * 0.045)))
 	hills.append(r.end)
-	var ground := Color("e8eef2") if holiday == "winter" else Color("4a7044")
+	var season := Scenery.outdoor_season()
+	var ground: Color = Color("e8eef2") if holiday == "winter" else SEASON_GROUND[season]
 	draw_colored_polygon(hills, ground.lerp(Color("1a2430"), dark * 0.8))
+	_draw_window_trees(r, season, dark)
 	var weather := _outside_weather(hour)
 	_draw_window_weather(r, weather, dark)
 	var pane := "window_broken" if GameState.trips_completed() < Decor.WINDOW_TRIPS else "window"
@@ -1971,6 +2462,104 @@ func _draw_window(r: Rect2, hour: float, holiday: String) -> void:
 		# A little drift of snow on the outside of the sill.
 		draw_rect(Rect2(r.position.x + 2, r.end.y - 3, r.size.x - 4, 3), Color("eef4fa").lerp(Color("7a8696"), dark * 0.6))
 	_draw_curtains(r, dark)
+
+
+const SEASON_GROUND := {spring = Color("5f8f4a"), summer = Color("4a7044"), autumn = Color("8a7a3c"),
+		winter = Color("7a7050"), snow = Color("e8eef2")}
+## Each season's treetops out of the window: blossom, green, turning, bare.
+const SEASON_TREES := {spring = [Color("f2b6cc"), Color("6a9a4a")], summer = [Color("3f6a3a"), Color("527f40")],
+		autumn = [Color("d9652b"), Color("e8a32a")], winter = [], snow = []}
+
+
+## A few trees on the hills out of a window, in the season's colours (only
+## their bare trunks in the winter).
+func _draw_window_trees(r: Rect2, season: String, dark: float) -> void:
+	var night := Color("1a2430")
+	var colors: Array = SEASON_TREES[season]
+	for k in 3:
+		var x := r.position.x + r.size.x * (0.18 + 0.3 * k) + 7.0 * sin(r.position.x + k)
+		var base := Vector2(x, r.end.y - 9 - 5 * sin(x * 0.045) + 2)
+		draw_line(base, base + Vector2(0, -9), Color("5a4030").lerp(night, dark * 0.8), 2.0)
+		if colors.is_empty():
+			for side in [-1.0, 1.0]:
+				draw_line(base + Vector2(0, -6), base + Vector2(4.0 * side, -11), Color("5a4030").lerp(night, dark * 0.8), 1.0)
+			continue
+		for b in 3:
+			var c: Color = colors[(k + b) % colors.size()]
+			draw_circle(base + Vector2(-3.5 + 3.5 * b, -11 - (2.5 if b == 1 else 0.0)), 4.5, c.lerp(night, dark * 0.8))
+		if season == "spring":
+			for p in 3:
+				draw_rect(Rect2(base + Vector2(-4 + 3 * p, -14 + 2 * (p % 2)), Vector2(1.5, 1.5)),
+						Color("ffe3ec").lerp(night, dark * 0.8))
+
+
+## Little touches for the season (not over a holiday's own): tulips on the
+## window sills in the spring, sunflowers in the summer, and in the autumn a
+## string of leaves along the beam and gourds on the sills.
+func _draw_season(holiday: String, hour: float) -> void:
+	var dark := Scenery.darkness(hour) * 0.6
+	var night := Color(0.18, 0.2, 0.32)
+	var season := Scenery.outdoor_season()
+	var sills := holiday not in ["winter", "halloween"]
+	match season:
+		"spring":
+			if sills:
+				for window in WINDOWS:
+					for x in [window.position.x + 22, window.end.x - 26]:
+						_draw_pot(Vector2(x, window.end.y + 1), dark)
+						for f in 3:
+							var stem := Vector2(x - 4 + 4 * f, window.end.y - 7)
+							var head := stem + Vector2(0, -6 - 2 * (f % 2))
+							draw_line(stem, head, Color("4a7a3a").lerp(night, dark), 1.5)
+							var bloom: Color = [Color("e8455a"), Color("f2c230"), Color("e86ab0")][f]
+							draw_colored_polygon(PackedVector2Array([head + Vector2(-2.5, 0), head + Vector2(2.5, 0),
+									head + Vector2(2.5, -4), head + Vector2(1, -2.5), head + Vector2(0, -4.5),
+									head + Vector2(-1, -2.5), head + Vector2(-2.5, -4)]), bloom.lerp(night, dark))
+		"summer":
+			if sills:
+				for window in WINDOWS:
+					var x: float = window.end.x - 26
+					_draw_pot(Vector2(x, window.end.y + 1), dark)
+					var head := Vector2(x, window.end.y - 20)
+					draw_line(Vector2(x, window.end.y - 7), head, Color("4a7a3a").lerp(night, dark), 2.0)
+					draw_circle(head + Vector2(5, 7), 2.5, Color("5a8a3a").lerp(night, dark))
+					for k in 10:
+						var a := k * TAU / 10.0
+						draw_circle(head + Vector2(cos(a), sin(a)) * 4.5, 2.2, Color("f2c230").lerp(night, dark))
+					draw_circle(head, 3.0, Color("6a4020").lerp(night, dark))
+		"autumn":
+			if holiday == "":
+				var k := 0
+				for at in _garland(TOP + 2.0, 16.0):
+					var c: Color = Scenery.LEAF_COLORS[k % Scenery.LEAF_COLORS.size()]
+					var tilt := 0.5 * sin(k * 1.9)
+					var leaf := PackedVector2Array()
+					for p in [Vector2(0, -1), Vector2(4, 2), Vector2(2.5, 3), Vector2(3, 7), Vector2(0, 5.5),
+							Vector2(-3, 7), Vector2(-2.5, 3), Vector2(-4, 2)]:
+						leaf.append(at + p.rotated(tilt))
+					draw_colored_polygon(leaf, c.lerp(night, dark))
+					k += 1
+			if sills:
+				for window in WINDOWS:
+					var x: float = window.end.x - 24
+					draw_circle(Vector2(x, window.end.y - 3), 4.5, Color("e8862a").lerp(night, dark))
+					draw_circle(Vector2(x + 8, window.end.y - 2.5), 3.5, Color("f2d27a").lerp(night, dark))
+					draw_rect(Rect2(x - 0.5, window.end.y - 9, 1.5, 3), Color("4a6a2a").lerp(night, dark))
+		"winter", "snow":
+			if holiday == "":
+				# Frost in the bottom corners of the panes.
+				for window in WINDOWS:
+					for corner in [Vector2(window.position.x + 4, window.end.y - 4), Vector2(window.end.x - 4, window.end.y - 4)]:
+						draw_circle(corner, 7.0, Color(1, 1, 1, 0.22))
+						draw_circle(corner, 4.0, Color(1, 1, 1, 0.25))
+
+
+## A little clay flower pot on a window sill at `base`.
+func _draw_pot(base: Vector2, dark: float) -> void:
+	var clay := Color("c2643a").lerp(Color(0.18, 0.2, 0.32), dark)
+	draw_colored_polygon(PackedVector2Array([base + Vector2(-6, -8), base + Vector2(6, -8), base + Vector2(4.5, 0),
+			base + Vector2(-4.5, 0)]), clay)
+	draw_rect(Rect2(base + Vector2(-7, -9), Vector2(14, 2.5)), clay.lightened(0.15))
 
 
 func _outside_weather(hour: float) -> String:
@@ -2178,6 +2767,7 @@ func night_lights() -> Array:
 	if Scenery.holiday(Scenery.date_now()) == "winter":
 		for x in range(60, 960, 120):
 			lights.append([Vector2(x, 80), 110.0, 90.0, 0.3])
+		lights.append([TREE_AT + Vector2(0, -TREE_HEIGHT * 0.5), 70.0, 60.0, 0.45])
 	for window in WINDOWS:
 		lights.append([window.get_center() + Vector2(0, 60), 160.0, 140.0, 0.25])
 	return lights
@@ -2359,6 +2949,7 @@ func _draw_holiday(holiday: String, hour: float) -> void:
 				k += 1
 			for window in WINDOWS:
 				draw_rect(Rect2(window.position.x - 7, window.end.y + 1, window.size.x + 14, 3), Color("f4f8fb"))
+			_draw_tree_lights(dark)
 		"halloween":
 			for window in WINDOWS:
 				for x in [window.position.x + 22, window.end.x - 26]:
@@ -2376,6 +2967,94 @@ func _draw_holiday(holiday: String, hour: float) -> void:
 				draw_colored_polygon(PackedVector2Array([at + Vector2(-9, -2), at + Vector2(9, -2), at + Vector2(0, 14)]),
 						colours[k % colours.size()])
 				k += 1
+
+
+## Where the little Christmas tree stands on the floor by the bench (the
+## middle of its foot), and how tall it is.
+const TREE_AT := Vector2(222, 478)
+const TREE_HEIGHT := 66.0
+
+
+## The tree's tiers, bottom first: [half width at the bottom, top, bottom]
+## as fractions of its height above the pot.
+const TREE_TIERS := [[0.42, 0.45, 0.92], [0.34, 0.22, 0.62], [0.24, 0.0, 0.36]]
+
+
+## The lights on the tree, as fractions of its size, [across, up].
+static func tree_lights() -> Array:
+	var lights := []
+	var rows := [[0.82, 5], [0.6, 4], [0.38, 3], [0.18, 2]]
+	for row in rows:
+		var down: float = row[0]
+		var n: int = row[1]
+		var half := 0.42 * down
+		for i in n:
+			lights.append(Vector2(-half + 2.0 * half * (i + 0.5) / n, down))
+	return lights
+
+
+## A little Christmas tree, with presents round it, from December 15 to New
+## Year's Day. It's drawn under the night, so it dims with the room; its
+## lights are drawn over the night in _draw_holiday().
+func _draw_tree(holiday: String) -> void:
+	if holiday != "winter":
+		return
+	var foot := TREE_AT
+	var h := TREE_HEIGHT
+	draw_rect(Rect2(foot + Vector2(-26, -2), Vector2(52, 5)), Color(0, 0, 0, 0.18))
+	var pot := Rect2(foot + Vector2(-8, -10), Vector2(16, 10))
+	draw_rect(Rect2(foot + Vector2(-2, -14), Vector2(4, 5)), Color("5a3a22"))
+	draw_rect(pot, Color("b0402e"))
+	draw_rect(Rect2(pot.position, Vector2(pot.size.x, 2)), Color("d65a42"))
+	var top := foot + Vector2(0, -12 - h)
+	var greens := [Color("1f5a32"), Color("26683a"), Color("2f7a44")]
+	for i in TREE_TIERS.size():
+		var tier: Array = TREE_TIERS[i]
+		var half: float = tier[0] * h
+		var y0: float = top.y + tier[1] * h
+		var y1: float = top.y + tier[2] * h
+		draw_colored_polygon(PackedVector2Array([Vector2(foot.x, y0), Vector2(foot.x + half, y1),
+				Vector2(foot.x - half, y1)]), greens[i])
+		draw_line(Vector2(foot.x - half, y1), Vector2(foot.x + half, y1), Color("173f24"), 1.5)
+	# A string of tinsel round each tier.
+	for k in 3:
+		var y := top.y + (0.3 + 0.22 * k) * h
+		var half := 0.42 * (0.3 + 0.22 * k + 0.08) * h
+		draw_line(Vector2(foot.x - half, y + 3), Vector2(foot.x + half * 0.9, y - 2), Color(UiTheme.GOLD, 0.6), 1.0)
+	# Presents.
+	var boxes := [[Vector2(-30, -12), Vector2(16, 12), Color("c83c3c"), UiTheme.GOLD],
+			[Vector2(14, -10), Vector2(14, 10), Color("3a6ab0"), Color("f4f4f4")],
+			[Vector2(-16, -7), Vector2(10, 7), Color("e0b040"), Color("c83c3c")]]
+	for box in boxes:
+		var r := Rect2(foot + box[0], box[1])
+		draw_rect(r, box[2])
+		draw_rect(Rect2(r.position.x + r.size.x / 2.0 - 1, r.position.y, 2, r.size.y), box[3])
+		draw_rect(Rect2(r.position.x, r.position.y + r.size.y / 2.0 - 1, r.size.x, 2), box[3])
+		draw_rect(Rect2(r.position, Vector2(r.size.x, 1)), Color(1, 1, 1, 0.25))
+
+
+## The tree's lights and star, over the night so they glow.
+func _draw_tree_lights(dark: float) -> void:
+	var foot := TREE_AT
+	var h := TREE_HEIGHT
+	var top := foot + Vector2(0, -12 - h)
+	var colours := [Color("ff4a4a"), UiTheme.GOLD, Color("4ad36a"), Color("5aa8ff")]
+	var k := 0
+	for at in tree_lights():
+		var p := Vector2(foot.x + at.x * h, top.y + at.y * h)
+		var c: Color = colours[k % colours.size()]
+		var twinkle := 0.6 + 0.4 * sin(_now() * 1.9 + k * 2.1)
+		draw_circle(p, 3.0 + 3.0 * dark, Color(c, (0.15 + 0.35 * dark) * twinkle))
+		draw_circle(p, 1.6, c.lightened(0.25 * twinkle))
+		k += 1
+	var star := top + Vector2(0, -1)
+	draw_circle(star, 6.0 + 4.0 * dark, Color(UiTheme.GOLD, 0.2 + 0.3 * dark))
+	var points := PackedVector2Array()
+	for i in 10:
+		var radius := 5.5 if i % 2 == 0 else 2.4
+		var angle := -PI / 2.0 + i * PI / 5.0
+		points.append(star + Vector2(cos(angle), sin(angle)) * radius)
+	draw_colored_polygon(points, Color("ffe27a"))
 
 
 ## Points along a string hung from the beam in loops, `step` apart.

@@ -23,6 +23,8 @@ func setup() -> void:
 	exhaust = Vector2(9, 42)
 	speed = 55.0
 	afloat = true
+	lamps = [[Vector2(21.0, 24.5), Color(1.0, 0.97, 0.85), 1.6, STEADY]]
+	lit_windows = [Rect2(14.5, 39.0, 1.0, 1.0), Rect2(19.5, 39.0, 1.0, 1.0)]
 
 
 func chatter() -> Array:

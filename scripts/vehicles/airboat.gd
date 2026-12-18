@@ -14,6 +14,8 @@ func setup() -> void:
 	front = load_frames("airboat", "front")
 	pilot_at = Vector2(26, 20)
 	exhaust = Vector2(8, 32)
+	lamps = [[Vector2(14.5, 27.0), Color(1.0, 0.97, 0.85), 1.6, BLINK], [Vector2(39.5, 41.0), Color(0.45, 1.0, 0.5), 1.4, STEADY]]
+	lit_windows = []
 	speed = 85.0
 
 

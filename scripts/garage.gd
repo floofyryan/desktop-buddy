@@ -66,6 +66,8 @@ var _summary_label: Label
 var _status_label: Label
 var _stats_labels := {}
 var _chart: DayChart
+var _calendar: KeyCalendar
+var _calendar_note: Label
 var _chart_note: Label
 ## Everything that needs refreshing when the trip or the loadout change.
 var _tiles: Array = []  # {tile, slot, item, status, art, hover}: clickable item cards
@@ -104,6 +106,7 @@ var _stops_list: VBoxContainer
 var _stops_heading: Label
 var _stops_trip := ""  # which trip's stops are listed
 var _small_map: TripMap
+var _fit_small_map := func(): pass  ## sizes the small map to the page (set in _build_trip_tab)
 var _year_card: YearCard
 var _year_picker: OptionButton
 var _year_saved: Label
@@ -129,6 +132,7 @@ var _trip_cards: Array = []
 var _paint_previews: Array[ShaderMaterial] = []  # tinted with the equipped paint
 var _swatches: Array = []  # {button, key, index}
 var _blush_toggle: CheckButton
+var _goal_setting_note: Label
 var _big_map: Window
 var _postcards: Array = []  # {view, stop, note}
 var _road_signs: Array = []  # {road, sign, name}
@@ -747,7 +751,7 @@ func _build_room(holder: VBoxContainer) -> void:
 	var decorate := Button.new()
 	decorate.text = "Decorate"
 	decorate.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	decorate.tooltip_text = "Change the walls, floor, shelves, rug, corners, lamps and curtains, frame a picture and arrange your souvenirs"
+	decorate.tooltip_text = "Change the walls, floor, shelves, rug, corners, lamps, curtains and pet bed, frame a picture and arrange your souvenirs"
 	decorate.toggle_mode = true
 	row.add_child(decorate)
 	_decorate_button = decorate
@@ -825,7 +829,8 @@ func _show_decor(on: bool) -> void:
 	GameState.see_decor()
 	_update_decorate_button()
 	for kind in [["wall", "Walls"], ["floor", "Floor"], ["bench", "Bench and shelves"], ["rug", "Rug"],
-			["left", "Left of the spot"], ["right", "Right of the spot"], ["lamps", "Lamps"], ["curtains", "Curtains"]]:
+			["left", "Left of the spot"], ["right", "Right of the spot"], ["lamps", "Lamps"], ["curtains", "Curtains"],
+			["petbed", "Pet bed"]]:
 		_decor_headings[kind[0]] = _add_heading(list, kind[1])
 		var group := ButtonGroup.new()
 		for look in Decor.KINDS[kind[0]]:
@@ -909,10 +914,27 @@ func go_to_place(place: String) -> void:
 			vehicles = [TAB_VEHICLES, 0], paint = [TAB_VEHICLES, 1], collection = [TAB_COLLECTION, 0],
 			photos = [TAB_COLLECTION, 3], awards = [TAB_AWARDS, 0], stats = [TAB_STATS, 0],
 			settings = [TAB_SETTINGS, 0]}
+	if place == "review":
+		# The year just gone, to look back on.
+		Sfx.play("paper")
+		go_to([TAB_STATS, STATS_YEAR_PAGE])
+		_show_year(GameState.review_due())
+		return
 	if not to.has(place):
 		return
 	Sfx.play("paper")
 	go_to(to[place])
+
+
+## Shows the year in review for `year` (if there's one), on the Year page.
+func _show_year(year: int) -> void:
+	if year <= 0 or _year_card == null:
+		return
+	_year_card.year = year
+	_year_card.queue_redraw()
+	for i in _year_picker.item_count:
+		if _year_picker.get_item_id(i) == year:
+			_year_picker.select(i)
 
 
 ## A strip under the trip summary on holidays, saying what's out by the road.
@@ -1008,6 +1030,23 @@ func _build_trip_tab(list: VBoxContainer) -> void:
 	bigger.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	bigger.pressed.connect(_open_big_map)
 	map_row.add_child(bigger)
+	# The map takes the page's height, leaving room for the line under it.
+	_fit_small_map = func():
+		var scroll := list.get_parent() as ScrollContainer
+		var least: float = map.get_meta("least_height", 280.0)
+		var spare := scroll.size.y - map_page.position.y - 72.0  # the line under it
+		map.custom_minimum_size.y = clampf(spare, least, maxf(least, map.size.x * 0.62))
+	var page_scroll := list.get_parent() as ScrollContainer
+	page_scroll.resized.connect(_fit_small_map)
+	# Shown (its page, tab or the whole tab row): drawn once it's the right
+	# size, not first at the old one too. Fitted after the page is laid out,
+	# which is put off till then as well.
+	map.visibility_changed.connect(func():
+		map.hold = map.is_visible_in_tree()
+		(func():
+			_fit_small_map.call()
+			map.hold = false
+			map.queue_redraw()).call_deferred.call_deferred())
 
 	_stops_heading = _add_heading(pages[1], "Stops")
 	_stops_list = VBoxContainer.new()
@@ -1204,6 +1243,14 @@ func _refresh_trip_log() -> void:
 		_trip_log_list.add_child(note)
 
 
+## Saves a finished drive as a journal page (see TripPage) in Pictures/Desktop Buddy.
+func _save_trip_page(run: Dictionary, note: Label, show_button: Button) -> void:
+	var page := TripPage.new()
+	page.run = run
+	var trip := Route.find_trip(run.trip)
+	_save_image(page, TripPage.SIZE, "%s, %s (%s).png" % [trip.name, TripPage.run_title(run), run.ended], note, show_button)
+
+
 static func _days_text(days: int) -> String:
 	return "1 day" if days == 1 else "%d days" % days
 
@@ -1274,18 +1321,7 @@ func _open_trip_log(trip: Dictionary) -> void:
 			when = "%s to %s" % [_date_text(run.began), when]
 		var heading := Label.new()
 		heading.add_theme_font_override("font", UiTheme.FONT_BOLD)
-		var which := "Drive %d" % run.drive
-		var own: Array = run.get("part", [])
-		if own.size() == 2:
-			var a := Route.find(own[0])
-			var b := Route.find(own[1])
-			var back: bool = a.get("miles", 0) > b.get("miles", 0)
-			var stops: Array = Route.find_trip(run.trip).stops
-			if back and a.get("id") == stops[-1].id and b.get("id") == stops[0].id:
-				which = "Drive %d, backwards" % run.drive
-			else:
-				which = "Your own trip%s, %s to %s" % [" backwards" if back else "", a.get("name", "?"), b.get("name", "?")]
-		heading.text = "%s · %s%s" % [which, when, " (%s)" % _days_text(run.days) if run.days > 0 else ""]
+		heading.text = "%s · %s%s" % [TripPage.run_title(run), when, " (%s)" % _days_text(run.days) if run.days > 0 else ""]
 		column.add_child(heading)
 		var lines := []
 		if run.best_day != "" and run.best_miles > 0:
@@ -1302,6 +1338,22 @@ func _open_trip_log(trip: Dictionary) -> void:
 		var detail := _dim_label(" ".join(lines) if not lines.is_empty() else "Finished.")
 		detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		column.add_child(detail)
+		var save_row := HBoxContainer.new()
+		save_row.add_theme_constant_override("separation", 8)
+		column.add_child(save_row)
+		var save := Button.new()
+		save.text = "Save as a journal page"
+		save.tooltip_text = "Save this drive as a page for your journal: the road, the days, your typing, photos and finds"
+		save_row.add_child(save)
+		var saved := _dim_label("")
+		saved.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		saved.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var show := Button.new()
+		show.text = "Show"
+		show.visible = false
+		save_row.add_child(saved)
+		save_row.add_child(show)
+		save.pressed.connect(_save_trip_page.bind(run, saved, show))
 	if times > runs.size():
 		var older := times - runs.size()
 		var note := _dim_label(("%s from before the trip log began." % ("1 drive" if older == 1 else "%d drives" % older)) if not runs.is_empty()
@@ -1366,7 +1418,8 @@ func _build_stop_rows() -> void:
 	var trip := GameState.trip()
 	_stops_trip = trip.id
 	# A tall trip (up the coast) gets a taller map.
-	_small_map.custom_minimum_size.y = 280 if Route.map_aspect(trip) > 1.2 else 480
+	_small_map.set_meta("least_height", 280.0 if Route.map_aspect(trip) > 1.2 else 480.0)
+	_fit_small_map.call()
 	_stops_heading.text = "Stops on %s, %s to %s" % [trip.name, trip.from, trip.to]
 	for child in _stops_list.get_children():
 		child.queue_free()
@@ -1581,7 +1634,9 @@ func _build_style_tab(tabs: Container) -> void:
 
 ## The companions that can come along, each with a button to bring it.
 func _add_companions(list: Container) -> void:
-	var note := _dim_label("A companion trots along behind your ride on the desktop and follows your buddy round the garage.")
+	var note := _dim_label("A companion trots along behind your ride on the desktop and follows your buddy round the garage. "
+			+ "Click it to say hello, or a few times quickly for a trick. The more miles you go together, the better "
+			+ "friends you get, and it wears what it earns: a collar, then a bandana, then a bow.")
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	list.add_child(note)
 	var rows := []
@@ -1589,14 +1644,12 @@ func _add_companions(list: Container) -> void:
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 12)
 		list.add_child(row)
-		var picture := TextureRect.new()
-		# An exact 4x of the 28x22 sprite, so its pixels stay square.
+		# An exact 4x of the 28x22 sprite, so its pixels stay square, with
+		# what it's earned on.
+		var picture := Companion.Picture.new()
 		picture.custom_minimum_size = Vector2(112, 88)
-		picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		picture.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		if item.kind != "":
-			picture.texture = load("res://art/pets/%s_sit.png" % item.kind)
+		picture.kind = item.kind
 		row.add_child(_card(picture))
 		var words := VBoxContainer.new()
 		words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1609,11 +1662,20 @@ func _add_companions(list: Container) -> void:
 		var about := _dim_label(item.get("desc", "Ride on your own."))
 		about.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		words.add_child(about)
+		# How good friends you are, and how far to the next.
+		var friends := _dim_label("")
+		friends.add_theme_color_override("font_color", UiTheme.TEXT)
+		words.add_child(friends)
+		var meter := _progress_bar()
+		meter.custom_minimum_size = Vector2(0, 12)
+		meter.max_value = 1.0
+		meter.step = 0.0
+		words.add_child(meter)
 		var button := Button.new()
 		button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		button.pressed.connect(GameState.equip.bind("pet", item.id))
 		row.add_child(button)
-		rows.append({item = item, button = button, about = about})
+		rows.append({item = item, button = button, about = about, picture = picture, friends = friends, meter = meter})
 	var refresh := func():
 		for row in rows:
 			var owned := GameState.owns(row.item.id)
@@ -1624,7 +1686,24 @@ func _add_companions(list: Container) -> void:
 			var about: String = row.item.get("desc", "Ride on your own.")
 			var hint := "" if owned else GameState.unlock_hint(row.item.id)
 			row.about.text = about + (" %s." % hint if hint else "")
+			var together := GameState.feet_with(row.item.id)
+			var level := Companion.level_for(together)
+			row.picture.level = level
+			row.picture.queue_redraw()
+			row.friends.visible = owned and row.item.kind != ""
+			row.meter.visible = row.friends.visible
+			row.meter.value = Companion.level_progress(together)
+			var miles := together / Route.FEET_PER_MILE
+			if level < Companion.LEVELS.size() - 1:
+				var next: Dictionary = Companion.LEVELS[level + 1]
+				row.friends.text = "%s · %s of %s miles together to %s (%s)" % [Companion.LEVELS[level].name,
+						Fmt.with_commas(miles), Fmt.with_commas(next.miles), next.name.to_lower(), next.earned]
+			else:
+				row.friends.text = "%s · %s miles together" % [Companion.LEVELS[level].name, Fmt.with_commas(miles)]
 	refresh.call()
+	GameState.companion_befriended.connect(func(_p, _l): refresh.call())
+	list.visibility_changed.connect(func(): if list.is_visible_in_tree(): refresh.call())
+	GameState.feet_changed.connect(func(): if list.is_visible_in_tree(): refresh.call())
 	GameState.loadout_changed.connect(refresh)
 	GameState.item_unlocked.connect(func(_i): refresh.call())
 
@@ -1694,7 +1773,8 @@ func _slot(slot: String, item: Dictionary) -> PanelContainer:
 	preview.head_only = slot == "hat"
 	preview.clothes_only = slot == "suit"
 	preview.extras_only = slot == "extra"
-	preview.custom_minimum_size = Vector2(64, 72)
+	# Big enough for an exact 3x of a hat or an extra, 4x of clothes.
+	preview.custom_minimum_size = Vector2(96, 108)
 	tile.add_child(preview)
 	var badge := SlotBadge.new()
 	badge.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -1921,7 +2001,7 @@ func _refresh_look() -> void:
 func _build_vehicle_tab(tab: VBoxContainer) -> void:
 	tab.add_child(_filter_bar("vehicles", "Search vehicles, paint and decals"))
 	_add_empty_note(tab, "vehicles")
-	var pages := _sub_pages(tab, ["Rides", "Paint and decals", "Engine"])
+	var pages := _sub_pages(tab, ["Rides", "Paint and decals", "Engine"], [_build_paint_page, _build_engine_page])
 	_page_sets["vehicles"] = pages.slice(0, 2)
 	var list: VBoxContainer = pages[0]
 	var heading := _add_heading(list, "Vehicles")
@@ -1941,7 +2021,10 @@ func _build_vehicle_tab(tab: VBoxContainer) -> void:
 			art = _layer_stack(_vehicle_layers(item.id, null), PREVIEW_SIZE)
 		grid.add_child(_tile("vehicle", item, art, "%s ft per key · %s" % [Fmt.number(item.feet), item.desc]))
 
-	list = pages[1]
+
+## The Vehicles tab's paint and decals page: a car to try them on, and
+## a swatch or button for each.
+func _build_paint_page(list: VBoxContainer) -> void:
 	var paint_heading := _add_heading(list, "Paint and decals")
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 14)
@@ -1996,8 +2079,10 @@ func _build_vehicle_tab(tab: VBoxContainer) -> void:
 			_add_choice(button, "decal", item)
 			decals.add_child(button)
 
+
+func _build_engine_page(page: VBoxContainer) -> void:
 	var engine := VBoxContainer.new()
-	pages[2].add_child(engine)
+	page.add_child(engine)
 	_add_heading(engine, "Engine (speeds up every vehicle and multiplies feet per key)")
 	for level in range(1, Catalog.ENGINE_LEVELS.size()):
 		var info: Dictionary = Catalog.ENGINE_LEVELS[level]
@@ -2018,6 +2103,7 @@ func _filter_bar(scope: String, hint: String) -> HBoxContainer:
 	search.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	search.text_changed.connect(func(text: String):
 		_filters[scope].text = text.strip_edges().to_lower()
+		_build_scope(scope)
 		_apply_filters())
 	bar.add_child(search)
 	var picker := OptionButton.new()
@@ -2029,6 +2115,7 @@ func _filter_bar(scope: String, hint: String) -> HBoxContainer:
 		picker.add_item(option)
 	picker.item_selected.connect(func(index: int):
 		_filters[scope].show = index
+		_build_scope(scope)
 		_apply_filters())
 	bar.add_child(picker)
 	return bar
@@ -2173,8 +2260,10 @@ func _refresh_choices(hovered_slot := "", hovered := {}) -> void:
 			var color := UiTheme.BACKGROUND if item.color == "rainbow" else Color(item.color)
 			var box := UiTheme._box(color, 4 if equipped else 2, 8)
 			box.border_color = UiTheme.GOLD if equipped else UiTheme.OUTLINE
+			choice.button.begin_bulk_theme_override()
 			for state in ["normal", "hover", "pressed", "focus"]:
 				choice.button.add_theme_stylebox_override(state, box)
+			choice.button.end_bulk_theme_override()
 		else:
 			choice.button.add_theme_color_override("font_color", UiTheme.GOLD if equipped else UiTheme.TEXT)
 	var decal: Dictionary = _decal_try if _decal_try != null else GameState.equipped("decal")
@@ -2190,7 +2279,8 @@ func _refresh_choices(hovered_slot := "", hovered := {}) -> void:
 
 ## An album of the postcards from the trip's big stops.
 func _build_postcards_tab(tab: VBoxContainer) -> void:
-	var pages := _sub_pages(tab, ["Postcards", "Road signs", "Souvenirs", "Photos"])
+	var pages := _sub_pages(tab, ["Postcards", "Road signs", "Souvenirs", "Photos", "Diner menu"],
+			[_build_road_signs, _build_souvenirs, _build_photos, _build_menu_page])
 	var list: VBoxContainer = pages[0]
 	var top := HBoxContainer.new()
 	top.add_theme_constant_override("separation", 10)
@@ -2240,16 +2330,24 @@ func _build_postcards_tab(tab: VBoxContainer) -> void:
 		note.custom_minimum_size.x = Postcard.ART.x * Postcard.ZOOM + Postcard.BORDER * 2
 		holder.add_child(note)
 		_postcards.append({view = view, stop = stop, note = note})
-	_build_road_signs(pages[1])
-	_build_souvenirs(pages[2])
-	_build_photos(pages[3])
 
 
-## The photos you've taken on the road, newest first.
-var _photo_grid: GridContainer
+## The diner menu page of the Collection tab: every dish you've had.
+func _build_menu_page(page: VBoxContainer) -> void:
+	var note := _dim_label("Some of the big stops have a diner, and your buddy pulls in for a bite of what the "
+			+ "place is known for. Every dish you've had is chalked up here; hover over one to read about it.")
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	page.add_child(note)
+	var board := MenuBoard.new()
+	board.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	page.add_child(board)
+	page.visibility_changed.connect(board.queue_redraw)
+	GameState.dish_eaten.connect(func(_d, _f): board.queue_redraw())
+
+
+## The photos you've taken on the road, taped into a scrapbook by trip.
 var _photo_note: Label
-var _photo_shown := ""  ## the photos the grid was built for: "<count> <newest file>"
-const PHOTOS_SHOWN := 24
+var _album: Scrapbook
 
 
 func _build_photos(list: VBoxContainer) -> void:
@@ -2276,61 +2374,46 @@ func _build_photos(list: VBoxContainer) -> void:
 		DirAccess.make_dir_recursive_absolute(Photo.folder())
 		OS.shell_open(Photo.folder()))
 	top.add_child(folder)
-	_photo_grid = GridContainer.new()
-	_photo_grid.columns = 2
-	_photo_grid.add_theme_constant_override("h_separation", 14)
-	_photo_grid.add_theme_constant_override("v_separation", 14)
-	_photo_grid.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	list.add_child(_photo_grid)
+	var save_pages := Button.new()
+	save_pages.text = "Save these pages"
+	save_pages.tooltip_text = "Save the two pages open in the scrapbook as a picture in your Pictures folder"
+	save_pages.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	top.add_child(save_pages)
+	_album = Scrapbook.new()
+	_album.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	list.add_child(_album)
+	var saved_row := HBoxContainer.new()
+	saved_row.add_theme_constant_override("separation", 10)
+	list.add_child(saved_row)
+	var pages_show := Button.new()
+	pages_show.text = "Show in folder"
+	pages_show.visible = false
+	var pages_note := _dim_label("")
+	pages_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	pages_note.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	saved_row.add_child(pages_note)
+	saved_row.add_child(pages_show)
+	save_pages.pressed.connect(func():
+		var copy := Scrapbook.new()
+		copy.open_at = _album.spread
+		copy.editable = false
+		_save_image(copy, Vector2(Scrapbook.WIDTH, Scrapbook.HEIGHT),
+				"Scrapbook pages %d-%d.png" % [_album.spread * 2, _album.spread * 2 + 1], pages_note, pages_show))
 	GameState.photo_taken.connect(func(_photo): _refresh_photos())
 	_refresh_photos()
 
 
 func _refresh_photos() -> void:
-	# Kept to the newest few hundred, so the count can stay the same: go by the newest file.
-	var newest: String = GameState.photos[-1].file if not GameState.photos.is_empty() else ""
-	if _photo_grid == null or _photo_shown == "%d %s" % [GameState.photos.size(), newest]:
+	if _album == null:
 		return
-	_photo_shown = "%d %s" % [GameState.photos.size(), newest]
-	for child in _photo_grid.get_children():
-		child.queue_free()
-	var shown := 0
-	var missing := 0
-	for i in range(GameState.photos.size() - 1, -1, -1):
-		if shown >= PHOTOS_SHOWN:
-			break
-		var photo: Dictionary = GameState.photos[i]
-		var image := Image.load_from_file(photo.file) if FileAccess.file_exists(photo.file) else null
-		if image == null:
-			missing += 1
-			continue
-		shown += 1
-		var holder := VBoxContainer.new()
-		holder.add_theme_constant_override("separation", 2)
-		_photo_grid.add_child(holder)
-		var view := TextureButton.new()
-		view.texture_normal = ImageTexture.create_from_image(image)
-		view.ignore_texture_size = true
-		view.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
-		view.custom_minimum_size = Vector2(300, 300.0 * image.get_height() / image.get_width())
-		view.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-		view.tooltip_text = "Open this photo"
-		view.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-		view.pressed.connect(func(): OS.shell_open(photo.file))
-		holder.add_child(view)
-		var note := _dim_label("%s · %s" % [photo.place, Fmt.date_text(photo.day)] if photo.day else photo.place)
-		note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		note.custom_minimum_size.x = 300
-		holder.add_child(note)
-	if GameState.photos.is_empty():
-		_photo_note.text = "No photos yet. Press Take a photo (or right-click your buddy) to snap them on the road, " \
-				+ "framed with where and when. They're saved in your Pictures folder, under Desktop Buddy."
+	_album.refresh()
+	var count := _album.photo_count()
+	if count == 0:
+		_photo_note.text = "Your scrapbook. Press Take a photo (or right-click your buddy) to snap them on the road; " \
+				+ "each one is taped in under its trip, and saved in your Pictures folder, under Desktop Buddy."
 	else:
-		var count := GameState.photos.size() - missing
-		_photo_note.text = "%d photo%s. Click one to open it." % [count, "" if count == 1 else "s"]
-		if count > shown:
-			_photo_note.text += " The newest %d are here; the rest are in the folder." % shown
+		_photo_note.text = ("%d photo%s, taped in by trip. Turn the pages with the arrows; click a photo to open it, " \
+				+ "or under it to write a caption.") % [count, "" if count == 1 else "s"]
 
 
 ## A sticker book of every road's sign: in colour once you've driven on it.
@@ -2497,7 +2580,8 @@ func _refresh_souvenirs() -> void:
 		var trips := " or ".join(Souvenirs.trips_passing(souvenir.id).map(func(trip): return trip.name))
 		row.holder.tooltip_text = "%s\n%s" % [souvenir.name, souvenir.desc] if done \
 				else "%s\nDrive past %s on %s to pick this one up." % [souvenir.name, souvenir.place, trips]
-	_souvenir_count.text = "%d of %d souvenirs. Pick one up each time the road takes you past a famous place; hover over one to see where it's from, or click it for a closer look." % [
+	if _souvenir_count:
+		_souvenir_count.text = "%d of %d souvenirs. Pick one up each time the road takes you past a famous place; hover over one to see where it's from, or click it for a closer look." % [
 			found.size(), _souvenirs.size()]
 
 
@@ -2509,7 +2593,8 @@ func _refresh_road_signs() -> void:
 		# sticker book.
 		row.sign.modulate = Color.WHITE if done else Color(1, 1, 1, 0.22)
 		row.name.add_theme_color_override("font_color", UiTheme.TEXT if done else UiTheme.DIM_TEXT.darkened(0.3))
-	_road_count.text = "%d of %d roads driven. Each road's sign goes in colour the first time you drive on it; hover over one to see which trips take it." % [
+	if _road_count:
+		_road_count.text = "%d of %d roads driven. Each road's sign goes in colour the first time you drive on it; hover over one to see which trips take it." % [
 			driven.size(), _road_signs.size()]
 
 
@@ -2699,26 +2784,14 @@ func _save_journal_text() -> void:
 
 
 ## Saves the big postcard as a PNG in Pictures/Desktop Buddy (or the save
-## folder if there's no Pictures folder), at the size it's shown.
+## folder if there's no Pictures folder): its front, and beside it the back,
+## with the buddy's note, a stamp and a postmark of the day and the mile.
 func _save_postcard() -> void:
-	await RenderingServer.frame_post_draw
-	var shot := _card_window.get_texture().get_image()
-	var area := Rect2i(_card_window.get_final_transform() * _big_card.get_global_rect())
-	area = area.intersection(Rect2i(Vector2i.ZERO, shot.get_size()))
-	var card := shot.get_region(area)
-	var folder := OS.get_system_dir(OS.SYSTEM_DIR_PICTURES)
-	folder = folder.path_join("Desktop Buddy") if folder else ProjectSettings.globalize_path("user://postcards")
-	DirAccess.make_dir_recursive_absolute(folder)
-	var path := folder.path_join("Postcard from %s.png" % _big_card.stop.name)
-	if card.save_png(path) == OK:
-		_card_saved.text = "Saved as %s" % path
-		_card_show.visible = true
-		for connection in _card_show.pressed.get_connections():
-			_card_show.pressed.disconnect(connection.callable)
-		_card_show.pressed.connect(func(): OS.shell_show_in_file_manager(path))
-		Sfx.play("paper")
-	else:
-		_card_saved.text = "Couldn't save it to %s, sorry." % folder
+	var card := SavedPostcard.new()
+	card.stop = _big_card.stop
+	card.message = _postcard_message(card.stop)
+	card.day = GameState.postcards.get(card.stop.id, "")
+	_save_image(card, SavedPostcard.card_size(), "Postcard from %s.png" % card.stop.name, _card_saved, _card_show)
 
 
 ## "2026-12-14" -> "Dec 14" (with the year if it isn't this year).
@@ -2728,6 +2801,28 @@ static func _date_text(day: String) -> String:
 
 func _build_achievements_tab(list: VBoxContainer) -> void:
 	_awards_list = list
+	# The passport: a stamp for every state and province you've been to.
+	_add_heading(list, "Passport")
+	var passport_row := HBoxContainer.new()
+	passport_row.add_theme_constant_override("separation", 10)
+	list.add_child(passport_row)
+	var save_passport := Button.new()
+	save_passport.text = "Save as picture"
+	save_passport.tooltip_text = "Save your passport as a picture in your Pictures folder"
+	passport_row.add_child(save_passport)
+	var passport_show := Button.new()
+	passport_show.text = "Show in folder"
+	passport_show.visible = false
+	passport_row.add_child(passport_show)
+	var passport_note := _dim_label("")
+	passport_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	passport_note.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	passport_row.add_child(passport_note)
+	save_passport.pressed.connect(func(): _save_image(Passport.new(), Vector2(Passport.WIDTH, Passport.HEIGHT),
+			"My road trip passport.png", passport_note, passport_show))
+	var passport := Passport.new()
+	passport.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	list.add_child(passport)
 	# The sticker book: every award's sticker, filled in as you earn them.
 	_add_heading(list, "Sticker book")
 	var book := HFlowContainer.new()
@@ -2846,8 +2941,12 @@ func _refresh_awards() -> void:
 		_awards_list.move_child(_awards_done, at)
 
 
+const STATS_PAGES := ["Today", "Last 14 days", "Calendar", "Where I've been", "Year", "Journal"]
+const STATS_YEAR_PAGE := 4  ## "Year", in STATS_PAGES
+
+
 func _build_stats_tab(tab: VBoxContainer) -> void:
-	var pages := _sub_pages(tab, ["Today", "Last 14 days", "Where I've been", "Year", "Journal"])
+	var pages := _sub_pages(tab, STATS_PAGES)
 	var list: VBoxContainer = pages[0]
 	_add_heading(list, "Daily goal")
 	var goal_row := HBoxContainer.new()
@@ -2884,15 +2983,29 @@ func _build_stats_tab(tab: VBoxContainer) -> void:
 	list.add_child(_week_note)
 
 	_add_heading(list, "Totals")
-	var grid := GridContainer.new()
-	grid.columns = 2
-	grid.add_theme_constant_override("h_separation", 24)
-	list.add_child(grid)
+	# A tile in a cubby for each: what it is, small, over the number, big.
+	var tiles := HFlowContainer.new()
+	tiles.add_theme_constant_override("h_separation", 8)
+	tiles.add_theme_constant_override("v_separation", 8)
+	list.add_child(tiles)
 	for key in ["Keys today", "Best day", "Streak", "All-time keys", "Typing speed today", "Typing speed this week", "Fastest minute", "Feet per key", "Feet travelled", "Miles travelled", "Trips completed", "Top speed",
-			"Throws", "Roadside stops", "Items unlocked", "Achievements"]:
-		grid.add_child(_dim_label(key))
+			"Throws", "Roadside stops", "Challenges won", "Items unlocked", "Achievements"]:
+		var tile := PanelContainer.new()
+		tile.add_theme_stylebox_override("panel", UiTheme.cubby(false, true, false))
+		tile.custom_minimum_size = Vector2(196, 0)
+		tiles.add_child(tile)
+		var stack := VBoxContainer.new()
+		stack.add_theme_constant_override("separation", 0)
+		tile.add_child(stack)
+		var caption := _dim_label(key)
+		caption.add_theme_font_size_override("font_size", 12)
+		stack.add_child(caption)
 		var value := Label.new()
-		grid.add_child(value)
+		value.add_theme_font_override("font", UiTheme.FONT_BOLD)
+		value.add_theme_font_size_override("font_size", 22)
+		value.add_theme_color_override("font_color", UiTheme.GOLD)
+		value.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		stack.add_child(value)
 		_stats_labels[key] = value
 
 	list = pages[1]
@@ -2917,6 +3030,15 @@ func _build_stats_tab(tab: VBoxContainer) -> void:
 	list.add_child(_chart_note)
 
 	list = pages[2]
+	_add_heading(list, "A year of typing")
+	_calendar = KeyCalendar.new()
+	_calendar.tooltip_text = " "  # each day says its own (KeyCalendar._get_tooltip)
+	list.add_child(_calendar)
+	_calendar_note = _dim_label("")
+	_calendar_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	list.add_child(_calendar_note)
+
+	list = pages[3]
 	_add_heading(list, "Where I've been")
 	var travel_row := HBoxContainer.new()
 	travel_row.add_theme_constant_override("separation", 10)
@@ -2938,7 +3060,7 @@ func _build_stats_tab(tab: VBoxContainer) -> void:
 	_travel_saved.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	list.add_child(_travel_saved)
 
-	list = pages[3]
+	list = pages[4]
 	_add_heading(list, "Year in review")
 	var year_row := HBoxContainer.new()
 	year_row.add_theme_constant_override("separation", 10)
@@ -3072,19 +3194,35 @@ func _build_settings_tab(tab: VBoxContainer) -> void:
 		if not is_equal_approx(value / 100.0, GameState.settings.volume):
 			GameState.set_setting("volume", value / 100.0))
 	_volume_slider.drag_ended.connect(func(_changed): Sfx.play("coin"))
-	_add_heading(list, "Trip")
-	_setting_box(list, "paused", "Pause the trip (typing doesn't move you)")
-	_setting_box(list, "roadside", "Roadside adventures")
-	_setting_box(list, "weather", "Weather on the road (rain, snow in winter, desert heat)")
-	_setting_box(list, "stop_card", "Show a card by the buddy at each stop (postcard, unlocks, the road ahead)")
-	_setting_box(list, "town_signs", "Show a town's sign as you pass through it")
-	_setting_box(list, "terrain_map", "Terrain map: the land from above, with its forests, deserts, mountains and water")
-	list.add_child(_dim_label("Your daily goal is in the Stats tab."))
-	_add_heading(list, "Buddy")
-	_setting_box(list, "chatty", "Chat now and then (it still talks about stops and rewards)")
-	_setting_box(list, "garage_at_start", "Open the Garage when Desktop Buddy starts")
-	if Autostart.is_supported():
-		_setting_box(list, "autostart", Autostart.label())
+	for group in SETTING_GROUPS:
+		_add_heading(list, group[0])
+		for entry in group[1]:
+			if entry[0] != "autostart":
+				_setting_box(list, entry[0], entry[1])
+			elif Autostart.is_supported():
+				_setting_box(list, "autostart", Autostart.label())
+		if group[0] == "The trip":
+			var goal_row := HBoxContainer.new()
+			goal_row.add_theme_constant_override("separation", 12)
+			list.add_child(goal_row)
+			var goal := Button.new()
+			goal.text = "Daily goal…"
+			goal.tooltip_text = "Set how many keys a day to aim for, in Stats"
+			goal.pressed.connect(func(): go_to([TAB_STATS, 0]))
+			goal_row.add_child(goal)
+			_goal_setting_note = _dim_label("")
+			goal_row.add_child(_goal_setting_note)
+	var reset_row := HBoxContainer.new()
+	reset_row.add_theme_constant_override("separation", 12)
+	list.add_child(reset_row)
+	var reset := Button.new()
+	reset.text = "Put these back as they were"
+	reset.tooltip_text = "Sound, the road and your buddy's settings go back to how they start (your trip and things are kept)"
+	reset.pressed.connect(func():
+		var fresh := GameState.default_settings(SETTINGS_RESET)
+		for key in fresh:
+			GameState.set_setting(key, fresh[key]))
+	reset_row.add_child(reset)
 	list = pages[1]
 	_add_heading(list, "Text size")
 	var size_row := HBoxContainer.new()
@@ -3252,6 +3390,35 @@ func _refresh_updates() -> void:
 		_update_label.text = "You have version %s." % Updates.current()
 
 
+## The on/off settings on the first Settings page, in groups: [heading,
+## [[setting, what it does], ...]] ("autostart" says it in its own words,
+## and shows only where Desktop Buddy can start with the computer).
+const SETTING_GROUPS := [
+	["The trip", [
+		["paused", "Pause the trip (typing doesn't move you)"],
+	]],
+	["On the road", [
+		["roadside", "Roadside adventures: wildlife, views and treats that give you a few free feet or a burst of speed"],
+		["challenges", "Typing challenges now and then (win one and your next keys count double)"],
+		["traffic", "Traffic, hitchhikers and farm stands along the road"],
+		["weather", "Weather on the road (rain, snow in winter, desert heat)"],
+	]],
+	["Cards, signs and maps", [
+		["stop_card", "Show a card by the buddy at each stop (postcard, unlocks, the road ahead)"],
+		["town_signs", "Show a town's sign as you pass through it"],
+		["terrain_map", "Terrain map: the land from above, with its forests, deserts, mountains and water"],
+	]],
+	["Your buddy", [
+		["chatty", "Chat now and then (it still talks about stops and rewards)"],
+		["garage_at_start", "Open the Garage when Desktop Buddy starts"],
+		["autostart", ""],
+	]],
+]
+## What "Put these back" resets: everything on the first Settings page.
+const SETTINGS_RESET := ["muted", "engine_sounds", "volume", "paused", "roadside", "challenges", "traffic", "weather",
+		"stop_card", "town_signs", "terrain_map", "chatty", "garage_at_start"]
+
+
 func _setting_box(list: VBoxContainer, key: String, text: String) -> void:
 	var box := CheckBox.new()
 	box.text = text
@@ -3275,6 +3442,15 @@ func _refresh_settings() -> void:
 			get_parent().rebuild_garage.call_deferred()
 	for key in _setting_boxes:
 		_setting_boxes[key].set_pressed_no_signal(GameState.settings[key])
+	# Muted, the other sound settings do nothing for now: dimmed, but still
+	# there to set for when the sound's back on.
+	var hushed := Color(1, 1, 1, 0.45 if GameState.settings.muted else 1.0)
+	if _setting_boxes.has("engine_sounds"):
+		_setting_boxes.engine_sounds.modulate = hushed
+	if _volume_slider:
+		_volume_slider.get_parent().modulate = hushed
+	if _goal_setting_note:
+		_goal_setting_note.text = "Now %s keys a day." % Fmt.with_commas(GameState.settings.daily_goal)
 	_size_picker.select(maxi(0, UI_SIZES.find(GameState.settings.ui_scale)))
 	if _volume_slider:
 		_volume_slider.set_value_no_signal(roundf(GameState.settings.volume * 100.0))
@@ -3338,6 +3514,28 @@ func _set_tab(index: int) -> void:
 func build_all_tabs() -> void:
 	for index in _tab_builders.keys():
 		build_tab(index)
+	for pages in _page_sets_all:
+		for page in pages:
+			_build_page(page)
+
+
+## Fills a page made by _sub_pages that's waiting to be built.
+func _build_page(page: Control) -> void:
+	if not page.has_meta("build"):
+		return
+	var builder: Callable = page.get_meta("build")
+	page.remove_meta("build")
+	builder.call(page)
+	_refresh()
+	_refresh_look()
+	if visible:
+		_keep_wide_enough()
+
+
+## Fills the pages that a search or "Show" picker in `scope` looks through.
+func _build_scope(scope: String) -> void:
+	for page in _page_sets.get(scope, []):
+		_build_page(page)
 
 
 func _add_tab(tabs: TabContainer, tab_name: String) -> VBoxContainer:
@@ -3355,7 +3553,9 @@ func _add_tab(tabs: TabContainer, tab_name: String) -> VBoxContainer:
 ## Splits a page into short sub-pages, picked with a row of buttons at the
 ## top, so there's less to scroll through. Returns the pages (VBoxContainers);
 ## the first is shown. Each page's button is in its "button" meta.
-func _sub_pages(list: VBoxContainer, names: Array) -> Array:
+## `builders` fill pages after the first (builders[0] for page 1, and so on)
+## the first time they're shown, so a tab opens without waiting for them.
+func _sub_pages(list: VBoxContainer, names: Array, builders := []) -> Array:
 	var bar := HFlowContainer.new()
 	bar.add_theme_constant_override("h_separation", 6)
 	bar.add_theme_constant_override("v_separation", 6)
@@ -3374,9 +3574,13 @@ func _sub_pages(list: VBoxContainer, names: Array) -> Array:
 		page.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		page.visible = i == 0
 		page.set_meta("button", button)
+		if i > 0 and i - 1 < builders.size():
+			page.set_meta("build", builders[i - 1])
 		list.add_child(page)
 		pages.append(page)
 		button.toggled.connect(func(on: bool):
+			if on:
+				_build_page(page)
 			page.visible = on
 			if on:
 				var scroll := page.get_parent()
@@ -3666,7 +3870,7 @@ func _refresh_goal() -> void:
 
 func _refresh_weekly() -> void:
 	var week := GameState.weekly()
-	_week_label.text = "%s%s" % [week.text, " · Done!" if week.done else ""]
+	_week_label.text = "%s: %s%s" % [week.name, week.text, " · Done!" if week.done else ""]
 	_week_label.add_theme_color_override("font_color", UiTheme.GREEN if week.done else UiTheme.TEXT)
 	_week_bar.value = 100.0 * mini(week.progress, week.target) / week.target
 	_week_bar.add_theme_stylebox_override("fill", UiTheme.bar_fill(UiTheme.GREEN if week.done else UiTheme.GOLD))
@@ -3676,6 +3880,10 @@ func _refresh_weekly() -> void:
 		note += "Done this week, for +%s ft. " % Fmt.with_commas(week.bonus)
 	else:
 		note += "%s left, worth +%s ft. " % [_days(left), Fmt.with_commas(week.bonus)]
+	var season: String = week.season
+	var seasonal: Dictionary = Catalog.find_any(Weekly.SEASONS[season].paint)
+	if Weekly.done_in(season, GameState.weeks_done) == 0:
+		note += "Your first one this %s earns the %s paint. " % [season, seasonal.get("name", "")]
 	_week_note.text = note + "A new challenge every Monday. Weekly challenges done: %d." % GameState.weeks_done.size()
 
 
@@ -3697,12 +3905,15 @@ func _refresh_stats() -> void:
 		"Top speed": GameState.COMBO_NAMES[GameState.stats.max_combo] if GameState.stats.max_combo > 0 else "-",
 		"Throws": Fmt.with_commas(GameState.stats.throws),
 		"Roadside stops": Fmt.with_commas(GameState.stats.roadside),
+		"Challenges won": Fmt.with_commas(GameState.stats.challenges),
 		"Items unlocked": str(GameState.stat_value("items_owned")),
 		"Achievements": "%d / %d" % [GameState.achievements.size(), Catalog.ACHIEVEMENTS.size()],
 	}
 	for key in values:
 		_stats_labels[key].text = values[key]
 	_chart.queue_redraw()
+	_calendar.queue_redraw()
+	_calendar_note.text = KeyCalendar.summary()
 
 
 static func _wpm_text(wpm: int) -> String:
@@ -3711,6 +3922,253 @@ static func _wpm_text(wpm: int) -> String:
 
 static func _days(n: int) -> String:
 	return "1 day" if n == 1 else "%d days" % n
+
+
+## A postcard to save: the front as it's shown, and its back, written on.
+class SavedPostcard extends Control:
+	const GAP := 12.0
+	const PAD := 8.0
+	const INK := Color("2f4f8f")
+	const POSTMARK := Color(0.55, 0.2, 0.18, 0.75)
+	var stop := {}
+	var message := ""
+	var day := ""
+
+	static func face_size() -> Vector2:
+		return Postcard.ART * Postcard.ZOOM + Vector2(Postcard.BORDER * 2, Postcard.BORDER + Postcard.CAPTION)
+
+	static func card_size() -> Vector2:
+		var face := face_size()
+		return Vector2(face.x * 2.0 + GAP + PAD * 2.0, face.y + PAD * 2.0)
+
+	func _ready() -> void:
+		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		size = card_size()
+		var front := Postcard.new()
+		front.stop = stop
+		front.collected = true
+		front.position = Vector2(PAD, PAD)
+		add_child(front)
+
+	## The words of `text` in lines no wider than `width`.
+	static func wrapped(text: String, font: Font, font_size: int, width: float) -> Array:
+		var lines := []
+		var line := ""
+		for word in text.split(" ", false):
+			var longer: String = word if line == "" else line + " " + word
+			if line != "" and font.get_string_size(longer, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x > width:
+				lines.append(line)
+				line = word
+			else:
+				line = longer
+		if line != "":
+			lines.append(line)
+		return lines
+
+	func _draw() -> void:
+		var face := face_size()
+		var back := Rect2(Vector2(PAD + face.x + GAP, PAD), face)
+		draw_rect(Rect2(back.position + Vector2(3, 3), back.size), Color(0, 0, 0, 0.25))
+		draw_rect(back, Postcard.PAPER)
+		draw_rect(back, UiTheme.OUTLINE, false, 2.0)
+		var middle := back.position.x + back.size.x * 0.56
+		draw_line(Vector2(middle, back.position.y + 14), Vector2(middle, back.end.y - 24), Color(Postcard.INK, 0.35), 1.0)
+		var font: Font = UiTheme.FONT
+		var bold: Font = UiTheme.FONT_BOLD
+		# The note, slanted a little, in blue ink.
+		var left := back.position.x + 10.0
+		var y := back.position.y + 22.0
+		for line in wrapped(message, font, 11, middle - left - 14.0):
+			draw_set_transform_matrix(Transform2D(-0.03, Vector2.ONE, -0.18, Vector2(left, y)))
+			draw_string(font, Vector2.ZERO, line, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, INK)
+			y += 15.0
+		draw_set_transform_matrix(Transform2D.IDENTITY)
+		# The stamp, and the postmark over its corner: the day and the mile.
+		var stamp := Rect2(Vector2(back.end.x - 38, back.position.y + 10), Vector2(28, 32))
+		draw_rect(stamp, Color("e8d9b8"))
+		draw_rect(stamp.grow(-3), Color("c95a3b"))
+		var shield: String = Route.trip_of(stop).get("shield", "")
+		draw_string(bold, stamp.position + Vector2(0, 21), shield, HORIZONTAL_ALIGNMENT_CENTER, stamp.size.x,
+				13 if shield.length() <= 2 else 10, Postcard.PAPER)
+		var mark := Vector2(stamp.position.x - 10, stamp.end.y - 2)
+		draw_arc(mark, 21.0, 0.0, TAU, 40, POSTMARK, 1.5)
+		draw_arc(mark, 17.0, 0.0, TAU, 40, POSTMARK, 1.0)
+		var when := Fmt.date_text(day) if day != "" else ""
+		draw_string(bold, mark + Vector2(-17, -3), when.to_upper(), HORIZONTAL_ALIGNMENT_CENTER, 34, 8, POSTMARK)
+		draw_string(bold, mark + Vector2(-17, 8), "MILE %s" % Fmt.with_commas(stop.get("miles", 0)),
+				HORIZONTAL_ALIGNMENT_CENTER, 34, 7, POSTMARK)
+		for i in 3:
+			var wy := mark.y - 8.0 + i * 8.0
+			var wave := PackedVector2Array()
+			for k in 9:
+				wave.append(Vector2(mark.x + 23 + k * 4.0, wy + sin(k * 1.6) * 1.6))
+			draw_polyline(wave, POSTMARK, 1.0)
+		# Who it's to, on ruled lines.
+		var rule_x := middle + 10.0
+		var lines := ["To: You", "At your desk", "Wherever you type"]
+		for i in lines.size():
+			var ly := back.position.y + 88.0 + i * 24.0
+			draw_line(Vector2(rule_x, ly + 3), Vector2(back.end.x - 10, ly + 3), Color(Postcard.INK, 0.3), 1.0)
+			draw_set_transform_matrix(Transform2D(-0.02, Vector2.ONE, -0.18, Vector2(rule_x + 2, ly)))
+			draw_string(font, Vector2.ZERO, lines[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 11, INK)
+		draw_set_transform_matrix(Transform2D.IDENTITY)
+		draw_string(font, Vector2(back.position.x + 10, back.end.y - 10),
+				"%s · %s" % [Route.label(stop), Route.trip_of(stop).name], HORIZONTAL_ALIGNMENT_LEFT, back.end.x - left - 10.0, 8,
+				Color(Postcard.INK, 0.55))
+
+
+## A finished drive as a page of a road-trip journal, saved as a picture:
+## the trip's map, when and how long, the miles, your typing on it, the
+## ride, who you met and what you ate, a few of the photos you took on it
+## (or its postcards, if you took none) and the souvenirs you found.
+class TripPage extends Control:
+	const SIZE := Vector2(640, 470)
+	const PAPER := Color("fbf3df")
+	const INK := Color("3b2a4a")
+	const FADED := Color("7a6a5a")
+	const RULE := Color(0.55, 0.65, 0.8, 0.28)
+	const MARGIN := Color(0.85, 0.35, 0.35, 0.35)
+	const SNAP := Vector2(132, 92)
+	const SNAPS := 4
+	var run := {}
+	var _facts := {}
+	var _snaps: Array[Texture2D] = []
+
+	## What a drive is called in the trip log: "Drive 2", "Drive 3, backwards"
+	## or "Your own trip, Barstow to Kingman".
+	static func run_title(run: Dictionary) -> String:
+		var own: Array = run.get("part", [])
+		if own.size() != 2:
+			return "Drive %d" % run.drive
+		var a := Route.find(own[0])
+		var b := Route.find(own[1])
+		var back: bool = a.get("miles", 0) > b.get("miles", 0)
+		var stops: Array = Route.find_trip(run.trip).stops
+		if back and a.get("id") == stops[-1].id and b.get("id") == stops[0].id:
+			return "Drive %d, backwards" % run.drive
+		return "Your own trip%s, %s to %s" % [" backwards" if back else "", a.get("name", "?"), b.get("name", "?")]
+
+	func _ready() -> void:
+		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		size = SIZE
+		_facts = GameState.run_page(run)
+		var map := TripCard.new()
+		map.trip = Route.find_trip(run.trip)
+		map.map_only = true
+		map.position = Vector2(30, 80)
+		add_child(map)
+		for photo in _facts.photos.slice(-SNAPS):
+			var image := Image.load_from_file(photo.file) if FileAccess.file_exists(photo.file) else null
+			if image:
+				_snaps.append(ImageTexture.create_from_image(image))
+		if _snaps.is_empty():
+			for id in run.postcards.slice(0, SNAPS):
+				var path := "res://art/postcards/%s.png" % id
+				if ResourceLoader.exists(path):
+					_snaps.append(load(path))
+
+	## The page's lines about the drive: [[label, text], ...].
+	static func lines(run: Dictionary, facts: Dictionary) -> Array:
+		var out := []
+		var when := Fmt.date_text(run.ended)
+		if run.began != "" and run.began != run.ended:
+			when = "%s to %s" % [Fmt.date_text(run.began), when]
+		out.append(["When", "%s%s" % [when, " (%s)" % ("1 day" if run.days == 1 else "%d days" % run.days) if run.days > 0 else ""]])
+		out.append(["Miles", Fmt.with_commas(facts.miles)])
+		if run.best_day != "" and run.best_miles > 0:
+			out.append(["Best day", "%s, %s miles" % [Fmt.date_text(run.best_day), Fmt.with_commas(run.best_miles)]])
+		var ride := Catalog.find("vehicle", run.ride)
+		if not ride.is_empty():
+			out.append(["Mostly by", ride.name])
+		if facts.keys > 0:
+			var typed := "%s keys" % Fmt.with_commas(facts.keys)
+			if facts.wpm > 0:
+				typed += ", up to %d words a minute" % facts.wpm
+			out.append(["Typed", typed])
+		if not facts.pets.is_empty():
+			out.append(["Met", Journal._and_list(facts.pets.map(func(id): return Catalog.find_any(id).get("name", id)))])
+		if not facts.dishes.is_empty():
+			out.append(["Ate", Journal._and_list(facts.dishes.map(func(id): return Diners.find(id).get("name", id).to_lower()))])
+		var got := []
+		for part in [[run.postcards.size(), "postcard"], [run.souvenirs.size(), "souvenir"], [run.unlocked.size(), "reward"]]:
+			if part[0] > 0:
+				got.append("%d %s%s" % [part[0], part[1], "" if part[0] == 1 else "s"])
+		if not got.is_empty():
+			out.append(["New", Journal._and_list(got)])
+		return out
+
+	func _draw() -> void:
+		var font: Font = UiTheme.FONT
+		var bold: Font = UiTheme.FONT_BOLD
+		var page := Rect2(Vector2(6, 6), SIZE - Vector2(12, 12))
+		draw_rect(Rect2(page.position + Vector2(4, 4), page.size), Color(0, 0, 0, 0.3))
+		draw_rect(page, PAPER)
+		var y := page.position.y + 64.0
+		while y < page.end.y - 8.0:
+			draw_line(Vector2(page.position.x + 4, y), Vector2(page.end.x - 4, y), RULE, 1.0)
+			y += 22.0
+		draw_line(Vector2(page.position.x + 18, page.position.y), Vector2(page.position.x + 18, page.end.y), MARGIN, 1.5)
+		draw_rect(page, UiTheme.OUTLINE, false, 2.0)
+		# Tape at the top corners.
+		for corner in [Vector2(page.position.x + 30, page.position.y - 2), Vector2(page.end.x - 90, page.position.y - 2)]:
+			draw_rect(Rect2(corner, Vector2(60, 16)), Color(0.95, 0.9, 0.7, 0.75))
+		var trip := Route.find_trip(run.trip)
+		draw_string(bold, Vector2(30, 46), trip.get("name", ""), HORIZONTAL_ALIGNMENT_LEFT, SIZE.x - 200, 22, INK)
+		draw_string(font, Vector2(30, 66), "%s · %s to %s" % [TripPage.run_title(run), trip.get("from", ""), trip.get("to", "")],
+				HORIZONTAL_ALIGNMENT_LEFT, SIZE.x - 60, 12, FADED)
+		# A stamp with the trip's road number.
+		var stamp := Rect2(Vector2(SIZE.x - 78, 22), Vector2(46, 52))
+		draw_rect(stamp, Color("e8d9b8"))
+		draw_rect(stamp.grow(-4), Color("c95a3b"))
+		var shield: String = trip.get("shield", "")
+		draw_string(bold, stamp.position + Vector2(0, 33), shield, HORIZONTAL_ALIGNMENT_CENTER, stamp.size.x,
+				18 if shield.length() <= 2 else 13, PAPER)
+		# The facts, beside the map.
+		var x := 280.0
+		var ly := 92.0
+		for line in lines(run, _facts):
+			draw_string(bold, Vector2(x, ly), line[0], HORIZONTAL_ALIGNMENT_LEFT, 84, 12, INK)
+			var words := SavedPostcard.wrapped(line[1], font, 12, SIZE.x - x - 120)
+			for i in words.size():
+				draw_string(font, Vector2(x + 86, ly), words[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 12, INK)
+				if i < words.size() - 1:
+					ly += 16.0
+			ly += 22.0
+		# Photos (or postcards), taped in at a slant.
+		var row_y := 278.0
+		for i in _snaps.size():
+			var at := Vector2(34 + i * (SNAP.x + 18), row_y)
+			var tilt: float = [-0.04, 0.03, -0.02, 0.04][i % 4]
+			draw_set_transform(at + SNAP / 2.0, tilt)
+			var frame := Rect2(-SNAP / 2.0 - Vector2(5, 5), SNAP + Vector2(10, 22))
+			draw_rect(Rect2(frame.position + Vector2(2, 2), frame.size), Color(0, 0, 0, 0.2))
+			draw_rect(frame, Color.WHITE)
+			var tex := _snaps[i]
+			var fit := Vector2(tex.get_size())
+			var crop := Rect2(Vector2.ZERO, fit)
+			var want := SNAP.x / SNAP.y
+			if fit.x / fit.y > want:
+				crop = Rect2(Vector2((fit.x - fit.y * want) / 2.0, 0), Vector2(fit.y * want, fit.y))
+			else:
+				crop = Rect2(Vector2(0, (fit.y - fit.x / want) / 2.0), Vector2(fit.x, fit.x / want))
+			draw_texture_rect_region(tex, Rect2(-SNAP / 2.0, SNAP), crop)
+			draw_set_transform(Vector2.ZERO)
+		if _snaps.is_empty():
+			draw_string(font, Vector2(34, row_y + 50), "No photos on this drive. (Right-click your buddy to take one next time!)",
+					HORIZONTAL_ALIGNMENT_LEFT, SIZE.x - 70, 12, FADED)
+		# The souvenirs found on it.
+		var sx := 34.0
+		var sy := 410.0
+		if not run.souvenirs.is_empty():
+			draw_string(bold, Vector2(sx, sy + 24), "Found:", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, INK)
+			sx += 52.0
+		for id in run.souvenirs.slice(0, 12):
+			var icon := Souvenirs.texture(id)
+			if icon:
+				draw_texture_rect(icon, Rect2(Vector2(sx, sy), Vector2(36, 36)), false)
+				sx += 40.0
+		draw_string(font, Vector2(page.end.x - 210, page.end.y - 10), "Desktop Buddy road-trip journal",
+				HORIZONTAL_ALIGNMENT_RIGHT, 200, 9, FADED)
 
 
 ## A postcard: the stop's picture (art/postcards/<stop id>.png, from
@@ -3848,6 +4306,127 @@ class DayChart extends Control:
 				draw_string(font, Vector2(i * slot, bar.position.y - 4), text, HORIZONTAL_ALIGNMENT_CENTER, slot, 11)
 			draw_string(font, Vector2(i * slot, size.y - 4), days[i].right(2), HORIZONTAL_ALIGNMENT_CENTER, slot, 11,
 					UiTheme.DIM_TEXT)
+
+
+## The last year of typing, a square a day in weeks across, like a wall
+## calendar: the more you typed, the greener; full green where you met your
+## daily goal. Today has a gold ring, and the days of your streak a gold dot.
+class KeyCalendar extends Control:
+	const WEEKS := 53
+	const LEFT := 34.0  ## room for the weekday names
+	const TOP := 18.0  ## room for the month names
+	const GAP := 2.0
+	const LEGEND := 24.0
+	const MONTHS := ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+
+	func _init() -> void:
+		custom_minimum_size = Vector2(0, TOP + 7 * 15.0 + LEGEND)
+		resized.connect(func(): custom_minimum_size.y = TOP + 7 * cell() + LEGEND)
+
+	func cell() -> float:
+		return clampf(floorf((size.x - LEFT) / WEEKS), 8.0, 22.0)
+
+	## The day in week `week` (0 the oldest) and row `row` (0 Monday).
+	static func day_at(week: int, row: int, today := "") -> String:
+		today = today if today != "" else GameState.today()
+		var weekday: int = Time.get_datetime_dict_from_datetime_string(today + "T12:00:00", true).weekday
+		var monday := GameState.shift_day(today, -((weekday + 6) % 7))
+		return GameState.shift_day(monday, (week - (WEEKS - 1)) * 7 + row)
+
+	## How green a day is, 0 (none) to 4 (goal met).
+	static func level(day: String) -> int:
+		var keys: int = GameState.history.get(day, 0)
+		if keys <= 0:
+			return 0
+		if GameState.goal_days.has(day):
+			return 4
+		var goal: float = maxf(1.0, GameState.settings.daily_goal)
+		return 1 if keys < goal * 0.25 else (2 if keys < goal * 0.6 else 3)
+
+	## Days typed, the longest streak and the best day, over the year shown.
+	static func summary(today := "") -> String:
+		today = today if today != "" else GameState.today()
+		var typed := 0
+		var longest := 0
+		var run := 0
+		var goals := 0
+		for i in range(WEEKS * 7 - 1, -1, -1):
+			var day := GameState.shift_day(today, -i)
+			var keys: int = GameState.history.get(day, 0)
+			typed += 1 if keys > 0 else 0
+			goals += 1 if GameState.goal_days.has(day) else 0
+			run = run + 1 if keys >= GameState.STREAK_MIN_KEYS else 0
+			longest = maxi(longest, run)
+		if typed == 0:
+			return "Each square is a day. Type and they fill in green, full green on days you meet your daily goal."
+		return "%s typed in the last year, %s on goal · longest streak %s · streak now %s (%s+ keys a day)" % [
+				_count(typed), _count(goals), _count(longest), _count(GameState.streak()), Fmt.with_commas(GameState.STREAK_MIN_KEYS)]
+
+	static func _count(n: int) -> String:
+		return "1 day" if n == 1 else "%s days" % Fmt.with_commas(n)
+
+	func _colour(lvl: int) -> Color:
+		if lvl == 0:
+			return Color(1, 1, 1, 0.07)
+		return Color(UiTheme.GREEN, [0.0, 0.3, 0.5, 0.75, 1.0][lvl])
+
+	func _cell_rect(week: int, row: int) -> Rect2:
+		var c := cell()
+		return Rect2(LEFT + week * c, TOP + row * c, c - GAP, c - GAP)
+
+	func _get_tooltip(at: Vector2) -> String:
+		var c := cell()
+		var week := int((at.x - LEFT) / c)
+		var row := int((at.y - TOP) / c)
+		if week < 0 or week >= WEEKS or row < 0 or row > 6:
+			return ""
+		var day := day_at(week, row)
+		if day > GameState.today():
+			return ""
+		var keys: int = GameState.history.get(day, 0)
+		return "%s: %s%s" % [Fmt.date_text(day), "no typing" if keys == 0 else "%s keys" % Fmt.with_commas(keys),
+				", goal met" if GameState.goal_days.has(day) else ""]
+
+	func _draw() -> void:
+		var font := get_theme_default_font()
+		var today := GameState.today()
+		var c := cell()
+		var streak := GameState.streak()
+		var streak_from := GameState.shift_day(today if GameState.history.get(today, 0) >= GameState.STREAK_MIN_KEYS
+				else GameState.shift_day(today, -1), -(streak - 1)) if streak > 0 else "9999"
+		for row in [0, 2, 4]:
+			draw_string(font, Vector2(0, TOP + row * c + c - 3), ["Mon", "", "Wed", "", "Fri"][row],
+					HORIZONTAL_ALIGNMENT_LEFT, LEFT - 4, 11, UiTheme.DIM_TEXT)
+		var last_month := ""
+		for week in WEEKS:
+			var first := day_at(week, 0)
+			if first.substr(5, 2) != last_month:
+				last_month = first.substr(5, 2)
+				if week < WEEKS - 2:
+					draw_string(font, Vector2(LEFT + week * c, TOP - 5), MONTHS[int(last_month) - 1],
+							HORIZONTAL_ALIGNMENT_LEFT, -1, 11, UiTheme.DIM_TEXT)
+			for row in 7:
+				var day := day_at(week, row)
+				if day > today:
+					continue
+				var box := _cell_rect(week, row)
+				draw_rect(box, _colour(level(day)))
+				if day >= streak_from and day <= today and GameState.history.get(day, 0) >= GameState.STREAK_MIN_KEYS:
+					draw_rect(Rect2(box.get_center() - Vector2(1, 1), Vector2(2, 2)), UiTheme.GOLD)
+				if day == today:
+					draw_rect(box.grow(1), UiTheme.GOLD, false, 1.5)
+		# The key: less to more, and goal met.
+		var y := TOP + 7 * c + 6
+		var x := LEFT
+		draw_string(font, Vector2(x, y + 10), "Less", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, UiTheme.DIM_TEXT)
+		x += 30
+		for lvl in 5:
+			draw_rect(Rect2(x, y, 11, 11), _colour(lvl))
+			x += 14
+		draw_string(font, Vector2(x + 2, y + 10), "Goal met", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, UiTheme.DIM_TEXT)
+		x += 66
+		draw_rect(Rect2(x + 4, y + 4, 2, 2), UiTheme.GOLD)
+		draw_string(font, Vector2(x + 12, y + 10), "Your streak", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, UiTheme.DIM_TEXT)
 
 
 ## The whole collection on one page, to save as a picture and share: every
@@ -4032,11 +4611,12 @@ class YearCard extends Control:
 				_date(review.best_day)]
 		var numbers := [
 			["Keys typed", Fmt.with_commas(review.keys)],
+			["Fastest minute", "–" if review.fastest == 0 else "%d words a minute" % review.fastest],
 			["Miles on the road", Fmt.with_commas(miles)],
 			["Towns passed", Fmt.with_commas(review.stops)],
 			["Trips finished", Fmt.with_commas(review.trips) + (", %d new" % review.new_trips.size() if not review.new_trips.is_empty() else "")],
 			["Postcards", Fmt.with_commas(review.postcards)],
-			["Souvenirs", Fmt.with_commas(review.souvenirs)],
+			["Souvenirs · photos", "%s · %s" % [Fmt.with_commas(review.souvenirs), Fmt.with_commas(review.photos)]],
 			["Longest streak", "–" if review.streak == 0 else ("1 day" if review.streak == 1 else "%d days" % review.streak)],
 			["Best day", best],
 			["Favourite ride", _ride(review)],
@@ -4045,7 +4625,7 @@ class YearCard extends Control:
 			var at := Vector2(20 + (i % 2) * 180, 96 + (i / 2) * 44)
 			draw_string(font, at, numbers[i][0], HORIZONTAL_ALIGNMENT_LEFT, -1, 12, UiTheme.DIM_TEXT)
 			var big: String = numbers[i][1]
-			var long := i >= 7
+			var long := i >= 8 or i == 1
 			draw_string(bold, at + Vector2(0, 20), big, HORIZONTAL_ALIGNMENT_LEFT, 175 if i % 2 == 0 else 270,
 					18 if not long else 14, UiTheme.TEXT)
 		# A bar for each month, the busiest in gold.
@@ -4189,10 +4769,11 @@ class TripCard extends Control:
 	var trip := {}
 	var current := false
 	var chosen := false
-	static var _states: Array = []  ## outlines in card coordinates, made once
+	## Just the map, with no name or rewards under it (for a journal page).
+	var map_only := false
 
 	func _ready() -> void:
-		custom_minimum_size = SIZE
+		custom_minimum_size = SIZE if not map_only else Vector2(SIZE.x, MAP.end.y + MAP.position.y)
 		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		mouse_entered.connect(queue_redraw)
 		mouse_exited.connect(queue_redraw)
@@ -4203,20 +4784,10 @@ class TripCard extends Control:
 			accept_event()
 
 	static func _at(lon: float, lat: float) -> Vector2:
-		return MAP.position + Vector2((lon - VIEW[0]) / (VIEW[1] - VIEW[0]) * MAP.size.x,
-				(VIEW[2] - lat) / (VIEW[2] - VIEW[3]) * MAP.size.y)
+		return UsMap.at(MAP, VIEW, lon, lat)
 
 	static func _outlines() -> Array:
-		if _states.is_empty():
-			for state in MapShapes.STATES:
-				if not state.us:
-					continue
-				for part in state.parts:
-					var points := PackedVector2Array()
-					for i in range(0, part.size(), 2):
-						points.append(_at(part[i], part[i + 1]))
-					_states.append_array(MapShapes.fillable(points, 0.8))
-		return _states
+		return UsMap.outlines(MAP, VIEW)
 
 	func _draw() -> void:
 		var hover := get_global_rect().has_point(get_global_mouse_position())
@@ -4225,18 +4796,24 @@ class TripCard extends Control:
 		box.border_color = UiTheme.GOLD if chosen else UiTheme.OUTLINE
 		box.set_border_width_all(3 if chosen else 2)
 		box.set_corner_radius_all(8)
-		draw_style_box(box, Rect2(Vector2.ZERO, SIZE))
+		draw_style_box(box, Rect2(Vector2.ZERO, custom_minimum_size))
 		# The map: sea, the states, then the trip's road with its ends.
 		draw_rect(MAP, SEA)
-		for outline in _outlines():
-			if Geometry2D.triangulate_polygon(outline).size() > 0:
-				draw_colored_polygon(outline, LAND)
-			draw_polyline(outline, LAND_EDGE, 1.0)
+		UsMap.draw_land(self, MAP, VIEW, LAND, LAND_EDGE)
+		UsMap.draw_inset(self, MAP, SEA, LAND, LAND_EDGE, UiTheme.OUTLINE)
 		var road := PackedVector2Array()
 		for stop in trip.stops:
 			for via in stop.get("via", []):
 				road.append(_at(via[1], via[0]))
 			road.append(_at(stop.lon, stop.lat))
+		# A road too short to see at this size (the Road to Hana) gets a
+		# ring round it, so you can find it.
+		var span := Rect2(road[0], Vector2.ZERO)
+		for point in road:
+			span = span.expand(point)
+		if span.size.length() < 10.0:
+			draw_arc(span.get_center(), 8.0, 0.0, TAU, 24, Color(UiTheme.OUTLINE, 0.6), 3.0, true)
+			draw_arc(span.get_center(), 8.0, 0.0, TAU, 24, ROAD, 1.5, true)
 		TripMap.draw_round_line(self, road, Color(UiTheme.OUTLINE, 0.6), 4.0)
 		TripMap.draw_round_line(self, road, ROAD, 2.0)
 		draw_circle(road[0], 3.0, UiTheme.OUTLINE)
@@ -4244,6 +4821,8 @@ class TripCard extends Control:
 		draw_circle(road[-1], 3.0, UiTheme.OUTLINE)
 		draw_circle(road[-1], 2.0, UiTheme.GOLD)
 		draw_rect(MAP, UiTheme.OUTLINE, false, 1.0)
+		if map_only:
+			return
 		var tag := "You're on it" if current else ("Up next" if chosen else "")
 		if tag != "":
 			var tag_font: Font = UiTheme.FONT_BOLD
@@ -4256,8 +4835,13 @@ class TripCard extends Control:
 		var font := get_theme_default_font()
 		draw_string(bold, Vector2(10, MAP.end.y + 20), trip.name, HORIZONTAL_ALIGNMENT_LEFT, SIZE.x - 20, 14,
 				UiTheme.GOLD if chosen else UiTheme.TEXT)
-		draw_string(font, Vector2(10, MAP.end.y + 37), "%s to %s · %s mi" % [trip.from, trip.to,
-				Fmt.with_commas(trip.stops[-1].miles)], HORIZONTAL_ALIGNMENT_LEFT, SIZE.x - 20, 12, UiTheme.DIM_TEXT)
+		# The ends and the length, smaller if it's a long one, so the miles
+		# are never cut off.
+		var line := "%s to %s · %s mi" % [trip.from, trip.to, Fmt.with_commas(trip.stops[-1].miles)]
+		var line_size := 12
+		while line_size > 9 and font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, line_size).x > SIZE.x - 20:
+			line_size -= 1
+		draw_string(font, Vector2(10, MAP.end.y + 37), line, HORIZONTAL_ALIGNMENT_LEFT, SIZE.x - 20, line_size, UiTheme.DIM_TEXT)
 		var rewards := 0
 		var owned := 0
 		for stop in trip.stops:
@@ -4284,7 +4868,6 @@ class TravelMap extends Control:
 	const ROAD := Color("d8343b")
 	const TO_DRIVE := Color("6b5a4c")
 	const STAMP := Color("fff8ea")
-	static var _states: Array = []
 
 	func _ready() -> void:
 		custom_minimum_size = CARD_SIZE
@@ -4292,20 +4875,10 @@ class TravelMap extends Control:
 		GameState.feet_changed.connect(queue_redraw)
 
 	static func _at(lon: float, lat: float) -> Vector2:
-		return MAP.position + Vector2((lon - VIEW[0]) / (VIEW[1] - VIEW[0]) * MAP.size.x,
-				(VIEW[2] - lat) / (VIEW[2] - VIEW[3]) * MAP.size.y)
+		return UsMap.at(MAP, VIEW, lon, lat)
 
 	static func _outlines() -> Array:
-		if _states.is_empty():
-			for state in MapShapes.STATES:
-				if not state.us:
-					continue
-				for part in state.parts:
-					var points := PackedVector2Array()
-					for i in range(0, part.size(), 2):
-						points.append(_at(part[i], part[i + 1]))
-					_states.append_array(MapShapes.fillable(points, 0.8))
-		return _states
+		return UsMap.outlines(MAP, VIEW)
 
 	static func driven_line(trip: Dictionary, at: int) -> PackedVector2Array:
 		return Route.road_line(trip, at)
@@ -4317,16 +4890,7 @@ class TravelMap extends Control:
 		return out
 
 	func _draw_dots(line: PackedVector2Array, color: Color) -> void:
-		var gap := 0.0
-		for i in range(1, line.size()):
-			var a := line[i - 1]
-			var b := line[i]
-			var length := a.distance_to(b)
-			var t := gap
-			while t < length:
-				draw_circle(a.lerp(b, t / length), 1.2, color)
-				t += 5.0
-			gap = t - length
+		UsMap.draw_dots(self, UsMap.dots_along(line, 5.0), color, 2.4)
 
 	func _draw_stamp(at: Vector2) -> void:
 		var box := Rect2(at + Vector2(-4, -12), Vector2(8, 9))
@@ -4353,13 +4917,12 @@ class TravelMap extends Control:
 		draw_string(font, Vector2(17, 52), summary, HORIZONTAL_ALIGNMENT_LEFT, CARD_SIZE.x - 30, 13, UiTheme.DIM_TEXT)
 
 		draw_rect(MAP, SEA)
-		for outline in _outlines():
-			if Geometry2D.triangulate_polygon(outline).size() > 0:
-				draw_colored_polygon(outline, LAND)
-			draw_polyline(outline, LAND_EDGE, 1.0)
+		UsMap.draw_land(self, MAP, VIEW, LAND, LAND_EDGE)
+		UsMap.draw_inset(self, MAP, SEA, LAND, LAND_EDGE, UiTheme.OUTLINE)
 		# Roads still to drive first, then the driven ones over them.
 		for trip in Route.TRIPS:
-			_draw_dots(_road(driven_line(trip, Route.trip_feet(trip))), TO_DRIVE)
+			var key := "travel %s %s" % [trip.id, MAP]
+			UsMap.draw_dots(self, UsMap.dots(key, _road(driven_line(trip, Route.trip_feet(trip))), 5.0), TO_DRIVE, 2.4)
 		for trip in Route.TRIPS:
 			var line := PackedVector2Array()
 			if GameState.trips_done.get(trip.id, 0) > 0:
@@ -4521,3 +5084,78 @@ class KeyShortcuts extends Node:
 		var owner_control := get_viewport().gui_get_focus_owner()
 		if owner_control and not (owner_control is LineEdit or owner_control is SpinBox):
 			get_viewport().gui_release_focus()
+
+
+## The diner menu board: a chalkboard in a wooden frame with every dish
+## from the diners along the way (Diners), the ones you've had chalked up
+## with their picture and where, the rest still to try.
+class MenuBoard extends Control:
+	const COLUMNS := 2
+	const ROW := 46.0
+	const TOP := 78.0
+	const WIDTH := 760.0
+	const CHALK := Color("eef0e6")
+	const CHALK_DIM := Color(0.93, 0.94, 0.9, 0.35)
+	const BOARD := Color("2f4a3a")
+	const FRAME := Color("8a5a34")
+	var _pictures := {}  # dish id -> texture (kept, so they aren't freed before they're drawn)
+
+	func _ready() -> void:
+		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		var rows := ceili(Diners.DISHES.size() / float(COLUMNS))
+		custom_minimum_size = Vector2(WIDTH, TOP + rows * ROW + 26.0)
+		tooltip_text = " "  # each dish says its own (_get_tooltip)
+		for dish in Diners.all():
+			_pictures[dish.id] = load("res://art/food/%s.png" % dish.id)
+
+	func _cell(i: int) -> Rect2:
+		var col_w := (WIDTH - 48.0) / COLUMNS
+		return Rect2(24.0 + (i % COLUMNS) * col_w, TOP + (i / COLUMNS) * ROW, col_w - 12.0, ROW - 4.0)
+
+	func _get_tooltip(at: Vector2) -> String:
+		var all := Diners.all()
+		for i in all.size():
+			if _cell(i).has_point(at):
+				var dish: Dictionary = all[i]
+				var stop := Route.find(dish.stop)
+				if not GameState.dishes.has(dish.id):
+					return "Still to try: served at the diner in %s (%s)." % [Route.label(stop), Route.trip_of(stop).name]
+				var had: Dictionary = GameState.dishes[dish.id]
+				return "%s\n%s\nFirst had in %s on %s%s." % [dish.name, dish.about, Route.label(stop),
+						Fmt.date_text(had.day), "" if had.times < 2 else ", %d times since" % had.times]
+		return ""
+
+	func _draw() -> void:
+		var font: Font = UiTheme.FONT
+		var bold: Font = UiTheme.FONT_BOLD
+		var r := Rect2(Vector2.ZERO, size)
+		draw_rect(r, FRAME.darkened(0.35))
+		draw_rect(r.grow(-3), FRAME)
+		draw_rect(Rect2(r.position + Vector2(3, 3), Vector2(r.size.x - 6, 3)), FRAME.lightened(0.25))
+		var board := r.grow(-12)
+		draw_rect(board, BOARD)
+		# Smudges of old chalk.
+		for k in 9:
+			var at := board.position + Vector2(fmod(k * 173.0, board.size.x), fmod(k * 97.0 + 40.0, board.size.y))
+			draw_circle(at, 18.0 + (k % 3) * 8.0, Color(1, 1, 1, 0.025))
+		var all := Diners.all()
+		var had := all.filter(func(dish): return GameState.dishes.has(dish.id)).size()
+		draw_string(bold, Vector2(0, 46), "~ DINER MENU ~", HORIZONTAL_ALIGNMENT_CENTER, size.x, 26, CHALK)
+		draw_string(font, Vector2(0, 66), "%d of %d tried" % [had, all.size()], HORIZONTAL_ALIGNMENT_CENTER, size.x, 13,
+				CHALK_DIM if had == 0 else Color(CHALK, 0.7))
+		for i in all.size():
+			var dish: Dictionary = all[i]
+			var cell := _cell(i)
+			var tried: bool = GameState.dishes.has(dish.id)
+			var picture: Texture2D = _pictures.get(dish.id)
+			if picture:
+				draw_texture_rect(picture, Rect2(cell.position + Vector2(0, (cell.size.y - 32.0) / 2.0), Vector2(32, 32)),
+						false, Color.WHITE if tried else Color(0.1, 0.18, 0.14, 0.8))
+			var stop := Route.find(dish.stop)
+			var text_x := cell.position.x + 40.0
+			draw_string(bold if tried else font, Vector2(text_x, cell.position.y + 18), dish.name if tried else "? ? ?",
+					HORIZONTAL_ALIGNMENT_LEFT, cell.size.x - 44.0, 15, CHALK if tried else CHALK_DIM)
+			draw_string(font, Vector2(text_x, cell.position.y + 35), Route.label(stop), HORIZONTAL_ALIGNMENT_LEFT,
+					cell.size.x - 44.0, 12, Color(CHALK, 0.6) if tried else CHALK_DIM)
+		# A stick of chalk on the ledge.
+		draw_rect(Rect2(size.x - 70, size.y - 11, 28, 5), CHALK)

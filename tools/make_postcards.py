@@ -19,6 +19,10 @@ from make_sprites import covered_wagon, pronghorn, sage
 from make_sprites import bison, geyser, goat, moose
 from make_sprites import glider, liveoak, seaoats, shrimpboat
 from make_sprites import barn, lh_marker, silo, touring
+from make_sprites import cache, caribou, fireweed, grizzly, pipeline, sheep, signposts, spruce
+from make_sprites import bamboo, banana, eucalyptus, fruit_stand, taro
+from make_sprites import elk
+from make_sprites import joshua, halfdome, ponderosa, tufa
 from spritekit import OUTLINE, RAMPS, Sprite, edge
 
 W, H = 128, 80
@@ -2894,6 +2898,678 @@ def lh_lincoln_park():
     return sp
 
 
+# --- The Alaska Highway --------------------------------------------------------
+
+def spruces(sp, xs, base, seed=0, scale=1.0):
+    """A row of black spruce, the tall skinny trees of the north."""
+    s = sp.s
+    rng = np.random.RandomState(seed)
+    for x in xs:
+        h = rng.uniform(14, 24) * scale
+        tree = s.empty()
+        for i in range(5):
+            y = base - h + i * h * 0.18
+            w = 1.2 + i * 0.7 * scale
+            tree |= s.poly([(x, y - 1), (x + w, y + h * 0.2), (x - w, y + h * 0.2)])
+        sp.fill(tree | s.rect(x - 0.4, base - 2, x + 0.4, base), "green", mode="flat", outline=False,
+                bias=-0.35 + rng.uniform(-0.05, 0.05))
+
+
+def ak_dawson_creek():
+    """Mile 0: the white milepost in the middle of the street, a grain elevator behind."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["5a96d8", "8cbce8", "d8eaf4"], 0, 50)
+    cloud(sp, 30, 12, 1.1)
+    cloud(sp, 104, 18, 0.8)
+    # The old grain elevator, red with its name in white.
+    sp.fill(s.rect(86, 14, 104, 54), "red", mode="vcyl", bias=-0.05)
+    sp.fill(s.poly([(84, 14), (95, 6), (106, 14)]), "red", mode="flat", bias=-0.2)
+    sp.put(s.rect(88, 20, 102, 22), "f4efe6")
+    sp.fill(s.rect(104, 32, 116, 54), "red", mode="vcyl", bias=-0.15)
+    for i, (x0, top, x1) in enumerate([(2, 38, 18), (18, 42, 34), (60, 40, 76)]):
+        building(sp, x0, top, x1, 56, "brown", windows="fff1c0", seed=1600 + i, lit=0.3)
+    ground(sp, 56, "steel", texture=0.15, seed=1601)
+    sp.put(s.rect(-1, 64, W + 1, 65), "f2e6a0")
+    # The milepost: a white cairn with flags on top and its big sign.
+    sp.fill(s.rect(42, 34, 56, 70), "white", mode="vcyl", bias=0.05)
+    sp.fill(s.rect(40, 68, 58, 72), "steel", mode="flat")
+    sp.fill(s.rect(38, 22, 60, 32), "white", mode="flat")
+    sp.put(s.rect(39, 23, 59, 26), "c8402e")
+    sp.put(s.rect(43, 28, 55, 30), "2a2238")
+    for x, color in ((44, "d8333f"), (54, "3a5fb0")):
+        sp.put(s.rect(x, 8, x + 0.6, 22), "6a6a70")
+        sp.put(s.rect(x + 0.6, 8, x + 6, 12), color)
+    return sp
+
+
+def ak_fort_nelson():
+    """The Northern Rockies rising over the boreal forest, a river winding through."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["6aa0dc", "9cc4ea", "e2eef6"], 0, 44)
+    peaks = s.poly([(-2, 40), (16, 22), (30, 30), (48, 14), (62, 28), (80, 18), (98, 30), (114, 20), (130, 34), (130, 46), (-2, 46)])
+    sp.fill(peaks, "steel", mode="vcyl", outline=False, texture=0.3, seed=1610, bias=-0.05)
+    snow = s.poly([(48, 14), (54, 21), (42, 21)]) | s.poly([(80, 18), (85, 23), (75, 23)]) | s.poly([(114, 20), (118, 25), (110, 25)])
+    sp.put(snow & peaks, "f4f6fa")
+    ground(sp, 44, "leaf", texture=0.45, seed=1611)
+    spruces(sp, range(-2, W + 4, 5), 50, seed=1612, scale=0.6)
+    # The river winding down through the forest.
+    bend = [(64, 50), (56, 56), (72, 62), (50, 70), (64, H + 2)]
+    sp.put(s.line(bend, 5), "4a7fae")
+    sp.put(s.line(bend, 2), "8cbce0")
+    spruces(sp, range(-4, 40, 7), H + 2, seed=1613, scale=1.4)
+    spruces(sp, range(92, W + 6, 7), H + 2, seed=1614, scale=1.4)
+    return sp
+
+
+def ak_muncho_lake():
+    """Jade-green Muncho Lake under the mountains, a stone sheep on the shore."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["5a8ed4", "8ab8e6", "d6e6f4"], 0, 40)
+    cloud(sp, 92, 10, 1.0)
+    peaks = s.poly([(-2, 42), (10, 16), (28, 34), (44, 8), (66, 32), (84, 12), (104, 30), (120, 18), (130, 26), (130, 44), (-2, 44)])
+    sp.fill(peaks, "brown", mode="vcyl", outline=False, texture=0.35, seed=1620, bias=-0.15)
+    snow = s.poly([(44, 8), (50, 16), (38, 16)]) | s.poly([(84, 12), (89, 18), (79, 18)]) | s.poly([(10, 16), (14, 22), (6, 22)])
+    sp.put(snow & peaks, "f4f6fa")
+    spruces(sp, range(-2, W + 4, 6), 46, seed=1621, scale=0.5)
+    water(sp, 46, 70, ["1f7a6a", "2f9a86", "8ed8c4"], seed=1622)
+    # The gravel shore in front.
+    sp.fill(s.poly([(-2, 68), (60, 70), (W + 1, 66), (W + 1, H + 1), (-2, H + 1)]), "cream", mode="flat",
+            outline=False, texture=0.5, clump=1, seed=1623, bias=-0.2)
+    stamp(sp, sheep(), 30, 74)
+    stamp(sp, fireweed(), 104, 78)
+    stamp(sp, fireweed(), 116, 80)
+    return sp
+
+
+def ak_watson_lake():
+    """The Sign Post Forest: thousands of signs from hometowns everywhere."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["5a96d8", "8cbce8", "d8eaf4"], 0, 44)
+    cloud(sp, 20, 10, 0.9)
+    spruces(sp, range(-2, W + 4, 6), 46, seed=1630, scale=0.8)
+    ground(sp, 46, "leaf", texture=0.4, seed=1631)
+    rng = np.random.RandomState(1632)
+    colors = ["f2f2ea", "2f6f45", "3a5fb0", "d8333f", "e8b830", "f08a3a", "6a3a8a", "2a2238"]
+    for k, x in enumerate(range(6, W, 14)):
+        top = rng.uniform(10, 20)
+        sp.fill(s.rect(x, top, x + 2, 76), "wood", mode="vcyl", bias=0.05)
+        y = top + 1
+        while y < 66:
+            w = rng.uniform(6, 13)
+            h = rng.uniform(2.4, 4.4)
+            left = x - w * rng.uniform(0.2, 0.8)
+            c = colors[rng.randint(len(colors))]
+            sp.put(s.rect(left, y, left + w, y + h), c)
+            sp.put(s.rect(left + 1, y + h * 0.4, left + w - 1, y + h * 0.4 + 0.6),
+                   "2a2238" if c in ("f2f2ea", "e8b830") else "f2f2ea", alpha=0.7)
+            y += h + rng.uniform(0.4, 1.4)
+    return sp
+
+
+def ak_whitehorse():
+    """The sternwheeler S.S. Klondike on the bank of the Yukon River."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["5a90d6", "88b6e6", "d8e8f4"], 0, 40)
+    hills = s.poly([(-2, 36), (24, 24), (52, 30), (80, 20), (108, 28), (130, 22), (130, 44), (-2, 44)])
+    sp.fill(hills, "green", mode="vcyl", outline=False, texture=0.35, seed=1640, bias=-0.25)
+    spruces(sp, range(-2, W + 4, 5), 44, seed=1641, scale=0.45)
+    water(sp, 44, H, ["2a6a8a", "3f86a6", "a8d4e8"], seed=1642)
+    # The boat: a white hull, two decks, a tall stack and the red paddle wheel at the stern.
+    sp.fill(s.poly([(22, 52), (104, 52), (100, 60), (26, 60)]), "white", mode="hcyl", bias=0.05)
+    sp.fill(s.rect(28, 44, 96, 52), "white", mode="flat", bias=0.1)
+    sp.fill(s.rect(36, 37, 86, 44), "white", mode="flat", bias=0.15)
+    sp.fill(s.rect(52, 32, 68, 37), "white", mode="flat", bias=0.2)
+    for x in range(31, 95, 4):
+        sp.put(s.rect(x, 46, x + 2, 49), "3a4a5a")
+    for x in range(39, 85, 4):
+        sp.put(s.rect(x, 39, x + 2, 41.5), "3a4a5a")
+    sp.put(s.rect(26, 50.5, 102, 52), "2a2238")
+    sp.fill(s.rect(60, 18, 64, 32), "black", mode="vcyl")
+    sp.fill(s.rect(13, 45, 25, 60), "red", mode="flat", bias=-0.1)
+    for y in (48, 51, 54, 57):
+        sp.put(s.rect(13, y, 25, y + 0.6), RAMPS["red"][1])
+    sp.put(s.rect(24, 62, 104, 63), "e4f0fa", alpha=0.5)
+    return sp
+
+
+def ak_tok():
+    """The northern lights rippling over the spruce on a winter night."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["0e1430", "16224a", "1e3058", "26406a"], 0, 60)
+    rng = np.random.RandomState(1650)
+    for _ in range(70):
+        sp.px([(rng.randint(0, W), rng.randint(0, 50))], "e8eefa" if rng.rand() < 0.7 else "a8b8e0")
+    # Curtains of green light, violet at the top, swaying across the sky.
+    for x in range(-2, W + 2):
+        top = 14 + 7 * math.sin(x / 13.0) + 3 * math.sin(x / 5.3)
+        length = 18 + 8 * math.sin(x / 9.0 + 1)
+        sp.put(s.rect(x, top - 4, x + 1, top), "8a5ac8", alpha=0.35)
+        sp.put(s.rect(x, top, x + 1, top + length * 0.4), "6af0b0", alpha=0.75)
+        sp.put(s.rect(x, top + length * 0.4, x + 1, top + length), "3ac890", alpha=0.35)
+    ground(sp, 64, "white", texture=0.15, seed=1651)
+    sp.put(s.rect(-1, 64, W + 1, H + 1), "26406a", alpha=0.4)
+    spruces(sp, range(-2, W + 4, 6), 66, seed=1652, scale=0.9)
+    # A little log cabin with a lit window.
+    sp.fill(s.rect(84, 60, 104, 72), "wood", mode="flat", bias=-0.35)
+    sp.fill(s.poly([(82, 61), (94, 53), (106, 61)]), "white", mode="flat", bias=-0.2)
+    sp.put(s.rect(90, 64, 94, 68), "ffd46a")
+    sp.put(s.rect(98, 52, 100, 57), "3a2a2a")
+    return sp
+
+
+def ak_delta_junction():
+    """The end of the Alaska Highway: its milepost, the pipeline zigzagging by."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["6aa0dc", "9cc4ea", "e2eef6"], 0, 44)
+    peaks = s.poly([(-2, 40), (20, 26), (40, 34), (60, 22), (84, 34), (108, 24), (130, 32), (130, 46), (-2, 46)])
+    sp.fill(peaks, "steel", mode="vcyl", outline=False, texture=0.3, seed=1660, bias=0.05)
+    sp.put(s.poly([(20, 26), (26, 31), (14, 31)]) & peaks, "f4f6fa")
+    sp.put(s.poly([(60, 22), (66, 28), (54, 28)]) & peaks, "f4f6fa")
+    sp.put(s.poly([(108, 24), (114, 30), (102, 30)]) & peaks, "f4f6fa")
+    ground(sp, 46, "sage", texture=0.4, seed=1661)
+    spruces(sp, range(-2, W + 4, 7), 50, seed=1662, scale=0.5)
+    # The pipeline on its supports, zigzagging away.
+    zig = [(-2, 58), (30, 52), (60, 60), (96, 50), (W + 2, 56)]
+    for a, b in zip(zig, zig[1:]):
+        for t in np.linspace(0, 1, 6):
+            x, y = a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t
+            sp.put(s.rect(x - 0.4, y, x + 0.4, y + 5), "6a6a70")
+    sp.put(s.line(zig, 2.2), "b9bec4")
+    sp.put(s.line([(x, y - 0.6) for x, y in zig], 0.6), "e8ecf0")
+    # The end-of-highway post: brown with white words.
+    sp.fill(s.rect(40, 62, 44, 78), "wood", mode="flat")
+    sp.fill(s.rect(28, 50, 72, 64, r=1), "brown", mode="flat", bias=-0.1)
+    sp.put(s.rect(30, 52, 70, 53), "f4efe6")
+    sp.put(s.rect(32, 55, 68, 57), "f4efe6")
+    sp.put(s.rect(40, 59, 60, 61), "f4efe6")
+    sp.fill(s.rect(56, 62, 60, 78), "wood", mode="flat")
+    return sp
+
+
+def ak_fairbanks():
+    """The midnight sun over the Chena River, a riverboat and a log cache on the bank."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["6a7ab8", "c88aa0", "f2b07a", "fbe0a0"], 0, 50)
+    sun(sp, 92, 42, 6, color="fff4c0", glow="f8b070")
+    hills = s.poly([(-2, 44), (30, 38), (64, 44), (98, 36), (130, 42), (130, 52), (-2, 52)])
+    sp.fill(hills, "purple", mode="flat", outline=False, bias=-0.35)
+    spruces(sp, range(-2, W + 4, 5), 52, seed=1670, scale=0.5)
+    water(sp, 52, H, ["3a4a7a", "5a6a9a", "f6c890"], seed=1671)
+    sp.put(s.rect(80, 54, 104, 56), "fff0b0", alpha=0.6)
+    # A sternwheeler going by, and a cache on stilts on the near bank.
+    sp.fill(s.poly([(36, 62), (76, 62), (73, 67), (39, 67)]), "white", mode="hcyl")
+    sp.fill(s.rect(42, 56, 70, 62), "white", mode="flat", bias=0.1)
+    sp.put(s.rect(54, 50, 57, 56), "2a2238")
+    sp.fill(s.rect(30, 60, 36, 67), "red", mode="flat")
+    sp.fill(s.poly([(-2, 72), (40, 74), (W + 1, 72), (W + 1, H + 1), (-2, H + 1)]), "leaf", mode="flat",
+            outline=False, texture=0.4, seed=1672, bias=-0.3)
+    stamp(sp, cache(), 112, 78)
+    return sp
+
+
+# --- The Road to Hana -----------------------------------------------------------
+
+def jungle(sp, base, seed=0, ramp="leaf", height=10):
+    """A bank of rainforest: lumpy green crowns in two shades."""
+    s = sp.s
+    rng = np.random.RandomState(seed)
+    crowns = s.empty()
+    for x in range(-4, W + 6, 6):
+        crowns |= s.circle(x + rng.uniform(-2, 2), base - rng.uniform(height * 0.4, height), rng.uniform(4, 7))
+    crowns |= s.rect(-1, base - height * 0.5, W + 1, base + 1)
+    sp.fill(crowns, ramp, mode="flat", outline=False, texture=0.5, clump=1.2, seed=seed, bias=-0.25)
+
+
+def haleakala(sp, base, colour="6f8f6a"):
+    """Haleakala's long gentle slope rising off to the right, clouds round its waist."""
+    s = sp.s
+    slope = s.poly([(-2, base), (30, base - 6), (70, base - 16), (104, base - 24), (130, base - 28), (130, base + 1), (-2, base + 1)])
+    sp.put(slope, colour)
+    sp.put(slope & s.below(base - 4), "5f7f5a")
+    for x, y in ((80, base - 22), (106, base - 26)):
+        cloud(sp, x, y, 0.9, color="f4f6fa", shade="d6dde8")
+
+
+def hi_kahului():
+    """Mile 0: palms along Kahului harbour, Haleakala rising green behind."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["5a9ae0", "8cc2ee", "d4ecf8"], 0, 46)
+    sun(sp, 22, 14, 5)
+    haleakala(sp, 46)
+    water(sp, 46, 60, ["1f6fb0", "2f8fd0", "a8e0f4"], seed=1700)
+    sp.fill(s.rect(-1, 58, W + 1, 62), "cream", mode="flat", outline=False, texture=0.4, seed=1701)
+    ground(sp, 62, "leaf", texture=0.35, seed=1702)
+    sp.put(s.rect(-1, 70, W + 1, 76), "5a5a66")
+    sp.put(s.rect(6, 72.6, 20, 73.4) | s.rect(40, 72.6, 54, 73.4) | s.rect(74, 72.6, 88, 73.4) | s.rect(108, 72.6, 122, 73.4), "f4efe6")
+    for x in (14, 44, 92, 118):
+        stamp(sp, palm(), x, 70)
+    # A little white ship at the pier.
+    sp.fill(s.poly([(54, 52), (78, 52), (76, 56), (56, 56)]), "white", mode="hcyl")
+    sp.fill(s.rect(60, 48, 72, 52), "white", mode="flat", bias=0.1)
+    sp.put(s.rect(65, 45, 67, 48), "c8402e")
+    return sp
+
+
+def hi_paia():
+    """Pa'ia's painted wooden storefronts under the palms, a surfboard on a roof rack."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["58a0e4", "8cc6f0", "d8eef8"], 0, 40)
+    cloud(sp, 96, 10, 1.1)
+    for i, (x0, x1, top, colour) in enumerate(((2, 30, 30, "gold"), (32, 60, 26, "cyan"), (62, 92, 32, "pink"),
+                                                 (94, 126, 28, "green"))):
+        front = s.rect(x0, top, x1, 64)
+        sp.fill(front, colour, mode="flat", bias=-0.05, texture=0.15, seed=1710 + i)
+        sp.fill(s.rect(x0 - 1, top + 9, x1 + 1, top + 12), "white", mode="flat", bias=0.1)  # the awning
+        for wx in range(x0 + 3, x1 - 4, 8):
+            sp.fill(s.rect(wx, top + 15, wx + 5, top + 23), "glass", mode="flat")
+        sp.put(s.rect(x0 + 4, top + 3, x1 - 4, top + 6), "f4efe6")
+        sp.fill(s.rect((x0 + x1) / 2 - 2.5, 54, (x0 + x1) / 2 + 2.5, 64), "brown", mode="flat")
+    ground(sp, 64, "steel", texture=0.15, seed=1714)
+    sp.put(s.rect(-1, 64, W + 1, 66), "cdbf9c")
+    # A little car parked out front with a surfboard on top.
+    sp.fill(s.rect(44, 66, 76, 74, r=2), "red", mode="vcyl")
+    sp.fill(s.rect(50, 62, 70, 67, r=2), "red", mode="vcyl", bias=0.1)
+    sp.fill(s.rect(52, 63, 68, 66), "glass", mode="flat", outline=False)
+    sp.fill(s.ellipse(60, 60.5, 16, 1.4), "white", mode="hcyl")
+    sp.put(s.rect(50, 60, 70, 61), "2fb5c8")
+    for x in (50, 70):
+        sp.fill(s.circle(x, 74, 3), "black", radius=2)
+    stamp(sp, palm(), 10, 70)
+    stamp(sp, palm(), 116, 72)
+    return sp
+
+
+def hi_keanae():
+    """The Ke'anae peninsula: taro patches on black lava, the surf bursting white."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["5a94d8", "90c0e8", "dcecf6"], 0, 34)
+    cloud(sp, 30, 10, 1.2, color="f4f6fa", shade="d6dde8")
+    # The green cliffs behind, cut by valleys.
+    cliffs = s.poly([(-2, 40), (10, 18), (30, 14), (46, 26), (64, 12), (88, 20), (100, 10), (130, 16), (130, 44), (-2, 44)])
+    sp.fill(cliffs, "leaf", mode="vcyl", outline=False, texture=0.5, clump=1.2, seed=1720, bias=-0.2)
+    water(sp, 40, H, ["1f5f9a", "2f7fbe", "a0d8f0"], seed=1721)
+    # The lava peninsula and the bright taro patches on it.
+    lava = s.poly([(-2, 54), (40, 48), (84, 50), (112, 58), (104, 66), (70, 70), (20, 70), (-2, 68)])
+    sp.fill(lava, "black", mode="flat", outline=False, texture=0.5, clump=1, seed=1722, bias=0.05)
+    for x0, y0, x1, y1 in ((8, 54, 28, 60), (30, 52, 54, 58), (56, 54, 80, 61), (14, 61, 40, 67), (44, 61, 70, 67)):
+        sp.fill(s.rect(x0, y0, x1, y1), "leaf", mode="flat", outline=False, texture=0.55, clump=0.8, seed=x0, bias=0.15)
+    # The little stone church, and the surf bursting on the point.
+    sp.fill(s.rect(82, 50, 94, 58), "cream", mode="flat")
+    sp.fill(s.poly([(81, 50), (88, 45), (95, 50)]), "red", mode="flat")
+    for x, y, r in ((108, 58, 5), (114, 55, 4), (100, 66, 4)):
+        sp.put(s.circle(x, y, r), "f4f8fc")
+        sp.put(s.circle(x + 1, y + 1, r * 0.6), "d6e6f2")
+    stamp(sp, banana(), 12, H)
+    return sp
+
+
+def hi_waianapanapa():
+    """The black-sand beach at Wai'anapanapa: turquoise water, a sea arch and palms."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["4c90dc", "86c0ee", "d6ecf8"], 0, 40)
+    cloud(sp, 100, 12, 1.0)
+    water(sp, 36, 62, ["17608f", "2ea6c0", "b0eaf0"], seed=1730)
+    # The lava headland with its arch.
+    head = s.poly([(70, 62), (78, 40), (96, 34), (118, 38), (130, 44), (130, 62)])
+    sp.fill(head & ~s.ellipse(98, 58, 7, 9), "black", mode="flat", outline=False, texture=0.5, clump=1, seed=1731, bias=0.1)
+    sp.fill(s.poly([(78, 40), (96, 34), (118, 38), (124, 42), (90, 41)]), "leaf", mode="flat", outline=False,
+            texture=0.5, seed=1732)
+    # The black sand, glittering, and the foam along its edge.
+    sand = s.poly([(-2, 62), (40, 58), (70, 60), (W + 1, 64), (W + 1, H + 1), (-2, H + 1)])
+    sp.fill(sand, "black", mode="flat", outline=False, texture=0.6, clump=0.6, seed=1733, bias=0.15)
+    sp.put(s.line([(-2, 61.5), (40, 57.5), (70, 59.5), (W + 1, 63.5)], 1.2), "f2f8fc")
+    rng = np.random.RandomState(1734)
+    for _ in range(40):
+        x, y = rng.randint(0, W), rng.randint(66, H)
+        sp.px([(x, y)], "8a8a9a")
+    stamp(sp, palm(), 14, 64)
+    stamp(sp, palm(), 34, 62)
+    return sp
+
+
+def hi_hana_town():
+    """Hana Bay: a crescent of sand, the pier and the red cinder cone of Ka'uiki Head."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["5a9ae0", "92c6ee", "dceef8"], 0, 40)
+    cloud(sp, 24, 12, 1.0)
+    cloud(sp, 80, 8, 0.8)
+    jungle(sp, 44, seed=1740, height=12)
+    water(sp, 44, 64, ["1f6fb0", "2f9fd0", "b0e4f4"], seed=1741)
+    cone = (s.ellipse(112, 58, 22, 22) | s.ellipse(124, 50, 10, 16)) & s.above(64)
+    sp.fill(cone, "rust", mode="flat", outline=False, texture=0.4, seed=1742, bias=-0.05)
+    sp.fill(cone & s.above(44), "leaf", mode="flat", outline=False, texture=0.5, seed=1743)
+    sp.fill(s.rect(60, 54, 92, 57), "wood", mode="hcyl")
+    for x in range(62, 92, 6):
+        sp.fill(s.rect(x, 57, x + 1.4, 64), "wood", mode="flat", outline=False)
+    sand = s.poly([(-2, 60), (30, 64), (70, 66), (W + 1, 66), (W + 1, H + 1), (-2, H + 1)])
+    sp.fill(sand, "cream", mode="flat", outline=False, texture=0.4, seed=1744)
+    # An outrigger canoe pulled up on the sand.
+    sp.fill(s.poly([(30, 70), (70, 70), (66, 74), (34, 74)]), "red", mode="hcyl")
+    sp.fill(s.rect(32, 76, 68, 77.5), "wood", mode="flat")
+    for x in (40, 60):
+        sp.put(s.line([(x, 71), (x + 1, 76.5)], 0.8), "6b4a2a")
+    stamp(sp, palm(), 10, 66)
+    return sp
+
+
+def hi_kipahulu():
+    """The Pools of 'Ohe'o: waterfalls stepping down through the rocks to the sea, bamboo above."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["5c98dc", "92c4ec", "dceaf6"], 0, 30)
+    cloud(sp, 40, 10, 1.1, color="f4f6fa", shade="d6dde8")
+    jungle(sp, 34, seed=1750, height=14)
+    for x in (100, 112, 122):
+        stamp(sp, bamboo(), x, 40)
+    rock = s.rect(-1, 34, W + 1, H + 1)
+    sp.fill(rock, "black", mode="flat", outline=False, texture=0.5, clump=1.2, seed=1751, bias=0.2)
+    # The pools, stepping down, each spilling into the next.
+    for i, (x0, y0, x1, y1) in enumerate(((50, 36, 74, 42), (38, 46, 70, 53), (24, 57, 64, 65), (6, 69, 58, 78))):
+        sp.fill(s.ellipse((x0 + x1) / 2, (y0 + y1) / 2, (x1 - x0) / 2, (y1 - y0) / 2), "cyan", mode="flat",
+                outline=False, bias=-0.1 - 0.05 * i)
+        sp.put(s.ellipse((x0 + x1) / 2 - 2, y0 + 1.5, (x1 - x0) / 4, 0.8), "e6f6fc")
+    for x, y0, y1 in ((60, 41, 48), (52, 52, 59), (40, 64, 71)):
+        sp.put(s.rect(x - 2, y0, x + 2, y1), "e6f6fc")
+        sp.put(s.rect(x - 1, y0, x, y1), "a8dcf0")
+    # The ferns and ginger on the rocks.
+    for x, y in ((84, 52), (92, 66), (100, 76), (78, 72)):
+        sp.fill(s.ellipse(x, y, 7, 3), "leaf", mode="flat", outline=False, texture=0.5, seed=x, bias=0.05)
+    sp.fill(s.circle(94, 64, 1.6), "red", mode="flat", outline=False)
+    stamp(sp, banana(), 116, H)
+    return sp
+
+
+def rockies(sp, base, points, rock="steel", snow="f4f6fa", seed=0, bias=-0.1):
+    """Grey limestone peaks with snow lying in the gullies and on the tops."""
+    s = sp.s
+    shape = s.poly([(-2, base)] + points + [(W + 2, base)])
+    sp.fill(shape, rock, mode="vcyl", outline=False, texture=0.4, clump=1.4, seed=seed, bias=bias)
+    for x, y in points:
+        if y < base - 12:
+            cap = s.poly([(x - 6, y + 7), (x, y), (x + 6, y + 7), (x + 2, y + 5.5), (x, y + 9), (x - 2, y + 5.5)])
+            sp.put(cap & shape, snow)
+    return shape
+
+
+def ab_banff():
+    """The Banff Springs Hotel, a castle in the spruce, Mount Rundle behind and the Bow below."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["4a86d0", "84b4e6", "d4e6f4"], 0, 40)
+    cloud(sp, 28, 10, 0.9)
+    # Rundle's long tilted slab.
+    rockies(sp, 46, [(-2, 40), (40, 30), (82, 12), (96, 16), (120, 34), (W + 2, 40)], seed=1800)
+    spruces(sp, range(-2, W + 4, 5), 54, seed=1801, scale=0.7)
+    # The hotel: stone walls, green copper roofs, rows of lit windows.
+    for x0, top, x1 in ((30, 34, 44), (44, 26, 60), (60, 32, 74)):
+        sp.fill(s.rect(x0, top, x1, 56), "cream", mode="flat", texture=0.3, seed=x0)
+        sp.fill(s.poly([(x0 - 1, top), ((x0 + x1) / 2, top - 6), (x1 + 1, top)]), "sage", mode="flat")
+        for y in range(top + 3, 54, 4):
+            for x in range(int(x0) + 2, int(x1) - 1, 3):
+                sp.px([(x, y)], "4a4060")
+    spruces(sp, range(0, W + 4, 7), 62, seed=1802, scale=0.6)
+    water(sp, 62, H, ["1f6a8a", "3a8ab0", "a8d8e8"], seed=1803)
+    return sp
+
+
+def ab_lake_louise():
+    """Lake Louise: turquoise water, the Victoria Glacier at the far end, a red canoe."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["3f7fd0", "7cb0e6", "d0e4f4"], 0, 36)
+    cloud(sp, 96, 8, 0.8)
+    rockies(sp, 48, [(-2, 20), (14, 10), (30, 26), (50, 14), (64, 18), (78, 14), (98, 24), (112, 8), (W + 2, 18)], seed=1810)
+    # The glacier hanging between the peaks at the end of the lake.
+    sp.put(s.poly([(40, 22), (56, 16), (74, 18), (88, 28), (76, 38), (48, 38)]), "eef6fa")
+    sp.put(s.poly([(48, 34), (76, 34), (72, 38), (52, 38)]), "c8e4f0")
+    spruces(sp, range(-2, 40, 5), 50, seed=1811, scale=0.9)
+    spruces(sp, range(92, W + 4, 5), 50, seed=1812, scale=0.9)
+    water(sp, 44, H, ["1a9a9a", "2fb8b0", "9ae6dc"], seed=1813)
+    # The red canoe out on the water, with a paddler.
+    sp.fill(s.poly([(56, 64), (78, 64), (74, 67), (60, 67)]), "red", mode="hcyl")
+    sp.fill(s.circle(66, 60, 1.6), "skin", mode="flat")
+    sp.put(s.rect(65, 61.5, 67.4, 64), "3a7fb0")
+    sp.put(s.line([(70, 58), (73, 67)], 0.7), "6b4a2a")
+    return sp
+
+
+def ab_peyto_lake():
+    """Peyto Lake from the lookout: a wolf's head of milky turquoise down in the valley."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["3a7ccc", "78ace2", "d2e4f2"], 0, 30)
+    rockies(sp, 40, [(-2, 22), (16, 8), (34, 22), (56, 6), (74, 20), (96, 4), (114, 18), (W + 2, 12)], seed=1820)
+    sp.fill(s.rect(-1, 34, W + 1, H + 1), "green", mode="flat", outline=False, texture=0.5, clump=1.5, seed=1821,
+            bias=-0.3)
+    # The lake, shaped like a wolf's head with its snout pointing to you.
+    lake = s.poly([(44, 40), (70, 36), (90, 42), (84, 54), (74, 62), (64, 72), (56, 62), (40, 52)])
+    sp.put(lake, "22b8c4")
+    sp.put(lake & s.ellipse(62, 44, 12, 4), "7ae0e0")
+    sp.put(edge(lake), "1a8a9a")
+    spruces(sp, range(-2, 42, 5), 76, seed=1822, scale=0.8)
+    spruces(sp, range(94, W + 4, 5), 76, seed=1823, scale=0.8)
+    # The boardwalk rail at the lookout.
+    sp.fill(s.rect(-1, 74, W + 1, 75.4), "wood", mode="hcyl")
+    for x in range(4, W, 12):
+        sp.fill(s.rect(x, 74, x + 1.4, H + 1), "wood", mode="flat", outline=False)
+    return sp
+
+
+def ab_columbia_icefield():
+    """The Athabasca Glacier spilling off the Columbia Icefield, a big-wheeled snowcoach on the ice."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["4a80c8", "8ab4e0", "dce8f2"], 0, 34)
+    cloud(sp, 20, 8, 1.0, color="f4f6fa", shade="d6dde8")
+    rockies(sp, 44, [(-2, 26), (18, 10), (36, 24), (60, 16), (84, 26), (102, 6), (W + 2, 20)], seed=1830)
+    ground(sp, 44, "brown", texture=0.55, seed=1832)
+    # The tongue of ice, crevassed, coming down to the moraine.
+    ice = s.poly([(30, 26), (88, 24), (100, 46), (84, 64), (44, 64), (28, 46)])
+    sp.fill(ice, "white", mode="vcyl", outline=False, texture=0.3, seed=1831)
+    for y in range(32, 62, 5):
+        sp.put(s.line([(40 + (y % 3), y), (58, y + 1.4), (80 - (y % 4), y)], 0.6), "a8d0e6")
+    sp.put(s.poly([(-1, 66), (W + 1, 64), (W + 1, H + 1), (-1, H + 1)]), "8a8478")
+    # The snowcoach: a red bus on huge tyres.
+    sp.fill(s.rect(52, 50, 74, 58), "red", mode="hcyl")
+    sp.fill(s.rect(54, 51.5, 72, 54), "glass", mode="flat", outline=False)
+    for x in (56, 70):
+        sp.fill(s.circle(x, 59, 3), "black", radius=2)
+    return sp
+
+
+def ab_athabasca_falls():
+    """Athabasca Falls thundering into its quartzite gorge, Mount Kerkeslin behind."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["4a86d0", "86b6e6", "d6e8f4"], 0, 34)
+    rockies(sp, 40, [(-2, 30), (22, 18), (44, 6), (64, 18), (88, 26), (W + 2, 30)], rock="rust", seed=1840)
+    spruces(sp, range(-2, W + 4, 5), 44, seed=1841, scale=0.7)
+    # The gorge walls.
+    rock = s.rect(-1, 42, W + 1, H + 1) & ~s.poly([(50, 42), (78, 42), (72, H + 1), (56, H + 1)])
+    sp.fill(rock, "tan", mode="flat", outline=False, texture=0.55, clump=1.2, seed=1842, bias=-0.1)
+    # The falls: white water dropping, spray at the foot.
+    sp.put(s.poly([(50, 42), (78, 42), (72, H + 1), (56, H + 1)]), "e8f6fa")
+    for x in (56, 62, 68, 73):
+        sp.put(s.line([(x, 44), (x - 1, 70)], 0.7), "a8dcf0")
+    for x, y, r in ((60, 72, 6), (70, 74, 5), (64, 78, 6)):
+        sp.put(s.circle(x, y, r), "f6fbfd")
+    sp.put(s.rect(50, 40, 78, 43), "3fa8c8")
+    return sp
+
+
+def ab_jasper():
+    """Jasper: rusty Pyramid Mountain over the town, the train in the station, an elk on the lawn."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["4a86d0", "86b6e6", "d8e8f4"], 0, 40)
+    cloud(sp, 30, 12, 0.9)
+    rockies(sp, 48, [(-2, 34), (20, 24), (44, 10), (58, 16), (70, 8), (92, 28), (W + 2, 32)], rock="rust",
+            snow="f2ece6", seed=1850)
+    spruces(sp, range(-2, W + 4, 6), 52, seed=1851, scale=0.6)
+    ground(sp, 52, "leaf", texture=0.4, seed=1852)
+    # The stone station, and the train standing at it.
+    sp.fill(s.rect(14, 44, 46, 56), "cream", mode="flat", texture=0.4, seed=1853)
+    sp.fill(s.poly([(12, 44), (30, 38), (48, 44)]), "brown", mode="flat")
+    sp.fill(s.rect(-1, 56, 96, 63), "steel", mode="hcyl")
+    sp.put(s.rect(-1, 58, 96, 59), "d8333f")
+    for x in range(4, 94, 8):
+        sp.put(s.rect(x, 56.8, x + 5, 57.8), "cfe6f2")
+    sp.put(s.rect(-1, 63, W + 1, 64), "4a4458")
+    stamp(sp, elk(), 110, 76)
+    return sp
+
+
+def ca_badwater():
+    """Badwater Basin: white salt flats cracked into hexagons, 282 feet below
+    sea level, the bare brown Panamints across the valley."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["3a7ed6", "6aa0e2", "b8d4ee", "f0e8d8"], 0, 40)
+    sun(sp, 104, 12, 5, color="fffbe8", glow="fff0b8")
+    peaks(sp, 40, [(-1, 34), (18, 22), (36, 28), (54, 16), (74, 24), (96, 14), (114, 26), (W + 1, 30)],
+          "tan", seed=2000)
+    sp.put(s.rect(-1, 38, W + 1, 44), "c8a878", alpha=0.6)
+    sp.fill(s.rect(-1, 44, W + 1, H + 1), "white", mode="flat", outline=False, texture=0.2, seed=2001)
+    # The salt's honeycomb ridges, wider towards you.
+    for row, y in enumerate((48, 53, 59, 66, 74)):
+        w = 6 + row * 4
+        for x in range(-(row % 2) * w // 2, W + w, w):
+            sp.put(s.line([(x, y), (x + w / 2, y - 1.5 - row * 0.6), (x + w, y)], 0.3 + row * 0.08), "d8d0c4")
+    # The boardwalk out onto the salt, and the sea-level sign high on the cliff.
+    sp.put(s.poly([(56, 44), (64, 44), (76, H + 1), (44, H + 1)]), "a8845a")
+    for y in range(47, H, 4):
+        sp.put(s.rect(40, y, 80, y + 0.6) & s.poly([(56, 44), (64, 44), (76, H + 1), (44, H + 1)]), "7a5a3a")
+    return sp
+
+
+def ca_mesquite_dunes():
+    """The Mesquite Flat dunes at sunset, long shadows, a dune buggy cresting one."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["5a5aa8", "c878a0", "f4a878", "fcd898"], 0, 44)
+    sun(sp, 30, 22, 6, color="fff0c0", glow="ffc078")
+    peaks(sp, 44, [(-1, 40), (24, 30), (48, 36), (70, 26), (98, 34), (W + 1, 30)], "purple", seed=2010)
+    for i, pts in enumerate(([(-1, 62), (20, 50), (40, 44), (56, 50), (80, 62), (-1, 66)],
+                             [(40, 66), (70, 48), (88, 40), (100, 42), (116, 52), (W + 1, 56), (W + 1, 68)],
+                             [(-1, 66), (50, 60), (90, 58), (W + 1, 64), (W + 1, H + 1), (-1, H + 1)])):
+        dune = s.poly(pts)
+        sp.fill(dune, "cream", mode="flat", outline=False, bias=0.05 - 0.06 * i, texture=0.2, seed=2011 + i)
+        crest = min(pts, key=lambda p: p[1])
+        sp.put(dune & s.poly([crest, (crest[0] + 40, H + 1), (W + 1, H + 1), (W + 1, crest[1])]), RAMPS["purple"][2],
+               alpha=0.45)
+    # The buggy up on the crest, flag flying.
+    sp.fill(s.poly([(82, 41), (86, 37.5), (96, 37.5), (98, 41)]), "orange", mode="flat")
+    for x in (84, 95):
+        sp.fill(s.circle(x, 41.5, 2), "black", radius=1)
+    sp.put(s.line([(83, 38), (82.5, 31)], 0.3), "2a2238")
+    sp.put(s.poly([(82.5, 31), (86, 32), (82.6, 33)]), "e85a3a")
+    return sp
+
+
+def ca_lone_pine():
+    """The Alabama Hills' round boulders, Mount Whitney and the Sierra wall behind, lit pink at dawn."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["4a6ab8", "8aa0d8", "e8b8c8", "f8dcc0"], 0, 34)
+    peaks(sp, 34, [(-1, 28), (12, 18), (24, 22), (36, 12), (48, 16), (60, 6), (66, 9), (74, 7), (86, 18), (100, 12),
+                   (116, 22), (W + 1, 18)], "steel", snow="fce8ec", seed=2020)
+    sp.put(s.rect(-1, 30, W + 1, 40) & s.below(30), "e8a8a0", alpha=0.25)
+    ground(sp, 52, "tan", seed=2021)
+    sp.put(s.rect(-1, 40, W + 1, 52), "b8a888")
+    for x, y, rx, ry, seed in ((20, 50, 16, 10, 2022), (40, 54, 12, 9, 2023), (96, 50, 20, 12, 2024),
+                               (78, 58, 10, 7, 2025), (114, 58, 12, 8, 2026)):
+        sp.fill(s.ellipse(x, y, rx, ry) & s.above(y + ry * 0.5), "orange", mode="vcyl", radius=6, bias=-0.3,
+                texture=0.4, clump=1.2, seed=seed)
+    # The natural arch the movie cowboys rode past.
+    arch = s.ellipse(62, 60, 12, 9) & ~s.ellipse(62, 63, 6, 5) & s.above(66)
+    sp.fill(arch, "orange", mode="vcyl", radius=4, bias=-0.2, texture=0.4, seed=2027)
+    stamp(sp, sage(), 10, H)
+    stamp(sp, joshua(), 118, H)
+    return sp
+
+
+def ca_bishop():
+    """Bishop Creek in October: aspens gone gold against the dark granite, a fisherman's cabin."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["3c7ed6", "6aa2e4", "b8d6f0"], 0, 34)
+    peaks(sp, 38, [(-1, 26), (20, 10), (40, 18), (58, 6), (80, 20), (104, 8), (W + 1, 22)], "steel", snow="ffffff", seed=2030)
+    ground(sp, 50, "leaf", seed=2031)
+    rng = np.random.RandomState(2032)
+    for x in range(-2, W + 4, 6):
+        h = rng.uniform(16, 24)
+        crown = s.ellipse(x, 52 - h * 0.6, 4, h * 0.45)
+        sp.fill(crown, rng.choice(["gold", "orange", "gold"]), mode="flat", outline=False, texture=0.5, seed=int(x) + 2033,
+                bias=rng.uniform(-0.1, 0.15))
+        sp.put(s.rect(x - 0.5, 52 - h * 0.3, x + 0.5, 54), "f0ece4")
+    water(sp, 62, 70, ["2f6a9a", "4f8fc0", "b8dcf0"], seed=2034)
+    ground(sp, 70, "leaf", seed=2035)
+    sp.fill(s.rect(96, 52, 114, 62), "wood", mode="flat", texture=0.4, seed=2036)
+    sp.fill(s.poly([(94, 53), (105, 46), (116, 53)]), "red", mode="flat")
+    sp.put(s.rect(101, 56, 105, 60), "4a4060")
+    return sp
+
+
+def ca_mono_lake():
+    """Mono Lake at dawn: the tufa towers standing in still water, the Sierra snowy behind."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["5a7ac0", "a8b8e0", "f0c8c0", "fce4c0"], 0, 40)
+    peaks(sp, 38, [(-1, 30), (16, 22), (34, 28), (52, 18), (72, 26), (92, 20), (114, 28), (W + 1, 26)],
+          "navy", snow="fce8ec", seed=2040)
+    water(sp, 40, H, ["4a7ab0", "8ab0d8", "f8e0d0"], seed=2041)
+    sp.put(s.rect(-1, 40, W + 1, 50), "e8c8c0", alpha=0.3)
+    stamp(sp, tufa(), 30, 62)
+    stamp(sp, tufa(), 92, 58)
+    # Their reflections, and a pale shore with the gulls.
+    sp.put(s.rect(14, 62, 46, 68), "b8b0a0", alpha=0.35)
+    sp.put(s.rect(74, 58, 110, 63), "b8b0a0", alpha=0.35)
+    sp.fill(s.rect(-1, 72, W + 1, H + 1), "cream", mode="flat", outline=False, texture=0.3, seed=2042)
+    for x, y in ((60, 30), (66, 27), (73, 31)):
+        sp.put(s.line([(x - 2, y), (x, y - 1), (x + 2, y)], 0.3), "2a2238")
+    return sp
+
+
+def ca_yosemite_valley():
+    """Tunnel View: El Capitan on the left, Bridalveil Fall on the right, Half Dome at the far end."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["3a7ad0", "6aa0e2", "b8d4ee", "d8e4ec"], 0, 56)
+    cloud(sp, 96, 8, 0.8)
+    stamp(sp, halfdome(), 64, 54)
+    sp.put(s.rect(-1, 30, W + 1, 56), "d8e4ec", alpha=0.3)
+    # El Capitan's great wall, and the cliffs across from it.
+    cap = s.poly([(-1, 12), (12, 8), (22, 10), (30, 20), (34, 48), (-1, 52)])
+    sp.fill(cap, "steel", mode="vcyl", radius=8, bias=0.1, texture=0.3, clump=2, seed=2050, outline=False)
+    sp.put(s.poly([(22, 10), (30, 20), (34, 48), (28, 48)]) & cap, RAMPS["steel"][1])
+    right = s.poly([(W + 1, 14), (112, 16), (100, 26), (94, 50), (W + 1, 54)])
+    sp.fill(right, "steel", mode="vcyl", radius=8, bias=-0.05, texture=0.3, clump=2, seed=2051, outline=False)
+    sp.put(s.rect(104, 26, 106, 50) & right, "eef6fa")
+    for y in (44, 47, 50):
+        sp.put(s.circle(105, y, 2.6), "f6fbfd", alpha=0.7)
+    # The valley floor full of pines.
+    rng = np.random.RandomState(2052)
+    for x in range(-2, W + 4, 4):
+        h = rng.uniform(10, 18)
+        tree = s.poly([(x, 66 - h), (x + 3, 66), (x - 3, 66)])
+        sp.fill(tree, "green", mode="flat", outline=False, bias=-0.3 + rng.uniform(-0.08, 0.08))
+    sp.fill(s.rect(-1, 64, W + 1, H + 1), "green", mode="flat", outline=False, bias=-0.45, texture=0.4, seed=2053)
+    return sp
+
+
 POSTCARDS = {
     "chicago": chicago, "st_louis": st_louis, "okc": oklahoma_city, "amarillo": amarillo,
     "albuquerque": albuquerque, "flagstaff": flagstaff, "santa_monica": santa_monica,
@@ -2929,6 +3605,15 @@ POSTCARDS = {
     "times_square": lh_times_square, "lancaster": lh_lancaster, "gettysburg": lh_gettysburg,
     "pittsburgh": lh_pittsburgh, "ames": lh_ames, "north_platte": lh_north_platte, "cheyenne": lh_cheyenne,
     "salt_lake_city": lh_salt_lake_city, "lake_tahoe": lh_lake_tahoe, "lincoln_park": lh_lincoln_park,
+    "dawson_creek": ak_dawson_creek, "fort_nelson": ak_fort_nelson, "muncho_lake": ak_muncho_lake,
+    "watson_lake": ak_watson_lake, "whitehorse": ak_whitehorse, "tok": ak_tok, "delta_junction": ak_delta_junction,
+    "fairbanks": ak_fairbanks,
+    "kahului": hi_kahului, "paia": hi_paia, "keanae": hi_keanae, "waianapanapa": hi_waianapanapa,
+    "hana_town": hi_hana_town, "kipahulu": hi_kipahulu,
+    "banff": ab_banff, "lake_louise": ab_lake_louise, "peyto_lake": ab_peyto_lake,
+    "columbia_icefield": ab_columbia_icefield, "athabasca_falls": ab_athabasca_falls, "jasper": ab_jasper,
+    "badwater": ca_badwater, "stovepipe_wells": ca_mesquite_dunes, "lone_pine": ca_lone_pine, "bishop": ca_bishop,
+    "mono_lake": ca_mono_lake, "yosemite_valley": ca_yosemite_valley,
 }
 
 

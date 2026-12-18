@@ -55,6 +55,13 @@ PREFER = {
                  ('name', 'Virginia Dare Trail'), ('name', 'Croatan Highway')],
     'lincoln': [US(30), ('US:NJ', '27'), US(1), ('US:IL', '38'), ('US:IL', '31'), I(80), US(93), ('US:US:Alternate', '93'),
                 US(50), ('name', 'Lincoln Highway'), ('name', 'Lincoln Way'), ('name', 'Geary'), ('name', 'Lancaster Avenue')],
+    'alaska': [('CA:BC', '97'), ('CA:YT', '1'), ('US:AK', '2'), ('name', 'Alaska Highway'), ('name', 'Richardson Highway')],
+    'hana': [('US:HI', '36'), ('US:HI', '360'), ('US:HI', '31'), ('name', 'Hana Highway'), ('name', 'Piilani Highway')],
+    'icefields': [('CA:AB', '93'), ('name', 'Icefields Parkway'), ('CA:AB', '1A'), ('name', 'Bow Valley Parkway'),
+                  ('CA:AB', '1'), ('name', 'Trans-Canada Highway'), ('name', 'Lake Louise Drive')],
+    'sierra': [('US:CA', '178'), ('name', 'Badwater Road'), ('US:CA', '190'), US(395), ('US:CA', '136'), ('US:CA', '203'),
+               ('US:CA', '158'), ('US:CA', '120'), ('name', 'Tioga Road'), ('name', 'Big Oak Flat Road'),
+               ('name', 'Northside Drive'), ('name', 'Southside Drive'), ('name', 'Minaret Road'), ('name', 'Main Street')],
     'bigsky': [US(89), US(191), US(26), US(287), ('name', 'Teton Park Road'), ('name', 'Grand Loop Road'),
                ('name', 'Norris Canyon Road'), ('name', 'Dunraven'), US(212), I(90), US(12), US(287), ('US:MT', '200'),
                US(93), ('US:MT', '35'), US(2), ('name', 'Going-to-the-Sun Road'), ('name', 'Going to the Sun Road')],
@@ -67,7 +74,7 @@ PREFERRED = 0.3
 MAX_STUB_KM = 15.0
 # Stops at the end of a road of their own, where going in and back out again
 # is the visit (the Chisos Basin, down its one road from Basin Junction).
-NO_TRIM = {'chisos_basin', 'whitefish_point', 'copper_harbor', 'porcupine_mountains'}
+NO_TRIM = {'chisos_basin', 'whitefish_point', 'copper_harbor', 'porcupine_mountains', 'mammoth_lakes'}
 
 
 def km(a, b):
@@ -198,6 +205,12 @@ def dijkstra(adj, start, goal, box):
     return path, share, runs
 
 
+# Roads whose ways in OpenStreetMap carry only their names, though they're
+# signed with a number: their numbers, for the sign on the map.
+NUMBERED = {'Icefields Parkway': 'AB 93', 'Bow Valley Parkway': 'AB 1A', 'Trans-Canada Highway': 'AB 1',
+            'Tioga Road': 'CA 120', 'Badwater Road': 'CA 178'}
+
+
 def road_label(prefs, name, refs, good):
     """The road's name for its sign: "I-15", "US 89", "UT 12", or the name of
     a road that has no number (a parkway); None for an unnumbered street."""
@@ -213,13 +226,13 @@ def road_label(prefs, name, refs, good):
             return 'Historic ' + ref
         if net == 'US:GRR':
             return 'Great River Road'
-        if net.startswith('US:') and len(net) == 5 and ref:
+        if (net.startswith('US:') or net.startswith('CA:')) and len(net) == 5 and ref:
             return net[3:] + ' ' + ref
         return None
     for pref in prefs:
         if pref[0] == 'name':
             if pref[1] in name and good:
-                return pref[1]
+                return NUMBERED.get(pref[1], pref[1])
             continue
         for net, ref in refs:
             if net == pref[0] and (pref[1] is None or ref == pref[1]) and fmt(net, ref):
@@ -285,6 +298,10 @@ def route_trip(trip_id, tolerance):
             continue
         path, share, runs = got
         roads[b['id']] = leg_roads(runs)
+        # A short leg on unnamed pieces (a town's main street, a bridge) is
+        # still on the road the last leg ended on.
+        if not roads[b['id']] and roads.get(a['id']):
+            roads[b['id']] = [[roads[a['id']][-1][0], 0.5]]
         if a['id'] not in moved:
             moved[a['id']] = pos[sa]
         moved[b['id']] = pos[sb]
@@ -318,11 +335,14 @@ def route_trip(trip_id, tolerance):
     return result, report, count
 
 
+# Simplify each leg to vias about a kilometre apart, finer on the Road to
+# Hana, whose whole length is barely half a degree and all curves.
+TOLERANCE = {'hana': 0.003, 'icefields': 0.006, 'sierra': 0.008}
+
 if __name__ == '__main__':
-    tolerance = 0.012
     out = {}
     for trip_id in sys.argv[1:] or list(PREFER):
-        result, report, count = route_trip(trip_id, tolerance)
+        result, report, count = route_trip(trip_id, TOLERANCE.get(trip_id, 0.012))
         print('==', trip_id, count, 'road pieces')
         print('\n'.join(report), flush=True)
         out[trip_id] = result

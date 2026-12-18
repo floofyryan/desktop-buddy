@@ -13,6 +13,9 @@ the souvenirs, the calendar's date, the photos, the vehicles) goes on top.
                               frame, the calendar, boards, mirror and hooks, plants,
                               with the bench, shelves and board in each material
   front.png        320 x 248  ivy hanging from the beam, over everything on the wall
+  petbed_<id>_back.png, petbed_<id>_front.png
+                   36 x 16    your companion's bed (behind and in front of it, as it
+                              curls up there) with its food bowl, right of the rug
   left_<id>.png    320 x 96   each look for the floor left of the parking spot
   right_<id>.png   320 x 96   and right of it (a junk pile, a workshop, a camp...)
   wear.png         320 x 248  cobwebs, rust and dust, which fade as you travel
@@ -1806,6 +1809,77 @@ def ground_shadows(sp, flat=None, lean=0.75, squash=0.22):
     sp.put(contact & ~solid, "120a18", alpha=0.62)
 
 
+# --- The pet bed ---------------------------------------------------------------
+# Drawn in two layers, so your companion can curl up in it: the back (the bed's
+# far rim and its lining) and the front (the near rim, and the food bowl).
+BED_W, BED_H = 36, 16
+
+
+def pet_bed(kind):
+    back, front = Sprite(BED_W, BED_H), Sprite(BED_W, BED_H)
+    s = back.s
+    cx, w = 12, 11  # the bed's middle and half-width
+    if kind == "box":
+        # A cardboard box cut down, an old grey towel in it, and a dented pan.
+        back.fill(s.rect(cx - w, 3, cx + w, 14), "cream", mode="flat", bias=-0.25)
+        back.put(s.rect(cx - w + 1, 5, cx + w - 1, 9) & ~edge(s.rect(cx - w, 3, cx + w, 14)), "8a7a6a")
+        back.put(s.rect(cx - w + 2, 5, cx - w + 6, 8), "a89888")
+        front.fill(s.rect(cx - w, 11.5, cx + w, 15), "brown", mode="flat", bias=0.15)
+        front.put(s.line([(cx - 4, 12.5), (cx + 1, 14.5)], 0.6) | s.line([(cx + 5, 12.4), (cx + 7, 14)], 0.6), "6b4a2c")
+        front.put(s.rect(cx - 2, 11.5, cx + 3, 12.4), "c8a878")
+        bowl, metal = s.ellipse(29, 12.4, 4.4, 2.2), "steel"
+        front.fill(bowl, metal, mode="hcyl", bias=-0.25)
+        front.px([(27, 12), (31, 13)], RAMPS["steel"][1])
+    elif kind == "cushion":
+        # A plaid cushion, and a plain steel bowl.
+        back.fill(s.ellipse(cx, 9, w, 5.6), "red", mode="flat", bias=-0.1)
+        plaid = ((s.xs.astype(int) % 5) == 0) | ((s.ys.astype(int) % 4) == 1)
+        back.put(s.ellipse(cx, 9, w - 1, 4.6) & ~edge(s.ellipse(cx, 9, w, 5.6)) & plaid, RAMPS["red"][1])
+        front.fill(s.ellipse(cx, 12.8, w, 2.6) & s.below(12.2), "red", mode="hcyl", bias=0.1)
+        front.put(s.ellipse(cx, 12.8, w - 1, 1.6) & s.below(12.2) & plaid, RAMPS["red"][1])
+        bowl, metal = s.ellipse(29, 12.4, 4.2, 2.2), "steel"
+        front.fill(bowl, metal, mode="hcyl", bias=0.2)
+    elif kind == "basket":
+        # A round wicker basket with a cream blanket, and a blue ceramic bowl.
+        back.fill(s.ellipse(cx, 8, w, 5), "wood", mode="flat", bias=0.1)
+        back.put(s.ellipse(cx, 8.6, w - 2, 3.4), RAMPS["cream"][3])
+        rim = s.ellipse(cx, 12.4, w, 3.2) & s.below(11.6)
+        front.fill(rim, "wood", mode="hcyl", bias=0.15)
+        weave = (((s.xs.astype(int) + s.ys.astype(int)) % 3) == 0)
+        front.put(rim & ~edge(rim) & weave, RAMPS["wood"][1])
+        bowl, metal = s.ellipse(29, 12.4, 4.2, 2.4), "blue"
+        front.fill(bowl, metal, mode="hcyl", bias=0.2)
+    elif kind == "donut":
+        # A fluffy round donut bed, and a pink bowl with a bone on it.
+        back.fill(s.ellipse(cx, 8, w, 5.4), "pink", mode="flat", bias=0.1, texture=0.3, seed=601)
+        back.put(s.ellipse(cx, 8.6, w - 4, 2.6), RAMPS["pink"][1])
+        rim = s.ellipse(cx, 12.4, w + 0.6, 3.4) & s.below(11.4)
+        front.fill(rim, "pink", mode="hcyl", bias=0.25, texture=0.3, seed=602)
+        bowl, metal = s.ellipse(29, 12.4, 4.2, 2.4), "pink"
+        front.fill(bowl, metal, mode="hcyl", bias=-0.1)
+        front.px([(28, 13), (29, 13), (30, 13)], "ffffff")
+    else:
+        # The royal bed: plum velvet, gold piping and tassels, a gold bowl.
+        back.fill(s.rect(cx - w, 1, cx + w, 10, r=2), "purple", mode="vcyl", bias=0.05)
+        back.put(s.rect(cx - w + 2, 3, cx + w - 2, 4), RAMPS["gold"][3])
+        back.fill(s.ellipse(cx, 9.6, w - 1, 3.4), "purple", mode="flat", bias=0.3)
+        front.fill(s.rect(cx - w, 11.6, cx + w, 15, r=1), "purple", mode="hcyl", bias=-0.05)
+        front.put(s.rect(cx - w + 1, 11.6, cx + w - 1, 12.4), RAMPS["gold"][3])
+        for tx in (cx - w + 1, cx + w - 2):
+            front.px([(tx, 12), (tx, 13)], RAMPS["gold"][4])
+        bowl, metal = s.ellipse(29, 12.4, 4.2, 2.4), "gold"
+        front.fill(bowl, metal, mode="hcyl", bias=0.2)
+    # The inside of the bowl (the food in it is drawn in the game, as full
+    # as it is), and the shadow under it all.
+    front.put(s.ellipse(29, 11.6, 2.8, 0.8) & bowl & ~edge(bowl), RAMPS[metal][1])
+    back.put(s.ellipse(cx + 1, 15, w + 2, 1.4) & ~back.filled, "120a18", alpha=0.3)
+    front.put(s.ellipse(30, 15, 5, 1) & ~front.filled, "120a18", alpha=0.3)
+    return back, front
+
+
+PET_BEDS = ("box", "cushion", "basket", "donut", "velvet")
+
+
 def shadowed(sp):
     ground_shadows(sp, flat=getattr(sp, "flat", None))
     return sp
@@ -2297,6 +2371,10 @@ def main():
     for name, maker in (("boxes", couch_corner), ("reading", reading_corner), ("kitchen", kitchen_corner),
                         ("arcade", arcade_corner), ("music", music_corner)):
         save(shadowed(maker()), "right_" + name)
+    for name in PET_BEDS:
+        back, front_layer = pet_bed(name)
+        save(back, "petbed_%s_back" % name)
+        save(front_layer, "petbed_%s_front" % name)
     for look in BENCHES:
         save(fixtures_in(look), "fixtures_" + look)
     save(front(), "front")

@@ -14,6 +14,29 @@ const BUSY_DAYS := 5
 const BUSY_KEYS := 500
 ## The challenge is worth this many days' worth of the daily goal's bonus.
 const BONUS_DAYS := 5
+## Each season names its challenges, and doing one in a season for the
+## first time earns that season's paint (the "weeks_<season>" awards).
+## The months are as Scenery.season has them.
+const SEASONS := {
+	spring = {name = "Petal Sprint", months = [4, 5], paint = "paint_petal"},
+	summer = {name = "Fair Tickets", months = [6, 7, 8], paint = "paint_fairground"},
+	autumn = {name = "Leaf Pile", months = [9, 10, 11], paint = "paint_leafpile"},
+	winter = {name = "Snow Day", months = [12, 1, 2, 3], paint = "paint_snowday"},
+}
+
+
+## The season the week that starts on `week` is in.
+static func season_of(week: String) -> String:
+	var month := int(week.substr(5, 2))
+	for season in SEASONS:
+		if month in SEASONS[season].months:
+			return season
+	return "summer"
+
+
+## How many of the weeks in `weeks_done` (week -> true) were in `season`.
+static func done_in(season: String, weeks_done: Dictionary) -> int:
+	return weeks_done.keys().filter(func(week): return season_of(str(week)) == season).size()
 
 
 ## The Monday that starts the week `day` ("YYYY-MM-DD") is in.
@@ -32,8 +55,16 @@ static func days_of(week: String) -> Array:
 	return days
 
 
-## This week's challenge for a daily goal of `goal` keys: {kind, target, text}.
+## This week's challenge for a daily goal of `goal` keys: {kind, target,
+## text, season, name}.
 static func pick(week: String, goal: int) -> Dictionary:
+	var challenge := _goal(week, goal)
+	challenge.season = season_of(week)
+	challenge.name = SEASONS[challenge.season].name
+	return challenge
+
+
+static func _goal(week: String, goal: int) -> Dictionary:
 	var kind: String = KINDS[absi(hash(week)) % KINDS.size()]
 	match kind:
 		"keys":

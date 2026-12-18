@@ -14,6 +14,7 @@ func setup() -> void:
 	front = load_frames("snowmobile", "front")
 	exhaust = Vector2(9, 44)
 	headlight = Vector2(37.5, 39.5)
+	taillight = Vector2(9.25, 40.0)
 	speed = 95.0
 
 

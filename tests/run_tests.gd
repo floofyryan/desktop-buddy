@@ -1,8 +1,9 @@
 extends SceneTree
 ## Tests for the trip maths and saving. Run them with:
 ##   godot --headless --path . --script res://tests/run_tests.gd
-## (after `godot --headless --path . --import` the first time). Exits with 1
-## if anything fails. Each test gets a fresh GameState that isn't in the
+## (after `godot --headless --path . --import` the first time; set
+## TEST_TIMES=1 to see the slowest tests). Exits with 1 if anything fails.
+## Each test gets a fresh GameState that isn't in the
 ## scene tree. Godot still starts the game's autoloads, but GameState sees
 ## it was started by a script and uses a throwaway save, so your own save is
 ## never touched.
@@ -18,16 +19,23 @@ var _game_state: GDScript
 
 func _initialize() -> void:
 	_game_state = load("res://scripts/game_state.gd")
+	var times := []  # [ms, test], printed (slowest first) with TEST_TIMES=1
 	for test in [
 		"test_stops_between", "test_after_wraps", "test_add_feet_passes_stops", "test_trip_end_starts_next",
 		"test_choose_next_trip", "test_long_jump_over_trips", "test_migrate_old_save", "test_remap_after_miles_change", "test_save_round_trip",
 		"test_backup_recovery", "test_rewards_from_earlier_stops", "test_daily_goal_once_a_day",
 		"test_roadside_event", "test_every_trip_is_sound", "test_weather", "test_holidays", "test_year_review",
-		"test_see_the_usa_needs_every_trip", "test_garage_filter", "test_travel_map", "test_states", "test_road_signs", "test_stop_card", "test_change_trip", "test_journal", "test_roads_and_towns", "test_town_signs", "test_award_order", "test_souvenirs", "test_terrain", "test_catalog_unique", "test_held_extras", "test_trip_runs", "test_export_import", "test_versions", "test_typing_speed", "test_palette", "test_own_trip", "test_backwards", "test_award_badges", "test_card_maps", "test_garage_room", "test_autostart_files", "test_volume_setting", "test_photos", "test_weekly", "test_decor", "test_odometer", "test_companions", "test_radio", "test_every_item_obtainable", "test_buddy_look",
+		"test_see_the_usa_needs_every_trip", "test_garage_filter", "test_travel_map", "test_states", "test_passport", "test_camp", "test_road_signs", "test_stop_card", "test_change_trip", "test_journal", "test_key_calendar", "test_roads_and_towns", "test_town_signs", "test_award_order", "test_souvenirs", "test_terrain", "test_catalog_unique", "test_held_extras", "test_trip_runs", "test_export_import", "test_versions", "test_typing_speed", "test_palette", "test_own_trip", "test_backwards", "test_award_badges", "test_card_maps", "test_garage_room", "test_saved_postcard", "test_trip_page", "test_settings_checkup", "test_autostart_files", "test_volume_setting", "test_photos", "test_scrapbook", "test_weekly", "test_decor", "test_odometer", "test_companions", "test_radio", "test_every_item_obtainable", "test_buddy_look",
 	]:
 		_test = test
+		var started := Time.get_ticks_msec()
 		call(test)
+		times.append([Time.get_ticks_msec() - started, test])
 	_cleanup()
+	if OS.get_environment("TEST_TIMES") != "":
+		times.sort_custom(func(a, b): return a[0] > b[0])
+		for each in times.slice(0, 10):
+			print("%6d ms  %s" % each)
 	print("%d checks, %d failed" % [_checks, _failures])
 	quit(1 if _failures > 0 else 0)
 
@@ -44,6 +52,7 @@ func check(ok: bool, what: String) -> void:
 func fresh() -> Node:
 	var state: Node = _game_state.new()
 	state.save_path = TEST_SAVE
+	state._keys_to_works = 1 << 40
 	for ach in Catalog.ACHIEVEMENTS:
 		state.achievements[ach.id] = true
 	return state
@@ -209,6 +218,47 @@ func test_remap_after_miles_change() -> void:
 	var halfway := (Route.feet_at(newengland.stops[1]) + Route.feet_at(newengland.stops[2])) / 2
 	check(absi(state.trip_at - halfway) <= 1, "a save from before Philadelphia keeps its place: %d vs %d" % [state.trip_at, halfway])
 	state.free()
+
+
+func test_settings_checkup() -> void:
+	_cleanup()
+	var garage: GDScript = load("res://scripts/garage.gd")
+	var state := fresh()
+	# Every on/off setting is somewhere on the Settings tab.
+	var shown := {"muted": true, "engine_sounds": true, "high_contrast": true, "colour_blind": true, "check_updates": true}
+	for group in garage.SETTING_GROUPS:
+		for entry in group[1]:
+			check(not shown.has(entry[0]), "%s is shown once" % entry[0])
+			shown[entry[0]] = true
+			check(state.settings.has(entry[0]) and state.settings[entry[0]] is bool, "%s is an on/off setting" % entry[0])
+	for key in state.settings:
+		if state.settings[key] is bool and key != "tour_done":
+			check(shown.has(key), "the %s setting can be changed in Settings" % key)
+	# Putting them back.
+	for key in garage.SETTINGS_RESET:
+		check(state.default_settings().has(key), "%s has a default to go back to" % key)
+	state.settings.chatty = false
+	state.settings.volume = 0.3
+	check(state.default_settings(["chatty", "volume"]) == {"chatty": true, "volume": 1.0}, "the defaults")
+	check(state.settings.chatty == false, "and asking for them changes nothing")
+	# A save with odd values in it keeps the defaults for those.
+	var file := FileAccess.open(TEST_SAVE, FileAccess.WRITE)
+	file.store_string(JSON.stringify({feet = 10, settings = {chatty = "nope", roadside = false, volume = 3,
+			ui_scale = [1], radio = 5, daily_goal = 5000}}))
+	file.close()
+	var loaded := fresh()
+	loaded.load_game()
+	check(loaded.settings.chatty == true and loaded.settings.roadside == false, "a yes/no setting of the wrong sort is ignored")
+	check(loaded.settings.volume == 1.0 and loaded.settings.ui_scale == 0.0 and loaded.settings.radio == "",
+			"so are numbers and names that aren't: %s" % [loaded.settings])
+	check(loaded.settings.daily_goal == 5000, "and good ones are kept")
+	var odd := FileAccess.open(TEST_SAVE, FileAccess.WRITE)
+	odd.store_string(JSON.stringify({feet = 10, settings = [1, 2]}))
+	odd.close()
+	var again := fresh()
+	again.load_game()
+	check(again.settings == again.default_settings(), "settings that aren't a list of settings are all the defaults")
+	_cleanup()
 
 
 func test_save_round_trip() -> void:
@@ -402,6 +452,22 @@ func test_roadside_event() -> void:
 	state.add_keys(5)
 	check(events.size() == 1, "none when they're switched off")
 	state.free()
+	# Road works slow you down for a while, then the road's clear again.
+	state = fresh()
+	state.settings.roadside = true
+	var works := []
+	state.road_works_changed.connect(func(on): works.append(on))
+	state._keys_to_works = 10
+	state.add_keys(10)
+	check(works == [true] and state.road_works == state.WORKS_KEYS, "road works start: %s" % [works])
+	var before: int = state.feet
+	state.add_keys(100)
+	var slowed: int = state.feet - before
+	check(slowed == int(100 * state.stride() * state.WORKS_PACE) or slowed == int(100 * state.stride() * state.WORKS_PACE) + 1,
+			"slow going through the works: %d" % slowed)
+	state.add_keys(state.WORKS_KEYS)
+	check(works == [true, false] and state.road_works == 0, "and then they're done: %s" % [works])
+	state.free()
 	# Some only happen at their time of year.
 	var october := {}
 	var june := {}
@@ -492,7 +558,7 @@ func test_weather() -> void:
 						check((region in scenery.MONSOON or region in scenery.MOUNTAIN_STORMS) and month in [7, 8, 9] and h + 1.0 >= 13.0,
 								"storms only on summer afternoons in the Southwest and Colorado (%s %d %d)" % [region, month, h])
 					if w == "snow":
-						check(month in [11, 12, 1, 2, 3] and region != "desert", "snow only in winter, not in the desert (%s %d)" % [region, month])
+						check((month in [11, 12, 1, 2, 3] or (region in scenery.NORTH and month in [10, 4])) and region != "desert", "snow only in winter, not in the desert (%s %d)" % [region, month])
 					if w == "heat":
 						check(region in scenery.HOT_REGIONS and month in [5, 6, 7, 8, 9], "heat only in a hot summer (%s %d)" % [region, month])
 	check(kinds.size() == 5, "every kind of weather happens sometime (%s)" % [kinds.keys()])
@@ -525,6 +591,27 @@ func test_holidays() -> void:
 		check(scenery.HOLIDAY_CHATTER.has(holiday), "chatter for %s" % holiday)
 		var on_day: Array = {winter = [12, 20], halloween = [10, 20], fourth = [7, 4]}[holiday]
 		check(scenery.holiday_banner({year = 2026, month = on_day[0], day = on_day[1]}).size() == 2, "banner for %s" % holiday)
+	# New Year's Eve: the countdown, and the first hour of the new year.
+	var eve := {year = 2026, month = 12, day = 31}
+	check(scenery.minutes_to_new_year(eve, 23.0) == 60 and scenery.minutes_to_new_year(eve, 23.5) == 30,
+			"minutes to midnight")
+	check(scenery.minutes_to_new_year(eve, 23.0 + 59.0 / 60.0) == 1, "a minute to go")
+	check(scenery.minutes_to_new_year({year = 2026, month = 12, day = 30}, 23.5) == -1, "only on the 31st")
+	check(scenery.countdown_line(60) != "" and scenery.countdown_line(1) != "" and scenery.countdown_line(7) == "",
+			"what's said, and when")
+	for minutes in scenery.COUNTDOWN:
+		check(scenery.minutes_to_new_year(eve, 24.0 - minutes / 60.0) == minutes, "%d minutes is reached" % minutes)
+	check(scenery.new_year_hour({year = 2027, month = 1, day = 1}, 0.2), "just after midnight")
+	check(not scenery.new_year_hour({year = 2027, month = 1, day = 1}, 1.5) and not scenery.new_year_hour(eve, 0.2),
+			"only the first hour of New Year's Day")
+	var state := fresh()
+	state.new_year_cheered = 2027
+	state.save_game()
+	var loaded := fresh()
+	loaded.load_game()
+	check(loaded.new_year_cheered == 2027, "the New Year cheer is saved")
+	state.free()
+	loaded.free()
 	var bridges := 0
 	for span in 400:
 		if scenery.is_bridge(span * scenery.BRIDGE_SPAN + 1.0):
@@ -534,9 +621,45 @@ func test_holidays() -> void:
 		check(prop == "sign" or ResourceLoader.exists("res://art/scenery/%s.png" % prop), "%s art" % prop)
 	check(not scenery.name_is_ground("sign66") and not scenery.name_is_ground("barn") and scenery.name_is_ground("tree"),
 			"holiday props replace trees, not signs or buildings")
+	# The seasons: fairs and ice-cream stands in farm country in the summer,
+	# kept apart, and blossom where the trees change.
+	check(scenery.fair_country("plains") and scenery.fair_country("newengland"), "fairs in farm country")
+	check(not scenery.fair_country("desert") and not scenery.fair_country("keys"), "no fairs in the desert or Keys")
+	check(scenery.blossoms("plains") and not scenery.blossoms("desert") and not scenery.blossoms("everglades"),
+			"blossom where the trees change")
+	for prop in ["fair", "ice_cream"]:
+		check(ResourceLoader.exists("res://art/scenery/%s.png" % prop), "%s art" % prop)
+		check(not scenery.name_is_ground(prop), "%s isn't swapped for another" % prop)
+	var season_of := func(month): return scenery.outdoor_season({year = 2026, month = month, day = 10})
+	check(season_of.call(4) == "spring" and season_of.call(7) == "summer" and season_of.call(10) == "autumn",
+			"seasons out of doors")
+	check(season_of.call(1) == "snow" and season_of.call(3) == "winter", "snow from December to February")
+	for season in ["spring", "summer", "autumn", "winter", "snow"]:
+		check(not scenery.SEASON_CHATTER.get(season, []).is_empty(), "chatter for %s" % season)
+	var road = scenery.new()
+	var count := func(month: int, holiday: String, region: String) -> Dictionary:
+		road._month = month
+		road._holiday = holiday
+		var found := {}
+		var last_fair := -100
+		for slot in 3000:
+			var prop: String = road._prop_at(slot, region)
+			found[prop] = found.get(prop, 0) + 1
+			if prop == "fair":
+				check(slot - last_fair > 2, "fairs are kept apart (slot %d)" % slot)
+				last_fair = slot
+		return found
+	var july: Dictionary = count.call(7, "", "plains")
+	check(july.get("fair", 0) > 10 and july.get("ice_cream", 0) > 30, "fairs and ice cream in July: %s" % [july])
+	var january: Dictionary = count.call(1, "", "plains")
+	check(not january.has("fair") and not january.has("ice_cream"), "none in January")
+	check(not count.call(7, "", "desert").has("fair"), "none in the desert")
+	check(not count.call(7, "fourth", "plains").has("ice_cream"), "the Fourth's flags instead")
 
 
 func test_garage_filter() -> void:
+	var garage_script: GDScript = load("res://scripts/garage.gd")
+	check(garage_script.STATS_PAGES[garage_script.STATS_YEAR_PAGE] == "Year", "the year in review opens the Year page")
 	var garage: GDScript = load("res://scripts/garage.gd")
 	var options: Array = garage.filter_options()
 	var gulf := 4 + Route.TRIPS.find(Route.find_trip("gulf"))
@@ -608,6 +731,47 @@ func test_road_signs() -> void:
 	check(towns.any(func(town): return town[0] == "Tropic"), "Tropic, on the way to Bryce")
 
 
+func test_camp() -> void:
+	check(Camp.wanted(true, 0.8, false, true), "asleep on the ground after dark, the buddy camps")
+	check(not Camp.wanted(true, 0.2, false, true), "but not in the daytime")
+	check(not Camp.wanted(true, 0.8, true, true) and not Camp.wanted(true, 0.8, false, false),
+			"nor afloat, nor up off the ground")
+	check(not Camp.wanted(false, 0.8, false, true), "nor while awake")
+	# Facing right: the tent behind the ride (past the companion), the buddy and the fire in front.
+	var right := Camp.layout(40.0, 72.0, 48.0, 1.0, 14.0, 112.0)
+	check(right.tent.end.x <= 40.0 - 14.0 and right.pilot.position.x >= 72.0 and right.fire.x > right.pilot.get_center().x,
+			"facing right, the tent's behind and the fire's ahead")
+	var left := Camp.layout(72.0, 40.0, 48.0, -1.0, 14.0, 112.0)
+	check(left.tent.position.x >= 72.0 + 14.0 and left.pilot.end.x <= 40.0 and left.fire.x < left.pilot.get_center().x,
+			"and the other way round facing left")
+	for camp in [right, left]:
+		check(camp.tent.position.x >= 0.0 and camp.tent.end.x <= 112.0 and camp.fire.x > 0.0 and camp.fire.x < 112.0,
+				"the camp fits in the buddy's window")
+		check(is_equal_approx(camp.tent.end.y, 48.0) and is_equal_approx(camp.pilot.end.y, 48.0), "standing on the ground")
+	var flames := Camp.flames(Vector2(50, 48), 1.3)
+	check(flames.size() == Camp.FLAME.size() and flames.all(func(f): return f[0].size() == 5), "the fire has its flames")
+
+
+func test_passport() -> void:
+	var book := Route.passport_pages()
+	check(book.size() == 2 and book[0].size() == Passport.COLUMNS * Passport.ROWS, "the passport has two pages of stamps")
+	var seen := {}
+	for code in book[0]:
+		seen[code] = true
+	check(Route.passport_full_pages(seen) == 1 and Route.passport_full_pages({}) == 0, "a page counts once every stamp on it is in")
+	for code in book[1]:
+		seen[code] = true
+	check(Route.passport_full_pages(seen) == 2 and Catalog.goal_of(Catalog.ACHIEVEMENTS.filter(func(a): return a.id == "passport_book")[0]) == 2,
+			"and the whole book once every page is")
+	var order := Passport.book_order()
+	check(order.size() == Route.all_states().size(), "a page spot for every state: %d" % order.size())
+	check(order[0] == "AL" and order.slice(order.size() - 2) == ["BC", "YT"], "states A to Z, then Canada: %s" % [order])
+	check(Passport.COLUMNS * Passport.ROWS * 2 >= order.size(), "they all fit on two pages")
+	var days := Passport.first_days({"2026-12-02": {stops = ["tulsa"]}, "2026-12-01": {stops = ["chicago", "joplin"]}})
+	check(days == {IL = "2026-12-01", MO = "2026-12-01", OK = "2026-12-02"}, "the first day in each state: %s" % [days])
+	check(Passport._stamp_date("2026-12-07") == "7 DEC 2026" and Passport._stamp_date("") == "ADMITTED", "stamp dates")
+
+
 func test_states() -> void:
 	var state := fresh()
 	for id in ["states_5", "states_10", "states_20", "states_all"]:
@@ -675,11 +839,17 @@ func test_stop_card() -> void:
 	var text: String = card.summary()
 	check(text.contains("Portland, ME") and text.contains("Lobster Boat"), "the card names the stop and its unlocks")
 	check(text.contains("Next stop: Freeport, ME, 16 miles") and text.contains("US 1"), "the card shows the road on to the next stop")
-	var trip_end: Dictionary = Route.find("lincoln_park")
-	card.fill(trip_end, [], Route.after("lincoln"))
-	check(card.summary().contains("End of Lincoln Highway!") and card.summary().contains("Next: Route 66"),
+	var trip_end: Dictionary = Route.find("kipahulu")
+	card.fill(trip_end, [], Route.after("hana"))
+	check(card.summary().contains("End of Road to Hana!") and card.summary().contains("Next: Icefields Parkway"),
 			"at the end of a trip the card names the next trip")
-	card.fill(trip_end, [], Route.after("lincoln"), {miles = 645, days = 12, postcards = [5, 5], souvenirs = [4, 6]})
+	card.fill(Route.find("jasper"), [], Route.after("icefields"))
+	check(card.summary().contains("End of Icefields Parkway!") and card.summary().contains("Next: Death Valley to Yosemite"),
+			"the Icefields Parkway leads on to the Sierra")
+	card.fill(Route.find("yosemite_valley"), [], Route.after("sierra"))
+	check(card.summary().contains("End of Death Valley to Yosemite!") and card.summary().contains("Next: Route 66"),
+			"and after the last trip, Route 66 again")
+	card.fill(trip_end, [], Route.after("hana"), {miles = 645, days = 12, postcards = [5, 5], souvenirs = [4, 6]})
 	check(card.summary().contains("645 miles in 12 days · 5 of 5 postcards · 4 of 6 souvenirs") and card.summary().contains("Choose another trip"),
 			"the end-of-trip card sums up the trip: %s" % card.summary())
 	card.fill(Route.find("philadelphia"), [])
@@ -717,6 +887,30 @@ func test_change_trip() -> void:
 	state.change_trip("route66")
 	check(state.trip_id == "gulf", "so it can't be swapped any more")
 	state.free()
+
+
+func test_key_calendar() -> void:
+	var calendar = load("res://scripts/garage.gd").KeyCalendar  # loaded late: it needs the autoloads
+	var state: Node = root.get_node("GameState")
+	var saved_history: Dictionary = state.history.duplicate()
+	var saved_goals: Dictionary = state.goal_days.duplicate()
+	var saved_goal: int = state.settings.daily_goal
+	# Thursday 17 December 2026: its week is the last column, Monday on top.
+	check(calendar.day_at(calendar.WEEKS - 1, 3, "2026-12-17") == "2026-12-17", "today is in the last week, on its weekday")
+	check(calendar.day_at(calendar.WEEKS - 1, 0, "2026-12-17") == "2026-12-14", "each week starts on a Monday")
+	check(calendar.day_at(0, 0, "2026-12-17") == "2025-12-15", "and the calendar goes back a year")
+	check(calendar.day_at(calendar.WEEKS - 1, 6, "2026-12-20") == "2026-12-20", "a Sunday is the bottom of its week")
+	state.history = {"2026-12-01": 100, "2026-12-02": 900, "2026-12-03": 1500, "2026-12-04": 2500}
+	state.goal_days = {"2026-12-04": true}
+	state.settings.daily_goal = 2000
+	check([calendar.level("2026-11-30"), calendar.level("2026-12-01"), calendar.level("2026-12-02"),
+			calendar.level("2026-12-03"), calendar.level("2026-12-04")] == [0, 1, 2, 3, 4], "greener the more you type, full on the goal")
+	var text: String = calendar.summary("2026-12-17")
+	check(text.contains("4 days typed") and text.contains("1 day on goal") and text.contains("longest streak 3 days"),
+			"the calendar sums up the year: %s" % text)
+	state.history = saved_history
+	state.goal_days = saved_goals
+	state.settings.daily_goal = saved_goal
 
 
 func test_journal() -> void:
@@ -924,6 +1118,28 @@ func test_catalog_unique() -> void:
 			check(not names.has(item.name), "%s name %s is used once" % [slot, item.name])
 			ids[item.id] = true
 			names[item.name] = true
+	# The lookups kept by id agree with a search through the lists.
+	for slot in catalog.SLOTS:
+		for item in catalog.SLOTS[slot]:
+			check(catalog.find_any(item.id) == item, "find_any finds %s" % item.id)
+			var from := {}
+			for ach in catalog.ACHIEVEMENTS:
+				if ach.get("item", "") == item.id:
+					from = ach
+					break
+			check(catalog.achievement_for(item.id) == from, "achievement_for %s" % item.id)
+			var stop := {}
+			for trip in Route.TRIPS:
+				for each in trip.stops:
+					if stop.is_empty() and item.id in each.rewards:
+						stop = each
+			check(Route.stop_for(item.id) == stop, "stop_for %s" % item.id)
+	for level in catalog.ENGINE_LEVELS:
+		check(catalog.find_any(level.id) == level, "find_any finds %s" % level.id)
+	check(catalog.find_any("no_such_thing").is_empty(), "find_any of nothing")
+	for trip in Route.TRIPS:
+		for each in trip.stops:
+			check(Route.trip_of(each).id == trip.id, "%s is on %s" % [each.id, trip.id])
 
 
 ## Seated in a ride, things in the front hand are held up over its side, and
@@ -1110,8 +1326,117 @@ func test_card_maps() -> void:
 
 ## The garage room: every souvenir has a spot of its own, every vehicle a
 ## bay, and nothing sits on top of anything else.
+func test_saved_postcard() -> void:
+	var garage: GDScript = load("res://scripts/garage.gd")
+	var lines: Array = garage.SavedPostcard.wrapped("Dear you, greetings from Lone Pine! Wish you were here.", UiTheme.FONT, 11, 120.0)
+	check(lines.size() > 1 and " ".join(lines) == "Dear you, greetings from Lone Pine! Wish you were here.",
+			"the note on the back wraps without losing a word: %s" % [lines])
+	var face: Vector2 = garage.SavedPostcard.face_size()
+	check(garage.SavedPostcard.card_size().x > face.x * 2.0 and garage.SavedPostcard.card_size().y > face.y,
+			"the saved postcard has room for its front and its back")
+
+
+func test_trip_page() -> void:
+	var garage: GDScript = load("res://scripts/garage.gd")
+	var state := fresh()
+	# A drive of the Sierra trip over three days, with a photo on it, a
+	# dish at Bishop and a roadrunner met on the way.
+	state.history = {"2026-12-01": 900, "2026-12-02": 4000, "2026-12-03": 1200, "2026-12-09": 7777}
+	state.typing = {"2026-12-02": {keys = 4000, secs = 600.0, best = 71}, "2026-12-09": {keys = 7777, secs = 900.0, best = 99}}
+	state.photos = [{file = "/nowhere/a.png", day = "2026-12-02", time = "", trip = "Death Valley to Yosemite", place = "", caption = ""},
+			{file = "/nowhere/b.png", day = "2026-12-09", time = "", trip = "Death Valley to Yosemite", place = "", caption = ""},
+			{file = "/nowhere/c.png", day = "2026-12-02", time = "", trip = "Route 66", place = "", caption = ""}]
+	var run := {trip = "sierra", drive = 1, began = "2026-12-01", ended = "2026-12-03", days = 3, best_day = "2026-12-02",
+			best_miles = 210, ride = "buggy", postcards = ["badwater"], souvenirs = [], unlocked = ["pet_roadrunner", "paint_dunes"],
+			part = [], dishes = ["sheepherder_bread"]}
+	var facts: Dictionary = state.run_page(run)
+	check(facts.keys == 6100, "keys typed on the drive's days: %d" % facts.keys)
+	check(facts.wpm == 71, "the best typing speed on them: %d" % facts.wpm)
+	check(facts.photos.size() == 1 and facts.photos[0].file == "/nowhere/a.png", "only the drive's own photos")
+	check(facts.pets == ["pet_roadrunner"], "the companion met: %s" % [facts.pets])
+	check(facts.miles == Route.find_trip("sierra").stops[-1].miles, "the whole trip's miles")
+	var lines: Array = garage.TripPage.lines(run, facts)
+	var said := {}
+	for line in lines:
+		said[line[0]] = line[1]
+	check(said.get("Met", "") == "Roadrunner" and said.get("Ate", "").contains("sheepherder"), "who you met and what you ate: %s" % [lines])
+	check(said.get("Typed", "").contains("6,100") and said.get("Typed", "").contains("71"), "your typing: %s" % said.get("Typed", ""))
+	check(said.get("Mostly by", "") == "Dune Buggy", "the ride: %s" % said.get("Mostly by", ""))
+	check(lines.size() * 22 + 92 < 270, "the facts fit above the photos: %d lines" % lines.size())
+	# Your own stretch of a trip: its own miles, and named for its ends.
+	var stops: Array = Route.find_trip("sierra").stops
+	var part := run.duplicate()
+	part.part = [stops[2].id, stops[5].id]
+	check(state.run_page(part).miles == stops[5].miles - stops[2].miles, "a part trip's miles")
+	check(garage.TripPage.run_title(part).begins_with("Your own trip, %s" % stops[2].name), garage.TripPage.run_title(part))
+	part.part = [stops[-1].id, stops[0].id]
+	check(garage.TripPage.run_title(part) == "Drive 1, backwards", garage.TripPage.run_title(part))
+	# Dishes eaten on the drive are kept with it, and saved.
+	state.trip_id = "sierra"
+	state._eat_at(Route.find("bishop"), "2026-12-02")
+	check("sheepherder_bread" in state.trip_run.dishes, "the drive remembers the dish")
+	state.save_game()
+	var loaded := fresh()
+	loaded.load_game()
+	check("sheepherder_bread" in loaded.trip_run.dishes, "and so does the save")
+	state.free()
+	loaded.free()
+
+
 func test_garage_room() -> void:
 	var room: GDScript = load("res://scripts/garage_room.gd")
+	# The wall map is quick to draw: long roads thinned to a point every
+	# so often (keeping their ends), and dots worked out once.
+	var long := PackedVector2Array()
+	for i in 1000:
+		long.append(Vector2(i * 0.1, sin(i * 0.01) * 20.0))
+	var thin: PackedVector2Array = room.thinned(long)
+	check(thin.size() < 200 and thin[0] == long[0] and thin[-1] == long[-1], "a thinned road keeps its ends: %d points" % thin.size())
+	for i in range(1, thin.size() - 1):
+		check(thin[i].distance_to(thin[i - 1]) >= 0.8 - 0.001, "thinned points are apart")
+	var dotted := UsMap.dots_along(PackedVector2Array([Vector2.ZERO, Vector2(10, 0), Vector2(10, 10)]), 4.5)
+	check(dotted.size() == 5 and dotted[0] == Vector2.ZERO and dotted[2].distance_to(Vector2(9, 0)) < 0.01
+			and dotted[3].distance_to(Vector2(10, 3.5)) < 0.01, "dots every 4.5 along the road, round corners: %s" % [dotted])
+	for trip in Route.TRIPS:
+		check(room.trip_line(trip).size() >= 2, "%s is on the wall map" % trip.id)
+	# The Christmas tree's lights are on the tree, and it stands clear of
+	# the bench's leg and the parking spot.
+	var tree_h: float = room.TREE_HEIGHT
+	for at in room.tree_lights():
+		var tier_half: float = 0.42 * at.y * tree_h
+		check(absf(at.x * tree_h) <= tier_half + 0.5 and at.y > 0.0 and at.y < 0.95, "a light on the tree: %s" % at)
+	check(room.TREE_AT.x + 0.42 * tree_h < room.BENCH.position.x + 10.0, "the tree stands clear of the bench's leg")
+	# A rainy day: left standing, your buddy potters off to the window.
+	OS.set_environment("DESKTOP_BUDDY_WEATHER", "rain")
+	var potter: Control = room.new()
+	potter.set_walker(Control.new())
+	potter._potter_tick(1.0)
+	check(potter._pottering == -1, "no pottering straight away")
+	potter._potter_tick(room.POTTER_AFTER)
+	check(potter._pottering == 0 and potter._walk_to == room.POTTERING[0][0], "then off to the window")
+	potter._walk_x = potter._walk_to
+	potter._potter_tick(0.1)
+	check(potter._potter_line == "*watches the rain run down the glass*", "watching the rain: %s" % potter._potter_line)
+	potter.walk_to(500.0)
+	check(potter._potter_line == "" and potter._pottering == -1, "walking somewhere else stops the pottering")
+	check(room.potter_line(0, "snow") == "*watches the snow come down*" and room.potter_line(1, "rain").begins_with("*"),
+			"what they say depends on the weather")
+	var wash := -1
+	for i in room.POTTERING.size():
+		if room.POTTERING[i][1] == "wash":
+			wash = i
+	check(wash > 0 and room.potter_line(wash, "rain", "buggy") == "*gives the dune buggy a good wash*",
+			"washing the ride: %s" % room.potter_line(maxi(wash, 0), "rain", "buggy"))
+	check(room.potter_line(wash, "rain", "feet") == "*mops up the drips from the roof*", "nothing to wash on foot")
+	for vehicle in Catalog.VEHICLES:
+		var said: String = room.potter_line(wash, "rain", vehicle.id)
+		check(UiTheme.FONT.get_string_size(said, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x < room.DESIGN.x - 40.0,
+				"the wash line fits for %s" % vehicle.id)
+	OS.set_environment("DESKTOP_BUDDY_WEATHER", "clear")
+	potter._potter_tick(room.POTTER_AFTER * 2.0)
+	check(potter._pottering == -1, "no pottering on a dry day")
+	OS.unset_environment("DESKTOP_BUDDY_WEATHER")
+	potter.queue_free()
 	var places: Array = room.souvenir_places()
 	var souvenirs: Array = Souvenirs.reachable()
 	check(places.size() == souvenirs.size(), "a spot for each of the %d souvenirs (%d)" % [souvenirs.size(), places.size()])
@@ -1129,13 +1454,22 @@ func test_garage_room() -> void:
 	var rides: Array = room.choices()
 	check(rides.size() == Catalog.VEHICLES.size(), "the picker has a spot for every ride")
 	var cells_apart := true
-	for i in rides.size():
-		var cell: Rect2 = room.picker_cell(i)
-		cells_apart = cells_apart and room.PICKER.encloses(cell) and not cell.intersects(room.picker_close()) \
-				and not cell.intersects(room.picker_more())
-		for j in i:
-			cells_apart = cells_apart and not cell.intersects(room.picker_cell(j))
-	check(cells_apart, "the picker's spots fit inside it, apart, clear of its close button")
+	var paged := []
+	for page in room.picker_pages():
+		var on_page: Array = room.picker_range(page)
+		paged.append_array(on_page)
+		check(on_page.size() <= room.PICKER_PAGE, "page %d holds at most a page of rides" % page)
+		for i in on_page:
+			var cell: Rect2 = room.picker_cell(i)
+			cells_apart = cells_apart and room.PICKER.encloses(cell) and not cell.intersects(room.picker_close()) \
+					and not cell.intersects(room.picker_more()) and not cell.intersects(room.picker_turn(-1)) \
+					and not cell.intersects(room.picker_turn(1))
+			for j in on_page:
+				cells_apart = cells_apart and (j >= i or not cell.intersects(room.picker_cell(j)))
+	check(paged == range(rides.size()), "the picker's pages show every ride once, in order")
+	check(cells_apart, "the picker's spots fit inside it, apart, clear of its buttons")
+	check(not room.picker_turn(-1).intersects(room.picker_turn(1)) and not room.picker_turn(1).intersects(room.picker_more()),
+			"the page buttons sit apart, beside the button to every vehicle")
 	check(whole.encloses(room.PICKER.grow(9)) and room.PICKER.encloses(room.picker_more()), "the picker fits in the garage")
 	for part in room.DECOR_AREAS:
 		var area: Rect2 = room.DECOR_AREAS[part]
@@ -1205,6 +1539,19 @@ func test_volume_setting() -> void:
 	loaded.free()
 
 
+func test_scrapbook() -> void:
+	var photos := []
+	for trip in ["Route 66", "Route 66", "Route 66", "Road to Hana", "Route 66"]:
+		photos.append({file = "/p.png", trip = trip, place = "At Paia, HI", day = "2026-12-15"})
+	var pages := Scrapbook.pages_for(photos)
+	check(pages.size() == 5 and pages[0].get("title", false), "a title page, then the photos' pages")
+	check(pages[1].first and pages[1].photos.size() == Scrapbook.PER_PAGE, "a trip's first page is full before the next")
+	check(not pages[2].first and pages[2].trip == "Route 66", "a trip's later page carries on under it")
+	check(pages[3].first and pages[3].trip == "Road to Hana", "a new trip starts a new page")
+	check(pages[4].first and pages[4].trip == "Route 66", "back on an earlier trip starts a page again")
+	check(Scrapbook.pages_for([]).size() == 1, "an empty album is just the title page")
+
+
 func test_photos() -> void:
 	# Loaded here, not named: Photo uses the GameState autoload, which a test script can't see when it's compiled.
 	var Photo: GDScript = load("res://scripts/photo.gd")
@@ -1234,6 +1581,21 @@ func test_photos() -> void:
 	var loaded := fresh()
 	loaded.load_game()
 	check(loaded.photos == state.photos, "photos are saved")
+	state.set_photo_caption("/photos/5.png", "  Our first stop!  ")
+	state.save_game()
+	loaded = fresh()
+	loaded.load_game()
+	check(loaded.photos[2].caption == "Our first stop!", "a photo's caption is kept, trimmed")
+	state.set_photo_caption("/photos/5.png", "x".repeat(200))
+	check(state.photos[2].caption.length() == state.CAPTION_LENGTH, "and cut to length")
+	var stick_pages := Scrapbook.pages_for([{file = "a", trip = "Route 66"}, {file = "b", trip = "Route 66"},
+			{file = "c", trip = "Route 66"}, {file = "d", trip = "Road to Hana"}])
+	var found := {}
+	for mark in Souvenirs.marks(Route.TRIPS[0]):
+		found[mark[1]] = true
+	var stuck := Scrapbook.stickers_for(stick_pages, found)
+	check(stuck.get(1, []).size() == 2 and stuck.get(2, []).size() == 2 and not stuck.has(3),
+			"each trip's pages get two of its souvenirs as stickers, and other trips' pages none")
 	state.free()
 	loaded.free()
 
@@ -1258,6 +1620,19 @@ func test_weekly() -> void:
 		kinds[picked.kind] = true
 		week = _game_state.shift_day(week, 7)
 	check(kinds.size() == Weekly.KINDS.size(), "every kind of challenge comes up: %s" % [kinds.keys()])
+	# Each season names its weeks, and has an award with a paint.
+	check(Weekly.season_of("2026-04-06") == "spring" and Weekly.season_of("2026-07-13") == "summer"
+			and Weekly.season_of("2026-10-05") == "autumn" and Weekly.season_of("2026-12-14") == "winter", "the weeks' seasons")
+	check(Weekly.pick("2026-04-06", 2500).name == "Petal Sprint" and Weekly.pick("2026-12-14", 2500).name == "Snow Day",
+			"a challenge is named for its season")
+	var scenery: GDScript = load("res://scripts/scenery.gd")
+	for month in range(1, 13):
+		check(Weekly.season_of("2026-%02d-01" % month) == scenery.season(month), "month %d is in the same season as outdoors" % month)
+	for season in Weekly.SEASONS:
+		var award: Dictionary = Catalog.achievement_for(Weekly.SEASONS[season].paint)
+		check(award.get("stat", "") == "weeks_" + season, "%s's paint is won by a week in %s" % [season, season])
+	check(Weekly.done_in("winter", {"2026-12-14": true, "2027-01-04": true, "2026-07-13": true}) == 2, "weeks done each season")
+
 	# Progress counts only the days of the week.
 	var history := {"2026-12-13": 9000, "2026-12-14": 3000, "2026-12-15": 400, "2026-12-16": 6000, "2026-12-21": 9000}
 	var goals := {"2026-12-13": true, "2026-12-14": true, "2026-12-16": true}
@@ -1398,6 +1773,9 @@ func test_companions() -> void:
 		if item.kind == "":
 			continue
 		check(not Route.stop_for(item.id).is_empty(), "%s is found at a stop" % item.id)
+		check(Companion.VOICES.has(item.kind), "%s has a voice" % item.kind)
+		var sound: String = Companion.VOICES.get(item.kind, ["", ""])[1]
+		check(("\t\t%s = func" % sound) in FileAccess.get_file_as_string("res://scripts/sfx.gd"), "%s's %s sound is made" % [item.kind, sound])
 		for pose in ["sit", "sleep"] + range(Buddy.PET_RUN_FRAMES).map(func(i): return "run%d" % i):
 			check(ResourceLoader.exists("res://art/pets/%s_%s.png" % [item.kind, pose]), "%s has a %s picture" % [item.kind, pose])
 	_cleanup()
@@ -1409,6 +1787,135 @@ func test_companions() -> void:
 	var loaded := fresh()
 	loaded.load_game()
 	check(loaded.loadout.pet == "pet_dog", "and stays with you: %s" % [loaded.loadout])
+	# Your friendship grows with the miles, and is kept.
+	check(Companion.level_for(0) == 0 and Companion.level_for(50 * Route.FEET_PER_MILE) == 1
+			and Companion.level_for(5000 * Route.FEET_PER_MILE) == Companion.LEVELS.size() - 1, "friendship levels by the miles")
+	var befriended := []
+	state.companion_befriended.connect(func(pet, level): befriended.append([pet.id, level]))
+	var had: int = state.feet_with("pet_dog")
+	state.add_feet(60 * Route.FEET_PER_MILE)
+	check(state.feet_with("pet_dog") == had + 60 * Route.FEET_PER_MILE, "the dog's miles count up with yours")
+	check(befriended.has(["pet_dog", 1]), "and it's your pal after 50: %s" % [befriended])
+	check(state.feet_with("pet_cat") == 0, "not the cat's, who stayed home")
+	# The bowl empties as you drive, and fills when you click it.
+	state.fill_bowl()
+	check(is_equal_approx(state.bowl_level(), 1.0), "a filled bowl is full")
+	state.add_feet(int(state.settings.daily_goal * state.stride() / 2.0))
+	check(state.bowl_level() > 0.4 and state.bowl_level() < 0.6, "half a day's goal later it's half empty: %s" % state.bowl_level())
+	state.add_feet(int(state.settings.daily_goal * state.stride()))
+	check(state.bowl_level() == 0.0, "and then empty")
+	state.save_game()
+	var reloaded := fresh()
+	reloaded.load_game()
+	check(reloaded.feet_with("pet_dog") == state.feet_with("pet_dog"), "the miles together are saved")
+	check(reloaded.bowl_level() == 0.0, "and so is the empty bowl")
+	reloaded.free()
+	# Every diner dish is served at a big stop, once each, and has its picture;
+	# reaching the stop has your buddy try it, and it's kept.
+	var served := {}
+	for dish in Diners.all():
+		var stop := Route.find(dish.stop)
+		check(not stop.is_empty() and stop.get("major", false), "%s is served at a big stop" % dish.id)
+		check(not served.has(dish.stop), "one dish at %s" % dish.stop)
+		served[dish.stop] = true
+		check(ResourceLoader.exists("res://art/food/%s.png" % dish.id), "%s has a picture" % dish.id)
+	for trip in Route.TRIPS:
+		check(Diners.all().any(func(dish): return Route.trip_of(Route.find(dish.stop)).id == trip.id), "%s has a diner" % trip.id)
+	var eaten := []
+	state.dish_eaten.connect(func(dish, first): eaten.append([dish.id, first]))
+	state.add_feet(Route.feet_at(Route.find("albuquerque")) - state.trip_at + 5)
+	check(eaten.has(["green_chile_stew", true]), "green chile stew in Albuquerque: %s" % [eaten])
+	check(state.dishes.has("green_chile_stew"), "and it's on the menu")
+	# Typing challenges: type enough in time, or keep going without stopping.
+	var ended := []
+	state.challenge_ended.connect(func(id, won): ended.append([id, won]))
+	var boost_before: int = state.boost_keys
+	state.start_challenge("hill", 0.0)
+	state._challenge_keys(60, 5.0)
+	check(not state.challenge.is_empty() and is_equal_approx(state.challenge_progress(5.0), 0.5), "halfway up the hill")
+	state._challenge_keys(70, 10.0)
+	check(ended.back() == ["hill", true] and state.challenge.is_empty(), "over the top: %s" % [ended])
+	check(state.boost_keys == boost_before + Challenges.REWARD_KEYS and state.stats.challenges == 1, "and the next keys count double")
+	# Set for your typing speed: more keys for a fast typist, fewer for a
+	# slow one, the same with no speed known yet, and never for keep-going.
+	check(Challenges.keys_for("hill", 0) == 120, "the usual keys with no speed known")
+	check(Challenges.keys_for("hill", 100) > 200 and Challenges.keys_for("hill", 25) < 100,
+			"more for a fast typist, fewer for a slow one: %d, %d" % [Challenges.keys_for("hill", 100), Challenges.keys_for("hill", 25)])
+	check(Challenges.keys_for("hill", 1000) <= 120 * Challenges.SCALE.y and Challenges.keys_for("hill", 1) >= 120 * Challenges.SCALE.x - 10,
+			"but within bounds")
+	check(Challenges.keys_for("tunnel", 90) == 0, "keep-going challenges have no keys")
+	for id in Challenges.ALL:
+		for wpm in [0, 20, 46, 80, 140]:
+			var keys := Challenges.keys_for(id, wpm)
+			var it: Dictionary = Challenges.ALL[id]
+			check(it.keys == 0 or wpm == 0 or (keys % 10 == 0 and (float(keys) / it.seconds <= wpm * 5.0 / 60.0
+					or keys <= it.keys * Challenges.SCALE.x)),
+					"%s at %d wpm can be won: %d keys" % [id, wpm, keys])
+	check(Challenges.text("hill", 200).begins_with("200 keys"), Challenges.text("hill", 200))
+	# A practice run: asked for, not counted towards the day, and just for fun.
+	var on_today: int = state._challenges_on.get(state.today(), 0)
+	var boost_now: int = state.boost_keys
+	var wins: int = state.stats.challenges
+	check(state.start_practice(0.0) and state.challenge.practice and state.challenge.keys > 0, "a practice run starts")
+	check(not state.start_practice(0.0), "but not over another")
+	state._challenge_keys(state.challenge.keys, 1.0)
+	check(state.challenge.is_empty() and state.last_practice and ended.back()[1], "and can be won")
+	check(state.boost_keys == boost_now and state.stats.challenges == wins and state._challenges_on.get(state.today(), 0) == on_today,
+			"without double keys, awards or using up the day's challenges")
+	state.start_challenge("storm", 0.0)
+	state._challenge_keys(100, 10.0)
+	state.update_challenge(61.0)
+	check(ended.back() == ["storm", false] and state.stats.challenges == 1, "too slow for the storm")
+	state.start_challenge("tunnel", 0.0)
+	for t in range(1, 41, 2):
+		state._challenge_keys(5, float(t))
+	state.update_challenge(41.0)
+	check(ended.back() == ["tunnel", true], "through the tunnel without stopping: %s" % [ended])
+	state.start_challenge("tunnel", 0.0)
+	state._challenge_keys(5, 1.0)
+	state.update_challenge(5.0)
+	check(ended.back() == ["tunnel", false], "stalled in the tunnel")
+	# Paused, a challenge waits; switched off, it's called off.
+	var count_before := ended.size()
+	state.start_challenge("tunnel", state._now())
+	var ends: float = state.challenge.ends
+	state.settings.paused = true
+	state._autosave_timer = 0.0
+	state._process(5.0)
+	check(not state.challenge.is_empty() and is_equal_approx(state.challenge.ends, ends + 5.0),
+			"a paused challenge waits")
+	state.settings.paused = false
+	state.set_setting("challenges", false)
+	check(state.challenge.is_empty() and ended.size() == count_before, "switched off, it's called off quietly")
+	state.set_setting("challenges", true)
+	for id in Challenges.ALL:
+		check(Challenges.text(id).length() > 10 and Challenges.ALL[id].seconds > 0, "%s says what to do" % id)
+	# The year in review is due at the turn of the year, for a year you drove in.
+	var year := int(state.today().left(4))
+	check(state.review_due("%d-12-27" % year) == year, "the year in review is due after Christmas")
+	check(state.review_due("%d-01-03" % (year + 1)) == year, "and into the new year")
+	check(state.review_due("%d-06-10" % year) == 0, "but not in June")
+	check(state.review_due("%d-12-27" % (year - 5)) == 0, "nor for a year you didn't drive in")
+	# Every companion has a trick, a head to wear things on in each picture,
+	# and its moves all take time.
+	for item in catalog.PETS:
+		if item.kind == "":
+			continue
+		var trick: Dictionary = Companion.trick(item.kind)
+		check(Companion.TRICKS.has(item.kind) and Companion.MOVE_TIME.has(trick.move), "%s has a trick" % item.kind)
+		for pose in ["sit", "sleep"] + range(Buddy.PET_RUN_FRAMES).map(func(i): return "run%d" % i):
+			check(CompanionAnchors.HEADS.has("%s_%s" % [item.kind, pose]), "%s's head is known in its %s picture" % [item.kind, pose])
+		for region in Scenery.REGIONS:
+			var it: Dictionary = Companion.reaction(item.kind, region)
+			check(Companion.MOVE_TIME.has(it.move) and it.text != "", "%s takes to %s" % [item.kind, region])
+	for kind in Companion.LOVES:
+		for region in Companion.LOVES[kind][0]:
+			check(Scenery.REGIONS.has(region), "%s loves a real place: %s" % [kind, region])
+	for move in Companion.MOVE_TIME:
+		for p in [0.0, 0.5, 1.0]:
+			var shape: Dictionary = Companion.shape(move, p)
+			check(shape.sink >= 0.0 and shape.sink <= 1.0, "%s's shape at %s" % [move, p])
+		check(Companion.shape(move, 1.0).sink == 0.0 and Companion.shape(move, 0.0).sink == 0.0, "%s starts and ends above ground" % move)
 	state.free()
 	loaded.free()
 	_cleanup()
@@ -1435,8 +1942,22 @@ func test_radio() -> void:
 	check(seen[0] == "local" and seen.back() == "" and seen.size() == songs.STATIONS.size() + 2, "the dial goes round")
 	# Songs: the same seed gives the same song, another seed another, and each
 	# is a sensible length and never silent.
+	# (Made side by side on threads, as the radio does on a worker thread, to
+	# keep the tests quick.)
+	var jobs := []
 	for station in songs.STATIONS:
-		var song: PackedByteArray = songs.song(station, 7)
+		jobs.append([station, 7])
+	jobs.append([songs.find("waltz"), 7])
+	jobs.append([songs.find("waltz"), 8])
+	var threads := []
+	for job in jobs:
+		var thread := Thread.new()
+		thread.start(songs.song.bind(job[0], job[1]))
+		threads.append(thread)
+	var made := threads.map(func(thread): return thread.wait_to_finish())
+	for n in songs.STATIONS.size():
+		var station: Dictionary = songs.STATIONS[n]
+		var song: PackedByteArray = made[n]
 		var seconds: float = song.size() / 2.0 / songs.RATE
 		check(seconds > 20.0 and seconds < 70.0, "%s plays for %.0f s" % [station.id, seconds])
 		var loud := 0
@@ -1444,8 +1965,8 @@ func test_radio() -> void:
 			loud = maxi(loud, absi(song.decode_s16(i)))
 		check(loud > 5000, "%s isn't silent" % station.id)
 		if station.id == "waltz":
-			check(songs.song(station, 7) == song, "the same seed, the same song")
-			check(songs.song(station, 8) != song, "another seed, another song")
+			check(made[-2] == song, "the same seed, the same song")
+			check(made[-1] != song, "another seed, another song")
 	# The setting is saved, and a station that's gone is switched off.
 	_cleanup()
 	var state := fresh()

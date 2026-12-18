@@ -174,7 +174,7 @@ const PACIFIC_COAST := [
 	{id = "monterey", name = "Monterey", state = "CA", miles = 325, lat = 36.593, lon = -121.877,
 		region = "pacific", sight = "Sea otters floating in the kelp", via = [[36.316, -121.891], [36.48, -121.937], [36.515, -121.937], [36.542, -121.908], [36.574, -121.913]],
 		roads = [["CA 1", 0.5]],
-		rewards = ["hat_sailor"]},
+		rewards = ["hat_sailor", "pet_otter"]},
 	{id = "santa_cruz", name = "Santa Cruz", state = "CA", miles = 367, lat = 36.972, lon = -122.035,
 		region = "pacific", sight = "A seaside boardwalk with a wooden roller coaster", via = [[36.647, -121.816], [36.754, -121.766], [36.818, -121.786], [36.831, -121.771], [36.894, -121.774],
 			[36.975, -121.886], [36.989, -122.02]],
@@ -682,7 +682,7 @@ const GULF_COAST := [
 		rewards = ["paint_mango"]},
 	{id = "everglades", name = "Everglades City", state = "FL", miles = 925, lat = 25.91, lon = -81.364, major = true,
 		region = "everglades", sight = "Airboats skimming over the river of grass", via = [[25.989, -81.585]], roads = [["US 41", 0.5]],
-		rewards = ["airboat"]},
+		rewards = ["airboat", "pet_gator"]},
 	{id = "miami", name = "Miami", state = "FL", miles = 1001, lat = 25.766, lon = -80.201, major = true,
 		region = "gulf", sight = "Pastel hotels and neon on Ocean Drive", via = [[25.878, -81.237], [25.845, -80.921], [25.762, -80.827]], roads = [["US 41", 0.5]],
 		rewards = ["paint_artdeco", "decal_palm"]},
@@ -1209,7 +1209,7 @@ const PIONEER := [
 		rewards = ["paint_windlass"]},
 	{id = "chimney_rock", name = "Chimney Rock", state = "NE", miles = 650, lat = 41.721, lon = -103.341, major = true,
 		region = "trail", sight = "A spire of rock 300 feet tall, the landmark every pioneer wrote home about", via = [[41.328, -102.132], [41.496, -102.61], [41.559, -102.737], [41.683, -103.092], [41.671, -103.204]], roads = [["US 26", 0.49]],
-		rewards = ["wagon", "decal_chimney"]},
+		rewards = ["wagon", "decal_chimney", "pet_prairiedog"]},
 	{id = "scotts_bluff", name = "Scotts Bluff", state = "NE", miles = 669, lat = 41.82, lon = -103.631, major = true,
 		region = "trail", sight = "Bluffs towering over Mitchell Pass, with the old ruts running through it", roads = [["NE 92", 0.46]],
 		rewards = ["paint_mitchellpass"]},
@@ -1331,7 +1331,7 @@ const BIG_SKY := [
 		rewards = ["hat_bison", "paint_lowerfalls"]},
 	{id = "tower", name = "Tower-Roosevelt", state = "WY", miles = 157, lat = 44.915, lon = -110.414,
 		region = "bigsky", sight = "Bison herds out in the Lamar Valley, and wolves if you're lucky", via = [[44.769, -110.455], [44.839, -110.442], [44.874, -110.382]], roads = [["Grand Loop Road", 0.5]],
-		rewards = ["paint_lamar"]},
+		rewards = ["paint_lamar", "pet_bison"]},
 	{id = "mammoth", name = "Mammoth Hot Springs", state = "WY", miles = 175, lat = 44.976, lon = -110.702, major = true,
 		region = "geysers", sight = "Terraces of white travertine stepping down the hill like a waterfall turned to stone", via = [[44.958, -110.486], [44.941, -110.633]],
 		roads = [["Grand Loop Road", 0.49]],
@@ -1389,7 +1389,7 @@ const ATLANTIC := [
 		region = "outerbanks", sight = "The tallest brick lighthouse in America, black-and-white striped, at the edge of the Graveyard of the Atlantic", rewards = []},
 	{id = "rodanthe", name = "Rodanthe", state = "NC", miles = 23, lat = 35.594, lon = -75.468,
 		region = "outerbanks", sight = "A village strung along the thin strip of sand between the ocean and Pamlico Sound", via = [[35.406, -75.489]], roads = [["NC 12", 0.5]],
-		rewards = ["paint_peaisland"]},
+		rewards = ["paint_peaisland", "pet_pelican"]},
 	{id = "bodie_island", name = "Bodie Island", state = "NC", miles = 40, lat = 35.829, lon = -75.558,
 		region = "outerbanks", sight = "A lighthouse in bold black and white bands over the marshes", via = [[35.716, -75.493], [35.78, -75.545]], roads = [["NC 12", 0.5]],
 		rewards = ["decal_kite", "paint_bodie"]},
@@ -1610,6 +1610,306 @@ const LINCOLN := [
 		rewards = ["paint_landsend"]},
 ]
 
+const ALASKA := [
+	{id = "dawson_creek", name = "Dawson Creek", state = "BC", miles = 0, lat = 55.761, lon = -120.235, major = true,
+		region = "peace", sight = "Mile 0 of the Alaska Highway, a white post in the middle of town in the Peace River country",
+		rewards = []},
+	{id = "fort_st_john", name = "Fort St. John", state = "BC", miles = 46, lat = 56.242, lon = -120.86,
+		region = "peace", sight = "Mile 47, an old fur-trading post on the Peace River, the oldest town in British Columbia", via = [[55.871, -120.417], [55.954, -120.612], [56.089, -120.647], [56.108, -120.632], [56.132, -120.671],
+			[56.214, -120.712]],
+		roads = [["BC 97", 0.51]],
+		rewards = ["paint_mile0"]},
+	{id = "fort_nelson", name = "Fort Nelson", state = "BC", miles = 282, lat = 58.805, lon = -122.697, major = true,
+		region = "boreal", sight = "Mile 283, the last big town before the road climbs into the Northern Rockies", via = [[56.344, -121.09], [56.421, -121.173], [56.55, -121.264], [56.545, -121.346], [56.629, -121.515],
+			[56.638, -121.645], [56.704, -121.712], [56.747, -121.855], [56.973, -122.11], [56.991, -122.177],
+			[56.977, -122.278], [57.006, -122.349], [56.995, -122.397], [57.038, -122.459], [57.039, -122.506],
+			[57.107, -122.677], [57.199, -122.733], [57.237, -122.684], [57.291, -122.833], [57.327, -122.819],
+			[57.359, -122.857], [57.4, -122.853], [57.481, -122.917], [57.672, -123.018], [57.788, -122.889],
+			[57.899, -122.813], [57.947, -122.813], [58.015, -122.722], [58.068, -122.706], [58.126, -122.719],
+			[58.179, -122.586], [58.351, -122.714], [58.489, -122.713], [58.595, -122.654], [58.634, -122.705],
+			[58.666, -122.696], [58.683, -122.719], [58.784, -122.656]],
+		roads = [["BC 97", 0.5]],
+		rewards = ["paint_muskwa"]},
+	{id = "summit_lake", name = "Summit Lake", state = "BC", miles = 368, lat = 58.652, lon = -124.649,
+		region = "northrockies", sight = "The highest point on the Alaska Highway, 4,250 feet up among bare rock peaks in Stone Mountain Park", via = [[58.8, -122.767], [58.901, -123.108], [58.901, -123.3], [58.835, -123.504], [58.708, -123.67],
+			[58.679, -123.68], [58.69, -123.806], [58.66, -123.853], [58.679, -123.88], [58.667, -123.956],
+			[58.682, -124.043], [58.654, -124.158], [58.668, -124.429]],
+		roads = [["BC 97", 0.5]],
+		rewards = ["paint_stonesheep"]},
+	{id = "muncho_lake", name = "Muncho Lake", state = "BC", miles = 436, lat = 59.008, lon = -125.771, major = true,
+		region = "northrockies", sight = "A long jade-green lake under the mountains, coloured by copper in the rock", via = [[58.65, -124.749], [58.71, -124.905], [58.794, -125.026], [58.806, -125.012], [58.832, -125.022],
+			[58.85, -125.061], [58.823, -125.136], [58.852, -125.263], [58.852, -125.409], [58.797, -125.515],
+			[58.775, -125.71], [58.895, -125.776]],
+		roads = [["BC 97", 0.5]],
+		rewards = ["dogsled", "paint_jade", "pet_husky"]},
+	{id = "liard_hot_springs", name = "Liard Hot Springs", state = "BC", miles = 471, lat = 59.424, lon = -126.102,
+		region = "boreal", sight = "Steaming pools in the forest, warm all year, down a boardwalk over the marsh", via = [[59.043, -125.777], [59.142, -125.865], [59.228, -125.979], [59.315, -125.935], [59.371, -125.963],
+			[59.396, -126.067]],
+		roads = [["BC 97", 0.5]],
+		rewards = ["paint_hotspring"]},
+	{id = "watson_lake", name = "Watson Lake", state = "YT", miles = 600, lat = 60.063, lon = -128.712, major = true,
+		region = "yukon", sight = "The Sign Post Forest: more than 100,000 signs from home towns all over the world, nailed up by travellers", via = [[59.455, -126.268], [59.547, -126.412], [59.588, -126.564], [59.602, -126.742], [59.659, -126.945],
+			[59.623, -127.076], [59.641, -127.138], [59.673, -127.15], [59.724, -127.266], [59.756, -127.471],
+			[59.77, -127.478], [59.789, -127.455], [59.818, -127.486], [59.857, -127.402], [59.878, -127.405],
+			[59.962, -127.493], [59.997, -127.616], [60.003, -127.922], [59.97, -127.99], [59.956, -128.195],
+			[59.934, -128.236], [59.93, -128.477], [59.982, -128.56], [60.007, -128.555]],
+		roads = [["BC 97", 0.48]],
+		rewards = ["decal_milepost", "paint_signpost"]},
+	{id = "teslin", name = "Teslin", state = "YT", miles = 762, lat = 60.169, lon = -132.715,
+		region = "yukon", sight = "Over the longest bridge on the highway, across Nisutlin Bay, to a Tlingit village on the lake", via = [[60.051, -128.952], [60.025, -129.018], [60.03, -129.11], [60.093, -129.45], [60.15, -129.626],
+			[60.201, -130.095], [60.126, -130.267], [60.066, -130.486], [60.093, -130.661], [60.079, -130.925],
+			[60.03, -131.06], [60.012, -131.181], [59.942, -131.24], [59.907, -131.311], [59.887, -131.446],
+			[59.933, -131.751], [59.918, -131.905], [59.986, -132.118], [60.006, -132.125], [60.043, -132.284],
+			[60.088, -132.354], [60.111, -132.556]],
+		roads = [["YT 1", 0.5]],
+		rewards = ["paint_nisutlin"]},
+	{id = "whitehorse", name = "Whitehorse", state = "YT", miles = 872, lat = 60.722, lon = -135.082, major = true,
+		region = "yukon", sight = "The capital of the Yukon, with the old sternwheeler S.S. Klondike on the riverbank", via = [[60.177, -132.783], [60.225, -132.9], [60.489, -133.288], [60.494, -133.425], [60.449, -133.518],
+			[60.441, -133.629], [60.384, -133.762], [60.34, -133.999], [60.352, -134.064], [60.497, -134.293],
+			[60.56, -134.437], [60.608, -134.951], [60.655, -135.037]],
+		roads = [["YT 1", 0.5]],
+		rewards = ["hat_raven", "paint_klondike"]},
+	{id = "haines_junction", name = "Haines Junction", state = "YT", miles = 967, lat = 60.753, lon = -137.511,
+		region = "kluane", sight = "The gateway to Kluane, where the highest mountains in Canada rise straight up from the road", via = [[60.747, -135.142], [60.806, -135.187], [60.819, -135.359], [60.859, -135.473], [60.843, -135.874],
+			[60.755, -136.127], [60.811, -136.433], [60.816, -136.882], [60.859, -137.083], [60.833, -137.351],
+			[60.798, -137.505]],
+		roads = [["YT 1", 0.5]],
+		rewards = ["paint_kluane"]},
+	{id = "destruction_bay", name = "Destruction Bay", state = "YT", miles = 1032, lat = 61.252, lon = -138.804,
+		region = "kluane", sight = "A little town on the shore of Kluane Lake, the biggest lake in the Yukon", via = [[60.798, -137.689], [60.848, -137.791], [60.893, -137.825], [60.921, -137.876], [60.938, -137.989],
+			[61.004, -138.183], [61.022, -138.384], [60.993, -138.497], [61.011, -138.522], [61.03, -138.498],
+			[61.059, -138.509], [61.101, -138.56], [61.154, -138.558]],
+		roads = [["YT 1", 0.5]],
+		rewards = ["extra_goldpan", "paint_icefield"]},
+	{id = "beaver_creek", name = "Beaver Creek", state = "YT", miles = 1148, lat = 62.383, lon = -140.876,
+		region = "boreal", sight = "The westernmost town in Canada, just before the Alaska border", via = [[61.36, -139.014], [61.384, -139.161], [61.438, -139.231], [61.465, -139.24], [61.532, -139.341],
+			[61.58, -139.37], [61.64, -139.717], [61.673, -139.733], [61.781, -140.009], [61.897, -140.214],
+			[61.967, -140.409], [61.989, -140.564], [62.024, -140.576], [62.077, -140.66], [62.153, -140.686],
+			[62.18, -140.671], [62.204, -140.692], [62.263, -140.684], [62.288, -140.779]],
+		roads = [["YT 1", 0.5]],
+		rewards = ["paint_beringia"]},
+	{id = "tok", name = "Tok", state = "AK", miles = 1257, lat = 63.336, lon = -142.985, major = true,
+		region = "interior", sight = "The first town in Alaska, a crossroads in the spruce where sled dogs are raised and trained", via = [[62.428, -140.853], [62.47, -140.869], [62.497, -140.859], [62.532, -140.981], [62.578, -140.956],
+			[62.603, -140.969], [62.625, -141.019], [62.669, -141.06], [62.711, -141.185], [62.752, -141.207],
+			[62.784, -141.259], [62.843, -141.442], [62.924, -141.546], [62.992, -141.687], [63.011, -141.802],
+			[63.048, -141.828], [63.069, -141.941], [63.229, -142.245], [63.247, -142.435], [63.319, -142.615]],
+		roads = [["YT 1", 0.09], ["AK 2", 0.58]],
+		rewards = ["decal_aurora", "paint_tanana"]},
+	{id = "delta_junction", name = "Delta Junction", state = "AK", miles = 1365, lat = 64.038, lon = -145.733, major = true,
+		region = "interior", sight = "Milepost 1422, the official end of the Alaska Highway, with bison grazing in the fields", via = [[63.389, -143.771], [63.46, -143.846], [63.51, -143.825], [63.673, -144.092], [63.696, -144.311],
+			[63.694, -144.608], [63.708, -144.649], [63.765, -144.704]],
+		roads = [["AK 2", 0.51]],
+		rewards = ["paint_endofhwy"]},
+	{id = "north_pole", name = "North Pole", state = "AK", miles = 1447, lat = 64.751, lon = -147.353,
+		region = "interior", sight = "A little town where it's Christmas all year, with candy-cane street lights and a giant Santa", via = [[64.102, -145.764], [64.135, -145.805], [64.193, -145.9], [64.26, -146.094], [64.288, -146.477],
+			[64.314, -146.561], [64.304, -146.668], [64.339, -146.861], [64.398, -146.92], [64.427, -146.896],
+			[64.466, -146.922], [64.478, -146.98], [64.513, -146.971], [64.536, -147.02], [64.624, -147.068],
+			[64.702, -147.142]],
+		roads = [["AK 2", 0.5]],
+		rewards = ["decal_northpole", "paint_candycane"]},
+	{id = "fairbanks", name = "Fairbanks", state = "AK", miles = 1460, lat = 64.837, lon = -147.705, major = true,
+		region = "interior", sight = "The Golden Heart City on the Chena River, under the midnight sun in summer and the northern lights in winter", via = [[64.812, -147.592], [64.821, -147.707]],
+		roads = [["AK 2", 0.53]],
+		rewards = ["paint_aurora"]},
+]
+
+
+## The Road to Hana: up Maui's rainy north shore on HI 36 and HI 360, round
+## more than six hundred bends and over fifty one-lane bridges, past
+## waterfalls, bamboo and black-sand beaches to Hana and the pools of 'Ohe'o.
+const HANA := [
+	{id = "kahului", name = "Kahului", state = "HI", miles = 0, lat = 20.893, lon = -156.464, major = true,
+		region = "northshore", sight = "Mile 0 by the harbour, Haleakala's long green slopes rising behind",
+		rewards = []},
+	{id = "paia", name = "Pa'ia", state = "HI", miles = 7, lat = 20.915, lon = -156.383, major = true,
+		region = "northshore", sight = "An old sugar town of painted wooden shops, the last gas before Hana", via = [[20.879, -156.433], [20.904, -156.415]],
+		roads = [["HI 36", 0.5]],
+		rewards = ["paint_paia"]},
+	{id = "hookipa", name = "Ho'okipa", state = "HI", miles = 9, lat = 20.934, lon = -156.355,
+		region = "northshore", sight = "Windsurfers flying off the waves, and green sea turtles asleep on the sand",
+		roads = [["HI 36", 0.5]],
+		rewards = ["decal_plumeria", "paint_hookipa"]},
+	{id = "maui_twin_falls", name = "Twin Falls", state = "HI", miles = 18, lat = 20.912, lon = -156.243,
+		region = "rainforest", sight = "Mile marker 2 on HI 360: a short walk through the guavas to the first waterfalls", via = [[20.938, -156.343], [20.934, -156.338], [20.938, -156.338], [20.93, -156.324], [20.93, -156.309],
+			[20.918, -156.298], [20.926, -156.282], [20.918, -156.265], [20.912, -156.266], [20.915, -156.252]],
+		roads = [["HI 36", 0.39]],
+		rewards = ["paint_twinfalls"]},
+	{id = "kaumahina", name = "Kaumahina", state = "HI", miles = 28, lat = 20.872, lon = -156.169,
+		region = "rainforest", sight = "A wayside in the rainbow eucalyptus, looking down the coast to Ke'anae", via = [[20.904, -156.234], [20.904, -156.227], [20.897, -156.224], [20.899, -156.22], [20.888, -156.214],
+			[20.882, -156.2], [20.878, -156.2], [20.878, -156.19], [20.866, -156.176]],
+		roads = [["HI 360", 0.5]],
+		rewards = ["paint_eucalyptus"]},
+	{id = "keanae", name = "Ke'anae", state = "HI", miles = 32, lat = 20.859, lon = -156.149, major = true,
+		region = "rainforest", sight = "Taro patches on a lava peninsula, waves crashing on the black rocks, and banana bread", via = [[20.855, -156.169], [20.863, -156.162], [20.855, -156.16]],
+		roads = [["HI 360", 0.5]],
+		rewards = ["outrigger", "paint_taro"]},
+	{id = "wailua_overlook", name = "Wailua Overlook", state = "HI", miles = 34, lat = 20.848, lon = -156.136,
+		region = "rainforest", sight = "Looking down on the village of Wailua and its church built of coral",
+		roads = [["HI 360", 0.5]],
+		rewards = ["hat_hibiscus", "paint_wailua"]},
+	{id = "three_bears", name = "Three Bears Falls", state = "HI", miles = 39, lat = 20.814, lon = -156.12,
+		region = "rainforest", sight = "Upper Waikani Falls, three streams side by side, right by the road", via = [[20.842, -156.14], [20.833, -156.139], [20.834, -156.135], [20.822, -156.138]],
+		roads = [["HI 360", 0.5]],
+		rewards = ["paint_threebears"]},
+	{id = "nahiku", name = "Nahiku", state = "HI", miles = 44, lat = 20.799, lon = -156.065,
+		region = "rainforest", sight = "Fruit stands and a coffee shack in the jungle, coconuts and smoked breadfruit",
+		roads = [["HI 360", 0.5]],
+		rewards = ["extra_ukulele", "paint_nahiku"]},
+	{id = "waianapanapa", name = "Wai'anapanapa", state = "HI", miles = 48, lat = 20.782, lon = -156.006, major = true,
+		region = "hanacoast", sight = "A black-sand beach of lava pebbles, sea arches and a cave pool", via = [[20.783, -156.029]],
+		roads = [["HI 360", 0.5]],
+		rewards = ["decal_gecko", "paint_blacksand"]},
+	{id = "hana_town", name = "Hana", state = "HI", miles = 50, lat = 20.758, lon = -155.99, major = true,
+		region = "hanacoast", sight = "A quiet ranch town round a bay, at the end of the famous road",
+		roads = [["HI 360", 0.5]],
+		rewards = ["paint_hanabay", "pet_nene"]},
+	{id = "hamoa", name = "Hamoa Beach", state = "HI", miles = 53, lat = 20.718, lon = -155.993,
+		region = "hanacoast", sight = "A crescent of sand under the cliffs, the waves rolling in from the open Pacific", via = [[20.737, -155.985], [20.73, -155.993]],
+		roads = [["HI 360", 0.5]],
+		rewards = ["paint_hamoa"]},
+	{id = "wailua_falls", name = "Wailua Falls", state = "HI", miles = 56, lat = 20.687, lon = -156.019,
+		region = "hanacoast", sight = "A waterfall pouring eighty feet straight down beside the road", via = [[20.693, -156.003]],
+		roads = [["HI 360", 0.5]],
+		rewards = ["decal_rainbow", "paint_plumeria"]},
+	{id = "kipahulu", name = "Kipahulu", state = "HI", miles = 60, lat = 20.663, lon = -156.045, major = true,
+		region = "hanacoast", sight = "The Pools of 'Ohe'o in Haleakala National Park, and the bamboo forest on the Pipiwai Trail", via = [[20.674, -156.041]],
+		roads = [["HI 360", 0.5]],
+		rewards = ["paint_oheo"]},
+]
+
+
+const ICEFIELDS := [
+	{id = "banff", name = "Banff", state = "AB", miles = 0, lat = 51.189, lon = -115.58, major = true,
+		region = "bowvalley", sight = "A mountain town under Cascade Mountain, with hot springs and a castle of a hotel by the falls",
+		rewards = []},
+	{id = "johnston_canyon", name = "Johnston Canyon", state = "AB", miles = 14, lat = 51.245, lon = -115.84,
+		region = "bowvalley", sight = "Catwalks bolted to the canyon walls, out over the creek to the Lower Falls", via = [[51.169, -115.656], [51.168, -115.694], [51.175, -115.716], [51.214, -115.761]],
+		roads = [["AB 1", 0.12], ["AB 1A", 0.63]],
+		rewards = ["paint_johnston"]},
+	{id = "lake_louise", name = "Lake Louise", state = "AB", miles = 37, lat = 51.426, lon = -116.172, major = true,
+		region = "bowvalley", sight = "A milky turquoise lake below the Victoria Glacier, canoes for hire at the boathouse", via = [[51.298, -115.991]],
+		roads = [["AB 1A", 0.44]],
+		rewards = ["hat_toque", "paint_louise"]},
+	{id = "hector_lake", name = "Hector Lake", state = "AB", miles = 53, lat = 51.587, lon = -116.31,
+		region = "icefields", sight = "The first big lake of the Parkway, green in the valley below Mount Hector", via = [[51.446, -116.214], [51.488, -116.251]],
+		roads = [["AB 93", 0.63]],
+		rewards = ["paint_hector"]},
+	{id = "bow_lake", name = "Bow Lake", state = "AB", miles = 63, lat = 51.674, lon = -116.45,
+		region = "icefields", sight = "A red-roofed lodge on the shore, the Crowfoot and Bow glaciers hanging above", via = [[51.619, -116.317], [51.639, -116.336], [51.655, -116.38], [51.661, -116.434]],
+		roads = [["AB 93", 0.5]],
+		rewards = ["decal_mapleleaf", "paint_bowlake"]},
+	{id = "peyto_lake", name = "Peyto Lake", state = "AB", miles = 67, lat = 51.72, lon = -116.495, major = true,
+		region = "icefields", sight = "From Bow Summit, the highest point of the road: a lake as blue as a crayon, shaped like a wolf's head",
+		roads = [["AB 93", 0.5]],
+		rewards = ["paint_peyto"]},
+	{id = "mistaya", name = "Mistaya Canyon", state = "AB", miles = 81, lat = 51.885, lon = -116.688,
+		region = "icefields", sight = "A river squeezed through a twisting slot of rock, with a natural bridge across", via = [[51.757, -116.526], [51.788, -116.572], [51.848, -116.624], [51.86, -116.658]],
+		roads = [["AB 93", 0.5]],
+		rewards = ["paint_mistaya"]},
+	{id = "saskatchewan_crossing", name = "Saskatchewan Crossing", state = "AB", miles = 88, lat = 51.969, lon = -116.716,
+		region = "icefields", sight = "The only stop for a hundred miles: fuel, a cafe and the North Saskatchewan River", via = [[51.918, -116.723], [51.95, -116.712]],
+		roads = [["AB 93", 0.5]],
+		rewards = ["extra_bearbell", "paint_crossing"]},
+	{id = "weeping_wall", name = "Weeping Wall", state = "AB", miles = 104, lat = 52.12, lon = -116.982,
+		region = "icefields", sight = "Waterfalls streaming down a cliff right beside the road, frozen solid for ice climbers in winter", via = [[51.988, -116.805], [52.037, -116.854], [52.07, -116.916]],
+		roads = [["AB 93", 0.5]],
+		rewards = ["paint_weeping"]},
+	{id = "columbia_icefield", name = "Columbia Icefield", state = "AB", miles = 120, lat = 52.219, lon = -117.228, major = true,
+		region = "icefields", sight = "The Athabasca Glacier coming down almost to the road, and a glass walkway out over the gorge", via = [[52.142, -116.994], [52.17, -117.036], [52.17, -117.073], [52.177, -117.056], [52.186, -117.07],
+			[52.197, -117.102], [52.192, -117.127], [52.217, -117.17]],
+		roads = [["AB 93", 0.5]],
+		rewards = ["snowcoach", "decal_glacier", "paint_athabasca", "pet_goat"]},
+	{id = "sunwapta_falls", name = "Sunwapta Falls", state = "AB", miles = 150, lat = 52.535, lon = -117.638,
+		region = "athabasca", sight = "A river dropping into a deep gorge round an island of pines", via = [[52.293, -117.327], [52.347, -117.34], [52.434, -117.41], [52.46, -117.458], [52.467, -117.492],
+			[52.506, -117.551]],
+		roads = [["AB 93", 0.5]],
+		rewards = ["paint_sunwapta"]},
+	{id = "athabasca_falls", name = "Athabasca Falls", state = "AB", miles = 164, lat = 52.662, lon = -117.879, major = true,
+		region = "athabasca", sight = "The whole Athabasca River thundering through a slot it carved in the quartzite", via = [[52.583, -117.739], [52.588, -117.786], [52.61, -117.839], [52.631, -117.863]],
+		roads = [["AB 93", 0.5]],
+		rewards = ["paint_quartzite"]},
+	{id = "jasper", name = "Jasper", state = "AB", miles = 183, lat = 52.867, lon = -118.093, major = true,
+		region = "athabasca", sight = "A railway town where elk graze on the lawns, under Pyramid Mountain", via = [[52.674, -117.88], [52.685, -117.866], [52.716, -117.873], [52.732, -117.906], [52.741, -117.958],
+			[52.805, -118.017], [52.813, -118.05]],
+		roads = [["AB 93", 0.5]],
+		rewards = ["paint_pyramid"]},
+]
+
+## Death Valley to Yosemite: from Badwater, the lowest place in North
+## America, across Death Valley on CA 190, up the Owens Valley under the
+## Sierra Nevada on US 395, and over Tioga Pass on CA 120 to Yosemite Valley.
+const SIERRA := [
+	{id = "badwater", name = "Badwater Basin", state = "CA", miles = 0, lat = 36.274, lon = -116.793, major = true,
+		region = "deathvalley", sight = "Salt flats 282 feet below sea level, the lowest place in North America",
+		rewards = []},
+	{id = "furnace_creek", name = "Furnace Creek", state = "CA", miles = 14, lat = 36.457, lon = -116.865,
+		region = "deathvalley", sight = "Date palms, a giant thermometer, and the hottest air ever measured on Earth", via = [[36.385, -116.852], [36.447, -116.852]],
+		roads = [["CA 178", 0.4], ["CA 190", 0.95]],
+		rewards = ["pet_roadrunner", "decal_thermometer", "paint_artists"]},
+	{id = "stovepipe_wells", name = "Mesquite Dunes", state = "CA", miles = 37, lat = 36.606, lon = -117.114, major = true,
+		region = "deathvalley", sight = "Sand dunes rippling up to the mountains, by the old Stovepipe Wells", via = [[36.542, -116.886], [36.57, -116.911], [36.64, -117.031], [36.602, -117.095]],
+		roads = [["CA 190", 0.5]],
+		rewards = ["buggy", "paint_dunes"]},
+	{id = "panamint_springs", name = "Panamint Springs", state = "CA", miles = 70, lat = 36.34, lon = -117.468,
+		region = "deathvalley", sight = "A little resort at the edge of the Panamint Valley, after the long climb over Towne Pass", via = [[36.607, -117.146], [36.564, -117.199], [36.446, -117.244], [36.415, -117.274], [36.347, -117.301]],
+		roads = [["CA 190", 0.5]],
+		rewards = ["extra_fan", "paint_panamint"]},
+	{id = "lone_pine", name = "Lone Pine", state = "CA", miles = 120, lat = 36.606, lon = -118.063, major = true,
+		region = "eastsierra", sight = "Mount Whitney over the Alabama Hills, where they filmed the old Westerns", via = [[36.34, -117.512], [36.358, -117.529], [36.344, -117.54], [36.353, -117.571], [36.38, -117.596],
+			[36.316, -117.678], [36.336, -117.75], [36.373, -117.8], [36.417, -117.815], [36.524, -117.904],
+			[36.573, -117.994], [36.579, -118.058]],
+		roads = [["CA 190", 0.31], ["CA 136", 0.79]],
+		rewards = ["hat_desertcap", "paint_whitney", "paint_alabama"]},
+	{id = "manzanar", name = "Manzanar", state = "CA", miles = 130, lat = 36.734, lon = -118.149,
+		region = "eastsierra", sight = "A wartime camp, kept so it's remembered, under the snowy peaks", via = [[36.673, -118.097]],
+		roads = [["US 395", 0.5]],
+		rewards = []},
+	{id = "independence_ca", name = "Independence", state = "CA", miles = 136, lat = 36.803, lon = -118.2,
+		region = "eastsierra", sight = "A quiet old courthouse town on the Owens River",
+		roads = [["US 395", 0.5]],
+		rewards = ["paint_inyo"]},
+	{id = "big_pine", name = "Big Pine", state = "CA", miles = 162, lat = 37.165, lon = -118.29,
+		region = "eastsierra", sight = "The road up to the bristlecone pines, the oldest trees on Earth", via = [[36.836, -118.228], [36.89, -118.242], [37.054, -118.234]],
+		roads = [["US 395", 0.5]],
+		rewards = ["paint_bristlecone"]},
+	{id = "bishop", name = "Bishop", state = "CA", miles = 178, lat = 37.363, lon = -118.395, major = true,
+		region = "eastsierra", sight = "Climbers, anglers and a famous old Dutch bakery, under the eastern Sierra", via = [[37.231, -118.347], [37.332, -118.395]],
+		roads = [["US 395", 0.5]],
+		rewards = ["paint_bishop"]},
+	{id = "mammoth_lakes", name = "Mammoth Lakes", state = "CA", miles = 220, lat = 37.648, lon = -118.971,
+		region = "highsierra", sight = "A ski town on an old volcano, with a lake at every turn", via = [[37.376, -118.398], [37.376, -118.465], [37.408, -118.548], [37.442, -118.572], [37.512, -118.586],
+			[37.524, -118.621], [37.557, -118.653], [37.576, -118.757], [37.616, -118.814]],
+		roads = [["US 395", 0.4], ["CA 203", 0.9]],
+		rewards = ["paint_mammoth"]},
+	{id = "june_lake", name = "June Lake", state = "CA", miles = 240, lat = 37.812, lon = -119.053,
+		region = "highsierra", sight = "A horseshoe of lakes with aspens round the shore", via = [[37.641, -118.918], [37.756, -118.986]],
+		roads = [["CA 203", 0.07], ["US 395", 0.52], ["CA 158", 0.93]],
+		rewards = ["paint_junelake"]},
+	{id = "mono_lake", name = "Mono Lake", state = "CA", miles = 254, lat = 37.95, lon = -119.111, major = true,
+		region = "eastsierra", sight = "A salty old lake full of towers of tufa, and gulls on its islands", via = [[37.86, -119.085]],
+		roads = [["CA 158", 0.1], ["US 395", 0.6]],
+		rewards = ["paint_mono"]},
+	{id = "tioga_pass", name = "Tioga Pass", state = "CA", miles = 267, lat = 37.911, lon = -119.258,
+		region = "highsierra", sight = "The highest road pass in California, at 9,943 feet", via = [[37.93, -119.169], [37.948, -119.189], [37.953, -119.225], [37.936, -119.232], [37.938, -119.249]],
+		roads = [["CA 120", 0.53]],
+		rewards = ["paint_tioga"]},
+	{id = "tuolumne", name = "Tuolumne Meadows", state = "CA", miles = 274, lat = 37.874, lon = -119.359,
+		region = "highsierra", sight = "A wide green meadow with a river winding through it and granite domes all round", via = [[37.879, -119.276]],
+		roads = [["CA 120", 0.5]],
+		rewards = ["paint_tuolumne"]},
+	{id = "olmsted_point", name = "Olmsted Point", state = "CA", miles = 284, lat = 37.811, lon = -119.484,
+		region = "highsierra", sight = "Bare granite slabs, with Half Dome far off down Tenaya Canyon", via = [[37.881, -119.401], [37.873, -119.426]],
+		roads = [["CA 120", 0.5]],
+		rewards = ["paint_olmsted"]},
+	{id = "yosemite_valley", name = "Yosemite Valley", state = "CA", miles = 329, lat = 37.745, lon = -119.594, major = true,
+		region = "highsierra", sight = "El Capitan, Half Dome and waterfalls pouring off the valley walls", via = [[37.818, -119.516], [37.808, -119.567], [37.815, -119.581], [37.851, -119.573], [37.839, -119.592],
+			[37.858, -119.645], [37.831, -119.702], [37.79, -119.724], [37.769, -119.771], [37.756, -119.772],
+			[37.759, -119.805], [37.739, -119.772], [37.744, -119.758], [37.732, -119.761], [37.713, -119.731],
+			[37.728, -119.714], [37.717, -119.665], [37.727, -119.615]],
+		roads = [["CA 120", 0.6], ["Northside Drive", 0.93]],
+		rewards = ["decal_halfdome", "paint_halfdome"]},
+]
+
 const TRIPS := [
 	{id = "route66", name = "Route 66", from = "Chicago", to = "Santa Monica", shield = "66", sign = "sign66",
 		bounds = [-119.6, -86.8, 42.4, 33.4], lon_scale = 0.8, seas = [["PACIFIC\nOCEAN", [33.55, -119.45]]], stops = ROUTE_66},
@@ -1651,6 +1951,15 @@ const TRIPS := [
 	{id = "lincoln", name = "Lincoln Highway", from = "Times Square", to = "San Francisco", shield = "30",
 		sign = "sign_us30", bounds = [-124.2, -72.8, 43.0, 37.0], lon_scale = 0.77,
 		seas = [["ATLANTIC\nOCEAN", [39.4, -73.2]], ["PACIFIC\nOCEAN", [37.2, -123.7]]], stops = LINCOLN},
+	{id = "alaska", name = "Alaska Highway", from = "Dawson Creek", to = "Fairbanks", shield = "AK",
+		sign = "sign_akhwy", bounds = [-150.5, -118.5, 65.6, 54.9], lon_scale = 0.47, seas = [], stops = ALASKA},
+	{id = "hana", name = "Road to Hana", from = "Kahului", to = "Kipahulu", shield = "360",
+		sign = "sign_hi360", bounds = [-156.55, -155.9, 21.0, 20.6], lon_scale = 0.93,
+		seas = [["PACIFIC\nOCEAN", [20.97, -156.1]]], stops = HANA},
+	{id = "icefields", name = "Icefields Parkway", from = "Banff", to = "Jasper", shield = "93",
+		sign = "sign_ab93", bounds = [-118.45, -115.3, 53.05, 51.0], lon_scale = 0.62, seas = [], stops = ICEFIELDS},
+	{id = "sierra", name = "Death Valley to Yosemite", from = "Badwater", to = "Yosemite Valley", shield = "395",
+		sign = "sign_us395", bounds = [-120.0, -116.3, 38.35, 35.95], lon_scale = 0.8, seas = [], stops = SIERRA},
 ]
 
 ## State names as the map has them, for each stop's state.
@@ -1665,6 +1974,8 @@ const STATE_NAMES := {
 	AK = "ALASKA", AR = "ARKANSAS", CO = "COLORADO", DE = "DELAWARE", GA = "GEORGIA", HI = "HAWAII",
 	KY = "KENTUCKY", MD = "MARYLAND", MI = "MICHIGAN", NE = "NEBRASKA", NJ = "NEW JERSEY", ND = "NORTH DAKOTA",
 	SC = "SOUTH CAROLINA", VT = "VERMONT", WV = "WEST VIRGINIA", DC = "DISTRICT OF COLUMBIA",
+	# Canada, for the Alaska Highway.
+	BC = "British Columbia", YT = "Yukon", AB = "Alberta",
 }
 
 
@@ -1722,6 +2033,35 @@ static func all_states() -> Array:
 		for stop in trip.stops:
 			states[stop.state] = true
 	return states.keys()
+
+
+## The passport's stamps (see Passport): the states A to Z by name, then
+## Canada's provinces and territories, PASSPORT_PAGE to a page.
+const PASSPORT_CANADA := ["AB", "BC", "YT"]
+const PASSPORT_PAGE := 24
+
+
+static func passport_order() -> Array:
+	var states := all_states()
+	states.sort_custom(func(a, b):
+		if (a in PASSPORT_CANADA) != (b in PASSPORT_CANADA):
+			return b in PASSPORT_CANADA
+		return str(STATE_NAMES.get(a, a)) < str(STATE_NAMES.get(b, b)))
+	return states
+
+
+## The states on each page of the passport, in order.
+static func passport_pages() -> Array:
+	var order := passport_order()
+	var out := []
+	for i in ceili(order.size() / float(PASSPORT_PAGE)):
+		out.append(order.slice(i * PASSPORT_PAGE, (i + 1) * PASSPORT_PAGE))
+	return out
+
+
+## How many of the passport's pages have every stamp, from the states seen.
+static func passport_full_pages(seen: Dictionary) -> int:
+	return passport_pages().filter(func(page): return page.all(func(code): return seen.has(code))).size()
 
 
 ## A trip by its id (the first trip if there's no such trip).
@@ -1924,11 +2264,12 @@ static func is_trip_end(stop: Dictionary) -> bool:
 
 ## The trip a stop is on.
 static func trip_of(stop: Dictionary) -> Dictionary:
-	for trip in TRIPS:
-		for other in trip.stops:
-			if other.id == stop.id:
-				return trip
-	return TRIPS[0]
+	if _stop_trips.is_empty():
+		for trip in TRIPS:
+			for other in trip.stops:
+				if not _stop_trips.has(other.id):
+					_stop_trips[other.id] = trip
+	return _stop_trips.get(stop.id, TRIPS[0])
 
 
 ## How wide a trip's map is for its height: Route 66 is wide, the coast tall.
@@ -1947,8 +2288,16 @@ static func find(id: String) -> Dictionary:
 
 ## The stop whose rewards include `id`, or {} if it isn't a trip reward.
 static func stop_for(id: String) -> Dictionary:
-	for trip in TRIPS:
-		for stop in trip.stops:
-			if id in stop.rewards:
-				return stop
-	return {}
+	if _reward_stops.is_empty():
+		for trip in TRIPS:
+			for stop in trip.stops:
+				for reward in stop.rewards:
+					if not _reward_stops.has(reward):
+						_reward_stops[reward] = stop
+	return _reward_stops.get(id, {})
+
+
+## Built once, on first use: the stop that gives each reward, and the trip
+## each stop is on (the garage asks these hundreds of times a page).
+static var _reward_stops := {}
+static var _stop_trips := {}

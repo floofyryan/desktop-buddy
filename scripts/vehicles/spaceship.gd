@@ -17,13 +17,22 @@ var _sparkle_timer := 0.0
 
 func setup() -> void:
 	front = load_frames("spaceship", "front")
-	origin = Vector2(8, 18)
+	origin = Vector2(8, 14)  # the saucer is 8 image px down its taller image
 	pilot_at = Vector2(16, 13)
 	hold_up = Vector2(1, -5)  # the front hand, over the side
 	body = Rect2(8, 14, 32, 21)
 	pivot = Vector2(24, 26)
 	exhaust = Vector2(24, 34)
 	speed = 120.0
+	lamps = [
+			[Vector2(11.25, 30.0), Color(1.0, 0.85, 0.4), 1.4, 0],
+			[Vector2(15.25, 30.0), Color(1.0, 0.85, 0.4), 1.4, 1],
+			[Vector2(19.25, 30.0), Color(1.0, 0.85, 0.4), 1.4, 2],
+			[Vector2(23.25, 30.0), Color(1.0, 0.85, 0.4), 1.4, 3],
+			[Vector2(27.25, 30.0), Color(1.0, 0.85, 0.4), 1.4, 4],
+			[Vector2(31.25, 30.0), Color(1.0, 0.85, 0.4), 1.4, 5],
+			[Vector2(35.25, 30.0), Color(1.0, 0.85, 0.4), 1.4, 6],
+			[Vector2(24.0, 33.75), Color(0.5, 0.9, 1.0), 3.0, STEADY]]
 
 
 func start() -> void:

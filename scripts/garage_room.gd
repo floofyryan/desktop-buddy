@@ -112,9 +112,11 @@ var _bed_armed := false
 var _boarding := ""  # the ride your buddy is walking to, to roll it out
 ## On a rainy day your buddy potters about the garage once left standing a
 ## while: [where to stand, what they say there] ("window" says what the
-## weather's doing).
+## weather's doing; "wash" washes your ride, with soap suds, and it shines
+## for a while after).
 const POTTERING := [
 	[122.0, "window"],
+	[404.0, "wash"],
 	[298.0, "*tightens a few bolts in the toolbox*"],
 	[828.0, "*dusts the souvenirs*"],
 	[480.0, "*traces a sunny-day drive on the map*"],
@@ -129,6 +131,9 @@ var _potter_next := 0
 var _potter_wait := 0.0
 var _potter_say := 0.0
 var _potter_line := ""
+var _wash_until := 0.0  # soap suds on the parked ride till then (see _now())
+var _shine_until := 0.0  # and then it shines till then
+const WASH_SHINE := 40.0
 const WALK_Y := 462.0  # where your buddy's feet are
 ## The room's pixel art (art/garage, painted by tools/make_garage.py) is a
 ## third of the room's size: each pixel is drawn ART units across.
@@ -296,8 +301,11 @@ func _potter_tick(step: float) -> void:
 	if absf(_walk_to - _walk_x) > 0.5:
 		return  # still on the way
 	if _pottering >= 0:
-		_potter_line = potter_line(_pottering, _outside_weather(Scenery.hour()))
+		_potter_line = potter_line(_pottering, _outside_weather(Scenery.hour()), GameState.loadout.vehicle)
 		_potter_say = POTTER_SAY
+		if POTTERING[_pottering][1] == "wash" and GameState.loadout.vehicle != "feet":
+			_wash_until = _now() + POTTER_SAY
+			_shine_until = _wash_until + WASH_SHINE
 		_pottering = -1
 		queue_redraw()
 		return
@@ -316,13 +324,53 @@ func _potter_tick(step: float) -> void:
 		set_process(true)
 
 
-## What your buddy says at pottering spot `index`, in `weather` outside.
-static func potter_line(index: int, weather: String) -> String:
+## What your buddy says at pottering spot `index`, in `weather` outside,
+## with `ride` parked.
+static func potter_line(index: int, weather: String, ride := "feet") -> String:
 	var line: String = POTTERING[index][1]
 	if line == "window":
 		return {storm = "*counts the seconds after the lightning*", snow = "*watches the snow come down*"}.get(
 				weather, "*watches the rain run down the glass*")
+	if line == "wash":
+		var item := Catalog.find("vehicle", ride)
+		if ride == "feet" or item.is_empty():
+			return "*mops up the drips from the roof*"
+		return "*gives the %s a good wash*" % String(item.name).to_lower().replace("ufo", "UFO")
 	return line
+
+
+## Soap suds over the parked ride while your buddy washes it, and a few
+## glints on it for a while after.
+func _draw_wash(at: Rect2) -> void:
+	var now := _now()
+	if now < _wash_until:
+		# A bucket of suds at your buddy's feet.
+		var foot := Vector2(_walk_x + 24.0, WALK_Y + 2.0)
+		draw_colored_polygon(PackedVector2Array([foot + Vector2(-9, -16), foot + Vector2(9, -16), foot + Vector2(7, 0),
+				foot + Vector2(-7, 0)]), Color("3f7fc4"))
+		draw_line(foot + Vector2(-9, -16), foot + Vector2(9, -16), Color("2a5a90"), 2.0)
+		draw_arc(foot + Vector2(0, -16), 8.0, PI, TAU, 10, Color("8a8f99"), 1.5)
+		for k in 3:
+			draw_circle(foot + Vector2(-5 + k * 5, -18 - (k % 2) * 2), 3.5, Color(1, 1, 1, 0.9))
+		for k in 14:
+			var phase := fmod(now * 0.6 + k * 0.37, 1.0)
+			var x := at.position.x + at.size.x * fmod(k * 0.618, 1.0)
+			var p := Vector2(x + sin(now * 2.0 + k) * 6.0, at.position.y + at.size.y * 0.7 - phase * at.size.y * 0.8)
+			var r := 3.0 + (k % 3) * 2.0
+			draw_circle(p, r, Color(1, 1, 1, 0.35 * (1.0 - phase)))
+			draw_arc(p, r, 0.0, TAU, 12, Color(0.75, 0.9, 1.0, 0.7 * (1.0 - phase)), 1.0)
+		for k in 9:
+			var x := at.position.x + 8.0 + (at.size.x - 16.0) * k / 8.0
+			draw_circle(Vector2(x, at.end.y - 6.0 + sin(k * 2.3) * 3.0), 5.0 + (k % 2) * 2.0, Color(1, 1, 1, 0.7))
+	elif now < _shine_until:
+		var fade := clampf((_shine_until - now) / 6.0, 0.0, 1.0)
+		for k in 4:
+			var twinkle := maxf(sin(now * 2.5 + k * 1.9), 0.0)
+			var p := at.position + at.size * Vector2(fmod(0.2 + k * 0.29, 0.9) + 0.05, 0.25 + 0.15 * (k % 3))
+			var arm := 3.0 + 6.0 * twinkle
+			var c := Color(1, 1, 0.92, 0.9 * twinkle * fade)
+			draw_line(p - Vector2(arm, 0), p + Vector2(arm, 0), c, 1.5)
+			draw_line(p - Vector2(0, arm), p + Vector2(0, arm), c, 1.5)
 
 
 func _draw_potter_line() -> void:
@@ -2142,6 +2190,7 @@ func _draw_parking() -> void:
 				var puff := Vector2(at.position.x - 6 - k * 12, at.end.y - 8 - k * 4)
 				draw_circle(puff, (8.0 - k * 2) * sin(PI * t), Color(0.85, 0.82, 0.75, 0.5 * sin(PI * t)))
 		_draw_vehicle(layers, at, GameState.paint_color(Time.get_ticks_msec() / 1000.0))
+		_draw_wash(at)
 		var item := Catalog.find("vehicle", id)
 		_draw_plate(plate, String(item.get("name", "")).to_upper(), "%s ft per key" % Fmt.number(item.get("feet", 0)))
 	if _walker and _walker.visible:

@@ -1399,6 +1399,17 @@ func test_garage_room() -> void:
 	check(potter._potter_line == "" and potter._pottering == -1, "walking somewhere else stops the pottering")
 	check(room.potter_line(0, "snow") == "*watches the snow come down*" and room.potter_line(1, "rain").begins_with("*"),
 			"what they say depends on the weather")
+	var wash := -1
+	for i in room.POTTERING.size():
+		if room.POTTERING[i][1] == "wash":
+			wash = i
+	check(wash > 0 and room.potter_line(wash, "rain", "buggy") == "*gives the dune buggy a good wash*",
+			"washing the ride: %s" % room.potter_line(maxi(wash, 0), "rain", "buggy"))
+	check(room.potter_line(wash, "rain", "feet") == "*mops up the drips from the roof*", "nothing to wash on foot")
+	for vehicle in Catalog.VEHICLES:
+		var said: String = room.potter_line(wash, "rain", vehicle.id)
+		check(UiTheme.FONT.get_string_size(said, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x < room.DESIGN.x - 40.0,
+				"the wash line fits for %s" % vehicle.id)
 	OS.set_environment("DESKTOP_BUDDY_WEATHER", "clear")
 	potter._potter_tick(room.POTTER_AFTER * 2.0)
 	check(potter._pottering == -1, "no pottering on a dry day")

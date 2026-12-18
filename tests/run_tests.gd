@@ -23,7 +23,7 @@ func _initialize() -> void:
 		"test_choose_next_trip", "test_long_jump_over_trips", "test_migrate_old_save", "test_remap_after_miles_change", "test_save_round_trip",
 		"test_backup_recovery", "test_rewards_from_earlier_stops", "test_daily_goal_once_a_day",
 		"test_roadside_event", "test_every_trip_is_sound", "test_weather", "test_holidays", "test_year_review",
-		"test_see_the_usa_needs_every_trip", "test_garage_filter", "test_travel_map", "test_states", "test_passport", "test_camp", "test_road_signs", "test_stop_card", "test_change_trip", "test_journal", "test_key_calendar", "test_roads_and_towns", "test_town_signs", "test_award_order", "test_souvenirs", "test_terrain", "test_catalog_unique", "test_held_extras", "test_trip_runs", "test_export_import", "test_versions", "test_typing_speed", "test_palette", "test_own_trip", "test_backwards", "test_award_badges", "test_card_maps", "test_garage_room", "test_saved_postcard", "test_settings_checkup", "test_autostart_files", "test_volume_setting", "test_photos", "test_scrapbook", "test_weekly", "test_decor", "test_odometer", "test_companions", "test_radio", "test_every_item_obtainable", "test_buddy_look",
+		"test_see_the_usa_needs_every_trip", "test_garage_filter", "test_travel_map", "test_states", "test_passport", "test_camp", "test_road_signs", "test_stop_card", "test_change_trip", "test_journal", "test_key_calendar", "test_roads_and_towns", "test_town_signs", "test_award_order", "test_souvenirs", "test_terrain", "test_catalog_unique", "test_held_extras", "test_trip_runs", "test_export_import", "test_versions", "test_typing_speed", "test_palette", "test_own_trip", "test_backwards", "test_award_badges", "test_card_maps", "test_garage_room", "test_saved_postcard", "test_trip_page", "test_settings_checkup", "test_autostart_files", "test_volume_setting", "test_photos", "test_scrapbook", "test_weekly", "test_decor", "test_odometer", "test_companions", "test_radio", "test_every_item_obtainable", "test_buddy_look",
 	]:
 		_test = test
 		call(test)
@@ -1326,6 +1326,53 @@ func test_saved_postcard() -> void:
 	var face: Vector2 = garage.SavedPostcard.face_size()
 	check(garage.SavedPostcard.card_size().x > face.x * 2.0 and garage.SavedPostcard.card_size().y > face.y,
 			"the saved postcard has room for its front and its back")
+
+
+func test_trip_page() -> void:
+	var garage: GDScript = load("res://scripts/garage.gd")
+	var state := fresh()
+	# A drive of the Sierra trip over three days, with a photo on it, a
+	# dish at Bishop and a roadrunner met on the way.
+	state.history = {"2026-12-01": 900, "2026-12-02": 4000, "2026-12-03": 1200, "2026-12-09": 7777}
+	state.typing = {"2026-12-02": {keys = 4000, secs = 600.0, best = 71}, "2026-12-09": {keys = 7777, secs = 900.0, best = 99}}
+	state.photos = [{file = "/nowhere/a.png", day = "2026-12-02", time = "", trip = "Death Valley to Yosemite", place = "", caption = ""},
+			{file = "/nowhere/b.png", day = "2026-12-09", time = "", trip = "Death Valley to Yosemite", place = "", caption = ""},
+			{file = "/nowhere/c.png", day = "2026-12-02", time = "", trip = "Route 66", place = "", caption = ""}]
+	var run := {trip = "sierra", drive = 1, began = "2026-12-01", ended = "2026-12-03", days = 3, best_day = "2026-12-02",
+			best_miles = 210, ride = "buggy", postcards = ["badwater"], souvenirs = [], unlocked = ["pet_roadrunner", "paint_dunes"],
+			part = [], dishes = ["sheepherder_bread"]}
+	var facts: Dictionary = state.run_page(run)
+	check(facts.keys == 6100, "keys typed on the drive's days: %d" % facts.keys)
+	check(facts.wpm == 71, "the best typing speed on them: %d" % facts.wpm)
+	check(facts.photos.size() == 1 and facts.photos[0].file == "/nowhere/a.png", "only the drive's own photos")
+	check(facts.pets == ["pet_roadrunner"], "the companion met: %s" % [facts.pets])
+	check(facts.miles == Route.find_trip("sierra").stops[-1].miles, "the whole trip's miles")
+	var lines: Array = garage.TripPage.lines(run, facts)
+	var said := {}
+	for line in lines:
+		said[line[0]] = line[1]
+	check(said.get("Met", "") == "Roadrunner" and said.get("Ate", "").contains("sheepherder"), "who you met and what you ate: %s" % [lines])
+	check(said.get("Typed", "").contains("6,100") and said.get("Typed", "").contains("71"), "your typing: %s" % said.get("Typed", ""))
+	check(said.get("Mostly by", "") == "Dune Buggy", "the ride: %s" % said.get("Mostly by", ""))
+	check(lines.size() * 22 + 92 < 270, "the facts fit above the photos: %d lines" % lines.size())
+	# Your own stretch of a trip: its own miles, and named for its ends.
+	var stops: Array = Route.find_trip("sierra").stops
+	var part := run.duplicate()
+	part.part = [stops[2].id, stops[5].id]
+	check(state.run_page(part).miles == stops[5].miles - stops[2].miles, "a part trip's miles")
+	check(garage.TripPage.run_title(part).begins_with("Your own trip, %s" % stops[2].name), garage.TripPage.run_title(part))
+	part.part = [stops[-1].id, stops[0].id]
+	check(garage.TripPage.run_title(part) == "Drive 1, backwards", garage.TripPage.run_title(part))
+	# Dishes eaten on the drive are kept with it, and saved.
+	state.trip_id = "sierra"
+	state._eat_at(Route.find("bishop"), "2026-12-02")
+	check("sheepherder_bread" in state.trip_run.dishes, "the drive remembers the dish")
+	state.save_game()
+	var loaded := fresh()
+	loaded.load_game()
+	check("sheepherder_bread" in loaded.trip_run.dishes, "and so does the save")
+	state.free()
+	loaded.free()
 
 
 func test_garage_room() -> void:

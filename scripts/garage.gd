@@ -1243,6 +1243,14 @@ func _refresh_trip_log() -> void:
 		_trip_log_list.add_child(note)
 
 
+## Saves a finished drive as a journal page (see TripPage) in Pictures/Desktop Buddy.
+func _save_trip_page(run: Dictionary, note: Label, show_button: Button) -> void:
+	var page := TripPage.new()
+	page.run = run
+	var trip := Route.find_trip(run.trip)
+	_save_image(page, TripPage.SIZE, "%s, %s (%s).png" % [trip.name, TripPage.run_title(run), run.ended], note, show_button)
+
+
 static func _days_text(days: int) -> String:
 	return "1 day" if days == 1 else "%d days" % days
 
@@ -1313,18 +1321,7 @@ func _open_trip_log(trip: Dictionary) -> void:
 			when = "%s to %s" % [_date_text(run.began), when]
 		var heading := Label.new()
 		heading.add_theme_font_override("font", UiTheme.FONT_BOLD)
-		var which := "Drive %d" % run.drive
-		var own: Array = run.get("part", [])
-		if own.size() == 2:
-			var a := Route.find(own[0])
-			var b := Route.find(own[1])
-			var back: bool = a.get("miles", 0) > b.get("miles", 0)
-			var stops: Array = Route.find_trip(run.trip).stops
-			if back and a.get("id") == stops[-1].id and b.get("id") == stops[0].id:
-				which = "Drive %d, backwards" % run.drive
-			else:
-				which = "Your own trip%s, %s to %s" % [" backwards" if back else "", a.get("name", "?"), b.get("name", "?")]
-		heading.text = "%s · %s%s" % [which, when, " (%s)" % _days_text(run.days) if run.days > 0 else ""]
+		heading.text = "%s · %s%s" % [TripPage.run_title(run), when, " (%s)" % _days_text(run.days) if run.days > 0 else ""]
 		column.add_child(heading)
 		var lines := []
 		if run.best_day != "" and run.best_miles > 0:
@@ -1341,6 +1338,22 @@ func _open_trip_log(trip: Dictionary) -> void:
 		var detail := _dim_label(" ".join(lines) if not lines.is_empty() else "Finished.")
 		detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		column.add_child(detail)
+		var save_row := HBoxContainer.new()
+		save_row.add_theme_constant_override("separation", 8)
+		column.add_child(save_row)
+		var save := Button.new()
+		save.text = "Save as a journal page"
+		save.tooltip_text = "Save this drive as a page for your journal: the road, the days, your typing, photos and finds"
+		save_row.add_child(save)
+		var saved := _dim_label("")
+		saved.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		saved.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var show := Button.new()
+		show.text = "Show"
+		show.visible = false
+		save_row.add_child(saved)
+		save_row.add_child(show)
+		save.pressed.connect(_save_trip_page.bind(run, saved, show))
 	if times > runs.size():
 		var older := times - runs.size()
 		var note := _dim_label(("%s from before the trip log began." % ("1 drive" if older == 1 else "%d drives" % older)) if not runs.is_empty()
@@ -4004,6 +4017,160 @@ class SavedPostcard extends Control:
 				Color(Postcard.INK, 0.55))
 
 
+## A finished drive as a page of a road-trip journal, saved as a picture:
+## the trip's map, when and how long, the miles, your typing on it, the
+## ride, who you met and what you ate, a few of the photos you took on it
+## (or its postcards, if you took none) and the souvenirs you found.
+class TripPage extends Control:
+	const SIZE := Vector2(640, 470)
+	const PAPER := Color("fbf3df")
+	const INK := Color("3b2a4a")
+	const FADED := Color("7a6a5a")
+	const RULE := Color(0.55, 0.65, 0.8, 0.28)
+	const MARGIN := Color(0.85, 0.35, 0.35, 0.35)
+	const SNAP := Vector2(132, 92)
+	const SNAPS := 4
+	var run := {}
+	var _facts := {}
+	var _snaps: Array[Texture2D] = []
+
+	## What a drive is called in the trip log: "Drive 2", "Drive 3, backwards"
+	## or "Your own trip, Barstow to Kingman".
+	static func run_title(run: Dictionary) -> String:
+		var own: Array = run.get("part", [])
+		if own.size() != 2:
+			return "Drive %d" % run.drive
+		var a := Route.find(own[0])
+		var b := Route.find(own[1])
+		var back: bool = a.get("miles", 0) > b.get("miles", 0)
+		var stops: Array = Route.find_trip(run.trip).stops
+		if back and a.get("id") == stops[-1].id and b.get("id") == stops[0].id:
+			return "Drive %d, backwards" % run.drive
+		return "Your own trip%s, %s to %s" % [" backwards" if back else "", a.get("name", "?"), b.get("name", "?")]
+
+	func _ready() -> void:
+		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		size = SIZE
+		_facts = GameState.run_page(run)
+		var map := TripCard.new()
+		map.trip = Route.find_trip(run.trip)
+		map.map_only = true
+		map.position = Vector2(30, 80)
+		add_child(map)
+		for photo in _facts.photos.slice(-SNAPS):
+			var image := Image.load_from_file(photo.file) if FileAccess.file_exists(photo.file) else null
+			if image:
+				_snaps.append(ImageTexture.create_from_image(image))
+		if _snaps.is_empty():
+			for id in run.postcards.slice(0, SNAPS):
+				var path := "res://art/postcards/%s.png" % id
+				if ResourceLoader.exists(path):
+					_snaps.append(load(path))
+
+	## The page's lines about the drive: [[label, text], ...].
+	static func lines(run: Dictionary, facts: Dictionary) -> Array:
+		var out := []
+		var when := Fmt.date_text(run.ended)
+		if run.began != "" and run.began != run.ended:
+			when = "%s to %s" % [Fmt.date_text(run.began), when]
+		out.append(["When", "%s%s" % [when, " (%s)" % ("1 day" if run.days == 1 else "%d days" % run.days) if run.days > 0 else ""]])
+		out.append(["Miles", Fmt.with_commas(facts.miles)])
+		if run.best_day != "" and run.best_miles > 0:
+			out.append(["Best day", "%s, %s miles" % [Fmt.date_text(run.best_day), Fmt.with_commas(run.best_miles)]])
+		var ride := Catalog.find("vehicle", run.ride)
+		if not ride.is_empty():
+			out.append(["Mostly by", ride.name])
+		if facts.keys > 0:
+			var typed := "%s keys" % Fmt.with_commas(facts.keys)
+			if facts.wpm > 0:
+				typed += ", up to %d words a minute" % facts.wpm
+			out.append(["Typed", typed])
+		if not facts.pets.is_empty():
+			out.append(["Met", Journal._and_list(facts.pets.map(func(id): return Catalog.find_any(id).get("name", id)))])
+		if not facts.dishes.is_empty():
+			out.append(["Ate", Journal._and_list(facts.dishes.map(func(id): return Diners.find(id).get("name", id).to_lower()))])
+		var got := []
+		for part in [[run.postcards.size(), "postcard"], [run.souvenirs.size(), "souvenir"], [run.unlocked.size(), "reward"]]:
+			if part[0] > 0:
+				got.append("%d %s%s" % [part[0], part[1], "" if part[0] == 1 else "s"])
+		if not got.is_empty():
+			out.append(["New", Journal._and_list(got)])
+		return out
+
+	func _draw() -> void:
+		var font: Font = UiTheme.FONT
+		var bold: Font = UiTheme.FONT_BOLD
+		var page := Rect2(Vector2(6, 6), SIZE - Vector2(12, 12))
+		draw_rect(Rect2(page.position + Vector2(4, 4), page.size), Color(0, 0, 0, 0.3))
+		draw_rect(page, PAPER)
+		var y := page.position.y + 64.0
+		while y < page.end.y - 8.0:
+			draw_line(Vector2(page.position.x + 4, y), Vector2(page.end.x - 4, y), RULE, 1.0)
+			y += 22.0
+		draw_line(Vector2(page.position.x + 18, page.position.y), Vector2(page.position.x + 18, page.end.y), MARGIN, 1.5)
+		draw_rect(page, UiTheme.OUTLINE, false, 2.0)
+		# Tape at the top corners.
+		for corner in [Vector2(page.position.x + 30, page.position.y - 2), Vector2(page.end.x - 90, page.position.y - 2)]:
+			draw_rect(Rect2(corner, Vector2(60, 16)), Color(0.95, 0.9, 0.7, 0.75))
+		var trip := Route.find_trip(run.trip)
+		draw_string(bold, Vector2(30, 46), trip.get("name", ""), HORIZONTAL_ALIGNMENT_LEFT, SIZE.x - 200, 22, INK)
+		draw_string(font, Vector2(30, 66), "%s · %s to %s" % [TripPage.run_title(run), trip.get("from", ""), trip.get("to", "")],
+				HORIZONTAL_ALIGNMENT_LEFT, SIZE.x - 60, 12, FADED)
+		# A stamp with the trip's road number.
+		var stamp := Rect2(Vector2(SIZE.x - 78, 22), Vector2(46, 52))
+		draw_rect(stamp, Color("e8d9b8"))
+		draw_rect(stamp.grow(-4), Color("c95a3b"))
+		var shield: String = trip.get("shield", "")
+		draw_string(bold, stamp.position + Vector2(0, 33), shield, HORIZONTAL_ALIGNMENT_CENTER, stamp.size.x,
+				18 if shield.length() <= 2 else 13, PAPER)
+		# The facts, beside the map.
+		var x := 280.0
+		var ly := 92.0
+		for line in lines(run, _facts):
+			draw_string(bold, Vector2(x, ly), line[0], HORIZONTAL_ALIGNMENT_LEFT, 84, 12, INK)
+			var words := SavedPostcard.wrapped(line[1], font, 12, SIZE.x - x - 120)
+			for i in words.size():
+				draw_string(font, Vector2(x + 86, ly), words[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 12, INK)
+				if i < words.size() - 1:
+					ly += 16.0
+			ly += 22.0
+		# Photos (or postcards), taped in at a slant.
+		var row_y := 278.0
+		for i in _snaps.size():
+			var at := Vector2(34 + i * (SNAP.x + 18), row_y)
+			var tilt: float = [-0.04, 0.03, -0.02, 0.04][i % 4]
+			draw_set_transform(at + SNAP / 2.0, tilt)
+			var frame := Rect2(-SNAP / 2.0 - Vector2(5, 5), SNAP + Vector2(10, 22))
+			draw_rect(Rect2(frame.position + Vector2(2, 2), frame.size), Color(0, 0, 0, 0.2))
+			draw_rect(frame, Color.WHITE)
+			var tex := _snaps[i]
+			var fit := Vector2(tex.get_size())
+			var crop := Rect2(Vector2.ZERO, fit)
+			var want := SNAP.x / SNAP.y
+			if fit.x / fit.y > want:
+				crop = Rect2(Vector2((fit.x - fit.y * want) / 2.0, 0), Vector2(fit.y * want, fit.y))
+			else:
+				crop = Rect2(Vector2(0, (fit.y - fit.x / want) / 2.0), Vector2(fit.x, fit.x / want))
+			draw_texture_rect_region(tex, Rect2(-SNAP / 2.0, SNAP), crop)
+			draw_set_transform(Vector2.ZERO)
+		if _snaps.is_empty():
+			draw_string(font, Vector2(34, row_y + 50), "No photos on this drive. (Right-click your buddy to take one next time!)",
+					HORIZONTAL_ALIGNMENT_LEFT, SIZE.x - 70, 12, FADED)
+		# The souvenirs found on it.
+		var sx := 34.0
+		var sy := 410.0
+		if not run.souvenirs.is_empty():
+			draw_string(bold, Vector2(sx, sy + 24), "Found:", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, INK)
+			sx += 52.0
+		for id in run.souvenirs.slice(0, 12):
+			var icon := Souvenirs.texture(id)
+			if icon:
+				draw_texture_rect(icon, Rect2(Vector2(sx, sy), Vector2(36, 36)), false)
+				sx += 40.0
+		draw_string(font, Vector2(page.end.x - 210, page.end.y - 10), "Desktop Buddy road-trip journal",
+				HORIZONTAL_ALIGNMENT_RIGHT, 200, 9, FADED)
+
+
 ## A postcard: the stop's picture (art/postcards/<stop id>.png, from
 ## tools/make_postcards.py) at 2x in a white border, with "Greetings from" and
 ## a stamp. Not collected yet: a faded, blank card.
@@ -4602,9 +4769,11 @@ class TripCard extends Control:
 	var trip := {}
 	var current := false
 	var chosen := false
+	## Just the map, with no name or rewards under it (for a journal page).
+	var map_only := false
 
 	func _ready() -> void:
-		custom_minimum_size = SIZE
+		custom_minimum_size = SIZE if not map_only else Vector2(SIZE.x, MAP.end.y + MAP.position.y)
 		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		mouse_entered.connect(queue_redraw)
 		mouse_exited.connect(queue_redraw)
@@ -4627,7 +4796,7 @@ class TripCard extends Control:
 		box.border_color = UiTheme.GOLD if chosen else UiTheme.OUTLINE
 		box.set_border_width_all(3 if chosen else 2)
 		box.set_corner_radius_all(8)
-		draw_style_box(box, Rect2(Vector2.ZERO, SIZE))
+		draw_style_box(box, Rect2(Vector2.ZERO, custom_minimum_size))
 		# The map: sea, the states, then the trip's road with its ends.
 		draw_rect(MAP, SEA)
 		for outline in _outlines():
@@ -4655,6 +4824,8 @@ class TripCard extends Control:
 		draw_circle(road[-1], 3.0, UiTheme.OUTLINE)
 		draw_circle(road[-1], 2.0, UiTheme.GOLD)
 		draw_rect(MAP, UiTheme.OUTLINE, false, 1.0)
+		if map_only:
+			return
 		var tag := "You're on it" if current else ("Up next" if chosen else "")
 		if tag != "":
 			var tag_font: Font = UiTheme.FONT_BOLD

@@ -892,11 +892,11 @@ static func _load_run(run: Dictionary) -> Dictionary:
 			ended = str(run.get("ended", "")), days = int(run.get("days", 0)), best_day = str(run.get("best_day", "")),
 			best_miles = int(run.get("best_miles", 0)), ride = str(run.get("ride", "")),
 			postcards = _strings(run, "postcards"), souvenirs = _strings(run, "souvenirs"), unlocked = _strings(run, "unlocked"),
-			part = _strings(run, "part")}
+			part = _strings(run, "part"), dishes = _strings(run, "dishes")}
 
 
 static func _new_run() -> Dictionary:
-	return {days = {}, rides = {}, postcards = [], souvenirs = [], unlocked = []}
+	return {days = {}, rides = {}, postcards = [], souvenirs = [], unlocked = [], dishes = []}
 
 
 ## Puts the drive just finished in the trip log: when, how long, its best
@@ -921,10 +921,43 @@ func _finish_run(had_souvenirs: Dictionary) -> void:
 			days = trip_recap(trip()).days, best_day = best_day,
 			best_miles = int(trip_run.days.get(best_day, 0) / Route.FEET_PER_MILE), ride = ride,
 			postcards = trip_run.postcards.duplicate(), souvenirs = trip_run.souvenirs.duplicate(),
-			unlocked = trip_run.unlocked.duplicate()})
+			unlocked = trip_run.unlocked.duplicate(), dishes = trip_run.get("dishes", []).duplicate()})
 	if trip_runs.size() > RUNS_KEPT:
 		trip_runs = trip_runs.slice(trip_runs.size() - RUNS_KEPT)
 	trip_run = _new_run()
+
+
+## What a finished drive's page in the trip journal shows (see
+## Garage.TripPage): {miles, keys (typed on its days), wpm (the best typing
+## speed on them), photos (taken on it, oldest first), pets (companions met
+## on it), dishes}.
+func run_page(run: Dictionary) -> Dictionary:
+	var trip := Route.find_trip(run.trip)
+	var miles: int = trip.stops[-1].miles if not trip.is_empty() else 0
+	var part: Array = run.get("part", [])
+	if part.size() == 2:
+		miles = absi(int(Route.find(part[1]).get("miles", 0)) - int(Route.find(part[0]).get("miles", 0)))
+	var keys := 0
+	var wpm := 0
+	var began: String = run.began if run.began != "" else run.ended
+	var day := began
+	for i in 400:
+		if day > run.ended or day == "":
+			break
+		keys += int(history.get(day, 0))
+		wpm = maxi(wpm, int(typing.get(day, {}).get("best", 0)))
+		day = shift_day(day, 1)
+	var name: String = trip.get("name", "")
+	var shots := photos.filter(func(photo): return photo.trip == name and photo.day >= began and photo.day <= run.ended)
+	var pets: Array = run.unlocked.filter(func(id): return Catalog.slot_of(id) == "pet")
+	var eaten: Array = run.get("dishes", [])
+	if eaten.is_empty() and part.is_empty() and not trip.is_empty():
+		# A drive from before dishes were kept: the whole trip's diners.
+		for stop in trip.stops:
+			var dish := Diners.at_stop(stop.id)
+			if not dish.is_empty() and dishes.has(dish.id) and dishes[dish.id].day <= run.ended:
+				eaten.append(dish.id)
+	return {miles = miles, keys = keys, wpm = wpm, photos = shots, pets = pets, dishes = eaten}
 
 
 ## The trip log's drives of one trip, oldest first.
@@ -1171,6 +1204,8 @@ func _eat_at(stop: Dictionary, day: String) -> void:
 	var had: Dictionary = dishes.get(dish.id, {day = day, times = 0})
 	had.times += 1
 	dishes[dish.id] = had
+	if not dish.id in trip_run.dishes:
+		trip_run.dishes.append(dish.id)
 	dish_eaten.emit(dish, first)
 
 
@@ -1770,7 +1805,8 @@ func load_game() -> void:
 					out[str(each)] = int(saved[each])
 			return out
 		trip_run = {days = counts.call("days"), rides = counts.call("rides"), postcards = _strings(saved_run, "postcards"),
-				souvenirs = _strings(saved_run, "souvenirs"), unlocked = _strings(saved_run, "unlocked")}
+				souvenirs = _strings(saved_run, "souvenirs"), unlocked = _strings(saved_run, "unlocked"),
+				dishes = _strings(saved_run, "dishes")}
 
 	var oldest_month := shift_day(today(), -MONTHS_KEPT * 31).left(7)
 	var saved_months = data.get("months", {})

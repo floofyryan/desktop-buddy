@@ -30,14 +30,34 @@ const ALL := {
 }
 
 
-## What the challenge asks, with its numbers put in.
-static func text(id: String) -> String:
+## How fast a challenge asks you to type, as a share of your usual speed.
+const PACE := 0.9
+## The least and most a challenge's keys go down or up from its usual.
+const SCALE := Vector2(0.6, 2.4)
+
+
+## The keys to type for challenge `id` at `wpm` (your recent typing speed;
+## 0 if it isn't known yet: then its usual keys), so it's as hard for a
+## quick typist as a slow one: a little under your usual pace, in tens.
+static func keys_for(id: String, wpm: int) -> int:
+	var it: Dictionary = ALL[id]
+	if it.keys == 0 or wpm <= 0:
+		return it.keys
+	var keys: float = wpm * PACE * 5.0 / 60.0 * it.seconds
+	keys = clampf(keys, it.keys * SCALE.x, it.keys * SCALE.y)
+	return maxi(10, int(floor(keys / 10.0)) * 10)
+
+
+## What the challenge asks, with its numbers put in (`keys`: the keys it
+## asks for, if not its usual).
+static func text(id: String, keys := -1) -> String:
 	var it: Dictionary = ALL[id]
 	if it.keys > 0:
-		return it.text % [it.keys, it.seconds]
+		return it.text % [it.keys if keys < 0 else keys, it.seconds]
 	return it.text % [it.seconds, int(it.gap)]
 
 
-## A challenge to start, picked at random.
-static func pick() -> String:
-	return ALL.keys().pick_random()
+## A challenge to start, picked at random (`keyed`: only one with keys to
+## type, for a practice run).
+static func pick(keyed := false) -> String:
+	return ALL.keys().filter(func(id): return not keyed or ALL[id].keys > 0).pick_random()

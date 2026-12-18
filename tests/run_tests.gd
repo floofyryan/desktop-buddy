@@ -1814,6 +1814,32 @@ func test_companions() -> void:
 	state._challenge_keys(70, 10.0)
 	check(ended.back() == ["hill", true] and state.challenge.is_empty(), "over the top: %s" % [ended])
 	check(state.boost_keys == boost_before + Challenges.REWARD_KEYS and state.stats.challenges == 1, "and the next keys count double")
+	# Set for your typing speed: more keys for a fast typist, fewer for a
+	# slow one, the same with no speed known yet, and never for keep-going.
+	check(Challenges.keys_for("hill", 0) == 120, "the usual keys with no speed known")
+	check(Challenges.keys_for("hill", 100) > 200 and Challenges.keys_for("hill", 25) < 100,
+			"more for a fast typist, fewer for a slow one: %d, %d" % [Challenges.keys_for("hill", 100), Challenges.keys_for("hill", 25)])
+	check(Challenges.keys_for("hill", 1000) <= 120 * Challenges.SCALE.y and Challenges.keys_for("hill", 1) >= 120 * Challenges.SCALE.x - 10,
+			"but within bounds")
+	check(Challenges.keys_for("tunnel", 90) == 0, "keep-going challenges have no keys")
+	for id in Challenges.ALL:
+		for wpm in [0, 20, 46, 80, 140]:
+			var keys := Challenges.keys_for(id, wpm)
+			var it: Dictionary = Challenges.ALL[id]
+			check(it.keys == 0 or wpm == 0 or (keys % 10 == 0 and (float(keys) / it.seconds <= wpm * 5.0 / 60.0
+					or keys <= it.keys * Challenges.SCALE.x)),
+					"%s at %d wpm can be won: %d keys" % [id, wpm, keys])
+	check(Challenges.text("hill", 200).begins_with("200 keys"), Challenges.text("hill", 200))
+	# A practice run: asked for, not counted towards the day, and just for fun.
+	var on_today: int = state._challenges_on.get(state.today(), 0)
+	var boost_now: int = state.boost_keys
+	var wins: int = state.stats.challenges
+	check(state.start_practice(0.0) and state.challenge.practice and state.challenge.keys > 0, "a practice run starts")
+	check(not state.start_practice(0.0), "but not over another")
+	state._challenge_keys(state.challenge.keys, 1.0)
+	check(state.challenge.is_empty() and state.last_practice and ended.back()[1], "and can be won")
+	check(state.boost_keys == boost_now and state.stats.challenges == wins and state._challenges_on.get(state.today(), 0) == on_today,
+			"without double keys, awards or using up the day's challenges")
 	state.start_challenge("storm", 0.0)
 	state._challenge_keys(100, 10.0)
 	state.update_challenge(61.0)

@@ -14,7 +14,7 @@ extends Node2D
 ##   Right-click    menu (also on the tray icon)
 
 enum State { ACTIVE, DRAG, ASLEEP }
-enum MenuItem { GARAGE, PAUSE, MUTE, ENGINE, AUTOSTART, QUIT, PHOTO }
+enum MenuItem { GARAGE, PAUSE, MUTE, ENGINE, AUTOSTART, QUIT, PHOTO, PRACTICE }
 
 ## 1 art pixel = SCALE screen pixels. The window is ART_SIZE art pixels.
 ## Vehicles are laid out on a 48x48 grid; DESIGN_OFFSET centres that grid in
@@ -1098,6 +1098,13 @@ func _spawn_here(at: Vector2, vel: Vector2, color: Color, life: float, size: flo
 
 func _on_challenge_ended(id: String, won: bool) -> void:
 	var it: Dictionary = Challenges.ALL[id]
+	if GameState.last_practice:
+		if won:
+			_celebrate("%s Good practice!" % it.won, "coin")
+		else:
+			say("%s Have another go any time." % it.lost.trim_suffix(" Next time!").trim_suffix(" Next time.").trim_suffix(" Next one!"))
+			Sfx.play("nope")
+		return
 	if won:
 		_celebrate("%s Your next %d keys count double!" % [it.won, Challenges.REWARD_KEYS], "achievement")
 	else:
@@ -1112,8 +1119,9 @@ func _draw_challenge() -> void:
 	var font: Font = FONT
 	var now := Time.get_ticks_msec() / 1000.0
 	var left := maxi(0, ceili(GameState.challenge.ends - now))
-	var title: String = it.title.to_upper()
-	var detail := "%d of %d keys · %ds" % [GameState.challenge.done, it.keys, left] if it.keys > 0 \
+	var title: String = (("Practice: " if GameState.challenge.get("practice", false) else "") + it.title).to_upper()
+	var keys: int = GameState.challenge.get("keys", it.keys)
+	var detail := "%d of %d keys · %ds" % [GameState.challenge.done, keys, left] if keys > 0 \
 			else "keep going! %ds · no stopping" % left
 	var width := maxf(font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x,
 			font.get_string_size(detail, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x) + 20.0
@@ -1269,6 +1277,7 @@ func _update_passthrough() -> void:
 func _build_menu() -> void:
 	_menu.add_item("Garage…", MenuItem.GARAGE)
 	_menu.add_item("Take a photo", MenuItem.PHOTO)
+	_menu.add_item("Practice a typing challenge", MenuItem.PRACTICE)
 	_menu.add_separator()
 	_menu.add_check_item("Pause the trip", MenuItem.PAUSE)
 	_menu.add_check_item("Mute sounds", MenuItem.MUTE)
@@ -1278,11 +1287,13 @@ func _build_menu() -> void:
 	_menu.add_separator()
 	_menu.add_item("Quit", MenuItem.QUIT)
 	_menu.id_pressed.connect(_on_menu_item)
+	_menu.about_to_popup.connect(_refresh_menu)
 	add_child(_menu)
 	_refresh_menu()
 
 
 func _refresh_menu() -> void:
+	_menu.set_item_disabled(_menu.get_item_index(MenuItem.PRACTICE), not GameState.challenge.is_empty())
 	_menu.set_item_checked(_menu.get_item_index(MenuItem.PAUSE), GameState.settings.paused)
 	_menu.set_item_checked(_menu.get_item_index(MenuItem.MUTE), GameState.settings.muted)
 	_menu.set_item_checked(_menu.get_item_index(MenuItem.ENGINE), GameState.settings.engine_sounds)
@@ -1480,6 +1491,9 @@ func _on_menu_item(id: int) -> void:
 				say("Couldn't change that, sorry.")
 		MenuItem.PHOTO:
 			take_photo()
+		MenuItem.PRACTICE:
+			if GameState.start_practice():
+				say("Practice run! Just for fun.", 2.5)
 		MenuItem.QUIT:
 			GameState.save_game()
 			get_tree().quit()

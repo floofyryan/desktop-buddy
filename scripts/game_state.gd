@@ -50,7 +50,8 @@ signal photo_taken(photo: Dictionary)
 signal companion_befriended(pet: Dictionary, level: int)
 ## Your buddy stopped for a bite at a diner (Diners); `first` the first time.
 signal dish_eaten(dish: Dictionary, first: bool)
-## A typing challenge (Challenges) started, and how it ended.
+## A typing challenge (Challenges) started, and how it ended (see
+## last_practice for whether it was a practice run).
 signal challenge_started(id: String)
 signal challenge_ended(id: String, won: bool)
 ## Road works began (true) or the road's clear again (false).
@@ -162,6 +163,8 @@ var new_year_cheered := 0
 var dishes := {}
 ## The typing challenge on now (Challenges): {id, ends, done, last_key}, or empty.
 var challenge := {}
+## Whether the challenge that ended last was a practice run (start_practice).
+var last_practice := false
 var _challenges_on := {}  # day -> how many have started
 var _keys_to_challenge := randi_range(Challenges.GAP.x, Challenges.GAP.y)
 ## Now and then the road's dug up: for WORKS_KEYS keys you go at WORKS_PACE.
@@ -792,12 +795,26 @@ func _last_town_between(from: int, to: int) -> int:
 
 # --- Typing challenges ----------------------------------------------------------
 
-func start_challenge(id: String, now := _now()) -> void:
+## Starts typing challenge `id`, its keys set for your typing speed this
+## past week (see Challenges.keys_for). A `practice` run is one you asked
+## for: it doesn't count towards the day's challenges, and winning it is
+## just for fun (no double keys, and it doesn't count for awards).
+func start_challenge(id: String, now := _now(), practice := false) -> void:
 	var it: Dictionary = Challenges.ALL[id]
-	challenge = {id = id, ends = now + it.seconds, done = 0, last_key = now}
-	var day := today()
-	_challenges_on[day] = _challenges_on.get(day, 0) + 1
+	challenge = {id = id, ends = now + it.seconds, done = 0, last_key = now,
+			keys = Challenges.keys_for(id, wpm_over(7)), practice = practice}
+	if not practice:
+		var day := today()
+		_challenges_on[day] = _challenges_on.get(day, 0) + 1
 	challenge_started.emit(id)
+
+
+## A practice challenge, now, when you ask for one (not while one's on).
+func start_practice(now := _now()) -> bool:
+	if not challenge.is_empty():
+		return false
+	start_challenge(Challenges.pick(true), now, true)
+	return true
 
 
 ## Counts keys towards the challenge on now, or towards starting the next.
@@ -814,8 +831,7 @@ func _challenge_keys(count: int, now: float) -> void:
 		return
 	challenge.done += count
 	challenge.last_key = now
-	var it: Dictionary = Challenges.ALL[challenge.id]
-	if it.keys > 0 and challenge.done >= it.keys:
+	if challenge.keys > 0 and challenge.done >= challenge.keys:
 		_end_challenge(true)
 
 
@@ -836,14 +852,19 @@ func challenge_progress(now := _now()) -> float:
 	if challenge.is_empty():
 		return 0.0
 	var it: Dictionary = Challenges.ALL[challenge.id]
-	if it.keys > 0:
-		return clampf(float(challenge.done) / it.keys, 0.0, 1.0)
+	if challenge.keys > 0:
+		return clampf(float(challenge.done) / challenge.keys, 0.0, 1.0)
 	return clampf(1.0 - (challenge.ends - now) / it.seconds, 0.0, 1.0)
 
 
 func _end_challenge(won: bool) -> void:
 	var id: String = challenge.id
+	var practice: bool = challenge.get("practice", false)
+	last_practice = practice
 	challenge = {}
+	if practice:
+		challenge_ended.emit(id, won)
+		return
 	if won:
 		boost_keys += Challenges.REWARD_KEYS
 		stats.challenges += 1

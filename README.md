@@ -728,7 +728,7 @@ godot --headless --path . --import
 godot --headless --path . --script res://tests/run_tests.gd
 ```
 
-It prints each failure and `N checks, N failed`, and exits with 1 if anything failed. (One test damages a save on purpose, so a `Save file is damaged` error in the output is expected.) The Build workflow runs them first and stops if any fail.
+It prints each failure and `N checks, N failed`, and exits with 1 if anything failed. (One test damages a save on purpose, so a `Save file is damaged` error in the output is expected.) They take about ten seconds; set `TEST_TIMES=1` to list the slowest. The Build workflow runs them first and stops if any fail.
 
 ## Building it yourself
 

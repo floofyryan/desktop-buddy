@@ -1,8 +1,9 @@
 extends SceneTree
 ## Tests for the trip maths and saving. Run them with:
 ##   godot --headless --path . --script res://tests/run_tests.gd
-## (after `godot --headless --path . --import` the first time). Exits with 1
-## if anything fails. Each test gets a fresh GameState that isn't in the
+## (after `godot --headless --path . --import` the first time; set
+## TEST_TIMES=1 to see the slowest tests). Exits with 1 if anything fails.
+## Each test gets a fresh GameState that isn't in the
 ## scene tree. Godot still starts the game's autoloads, but GameState sees
 ## it was started by a script and uses a throwaway save, so your own save is
 ## never touched.
@@ -18,6 +19,7 @@ var _game_state: GDScript
 
 func _initialize() -> void:
 	_game_state = load("res://scripts/game_state.gd")
+	var times := []  # [ms, test], printed (slowest first) with TEST_TIMES=1
 	for test in [
 		"test_stops_between", "test_after_wraps", "test_add_feet_passes_stops", "test_trip_end_starts_next",
 		"test_choose_next_trip", "test_long_jump_over_trips", "test_migrate_old_save", "test_remap_after_miles_change", "test_save_round_trip",
@@ -26,8 +28,14 @@ func _initialize() -> void:
 		"test_see_the_usa_needs_every_trip", "test_garage_filter", "test_travel_map", "test_states", "test_passport", "test_camp", "test_road_signs", "test_stop_card", "test_change_trip", "test_journal", "test_key_calendar", "test_roads_and_towns", "test_town_signs", "test_award_order", "test_souvenirs", "test_terrain", "test_catalog_unique", "test_held_extras", "test_trip_runs", "test_export_import", "test_versions", "test_typing_speed", "test_palette", "test_own_trip", "test_backwards", "test_award_badges", "test_card_maps", "test_garage_room", "test_saved_postcard", "test_trip_page", "test_settings_checkup", "test_autostart_files", "test_volume_setting", "test_photos", "test_scrapbook", "test_weekly", "test_decor", "test_odometer", "test_companions", "test_radio", "test_every_item_obtainable", "test_buddy_look",
 	]:
 		_test = test
+		var started := Time.get_ticks_msec()
 		call(test)
+		times.append([Time.get_ticks_msec() - started, test])
 	_cleanup()
+	if OS.get_environment("TEST_TIMES") != "":
+		times.sort_custom(func(a, b): return a[0] > b[0])
+		for each in times.slice(0, 10):
+			print("%6d ms  %s" % each)
 	print("%d checks, %d failed" % [_checks, _failures])
 	quit(1 if _failures > 0 else 0)
 
@@ -1934,8 +1942,22 @@ func test_radio() -> void:
 	check(seen[0] == "local" and seen.back() == "" and seen.size() == songs.STATIONS.size() + 2, "the dial goes round")
 	# Songs: the same seed gives the same song, another seed another, and each
 	# is a sensible length and never silent.
+	# (Made side by side on threads, as the radio does on a worker thread, to
+	# keep the tests quick.)
+	var jobs := []
 	for station in songs.STATIONS:
-		var song: PackedByteArray = songs.song(station, 7)
+		jobs.append([station, 7])
+	jobs.append([songs.find("waltz"), 7])
+	jobs.append([songs.find("waltz"), 8])
+	var threads := []
+	for job in jobs:
+		var thread := Thread.new()
+		thread.start(songs.song.bind(job[0], job[1]))
+		threads.append(thread)
+	var made := threads.map(func(thread): return thread.wait_to_finish())
+	for n in songs.STATIONS.size():
+		var station: Dictionary = songs.STATIONS[n]
+		var song: PackedByteArray = made[n]
 		var seconds: float = song.size() / 2.0 / songs.RATE
 		check(seconds > 20.0 and seconds < 70.0, "%s plays for %.0f s" % [station.id, seconds])
 		var loud := 0
@@ -1943,8 +1965,8 @@ func test_radio() -> void:
 			loud = maxi(loud, absi(song.decode_s16(i)))
 		check(loud > 5000, "%s isn't silent" % station.id)
 		if station.id == "waltz":
-			check(songs.song(station, 7) == song, "the same seed, the same song")
-			check(songs.song(station, 8) != song, "another seed, another song")
+			check(made[-2] == song, "the same seed, the same song")
+			check(made[-1] != song, "another seed, another song")
 	# The setting is saved, and a station that's gone is switched off.
 	_cleanup()
 	var state := fresh()

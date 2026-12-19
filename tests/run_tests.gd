@@ -25,7 +25,7 @@ func _initialize() -> void:
 		"test_choose_next_trip", "test_long_jump_over_trips", "test_migrate_old_save", "test_remap_after_miles_change", "test_save_round_trip",
 		"test_backup_recovery", "test_rewards_from_earlier_stops", "test_daily_goal_once_a_day",
 		"test_roadside_event", "test_every_trip_is_sound", "test_weather", "test_holidays", "test_year_review",
-		"test_see_the_usa_needs_every_trip", "test_garage_filter", "test_travel_map", "test_states", "test_passport", "test_camp", "test_road_signs", "test_stop_card", "test_change_trip", "test_journal", "test_key_calendar", "test_roads_and_towns", "test_town_signs", "test_award_order", "test_souvenirs", "test_terrain", "test_catalog_unique", "test_held_extras", "test_trip_runs", "test_export_import", "test_versions", "test_typing_speed", "test_palette", "test_own_trip", "test_backwards", "test_award_badges", "test_card_maps", "test_garage_room", "test_saved_postcard", "test_trip_page", "test_settings_checkup", "test_autostart_files", "test_volume_setting", "test_photos", "test_scrapbook", "test_weekly", "test_decor", "test_odometer", "test_companions", "test_radio", "test_every_item_obtainable", "test_buddy_look",
+		"test_see_the_usa_needs_every_trip", "test_garage_filter", "test_travel_map", "test_states", "test_passport", "test_camp", "test_road_signs", "test_stop_card", "test_change_trip", "test_journal", "test_key_calendar", "test_roads_and_towns", "test_town_signs", "test_award_order", "test_souvenirs", "test_terrain", "test_catalog_unique", "test_held_extras", "test_trip_runs", "test_export_import", "test_versions", "test_typing_speed", "test_palette", "test_own_trip", "test_backwards", "test_award_badges", "test_card_maps", "test_garage_room", "test_saved_postcard", "test_trip_page", "test_settings_checkup", "test_autostart_files", "test_volume_setting", "test_photos", "test_scrapbook", "test_weekly", "test_decor", "test_odometer", "test_companions", "test_radio", "test_fishing", "test_night_sky", "test_every_item_obtainable", "test_buddy_look",
 	]:
 		_test = test
 		var started := Time.get_ticks_msec()
@@ -1987,3 +1987,144 @@ func test_radio() -> void:
 	var room_script = load("res://scripts/garage_room.gd")
 	for spot in room_script.souvenir_spots():
 		check(not spot.intersects(room_script.RADIO), "a souvenir spot is clear of the radio")
+
+
+# --- Fishing and the night sky -------------------------------------------------
+
+func test_fishing() -> void:
+	# Every fish has a shape, colours, sizes and somewhere to live, and every
+	# water has at least two kinds to catch.
+	var seen := {}
+	var regions := {}
+	for trip in Route.TRIPS:
+		for stop in trip.stops:
+			regions[stop.region] = true
+	for fish in Fishing.all():
+		check(not seen.has(fish.id), "fish %s is listed once" % fish.id)
+		seen[fish.id] = true
+		check(Fishing.FISH_SHAPES.has(fish.shape), "%s's shape" % fish.id)
+		check(fish.colours.size() == 3 and fish.rarity in [1, 2, 3], "%s's colours and rarity" % fish.id)
+		check(fish.sizes[0] > 0 and fish.sizes[0] < fish.sizes[1], "%s's sizes" % fish.id)
+		for region in fish.regions:
+			check(Fishing.water(region) != "", "%s lives in %s, which has water" % [fish.id, region])
+	for shape in Fishing.FISH_SHAPES.values():
+		for row in shape:
+			check(row.length() == shape[0].length(), "a fish shape's rows are all as wide")
+	for region in Fishing.WATERS:
+		check(regions.has(region), "%s is a region on a trip" % region)
+		check(Fishing.here(region).size() >= 2, "%s has at least two kinds of fish" % region)
+	check(Fishing.water("deathvalley") == "" and Fishing.here("deathvalley").is_empty(), "no fishing in Death Valley")
+	# Picking: only fish from there, a size in range, rare ones now and then.
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	var counts := {}
+	for i in 2000:
+		var catch := Fishing.pick("keys", rng)
+		check("keys" in catch.fish.regions, "a fish from the Keys")
+		check(catch.inches >= catch.fish.sizes[0] and catch.inches <= catch.fish.sizes[1], "a size in range")
+		counts[catch.fish.rarity] = counts.get(catch.fish.rarity, 0) + 1
+	check(counts.get(1, 0) > counts.get(3, 0) and counts.get(3, 0) > 0, "common fish bite more than rare: %s" % [counts])
+	check(Fishing.pick("deathvalley", rng).is_empty(), "nothing on the line without water")
+	# A line: cast, wait, bite, hook, reel, caught.
+	var line := Fishing.Line.new("plains", rng)
+	check(line.update(Fishing.CAST_TIME) == "landed" and line.phase == "wait", "the bobber lands")
+	check(line.hook() == "early" and line.phase == "wait", "clicking too soon puts the fish off")
+	var event := ""
+	for i in 200:
+		event = line.update(0.1)
+		if event != "":
+			break
+	check(event == "bite" and not line.catch.is_empty(), "a bite, with a fish on")
+	line.update(0.2)
+	check(line.dip() > 0.9, "the bobber goes under")
+	check(line.hook() == "hooked" and line.phase == "reel", "hooked")
+	check(line.update(Fishing.REEL_TIME) == "caught" and line.result == "caught", "landed")
+	# Missing every bite: they stop biting.
+	line = Fishing.Line.new("plains", rng)
+	var misses := 0
+	for i in 2000:
+		event = line.update(0.1)
+		if event == "missed":
+			misses += 1
+		if event == "gone":
+			break
+	check(event == "gone" and misses == Fishing.MAX_MISSES - 1, "they stop biting after %d misses" % Fishing.MAX_MISSES)
+	# The log: the first of a kind gives feet, a bigger one is a record, and
+	# it's all saved.
+	_cleanup()
+	var state := fresh()
+	for id in ["fish_1", "fish_10", "fish_all"]:
+		state.achievements.erase(id)
+	var feet: int = state.feet
+	var how: Dictionary = state.land_fish("bluegill", 6)
+	check(how.first and not how.record, "the first bluegill")
+	check(state.feet == feet + Fishing.FIRST_CATCH_FEET + 1000, "first catch and Gone Fishin' feet: %d" % (state.feet - feet))
+	check(state.achievements.has("fish_1"), "Gone Fishin'")
+	how = state.land_fish("bluegill", 9)
+	check(not how.first and how.record and state.fish_caught.bluegill.best == 9, "a bigger one is the biggest yet")
+	how = state.land_fish("bluegill", 5)
+	check(not how.record and state.fish_caught.bluegill.times == 3, "a small one isn't a record")
+	check(state.land_fish("goldfish", 3).first == false and not state.fish_caught.has("goldfish"), "no such fish")
+	for fish in Fishing.all().slice(0, 10):
+		state.land_fish(fish.id, fish.sizes[0])
+	check(state.achievements.has("fish_10") and state.owns("paint_bassboat"), "Tackle Box gives its paint")
+	state.save_game()
+	var loaded := fresh()
+	loaded.load_game()
+	check(loaded.fish_caught.size() == state.fish_caught.size() and loaded.fish_caught.bluegill.best == 9,
+			"the fish log is saved")
+	state.free()
+	loaded.free()
+
+
+func test_night_sky() -> void:
+	# The moon: full on 25 January 2024 (17:54 UTC), new on 11 January 2024.
+	var full := Time.get_unix_time_from_datetime_string("2024-01-25T17:54:00")
+	check(NightSky.is_full(NightSky.moon_phase(full)), "full moon: %s" % NightSky.moon_phase(full))
+	check(NightSky.lit(NightSky.moon_phase(full)) > 0.98, "a full moon's all lit")
+	var new_moon := Time.get_unix_time_from_datetime_string("2024-01-11T11:57:00")
+	check(NightSky.moon_phase(new_moon) < 0.01 or NightSky.moon_phase(new_moon) > 0.99, "new moon")
+	check(NightSky.days_to_full(new_moon) in [14, 15], "a fortnight from new to full")
+	check(NightSky.days_to_full(full) == 0, "full now")
+	# Meteor showers on their dates, across the turn of the year too.
+	check(NightSky.shower_on({year = 2026, month = 8, day = 12}).get("id") == "perseids", "the Perseids")
+	check(NightSky.shower_on({year = 2026, month = 8, day = 14}).get("id") == "perseids", "the Perseids go on a day or two")
+	check(NightSky.shower_on({year = 2026, month = 8, day = 20}).is_empty(), "not a week later")
+	check(NightSky.shower_on({year = 2027, month = 1, day = 2}).get("id") == "quadrantids", "the Quadrantids, at New Year")
+	check(NightSky.shower_on({year = 2026, month = 12, day = 14}).get("id") == "geminids", "the Geminids")
+	var coming := NightSky.coming_showers({year = 2026, month = 12, day = 20})
+	check(coming[0].shower.id == "quadrantids" and coming[0].year == 2027 and coming[0].days == 14,
+			"after the Geminids, the Quadrantids: %s" % [coming[0]])
+	check(NightSky.sky_entries().size() == NightSky.SHOWERS.size() + 12 + 1, "the whole sky log")
+	# Shooting stars: more in a shower, in the sky above the road, and
+	# clickable round their head.
+	check(NightSky.star_chance(1.0, true, false) > NightSky.star_chance(1.0, false, false), "more in a shower")
+	check(NightSky.star_chance(1.0, false, true) > NightSky.star_chance(1.0, false, false), "more by the campfire")
+	check(not NightSky.starry(0.9, "rain") and NightSky.starry(0.9, "clear") and not NightSky.starry(0.2, "clear"),
+			"stars on clear dark nights")
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 3
+	for i in 50:
+		var star := NightSky.new_star(112.0, 46.0, rng)
+		check(star.from.y < 46.0 and star.from.y >= 2.0, "a star in the sky")
+		check(NightSky.star_box(star).has_point(NightSky.star_head(star)), "click a star's head")
+	# Wishes and the log.
+	_cleanup()
+	var state := fresh()
+	for id in ["wishes_1", "wishes_25", "sky_5", "sky_all"]:
+		state.achievements.erase(id)
+	var boost: int = state.boost_keys
+	var wish: String = state.make_wish()
+	check(wish in NightSky.WISHES and state.boost_keys == boost + NightSky.WISH_KEYS, "a wish doubles some keys")
+	check(state.stats.wishes == 1 and state.achievements.has("wishes_1"), "Wish Upon a Star")
+	check(state.see_sky("aurora") and not state.see_sky("aurora"), "the northern lights, logged once")
+	check(not state.see_sky("comet"), "only things in the log")
+	for month in [1, 2, 3, 4]:
+		state.see_sky("moon:%d" % month)
+	check(state.achievements.has("sky_5"), "Stargazer")
+	state.save_game()
+	var loaded := fresh()
+	loaded.load_game()
+	check(loaded.sky_log.size() == 5 and loaded.stats.wishes == 1, "the sky log and wishes are saved")
+	state.free()
+	loaded.free()

@@ -623,6 +623,16 @@ func set_region(region: String) -> void:
 	GameState.note_weather(_weather)
 
 
+## The weather on the road now: clear, rain, storm, snow or heat.
+func weather_now() -> String:
+	return _weather
+
+
+## Whether the northern lights are out over the road now.
+func aurora_now(region: String) -> bool:
+	return region in NORTH and _month in AURORA_MONTHS and darkness(hour()) > 0.5 and _weather == "clear"
+
+
 ## Typing moves the scenery past, the opposite way to where the buddy faces.
 ## `steps` is how far to drift, in walking steps (faster vehicles count for more).
 func advance(steps: float, facing: float) -> void:
@@ -665,6 +675,13 @@ func draw(canvas: CanvasItem, buddy: Buddy, region: String, floor_y: float, sign
 		_draw_fireworks(floor_y, width)
 	if region in NORTH and _month in AURORA_MONTHS and _dark > 0.5 and _weather == "clear":
 		_draw_aurora(floor_y, width, (_dark - 0.5) * 2.0)
+	var phase := NightSky.moon_phase(NightSky.unix_now())
+	if NightSky.starry(_dark, _weather) and NightSky.lit(phase) > 0.04:
+		# The moon in its real phase, high up on the right (none at new moon,
+		# and only the lit part: the rest would be a smudge on the desktop).
+		var moon := Vector2(width * 0.8, maxf(5.0, floor_y - 36.0))
+		NightSky.draw_moon(_canvas, moon, 3.5, phase, 1.0 / Buddy.ART_RES,
+				clampf((_dark - NightSky.DARK_ENOUGH) / 0.2, 0.0, 1.0), Color(0, 0, 0, 0))
 	var bridges := region == "keys" and not afloat
 	if bridges:
 		_draw_sea(floor_y, left, width)

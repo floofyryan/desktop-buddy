@@ -14,7 +14,7 @@ extends Node2D
 ##   Right-click    menu (also on the tray icon)
 
 enum State { ACTIVE, DRAG, ASLEEP }
-enum MenuItem { GARAGE, PAUSE, MUTE, ENGINE, AUTOSTART, QUIT, PHOTO, PRACTICE }
+enum MenuItem { GARAGE, PAUSE, MUTE, ENGINE, AUTOSTART, QUIT, PHOTO, PRACTICE, FISH }
 
 ## 1 art pixel = SCALE screen pixels. The window is ART_SIZE art pixels.
 ## Vehicles are laid out on a 48x48 grid; DESIGN_OFFSET centres that grid in
@@ -368,6 +368,9 @@ func _process(delta: float) -> void:
 	_companion_hop = maxf(_companion_hop - delta * 2.5, 0.0)
 	_update_trick(delta)
 	_dish_time = maxf(_dish_time - delta, 0.0)
+	_caught_time = maxf(_caught_time - delta, 0.0)
+	_update_fishing(delta)
+	_update_sky(delta)
 	_pet_cooldown -= delta
 	GameState.window_position = pos
 
@@ -386,9 +389,12 @@ func _input(event: InputEvent) -> void:
 				"" if not _clips_to_hitbox or _mouse_on_body() else ", not on the buddy: ignored"])
 	# On Windows the whole window takes the mouse (see _update_passthrough):
 	# only what's on the buddy counts.
-	if _clips_to_hitbox and event is InputEventMouse and state != State.DRAG and not _mouse_on_body():
+	if _clips_to_hitbox and event is InputEventMouse and state != State.DRAG and not _mouse_on_body() \
+			and _sky_box_under_mouse().size == Vector2.ZERO:
 		return
 	var motion := event as InputEventMouseMotion
+	if motion and state != State.DRAG and not _mouse_on_body():
+		return
 	if motion and state != State.DRAG:
 		_pet_rub += motion.relative.length()
 		if _pet_rub > PET_DISTANCE and _pet_cooldown <= 0.0:
@@ -400,6 +406,8 @@ func _input(event: InputEvent) -> void:
 		return
 	_idle_time = 0.0
 
+	if mb.button_index == MOUSE_BUTTON_LEFT and mb.pressed and state != State.DRAG and _click_sky():
+		return
 	if mb.button_index == MOUSE_BUTTON_LEFT:
 		if mb.pressed and state != State.DRAG and _mouse_on_companion() and not _mouse_on_vehicle():
 			_on_companion_clicked()
@@ -411,6 +419,8 @@ func _input(event: InputEvent) -> void:
 			_drag_offset = Vector2(DisplayServer.mouse_get_position()) - pos
 			_drag_history.clear()
 			state = State.DRAG
+			if _line:
+				_stop_fishing("Hey, I was fishing!")
 		elif state == State.DRAG:
 			_release()
 	elif mb.button_index == MOUSE_BUTTON_RIGHT:
@@ -601,10 +611,298 @@ func _draw_camp() -> void:
 	draw_set_transform_matrix(Transform2D(0.0, Vector2(SCALE, SCALE), 0.0, Vector2.ZERO))
 
 
+# --- Fishing --------------------------------------------------------------------
+
+## The line in the water (Fishing.Line), or null when not fishing.
+var _line: Fishing.Line
+## Keys typed since the line went in: after FISHING_KEYS, you're back at
+## work, so your buddy reels in.
+var _line_keys := 0
+const FISHING_KEYS := 30
+## The fish just caught, shown by your buddy's head for a few seconds.
+var _caught := {}
+var _caught_time := 0.0
+const CAUGHT_SHOWN := 6.0
+const FISH_PX := 0.5  ## art px for each of a fish's pixels
+
+
+## Casts a line into the water by the road here, if there is any.
+func go_fishing() -> void:
+	if state == State.ASLEEP:
+		_wake_up()
+	var region: String = GameState.current_stop().region
+	var water := Fishing.water(region)
+	if water == "":
+		say(Fishing.DRY_LINES.pick_random(), 3.0)
+		Sfx.play("nope")
+		return
+	if not on_floor() or state == State.DRAG:
+		say("Let me get down on the ground first!", 2.5)
+		return
+	_line = Fishing.Line.new(region)
+	_line_keys = 0
+	_idle_time = 0.0
+	say("%s Into %s it goes." % [Fishing.CAST_LINES.pick_random(), water], 3.0)
+	Sfx.play("cast")
+
+
+func _stop_fishing(text := "") -> void:
+	_line = null
+	if text:
+		say(text, 2.5)
+
+
+func is_fishing() -> bool:
+	return _line != null
+
+
+func _update_fishing(delta: float) -> void:
+	if _line == null:
+		return
+	_idle_time = 0.0  # no dozing off with a line in the water
+	match _line.update(delta):
+		"landed":
+			Sfx.play("plop")
+			_splash(_bobber_at(), 6)
+		"bite":
+			Sfx.play("bite")
+			spawn_text("!", _head_position() + Vector2(0, -6), Vector2(0, -6), 0.9)
+		"missed":
+			say(Fishing.MISS_LINES.pick_random(), 2.5)
+		"gone":
+			_stop_fishing(Fishing.GONE_LINES.pick_random())
+		"caught":
+			_land(_line.catch)
+			_line = null
+
+
+## A fish on the bank: into the Fish log, and shown off by your buddy's head.
+func _land(catch: Dictionary) -> void:
+	if catch.is_empty():
+		return
+	var fish: Dictionary = catch.fish
+	var inches: int = catch.inches
+	var how := GameState.land_fish(fish.id, inches)
+	_caught = fish
+	_caught_time = CAUGHT_SHOWN
+	var rare := "Wow, a rare one! " if fish.rarity == 3 else ""
+	if how.first:
+		say("%sA %s, %d inches! New in the Fish log. +%s ft" % [rare, fish.name, inches,
+				Fmt.with_commas(Fishing.FIRST_CATCH_FEET)], CAUGHT_SHOWN)
+		Sfx.play("coin")
+	elif how.record:
+		say("%sA %d-inch %s: the biggest yet!" % [rare, inches, fish.name], CAUGHT_SHOWN)
+		Sfx.play("coin")
+	else:
+		say("%sA %s, %d inches. Back you go, little one!" % [rare, fish.name, inches], CAUGHT_SHOWN - 1.0)
+		Sfx.play("splash")
+	for i in 8:
+		_particles.append({pos = _head_position() + Vector2(randf_range(-6, 6), -8), vel = Vector2(randf_range(-10, 10),
+				randf_range(-18, -6)), age = 0.0, life = 0.9, color = Color("bfe6ff"), size = 0.75, grow = -0.5,
+				gravity = 30.0, front = true})
+
+
+## A click while fishing: hooks a biting fish. True if the click was for that.
+func _hook() -> bool:
+	if _line == null:
+		return false
+	match _line.hook():
+		"hooked":
+			Sfx.play("reel")
+			say("Got one! Reeling it in...", 1.5)
+			_splash(_bobber_at(), 8)
+			return true
+		"early":
+			if not _line.warned:
+				_line.warned = true
+				say(Fishing.EARLY_LINE, 3.0)
+			return true
+	return false
+
+
+## The tip of the rod, held out in front of your buddy.
+func _rod_tip() -> Vector2:
+	return _head_position() + Vector2(facing * 9.0, -6.0)
+
+
+## Where the bobber floats: a little way out in front.
+func _bobber_at() -> Vector2:
+	var t := art_transform(vehicle.rotation, vehicle.offset, false)
+	var front := t * Vector2(vehicle.body.end.x, vehicle.body.end.y)
+	var x := clampf(front.x + facing * 16.0, 6.0, ART_SIZE.x - 6.0)
+	return Vector2(x, floor_y() - 1.5)
+
+
+func _splash(at: Vector2, count: int) -> void:
+	for i in count:
+		_particles.append({pos = at, vel = Vector2(randf_range(-12, 12), randf_range(-16, -6)), age = 0.0,
+				life = 0.5, color = Color("cfeaff"), size = 0.5, grow = 0.0, gravity = 60.0, front = true})
+
+
+## The rod, the line and the bobber, in window art px.
+func _draw_fishing() -> void:
+	if _line == null:
+		return
+	var tip := _rod_tip()
+	var hand := _head_position() + Vector2(facing * 2.0, 3.0)
+	draw_line(hand, tip, Color("6a4428"), 0.75)
+	draw_rect(Rect2(hand - Vector2(0.75, 0.75), Vector2(1.5, 1.5)), Color("3a3a44"))  # the reel
+	var target := _bobber_at()
+	var bob := target
+	if _line.phase == "cast":
+		var t := clampf(_line.time / Fishing.CAST_TIME, 0.0, 1.0)
+		bob = tip.lerp(target, t) + Vector2(0, -10.0 * sin(t * PI))
+	elif _line.phase == "reel":
+		var t := clampf(_line.time / Fishing.REEL_TIME, 0.0, 1.0)
+		bob = target.lerp(tip, t) + Vector2(sin(t * 30.0) * 1.5, -4.0 * sin(t * PI))
+	else:
+		bob.y += sin(anim_time * 2.5) * 0.25 + _line.dip() * 2.0
+	# The line, sagging a little between the rod and the water.
+	var points := PackedVector2Array()
+	for i in 9:
+		var t := i / 8.0
+		points.append(tip.lerp(bob, t) + Vector2(0, sin(t * PI) * (3.0 if _line.phase == "wait" else 1.0)))
+	draw_polyline(points, Color(0.95, 0.95, 0.95, 0.7), 0.25)
+	if _line.phase == "reel" and not _line.catch.is_empty():
+		var fish: Dictionary = _line.catch.fish
+		var size := Fishing.art_size(fish) * FISH_PX
+		Fishing.draw_fish(self, fish, bob - Vector2(size.x / 2.0, 0), FISH_PX, -facing)
+		return
+	# The bobber: red on top, white below, half under as it dips.
+	var dip := _line.dip() if _line.phase != "cast" else 0.0
+	draw_rect(Rect2(bob + Vector2(-1.0, -2.0), Vector2(2.0, 1.0)), Color("e0402e"))
+	if dip < 0.6:
+		draw_rect(Rect2(bob + Vector2(-1.0, -1.0), Vector2(2.0, 1.0)), Color("f4f2ea"))
+	if _line.phase == "bite":
+		var ring := fmod(_line.time * 1.6, 1.0)
+		draw_arc(target, 2.0 + ring * 5.0, PI * 1.05, PI * 1.95, 10, Color(0.8, 0.92, 1.0, 0.7 * (1.0 - ring)), 0.35)
+
+
+## A pool of water by the road for the line to go in (on a boat, the
+## water's already there).
+func _draw_fishing_hole() -> void:
+	if _line == null or vehicle.afloat:
+		return
+	var at := _bobber_at()
+	var dark := Scenery.darkness(Scenery.hour())
+	var water := Color("3d7fae").lerp(Color("1c2c48"), dark)
+	_scenery_layer.draw_set_transform_matrix(Transform2D(0.0, Vector2(SCALE, SCALE), 0.0, Vector2.ZERO))
+	for i in 4:
+		var half := 10.0 - i * 2.0
+		_scenery_layer.draw_rect(Rect2(at.x - half, at.y - 1.0 + i * 0.5, half * 2.0, 2.0 - i * 0.5),
+				water.lightened(i * 0.05))
+	var glint := fmod(anim_time * 0.5, 1.0)
+	_scenery_layer.draw_rect(Rect2(at.x - 6.0 + glint * 12.0, at.y - 0.5, 1.5, 0.5), Color(1, 1, 1, 0.5))
+
+
+## The fish just caught, held up by your buddy's head.
+func _draw_caught() -> void:
+	if _caught.is_empty() or _caught_time <= 0.0:
+		return
+	var px := FISH_PX * SCALE
+	var size := Fishing.art_size(_caught) * px
+	var head := _head_position() * SCALE
+	var at := Vector2(head.x + (6.0 * SCALE if facing >= 0.0 else -6.0 * SCALE - size.x),
+			head.y - size.y - 2.0 * SCALE + sin(anim_time * 6.0) * 2.0)
+	at.x = clampf(at.x, 0.0, ART_SIZE.x * SCALE - size.x)
+	at.y = maxf(at.y, 0.0)
+	Fishing.draw_fish(self, _caught, at, px, 1.0 if fmod(anim_time, 1.2) < 0.6 else -1.0)
+
+
+# --- The night sky -----------------------------------------------------------------
+
+## Shooting stars crossing the sky now (NightSky.new_star).
+var _stars: Array = []
+var _sky_rng := RandomNumberGenerator.new()
+var _sky_check := 0.0
+## The day your buddy last told of a meteor shower.
+var _shower_told := ""
+const SKY_CHECK_EVERY := 10.0
+
+
+func _update_sky(delta: float) -> void:
+	for star in _stars:
+		star.age += delta
+	_stars = _stars.filter(func(star): return star.age < NightSky.STAR_LIFE + NightSky.STAR_LINGER)
+	var dark := Scenery.darkness(Scenery.hour())
+	var starry := NightSky.starry(dark, _scenery.weather_now()) and floor_y() < ART_SIZE.y + 4.0
+	if starry and _stars.is_empty() and state != State.DRAG:
+		var shower := not NightSky.shower_on(Scenery.date_now()).is_empty()
+		if _sky_rng.randf() < NightSky.star_chance(delta, shower, is_camping()):
+			_stars.append(NightSky.new_star(ART_SIZE.x, floor_y(), _sky_rng))
+			Sfx.play("shoot")
+			if GameState.stats.wishes == 0 and state == State.ACTIVE:
+				say("A shooting star! Quick, click it and make a wish!", 3.0)
+	_sky_check -= delta
+	if _sky_check > 0.0:
+		return
+	_sky_check = SKY_CHECK_EVERY
+	if not starry:
+		return
+	var date := Scenery.date_now()
+	var region: String = GameState.current_stop().region
+	if _scenery.aurora_now(region) and GameState.see_sky("aurora"):
+		say("Look up! The northern lights!", 5.0)
+	if NightSky.is_full(NightSky.moon_phase(NightSky.unix_now())) \
+			and GameState.see_sky("moon:%d" % date.month):
+		say("Full moon tonight: the %s!" % NightSky.MOON_NAMES[date.month], 4.0)
+	var shower := NightSky.shower_on(date)
+	if not shower.is_empty() and _shower_told != GameState.today() and state == State.ACTIVE:
+		_shower_told = GameState.today()
+		say("It's the %s tonight! Watch for shooting stars." % shower.name, 4.5)
+
+
+## The boxes (art px) besides the buddy that take a click: shooting stars,
+## and the bobber while fishing.
+func _sky_boxes() -> Array:
+	var out := []
+	for star in _stars:
+		out.append(NightSky.star_box(star))
+	if _line:
+		out.append(Rect2(_bobber_at() - Vector2(4, 5), Vector2(8, 7)))
+	return out
+
+
+func _sky_box_under_mouse() -> Rect2:
+	var mouse := Vector2(DisplayServer.mouse_get_position() - _window.position) / SCALE
+	for box in _sky_boxes():
+		if box.has_point(mouse):
+			return box
+	return Rect2()
+
+
+## A left click on a shooting star (a wish) or, while fishing, on the buddy
+## or the bobber (to hook a fish). True if the click went to one of those.
+func _click_sky() -> bool:
+	var mouse := Vector2(DisplayServer.mouse_get_position() - _window.position) / SCALE
+	for star in _stars:
+		if NightSky.star_box(star).has_point(mouse):
+			_wish_on(star)
+			return true
+	if _line and (_mouse_on_vehicle() or Rect2(_bobber_at() - Vector2(4, 5), Vector2(8, 7)).has_point(mouse)):
+		return _hook()
+	return false
+
+
+func _wish_on(star: Dictionary) -> void:
+	_stars.erase(star)
+	var head := NightSky.star_head(star)
+	var text := GameState.make_wish()
+	say("%s The next %d keys go twice as far." % [text, NightSky.WISH_KEYS], 4.5)
+	Sfx.play("wish")
+	for i in 14:
+		_particles.append({pos = head, vel = Vector2.from_angle(TAU * i / 14.0) * randf_range(8, 16), age = 0.0,
+				life = 0.9, color = Color("fff3b0"), size = 0.75, grow = -0.6, gravity = 0.0, front = true, glow = true})
+
+
 # --- Typing & celebrations -----------------------------------------------------
 
 func _on_keys_counted(keys: int) -> void:
 	_idle_time = 0.0
+	if _line and _line.phase != "reel":
+		_line_keys += keys
+		if _line_keys > FISHING_KEYS:
+			_stop_fishing("Reeling in. Back on the road!")
 	if state == State.ASLEEP:
 		_wake_up()
 	heat = minf(heat + keys * HEAT_PER_KEY, MAX_HEAT)
@@ -1259,6 +1557,14 @@ func _update_passthrough() -> void:
 		for corner in [box.position, Vector2(box.end.x, box.position.y), box.end, Vector2(box.position.x, box.end.y)]:
 			points.append(corner.round())
 		polygon = Geometry2D.convex_hull(points)
+	var boxes := _sky_boxes()
+	if not boxes.is_empty():
+		var points := PackedVector2Array(polygon)
+		for each in boxes:
+			var box := Rect2(each.position * SCALE, each.size * SCALE)
+			for corner in [box.position, Vector2(box.end.x, box.position.y), box.end, Vector2(box.position.x, box.end.y)]:
+				points.append(corner.round())
+		polygon = Geometry2D.convex_hull(points)
 	# On Windows the click-through shape also clips what's drawn: only the
 	# body would show, without the road, the scenery or the speech bubbles.
 	# So there the whole window shows and takes the clicks (those off the
@@ -1278,6 +1584,7 @@ func _build_menu() -> void:
 	_menu.add_item("Garage…", MenuItem.GARAGE)
 	_menu.add_item("Take a photo", MenuItem.PHOTO)
 	_menu.add_item("Practice a typing challenge", MenuItem.PRACTICE)
+	_menu.add_item("Go fishing", MenuItem.FISH)
 	_menu.add_separator()
 	_menu.add_check_item("Pause the trip", MenuItem.PAUSE)
 	_menu.add_check_item("Mute sounds", MenuItem.MUTE)
@@ -1294,6 +1601,10 @@ func _build_menu() -> void:
 
 func _refresh_menu() -> void:
 	_menu.set_item_disabled(_menu.get_item_index(MenuItem.PRACTICE), not GameState.challenge.is_empty())
+	var water := Fishing.water(GameState.current_stop().region)
+	var fish_item := _menu.get_item_index(MenuItem.FISH)
+	_menu.set_item_text(fish_item, "Reel in" if _line else ("Go fishing" if water else "Go fishing (no water here)"))
+	_menu.set_item_disabled(fish_item, water == "" and _line == null)
 	_menu.set_item_checked(_menu.get_item_index(MenuItem.PAUSE), GameState.settings.paused)
 	_menu.set_item_checked(_menu.get_item_index(MenuItem.MUTE), GameState.settings.muted)
 	_menu.set_item_checked(_menu.get_item_index(MenuItem.ENGINE), GameState.settings.engine_sounds)
@@ -1494,6 +1805,11 @@ func _on_menu_item(id: int) -> void:
 		MenuItem.PRACTICE:
 			if GameState.start_practice():
 				say("Practice run! Just for fun.", 2.5)
+		MenuItem.FISH:
+			if _line:
+				_stop_fishing("Reeling in. Maybe next time!")
+			else:
+				go_fishing()
 		MenuItem.QUIT:
 			GameState.save_game()
 			get_tree().quit()
@@ -1535,6 +1851,8 @@ func _draw() -> void:
 		vehicle.draw_lights((dark - 0.25) / 0.75)
 
 	draw_set_transform_matrix(to_window)
+	if not _taking_photo:
+		_draw_fishing()
 	_draw_particles(true)
 	_scenery.draw_front(self, self)
 	draw_set_transform_matrix(Transform2D.IDENTITY)
@@ -1544,6 +1862,7 @@ func _draw() -> void:
 		draw_rect(Rect2(Vector2.ZERO, ART_SIZE * SCALE), Color(1, 1, 1, 0.55 * _flash))
 	_draw_text_particles()
 	_draw_dish()
+	_draw_caught()
 	if not GameState.challenge.is_empty():
 		_draw_challenge()  # in the odometer's place
 	elif _town_sign_time > 0.0:
@@ -1558,6 +1877,10 @@ func _draw_scenery() -> void:
 	_scenery_layer.draw_set_transform_matrix(Transform2D(0.0, Vector2(SCALE, SCALE), 0.0, Vector2.ZERO))
 	_scenery.draw(_scenery_layer, self, GameState.current_stop().region, floor_y(), GameState.trip().sign,
 			vehicle.afloat, vehicle.on_rails)
+	if not _taking_photo:
+		for star in _stars:
+			NightSky.draw_star(_scenery_layer, star, 1.0 / ART_RES)
+	_draw_fishing_hole()
 	_draw_headlight()
 
 

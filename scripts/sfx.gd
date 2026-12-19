@@ -97,6 +97,16 @@ func _ready() -> void:
 		munch = func(): return _synth("noise", [[0, 0, 0.03], [0, 0, 0.05], [0, 0, 0.03], [0, 0, 0.05], [0, 0, 0.03]], 0.2),
 		kibble = func(): return _synth("noise", [[0, 0, 0.02], [0, 0, 0.01], [0, 0, 0.02], [0, 0, 0.01], [0, 0, 0.02],
 				[0, 0, 0.01], [0, 0, 0.03]], 0.22),
+		# Fishing (Fishing): the line whizzing out, the bobber landing, a
+		# bite, and the reel clicking round as a fish comes in.
+		cast = func(): return _synth("noise", [[0, 0, 0.18]], 0.18),
+		plop = func(): return _synth("sine", [[380, 160, 0.09]], 0.4),
+		bite = func(): return _synth("sine", [[1200, 900, 0.05], [0, 0, 0.04], [1250, 950, 0.06]], 0.45),
+		reel = func(): return _synth("square", [[1800, 1800, 0.01], [0, 0, 0.04], [1800, 1800, 0.01], [0, 0, 0.04],
+				[1800, 1800, 0.01], [0, 0, 0.04], [1800, 1800, 0.01], [0, 0, 0.04], [1800, 1800, 0.01]], 0.12),
+		# The night sky (NightSky): a shooting star, and the chime of a wish.
+		shoot = func(): return _synth("sine", [[2600, 1400, 0.35]], 0.12),
+		wish = func(): return _synth("sine", [[1568, 1568, 0.08], [2093, 2093, 0.08], [2637, 2637, 0.08], [3136, 3136, 0.4]], 0.3),
 		# The companions, when you click them (Companion.VOICES).
 		bark = func(): return _synth("square", [[520, 300, 0.07], [0, 0, 0.06], [560, 320, 0.09]], 0.35),
 		meow = func(): return _synth("sine", [[600, 950, 0.12], [950, 520, 0.28]], 0.45),

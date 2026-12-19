@@ -331,6 +331,8 @@ const PAINTS := [
 	{id = "paint_peach", name = "Hill Country Peach", color = "f2a27a"},
 	{id = "paint_enchanted", name = "Enchanted Pink", color = "d99a8c"},
 	{id = "paint_starparty", name = "Star Party", color = "1c2450"},
+	{id = "paint_bassboat", name = "Bass Boat Green", color = "2f8a5a"},
+	{id = "paint_stardust", name = "Stardust", color = "c9b8f0"},
 	{id = "paint_marfa", name = "Marfa Lights", color = "eed26a"},
 	{id = "paint_desertsky", name = "Desert Sky", color = "7fb6e2"},
 	{id = "paint_chisos", name = "Chisos Rhyolite", color = "9c5a48"},
@@ -633,6 +635,13 @@ const ACHIEVEMENTS := [
 	{id = "towns_100", name = "Small-Town America", desc = "Pass 100 towns along the road", stat = "towns", goal = 100, feet = 10000},
 	{id = "towns_1000", name = "Main Street", desc = "Pass 1,000 towns along the road", stat = "towns", goal = 1000, item = "paint_mainstreet"},
 	{id = "towns_5000", name = "Every Town Has a Story", desc = "Pass 5,000 towns along the road", stat = "towns", goal = 5000, feet = 100000},
+	{id = "fish_1", name = "Gone Fishin'", desc = "Catch a fish (right-click your buddy and pick Go fishing)", stat = "fish", goal = 1, feet = 1000},
+	{id = "fish_10", name = "Tackle Box", desc = "Catch 10 different kinds of fish", stat = "fish", goal = 10, item = "paint_bassboat"},
+	{id = "fish_all", name = "Master Angler", desc = "Catch every kind of fish in the Fish log", stat = "fish", goal = -1, feet = 100000},
+	{id = "wishes_1", name = "Wish Upon a Star", desc = "Click a shooting star in the night sky to make a wish", stat = "wishes", goal = 1, feet = 1000},
+	{id = "wishes_25", name = "Starry-Eyed", desc = "Make 25 wishes on shooting stars", stat = "wishes", goal = 25, item = "paint_stardust"},
+	{id = "sky_5", name = "Stargazer", desc = "See 5 things for the Night sky log: meteor showers, full moons, the northern lights", stat = "sky", goal = 5, feet = 10000},
+	{id = "sky_all", name = "Every Night Sky", desc = "Fill the whole Night sky log", stat = "sky", goal = -1, feet = 100000},
 	{id = "all_vehicles", name = "Full Garage", desc = "Own every vehicle", stat = "vehicles_owned", goal = -1, item = "suit_royal"},
 ]
 
@@ -733,6 +742,10 @@ static func goal_of(achievement: Dictionary) -> int:
 			return Route.passport_pages().size()
 		"souvenirs":
 			return Souvenirs.reachable().size()
+		"fish":
+			return Fishing.FISH.size()
+		"sky":
+			return NightSky.sky_entries().size()
 		"roads":
 			var marks := {}
 			for trip in Route.TRIPS:

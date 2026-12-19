@@ -2437,9 +2437,9 @@ func _draw_window(r: Rect2, hour: float, holiday: String) -> void:
 		draw_circle(sun, 9.0, Color(1, 0.95, 0.6, 0.3 * (1.0 - dark)))
 		draw_circle(sun, 6.0, Color("fff1a8").lerp(Color("f6a96b"), dark))
 	elif dark >= 0.7 and not first:
-		var moon := r.position + Vector2(r.size.x * 0.3, 14)
-		draw_circle(moon, 6.0, Color("f4efd8"))
-		draw_circle(moon + Vector2(3, -2), 5.0, sky[0])
+		# The moon in its real phase (NightSky).
+		NightSky.draw_moon(self, r.position + Vector2(r.size.x * 0.3, 14), 6.0, NightSky.moon_phase(NightSky.unix_now()),
+				1.0, 1.0, Color(sky[0].lightened(0.12), 0.9))
 	var hills := PackedVector2Array([Vector2(r.position.x, r.end.y)])
 	var x := r.position.x
 	while x <= r.end.x:

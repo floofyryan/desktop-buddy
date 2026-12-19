@@ -50,6 +50,13 @@ signal photo_taken(photo: Dictionary)
 signal companion_befriended(pet: Dictionary, level: int)
 ## Your buddy stopped for a bite at a diner (Diners); `first` the first time.
 signal dish_eaten(dish: Dictionary, first: bool)
+## A fish caught (Fishing): `first` the first of its kind, `record` the
+## biggest of its kind yet.
+signal fish_landed(fish: Dictionary, inches: int, first: bool, record: bool)
+## A wish on a shooting star (NightSky).
+signal wish_made(text: String)
+## Something new in the night sky log (NightSky.sky_entries()).
+signal sky_seen(entry: String)
 ## A typing challenge (Challenges) started, and how it ended (see
 ## last_practice for whether it was a practice run).
 signal challenge_started(id: String)
@@ -128,7 +135,7 @@ var decor := Decor.DEFAULT.duplicate(true)
 var engine_level := 0
 var history := {}  # "YYYY-MM-DD" -> keys typed that day
 var achievements := {}  # achievement id -> true
-var stats := {throws = 0, max_combo = 0, pets = 0, roadside = 0, challenges = 0}
+var stats := {throws = 0, max_combo = 0, pets = 0, roadside = 0, challenges = 0, wishes = 0}
 ## ui_scale 0 means "match the screen" (see UiTheme.ui_scale).
 var settings := _DEFAULT_SETTINGS.duplicate()
 const _DEFAULT_SETTINGS := {muted = false, paused = false, autostart = false, daily_goal = 2500, engine_sounds = true,
@@ -161,6 +168,10 @@ var review_told := 0
 var new_year_cheered := 0
 ## The diner dishes you've had (Diners): dish id -> {day, times}.
 var dishes := {}
+## The fish you've caught (Fishing): fish id -> {day, times, best (inches)}.
+var fish_caught := {}
+## The night sky log (NightSky.sky_entries()): entry -> the day first seen.
+var sky_log := {}
 ## The typing challenge on now (Challenges): {id, ends, done, last_key}, or empty.
 var challenge := {}
 ## Whether the challenge that ended last was a practice run (start_practice).
@@ -1427,6 +1438,53 @@ func record_pet() -> void:
 	_check_achievements()
 
 
+## A fish landed: logs it (the first of a kind gives bonus feet) and says
+## whether it's the first of its kind and the biggest yet: {first, record}.
+func land_fish(fish_id: String, inches: int) -> Dictionary:
+	var fish := Fishing.find(fish_id)
+	if fish.is_empty():
+		return {first = false, record = false}
+	var first := not fish_caught.has(fish_id)
+	var had: Dictionary = fish_caught.get(fish_id, {day = today(), times = 0, best = 0})
+	var record: bool = not first and inches > had.best
+	had.times += 1
+	had.best = maxi(had.best, inches)
+	fish_caught[fish_id] = had
+	_dirty = true
+	if first:
+		add_feet(Fishing.FIRST_CATCH_FEET)
+	fish_landed.emit(fish, inches, first, record)
+	_check_achievements()
+	return {first = first, record = record}
+
+
+## A wish on a shooting star: the next NightSky.WISH_KEYS keys go twice as
+## far. During a meteor shower, it goes in the night sky log.
+func make_wish() -> String:
+	stats.wishes += 1
+	boost_keys += NightSky.WISH_KEYS
+	_dirty = true
+	var shower := NightSky.shower_on(Scenery.date_now())
+	if not shower.is_empty():
+		see_sky("shower:" + shower.id)
+	var text: String = NightSky.WISHES.pick_random()
+	wish_made.emit(text)
+	_check_achievements()
+	return text
+
+
+## Something seen in the night sky (NightSky.sky_entries()); true if it's
+## new to the log.
+func see_sky(entry: String) -> bool:
+	if sky_log.has(entry) or entry not in NightSky.sky_entries():
+		return false
+	sky_log[entry] = today()
+	_dirty = true
+	sky_seen.emit(entry)
+	_check_achievements()
+	return true
+
+
 func record_throw() -> void:
 	stats.throws += 1
 	_dirty = true
@@ -1471,6 +1529,12 @@ func stat_value(stat: String) -> int:
 			return towns_passed()
 		"souvenirs":
 			return souvenirs_found().size()
+		"fish":
+			return fish_caught.size()
+		"wishes":
+			return stats.wishes
+		"sky":
+			return sky_log.size()
 		"trips_seen":
 			return Route.TRIPS.filter(func(t): return trips_done.get(t.id, 0) > 0).size()
 		var other when other.begins_with("drove_"):
@@ -1583,6 +1647,8 @@ func save_game() -> void:
 		review_told = review_told,
 		new_year_cheered = new_year_cheered,
 		dishes = dishes,
+		fish_caught = fish_caught,
+		sky_log = sky_log,
 		months = months,
 		typing = typing,
 		update_checked = update_checked,
@@ -1869,6 +1935,19 @@ func load_game() -> void:
 			var had = saved_dishes[id]
 			if had is Dictionary and not Diners.find(str(id)).is_empty():
 				dishes[str(id)] = {day = str(had.get("day", "")), times = maxi(1, int(had.get("times", 1)))}
+	var saved_fish = data.get("fish_caught", {})
+	if saved_fish is Dictionary:
+		for id in saved_fish:
+			var had = saved_fish[id]
+			if had is Dictionary and not Fishing.find(str(id)).is_empty():
+				fish_caught[str(id)] = {day = str(had.get("day", "")), times = maxi(1, int(had.get("times", 1))),
+						best = maxi(1, int(had.get("best", 1)))}
+	var saved_sky = data.get("sky_log", {})
+	if saved_sky is Dictionary:
+		var entries := NightSky.sky_entries()
+		for entry in saved_sky:
+			if str(entry) in entries:
+				sky_log[str(entry)] = str(saved_sky[entry])
 	var saved_stats: Dictionary = data.get("stats", {})
 	for key in stats:
 		stats[key] = int(saved_stats.get(key, stats[key]))

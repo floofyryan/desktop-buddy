@@ -2279,8 +2279,8 @@ func _refresh_choices(hovered_slot := "", hovered := {}) -> void:
 
 ## An album of the postcards from the trip's big stops.
 func _build_postcards_tab(tab: VBoxContainer) -> void:
-	var pages := _sub_pages(tab, ["Postcards", "Road signs", "Souvenirs", "Photos", "Diner menu"],
-			[_build_road_signs, _build_souvenirs, _build_photos, _build_menu_page])
+	var pages := _sub_pages(tab, ["Postcards", "Road signs", "Souvenirs", "Photos", "Diner menu", "Fish log", "Night sky"],
+			[_build_road_signs, _build_souvenirs, _build_photos, _build_menu_page, _build_fish_page, _build_sky_page])
 	var list: VBoxContainer = pages[0]
 	var top := HBoxContainer.new()
 	top.add_theme_constant_override("separation", 10)
@@ -2343,6 +2343,32 @@ func _build_menu_page(page: VBoxContainer) -> void:
 	page.add_child(board)
 	page.visibility_changed.connect(board.queue_redraw)
 	GameState.dish_eaten.connect(func(_d, _f): board.queue_redraw())
+
+
+## The Fish log page of the Collection tab: every kind of fish there is to catch.
+func _build_fish_page(page: VBoxContainer) -> void:
+	var note := _dim_label("Right-click your buddy and pick Go fishing to cast a line into the water by the road. "
+			+ "When the bobber goes under, click your buddy quickly to hook the fish. Each place has its own fish, "
+			+ "and the rare ones (starred) don't bite often. Hover over one to read about it.")
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	page.add_child(note)
+	var board := FishLog.new()
+	board.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	page.add_child(board)
+
+
+## The Night sky page of the Collection tab: meteor showers, full moons and
+## the northern lights seen, and the wishes made on shooting stars.
+func _build_sky_page(page: VBoxContainer) -> void:
+	var note := _dim_label(("On clear nights a shooting star crosses the sky over your buddy now and then: click it to "
+			+ "make a wish, and your next %d keys go twice as far. During a meteor shower there are many more, and "
+			+ "a wish then logs the shower. Full moons and the northern lights are logged when you're out on a clear night.")
+			% NightSky.WISH_KEYS)
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	page.add_child(note)
+	var chart := SkyLog.new()
+	chart.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	page.add_child(chart)
 
 
 ## The photos you've taken on the road, taped into a scrapbook by trip.

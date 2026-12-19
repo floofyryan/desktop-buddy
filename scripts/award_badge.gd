@@ -40,6 +40,9 @@ const KINDS := {
 	souvenirs = [Color("b5487a"), "pennant"],
 	towns = [Color("9a6a3e"), "house"],
 	vehicles_owned = [Color("4b6f8f"), "car"],
+	fish = [Color("2f8a8a"), "fish"],
+	wishes = [Color("5a4a9c"), "shooting"],
+	sky = [Color("2a3a6e"), "moon"],
 }
 ## Each trip's award gets its own colour round this wheel.
 const TRIP_COLOURS := [Color("b4473a"), Color("2e7fa8"), Color("3c7d5a"), Color("7a55a8"),
@@ -197,6 +200,22 @@ func _icon(look: Array, u: float, ink: Color) -> void:
 		"house":
 			draw_colored_polygon(_shape([[-0.7, -0.05], [0, -0.7], [0.7, -0.05]], u, up), ink)
 			draw_rect(Rect2(up + Vector2(-u * 0.5, -u * 0.05), Vector2(u, u * 0.65)), ink, true)
+		"fish":
+			draw_colored_polygon(_shape([[-0.45, 0], [-0.2, -0.38], [0.25, -0.38], [0.6, 0], [0.25, 0.38],
+					[-0.2, 0.38]], u, up), ink)
+			draw_colored_polygon(_shape([[-0.4, 0], [-0.8, -0.38], [-0.8, 0.38]], u, up), ink)
+			var eye := Color(look[0]) if ink.a > 0.9 else Color(0, 0, 0, 0)
+			draw_circle(up + Vector2(u * 0.32, -u * 0.08), u * 0.08, eye, true, -1.0, true)
+		"shooting":
+			draw_colored_polygon(_star(u * 0.42, u * 0.18, up + Vector2(u * 0.3, -u * 0.3)), ink)
+			for k in 3:
+				var off := Vector2(0, (k - 1) * u * 0.16)
+				draw_line(up + Vector2(u * 0.05, -u * 0.05) + off, up + Vector2(-u * 0.6, u * 0.6) + off * 0.5,
+						ink, w * (0.9 - k * 0.2), true)
+		"moon":
+			draw_circle(up, u * 0.6, ink, true, -1.0, true)
+			var cut := Color(look[0]) if ink.a > 0.9 else Color(0, 0, 0, 0)
+			draw_circle(up + Vector2(u * 0.3, -u * 0.2), u * 0.5, cut, true, -1.0, true)
 		"car":
 			draw_rect(Rect2(up + Vector2(-u * 0.75, -u * 0.05), Vector2(u * 1.5, u * 0.45)), ink, true)
 			draw_colored_polygon(_shape([[-0.45, -0.05], [-0.25, -0.45], [0.3, -0.45], [0.5, -0.05]], u, up), ink)

@@ -48,6 +48,7 @@ const KINDS := {
 	guests = [Color("2f8a9a"), "thumb"],
 	packages = [Color("c8502a"), "parachute"],
 	ispy = [Color("3a7a8a"), "eye"],
+	trinkets = [Color("9a6a8a"), "gift"],
 	quiz_right = [Color("2f4a3a"), "book"],
 	quiz_best = [Color("8a6a2a"), "star"],
 	blackouts = [Color("6a2a8a"), "bingo"],

@@ -898,6 +898,8 @@ func _sky_boxes() -> Array:
 		out.append(Wildlife.box(critter))
 	for hitcher in _hitchers():
 		out.append(Hitchhikers.box(hitcher))
+	for sale in _sales():
+		out.append(YardSale.box(sale))
 	if not _package.is_empty():
 		out.append(BannerPlanes.package_box(_package.pos, _package_sway()))
 	if not _ispy.is_empty():
@@ -938,6 +940,10 @@ func _click_sky() -> bool:
 	for hitcher in _hitchers():
 		if Hitchhikers.box(hitcher).has_point(mouse):
 			GameState.pick_up(hitcher.person.id)
+			return true
+	for sale in _sales():
+		if YardSale.box(sale).has_point(mouse):
+			_browse_sale(sale)
 			return true
 	if not _package.is_empty() and BannerPlanes.package_box(_package.pos, _package_sway()).has_point(mouse):
 		_catch_package()
@@ -999,8 +1005,10 @@ var _bingo_check := 0.0
 
 # --- State line quiz -------------------------------------------------------------
 
-## The question being asked ({} for none): {q (StateQuiz.question), place,
-## left (seconds)}. And the state you were last in, to see a line crossed.
+## The question card up at the top ({} for none), with answers to click:
+## {kind ("quiz", or "sale" for a yard sale), text, answers, left and time
+## (seconds), and the kind's own: q (StateQuiz.question) or trinket}. And
+## the state you were last in, to see a line crossed.
 var _quiz := {}
 var _quiz_place := ""
 const QUIZ_FONT := 12
@@ -1025,7 +1033,8 @@ func _ask_quiz(code: String) -> void:
 	var q := StateQuiz.question(code, _sky_rng, GameState.current_stop().get("name", ""))
 	if q.is_empty():
 		return
-	_quiz = {q = q, place = Plates.find(code).name, left = StateQuiz.TIME}
+	_quiz = {kind = "quiz", q = q, text = "Welcome to %s! %s" % [Plates.find(code).name, q.text], answers = q.answers,
+			left = StateQuiz.TIME, time = StateQuiz.TIME}
 	Sfx.play("pick")
 
 
@@ -1034,12 +1043,18 @@ func _update_quiz(delta: float) -> void:
 		return
 	_quiz.left -= delta
 	if _quiz.left <= 0.0:
-		var answer: String = _quiz.q.answer
+		var card := _quiz
 		_quiz = {}
-		say("Time's up! It's %s." % answer, 3.0)
+		if card.kind == "sale":
+			say("Maybe next time.", 2.0)
+		else:
+			say("Time's up! It's %s." % card.q.answer, 3.0)
 
 
 func _answer_quiz(index: int) -> void:
+	if _quiz.kind == "sale":
+		_answer_sale(index)
+		return
 	var q: Dictionary = _quiz.q
 	_quiz = {}
 	if index == q.right:
@@ -1058,12 +1073,12 @@ func _answer_quiz(index: int) -> void:
 func _quiz_layout() -> Dictionary:
 	var font: Font = FONT
 	var width := ART_SIZE.x * SCALE - 16.0
-	var lines := _wrap("Welcome to %s! %s" % [_quiz.place, _quiz.q.text], font, QUIZ_FONT, width - 14.0)
+	var lines := _wrap(_quiz.text, font, QUIZ_FONT, width - 14.0)
 	var top := 8.0 + 4.0 + lines.size() * 14.0 + 6.0
 	var chips := []
 	var x := 15.0
 	var y := top
-	for text in _quiz.q.answers:
+	for text in _quiz.answers:
 		var chip_w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, CHIP_FONT).x + 16.0
 		if x + chip_w > width + 2.0 and x > 15.0:
 			x = 15.0
@@ -1092,9 +1107,50 @@ func _draw_quiz() -> void:
 		draw_rect(rect, Color("2e6fb0") if hover else Color("4f8fd0"))
 		draw_rect(Rect2(rect.position, Vector2(rect.size.x, 2)), Color(1, 1, 1, 0.3))
 		draw_string(font, rect.position + Vector2(8, 14), chip.text, HORIZONTAL_ALIGNMENT_LEFT, -1, CHIP_FONT, Color.WHITE)
-	var share: float = clampf(_quiz.left / StateQuiz.TIME, 0.0, 1.0)
+	var share: float = clampf(_quiz.left / _quiz.time, 0.0, 1.0)
 	draw_rect(Rect2(panel.position + Vector2(4, panel.size.y - 4.0), Vector2((panel.size.x - 8.0) * share, 2.0)),
 			Color("e8763a"))
+
+
+# --- Yard sales -----------------------------------------------------------------
+
+const SALE_TIME := 20.0
+
+
+## The yard sales in view (Scenery.sales), when there's no card up already.
+func _sales() -> Array:
+	if state == State.DRAG or not _quiz.is_empty():
+		return []
+	return _scenery.sales.filter(func(sale): return sale.alpha > 0.3)
+
+
+## A rummage at a yard sale: one knick-knack you haven't got, to buy or not.
+func _browse_sale(sale: Dictionary) -> void:
+	var trinket := YardSale.offer(sale.n, GameState.current_stop().region, GameState.trinkets)
+	if trinket.is_empty():
+		say("Just old magazines and a lamp with no shade. You've got all the good stuff already!", 3.5)
+		return
+	var text := "Yard sale! %s %s, for %d Road Cash. (You've got %d.)" % ["An" if trinket.name[0] in "AEIOU" else "A",
+			trinket.name.to_lower() if trinket.name != "Jackalope mount" else "jackalope mount", trinket.price,
+			GameState.road_cash]
+	_quiz = {kind = "sale", trinket = trinket, text = text, answers = ["Buy it", "No thanks"], left = SALE_TIME,
+			time = SALE_TIME}
+	Sfx.play("pick")
+
+
+func _answer_sale(index: int) -> void:
+	var trinket: Dictionary = _quiz.trinket
+	_quiz = {}
+	if index != 0:
+		say("Not today, thanks!", 2.0)
+		return
+	if GameState.road_cash < trinket.price:
+		say("We're %d Road Cash short. Next time!" % (trinket.price - GameState.road_cash), 3.0)
+		Sfx.play("nope")
+		return
+	if GameState.buy_trinket(trinket.id):
+		say("Sold! %s It's going in the Knick-knacks cabinet." % trinket.about, 4.5)
+		Sfx.play("coin")
 
 
 # --- I Spy ----------------------------------------------------------------------

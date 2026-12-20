@@ -68,6 +68,8 @@ signal critter_seen(kind: Dictionary)
 ## A hitchhiker picked up (Hitchhikers), and dropped off at `stop` with
 ## thanks of `feet`.
 signal rider_picked(person: Dictionary)
+## A knick-knack bought at a yard sale (YardSale).
+signal trinket_bought(trinket: Dictionary)
 signal rider_dropped(person: Dictionary, stop: Dictionary, feet: int)
 ## A square marked on today's road bingo card (Bingo).
 signal bingo_marked(id: String)
@@ -216,6 +218,8 @@ var rider := {}
 ## The Guestbook: everyone you've given a ride, id -> {day (first), times,
 ## from, to (the last ride's)}.
 var guests := {}
+## The knick-knacks from yard sales (YardSale): id -> {day, place, price}.
+var trinkets := {}
 ## Today's road bingo card (Bingo): {day, card (25 square ids), marked (bools)}.
 var bingo := {}
 var cash_feet := 0
@@ -1849,6 +1853,22 @@ func answer_quiz(right: bool) -> int:
 	return amount
 
 
+## Buys a knick-knack at a yard sale, at the stop you're near. False if you
+## have it already, it's not a real one, or you're short of Road Cash.
+func buy_trinket(id: String) -> bool:
+	var trinket := YardSale.find(id)
+	if trinket.is_empty() or trinkets.has(id) or road_cash < trinket.price:
+		return false
+	road_cash -= trinket.price
+	var stop := current_stop()
+	trinkets[id] = {day = today(), place = "%s, %s" % [stop.name, stop.state], price = trinket.price}
+	_dirty = true
+	trinket_bought.emit(trinket)
+	mark_bingo("do:sale")
+	_check_achievements()
+	return true
+
+
 ## A game of I Spy won (ISpy): bonus feet. Returns them.
 func win_ispy() -> int:
 	var amount := int(ISpy.WIN_KEYS * stride())
@@ -2053,6 +2073,8 @@ func stat_value(stat: String) -> int:
 			return stats.packages
 		"ispy":
 			return stats.ispy
+		"trinkets":
+			return trinkets.size()
 		"quiz_right":
 			return stats.quiz_right
 		"quiz_best":
@@ -2195,6 +2217,7 @@ func save_game() -> void:
 		bingo = bingo,
 		rider = rider,
 		guests = guests,
+		trinkets = trinkets,
 		mishap = mishap,
 		first_day = first_day,
 		letters = letters,
@@ -2552,6 +2575,13 @@ func load_game() -> void:
 			if had is Dictionary and not Hitchhikers.find(str(id)).is_empty():
 				guests[str(id)] = {day = str(had.get("day", "")), times = maxi(1, int(had.get("times", 1))),
 						from = str(had.get("from", "")), to = str(had.get("to", ""))}
+	var saved_trinkets = data.get("trinkets", {})
+	if saved_trinkets is Dictionary:
+		for id in saved_trinkets:
+			var had = saved_trinkets[id]
+			if had is Dictionary and not YardSale.find(str(id)).is_empty():
+				trinkets[str(id)] = {day = str(had.get("day", "")), place = str(had.get("place", "")),
+						price = int(had.get("price", 0))}
 	var saved_bingo = data.get("bingo", {})
 	if saved_bingo is Dictionary and saved_bingo.get("card", []) is Array and saved_bingo.get("marked", []) is Array \
 			and saved_bingo.get("card", []).size() == Bingo.SIZE * Bingo.SIZE \

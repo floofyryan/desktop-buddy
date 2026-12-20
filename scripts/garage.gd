@@ -930,7 +930,7 @@ func _page_title_for(index: int) -> String:
 func go_to_place(place: String) -> void:
 	var to := {trip = [TAB_TRIP, 0], plan = [TAB_TRIP, 2], buddy = [TAB_BUDDY, 0], outfits = [TAB_OUTFITS, 0],
 			vehicles = [TAB_VEHICLES, 0], paint = [TAB_VEHICLES, 1], collection = [TAB_COLLECTION, 0],
-			photos = [TAB_COLLECTION, 3], shop = [TAB_COLLECTION, SHOP_PAGE], letters = [TAB_COLLECTION, LETTERS_PAGE], wildlife = [TAB_COLLECTION, GUIDE_PAGE], bingo = [TAB_COLLECTION, BINGO_PAGE], guestbook = [TAB_COLLECTION, GUESTBOOK_PAGE], awards = [TAB_AWARDS, 0], stats = [TAB_STATS, 0],
+			photos = [TAB_COLLECTION, 3], shop = [TAB_COLLECTION, SHOP_PAGE], letters = [TAB_COLLECTION, LETTERS_PAGE], wildlife = [TAB_COLLECTION, GUIDE_PAGE], bingo = [TAB_COLLECTION, BINGO_PAGE], guestbook = [TAB_COLLECTION, GUESTBOOK_PAGE], trinkets = [TAB_COLLECTION, TRINKETS_PAGE], awards = [TAB_AWARDS, 0], stats = [TAB_STATS, 0],
 			settings = [TAB_SETTINGS, 0]}
 	if place == "review":
 		# The year just gone, to look back on.
@@ -2352,9 +2352,9 @@ func _refresh_choices(hovered_slot := "", hovered := {}) -> void:
 ## An album of the postcards from the trip's big stops.
 func _build_postcards_tab(tab: VBoxContainer) -> void:
 	var pages := _sub_pages(tab, ["Postcards", "Road signs", "Souvenirs", "Photos", "Diner menu", "Fish log", "Night sky",
-			"Gift shop", "Plates", "Letters", "Field guide", "Road bingo", "Guestbook"], [_build_road_signs,
+			"Gift shop", "Plates", "Letters", "Field guide", "Road bingo", "Guestbook", "Knick-knacks"], [_build_road_signs,
 			_build_souvenirs, _build_photos, _build_menu_page, _build_fish_page, _build_sky_page, _build_shop_page,
-			_build_plates_page, _build_letters_page, _build_field_guide_page, _build_bingo_page, _build_guestbook_page])
+			_build_plates_page, _build_letters_page, _build_field_guide_page, _build_bingo_page, _build_guestbook_page, _build_trinkets_page])
 	var list: VBoxContainer = pages[0]
 	var top := HBoxContainer.new()
 	top.add_theme_constant_override("separation", 10)
@@ -2537,6 +2537,22 @@ func _build_guestbook_page(page: VBoxContainer) -> void:
 	var book := Guestbook.new()
 	book.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	page.add_child(book)
+
+
+## The Knick-knacks page of the Collection tab: what you've bought at yard sales.
+const TRINKETS_PAGE := 13
+
+
+func _build_trinkets_page(page: VBoxContainer) -> void:
+	var note := _dim_label("By day you'll sometimes pass a yard sale by the road. Click the table to have a rummage: "
+			+ "there's always one knick-knack you haven't got, for a few Road Cash. Everything you buy goes in this cabinet.")
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	page.add_child(note)
+	var cabinet := KnickKnacks.new()
+	cabinet.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	cabinet.mouse_filter = Control.MOUSE_FILTER_STOP
+	cabinet.tooltip_text = " "
+	page.add_child(cabinet)
 
 
 ## The Road bingo page of the Collection tab: today's card.

@@ -422,6 +422,8 @@ var prop_boxes: Array = []
 ## The hitchhikers by the road at the last draw (Hitchhikers.in_view), when
 ## you've no one riding with you.
 var hitchers: Array = []
+## The yard sales by the road at the last draw (YardSale.in_view), by day.
+var sales: Array = []
 var _season := "summer"
 var _holiday := ""  ## see holiday()
 var _new_year := false  ## see new_year_hour()
@@ -737,6 +739,7 @@ func draw(canvas: CanvasItem, buddy: Buddy, region: String, floor_y: float, sign
 	seen_props = {}
 	prop_boxes = []
 	hitchers = []
+	sales = []
 	if floor_y - 3.0 >= Buddy.ART_SIZE.y:
 		return  # The road is below the window.
 	var width := Buddy.ART_SIZE.x
@@ -773,6 +776,7 @@ func draw(canvas: CanvasItem, buddy: Buddy, region: String, floor_y: float, sign
 	if bridges:
 		_draw_sea(floor_y, left, width)
 	_draw_props(buddy, region, floor_y, left, width)
+	_draw_sales(region, floor_y, left, width)
 	_draw_critters(region, floor_y, left, width)
 	_draw_hitchers(region, floor_y, left, width)
 	var road := not afloat and not on_rails
@@ -830,8 +834,8 @@ func _lit(color: Color, alpha: float) -> Color:
 func _draw_props(buddy: Buddy, region: String, floor_y: float, left: float, width: float) -> void:
 	for slot in range(floori((left - 30.0) / SLOT), floori((left + width) / SLOT) + 1):
 		var prop := _prop_at(slot, region)
-		if prop == "":
-			continue
+		if prop == "" or (_dark <= 0.5 and (YardSale.has_sale(slot, region) or YardSale.has_sale(slot - 1, region))):
+			continue  # nothing where a yard sale's set up
 		var roll := _hash(slot, region)
 		var texture := _art(prop + _season_suffix(prop))
 		var size := texture.get_size() / Buddy.ART_RES
@@ -893,6 +897,19 @@ func _draw_critters(region: String, floor_y: float, left: float, width: float) -
 		_canvas.draw_line(centre - Vector2(arm, 0), centre + Vector2(arm, 0), gold, 0.5)
 		_canvas.draw_line(centre - Vector2(0, arm), centre + Vector2(0, arm), gold, 0.5)
 		_canvas.draw_circle(centre, 0.5, Color(1, 1, 0.9, alpha))
+
+
+## A yard sale by the road (YardSale), by day.
+func _draw_sales(region: String, floor_y: float, left: float, width: float) -> void:
+	if _dark > 0.5:
+		return
+	for sale in YardSale.in_view(region, left, width, floor_y, SLOT):
+		var alpha := _fade(sale.at.x + sale.size.x / 2.0, width)
+		if alpha <= 0.0:
+			continue
+		sale.alpha = alpha
+		sales.append(sale)
+		YardSale.draw_stand(_canvas, sale.at, _lit(Color.WHITE, alpha))
 
 
 ## Someone by the road with their thumb out (Hitchhikers), facing the way

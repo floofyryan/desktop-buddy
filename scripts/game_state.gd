@@ -160,7 +160,7 @@ var decor := Decor.DEFAULT.duplicate(true)
 var engine_level := 0
 var history := {}  # "YYYY-MM-DD" -> keys typed that day
 var achievements := {}  # achievement id -> true
-var stats := {throws = 0, max_combo = 0, pets = 0, roadside = 0, challenges = 0, wishes = 0, bingos = 0, blackouts = 0, packages = 0, ispy = 0}
+var stats := {throws = 0, max_combo = 0, pets = 0, roadside = 0, challenges = 0, wishes = 0, bingos = 0, blackouts = 0, packages = 0, ispy = 0, quiz_right = 0, quiz_streak = 0, quiz_best = 0}
 ## ui_scale 0 means "match the screen" (see UiTheme.ui_scale).
 var settings := _DEFAULT_SETTINGS.duplicate()
 const _DEFAULT_SETTINGS := {muted = false, paused = false, autostart = false, daily_goal = 2500, engine_sounds = true,
@@ -1832,6 +1832,23 @@ func spot_plate(code: String) -> bool:
 	return first
 
 
+## An answer to the state line quiz (StateQuiz): a right one wins feet (more
+## on a streak) and returns them; a wrong one ends the streak.
+func answer_quiz(right: bool) -> int:
+	_dirty = true
+	if not right:
+		stats.quiz_streak = 0
+		return 0
+	var amount := int(StateQuiz.reward_keys(stats.quiz_streak) * stride())
+	stats.quiz_right += 1
+	stats.quiz_streak += 1
+	stats.quiz_best = maxi(stats.quiz_best, stats.quiz_streak)
+	add_feet(amount)
+	mark_bingo("do:quiz")
+	_check_achievements()
+	return amount
+
+
 ## A game of I Spy won (ISpy): bonus feet. Returns them.
 func win_ispy() -> int:
 	var amount := int(ISpy.WIN_KEYS * stride())
@@ -2036,6 +2053,10 @@ func stat_value(stat: String) -> int:
 			return stats.packages
 		"ispy":
 			return stats.ispy
+		"quiz_right":
+			return stats.quiz_right
+		"quiz_best":
+			return stats.quiz_best
 		"bingos":
 			return stats.bingos
 		"blackouts":

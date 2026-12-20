@@ -284,6 +284,8 @@ func _ready() -> void:
 	GameState.mishap_fixed.connect(_on_mishap_fixed)
 	GameState.bingo_marked.connect(_on_bingo_marked)
 	GameState.rider_picked.connect(_on_rider_picked)
+	GameState.stop_reached.connect(_on_stop_for_quiz)
+	_quiz_place = GameState.current_stop().get("state", "")
 	GameState.rider_dropped.connect(_on_rider_dropped)
 	GameState.bingo_won.connect(_on_bingo_won)
 	GameState.dish_eaten.connect(func(dish: Dictionary, first: bool):
@@ -393,6 +395,7 @@ func _process(delta: float) -> void:
 	_update_rider(delta)
 	_update_planes(delta)
 	_update_ispy(delta)
+	_update_quiz(delta)
 	_pet_cooldown -= delta
 	GameState.window_position = pos
 
@@ -900,6 +903,9 @@ func _sky_boxes() -> Array:
 	if not _ispy.is_empty():
 		for thing in _spy_things():
 			out.append(thing.box)
+	if not _quiz.is_empty():
+		for chip in _quiz_layout().chips:
+			out.append(Rect2(chip.rect.position / SCALE, chip.rect.size / SCALE))
 	if _line:
 		out.append(Rect2(_bobber_at() - Vector2(4, 5), Vector2(8, 7)))
 	return out
@@ -936,6 +942,12 @@ func _click_sky() -> bool:
 	if not _package.is_empty() and BannerPlanes.package_box(_package.pos, _package_sway()).has_point(mouse):
 		_catch_package()
 		return true
+	if not _quiz.is_empty():
+		var chips: Array = _quiz_layout().chips
+		for i in chips.size():
+			if Rect2(chips[i].rect.position / SCALE, chips[i].rect.size / SCALE).has_point(mouse):
+				_answer_quiz(i)
+				return true
 	if not _ispy.is_empty():
 		# The smallest thing under the pointer: a fence in front of a mesa.
 		var picked := {}
@@ -985,6 +997,106 @@ var _critter_hinted := false
 var _bingo_check := 0.0
 
 
+# --- State line quiz -------------------------------------------------------------
+
+## The question being asked ({} for none): {q (StateQuiz.question), place,
+## left (seconds)}. And the state you were last in, to see a line crossed.
+var _quiz := {}
+var _quiz_place := ""
+const QUIZ_FONT := 12
+const CHIP_FONT := 11
+
+
+func _on_stop_for_quiz(stop: Dictionary, _drive: int, _rewards: Array) -> void:
+	var code: String = stop.get("state", "")
+	if code == "" or code == _quiz_place:
+		return
+	var from := _quiz_place
+	_quiz_place = code
+	if from == "":
+		return
+	# After the stop's own news has been said.
+	get_tree().create_timer(6.0).timeout.connect(_ask_quiz.bind(code))
+
+
+func _ask_quiz(code: String) -> void:
+	if not _quiz.is_empty() or not _ispy.is_empty() or state in [State.DRAG, State.ASLEEP] or _taking_photo:
+		return
+	var q := StateQuiz.question(code, _sky_rng, GameState.current_stop().get("name", ""))
+	if q.is_empty():
+		return
+	_quiz = {q = q, place = Plates.find(code).name, left = StateQuiz.TIME}
+	Sfx.play("pick")
+
+
+func _update_quiz(delta: float) -> void:
+	if _quiz.is_empty():
+		return
+	_quiz.left -= delta
+	if _quiz.left <= 0.0:
+		var answer: String = _quiz.q.answer
+		_quiz = {}
+		say("Time's up! It's %s." % answer, 3.0)
+
+
+func _answer_quiz(index: int) -> void:
+	var q: Dictionary = _quiz.q
+	_quiz = {}
+	if index == q.right:
+		var feet := GameState.answer_quiz(true)
+		var streak: int = GameState.stats.quiz_streak
+		_celebrate("Right! %s.%s +%s ft" % [q.answer, " (%d in a row!)" % streak if streak > 1 else "",
+				Fmt.with_commas(feet)], "coin")
+	else:
+		GameState.answer_quiz(false)
+		say("Not quite: it's %s." % q.answer, 3.5)
+		Sfx.play("nope")
+
+
+## Where the quiz card and its answers go (screen px): {panel, lines, chips:
+## [{text, rect}]}. The answers flow in rows under the question.
+func _quiz_layout() -> Dictionary:
+	var font: Font = FONT
+	var width := ART_SIZE.x * SCALE - 16.0
+	var lines := _wrap("Welcome to %s! %s" % [_quiz.place, _quiz.q.text], font, QUIZ_FONT, width - 14.0)
+	var top := 8.0 + 4.0 + lines.size() * 14.0 + 6.0
+	var chips := []
+	var x := 15.0
+	var y := top
+	for text in _quiz.q.answers:
+		var chip_w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, CHIP_FONT).x + 16.0
+		if x + chip_w > width + 2.0 and x > 15.0:
+			x = 15.0
+			y += 24.0
+		chips.append({text = text, rect = Rect2(x, y, chip_w, 19.0)})
+		x += chip_w + 6.0
+	return {panel = Rect2(8, 8, width, y + 19.0 + 8.0 - 8.0), lines = lines, chips = chips}
+
+
+func _draw_quiz() -> void:
+	if _quiz.is_empty() or _taking_photo:
+		return
+	var font: Font = FONT
+	var layout := _quiz_layout()
+	var panel: Rect2 = layout.panel
+	_bubble_style.bg_color.a = 1.0
+	_bubble_style.border_color.a = 1.0
+	draw_style_box(_bubble_style, panel)
+	for i in layout.lines.size():
+		draw_string(font, panel.position + Vector2(7.0, 4.0 + QUIZ_FONT + i * 14.0), layout.lines[i],
+				HORIZONTAL_ALIGNMENT_LEFT, -1, QUIZ_FONT, OUTLINE)
+	var mouse := Vector2(DisplayServer.mouse_get_position() - _window.position)
+	for chip in layout.chips:
+		var rect: Rect2 = chip.rect
+		var hover := rect.has_point(mouse)
+		draw_rect(rect, Color("2e6fb0") if hover else Color("4f8fd0"))
+		draw_rect(Rect2(rect.position, Vector2(rect.size.x, 2)), Color(1, 1, 1, 0.3))
+		draw_string(font, rect.position + Vector2(8, 14), chip.text, HORIZONTAL_ALIGNMENT_LEFT, -1, CHIP_FONT, Color.WHITE)
+	var share: float = clampf(_quiz.left / StateQuiz.TIME, 0.0, 1.0)
+	draw_rect(Rect2(panel.position + Vector2(4, panel.size.y - 4.0), Vector2((panel.size.x - 8.0) * share, 2.0)),
+			Color("e8763a"))
+
+
 # --- I Spy ----------------------------------------------------------------------
 
 ## The game on ({} for none): {clue, target (the name of what your buddy
@@ -1028,7 +1140,7 @@ func _update_ispy(delta: float) -> void:
 ## Picks something ahead (a prop or an animal still well in view, so it
 ## won't go by at once) and gives the clue.
 func _start_ispy() -> void:
-	if floor_y() - 3.0 >= ART_SIZE.y or _taking_photo:
+	if floor_y() - 3.0 >= ART_SIZE.y or _taking_photo or not _quiz.is_empty():
 		return
 	var things := _spy_things()
 	var ahead := []
@@ -2577,6 +2689,7 @@ func _draw() -> void:
 		_draw_odometer()
 	_draw_ispy_tag()
 	_draw_speech()
+	_draw_quiz()
 
 
 func _draw_scenery() -> void:
@@ -2841,7 +2954,7 @@ func _draw_odometer() -> void:
 
 
 func _draw_speech() -> void:
-	if _speech_time <= 0.0 or _speech.is_empty():
+	if _speech_time <= 0.0 or _speech.is_empty() or not _quiz.is_empty():
 		return
 	var font: Font = FONT
 	var font_size := 12

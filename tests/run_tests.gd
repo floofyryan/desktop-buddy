@@ -25,7 +25,7 @@ func _initialize() -> void:
 		"test_choose_next_trip", "test_long_jump_over_trips", "test_migrate_old_save", "test_remap_after_miles_change", "test_save_round_trip",
 		"test_backup_recovery", "test_rewards_from_earlier_stops", "test_daily_goal_once_a_day",
 		"test_roadside_event", "test_every_trip_is_sound", "test_weather", "test_holidays", "test_year_review",
-		"test_see_the_usa_needs_every_trip", "test_garage_filter", "test_travel_map", "test_states", "test_passport", "test_camp", "test_road_signs", "test_stop_card", "test_change_trip", "test_journal", "test_key_calendar", "test_roads_and_towns", "test_town_signs", "test_award_order", "test_souvenirs", "test_terrain", "test_catalog_unique", "test_held_extras", "test_trip_runs", "test_export_import", "test_versions", "test_typing_speed", "test_palette", "test_own_trip", "test_backwards", "test_award_badges", "test_card_maps", "test_garage_room", "test_saved_postcard", "test_trip_page", "test_settings_checkup", "test_autostart_files", "test_volume_setting", "test_photos", "test_scrapbook", "test_weekly", "test_decor", "test_odometer", "test_companions", "test_radio", "test_fishing", "test_night_sky", "test_names", "test_gift_shop", "test_plates", "test_mishaps", "test_birthday", "test_letters", "test_wildlife", "test_bingo", "test_hitchhikers", "test_banner_planes", "test_i_spy", "test_every_item_obtainable", "test_buddy_look",
+		"test_see_the_usa_needs_every_trip", "test_garage_filter", "test_travel_map", "test_states", "test_passport", "test_camp", "test_road_signs", "test_stop_card", "test_change_trip", "test_journal", "test_key_calendar", "test_roads_and_towns", "test_town_signs", "test_award_order", "test_souvenirs", "test_terrain", "test_catalog_unique", "test_held_extras", "test_trip_runs", "test_export_import", "test_versions", "test_typing_speed", "test_palette", "test_own_trip", "test_backwards", "test_award_badges", "test_card_maps", "test_garage_room", "test_saved_postcard", "test_trip_page", "test_settings_checkup", "test_autostart_files", "test_volume_setting", "test_photos", "test_scrapbook", "test_weekly", "test_decor", "test_odometer", "test_companions", "test_radio", "test_fishing", "test_night_sky", "test_names", "test_gift_shop", "test_plates", "test_mishaps", "test_birthday", "test_letters", "test_wildlife", "test_bingo", "test_hitchhikers", "test_banner_planes", "test_i_spy", "test_state_quiz", "test_every_item_obtainable", "test_buddy_look",
 	]:
 		_test = test
 		var started := Time.get_ticks_msec()
@@ -2157,6 +2157,51 @@ func test_night_sky() -> void:
 	check(loaded.sky_log.size() == 5 and loaded.stats.wishes == 1, "the sky log and wishes are saved")
 	state.free()
 	loaded.free()
+
+
+func test_state_quiz() -> void:
+	for code in Plates.codes():
+		check(code == "DC" or StateQuiz.CAPITALS.has(code), "a capital for %s" % code)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 11
+	var kinds := {}
+	for code in Plates.codes():
+		for i in 12:
+			var q := StateQuiz.question(code, rng)
+			kinds[q.kind] = true
+			check(q.answers.size() == 3 and q.answers[q.right] == q.answer, "%s: the right answer is there" % code)
+			check(q.answers[0] != q.answers[1] and q.answers[1] != q.answers[2] and q.answers[0] != q.answers[2],
+					"%s: three different answers" % code)
+			match q.kind:
+				"capital":
+					check(q.answer == StateQuiz.CAPITALS[code], "%s's capital" % code)
+				"town":
+					check(q.answer in StateQuiz.towns_in(code), "%s's town" % code)
+					for other in q.answers:
+						check(other == q.answer or other not in StateQuiz.towns_in(code), "%s: only one is there" % code)
+				"slogan":
+					check(q.answer == Plates.find(code).nickname, "%s's slogan" % code)
+			check(Plates.find(code).name not in q.answers or q.kind == "slogan", "%s: the name gives nothing away" % code)
+	check(kinds.size() == 3, "three kinds of question")
+	for i in 30:
+		check(StateQuiz.question("IL", rng, "Chicago").get("answer", "") != "Chicago", "not the town you're in")
+	check(StateQuiz.question("ZZ", rng).is_empty(), "no made-up places")
+	var firsts := {}
+	for i in 60:
+		firsts[StateQuiz.question("KS", rng).right] = true
+	check(firsts.size() == 3, "the right answer isn't always in the same place")
+	check(StateQuiz.reward_keys(0) == StateQuiz.RIGHT_KEYS and StateQuiz.reward_keys(10) == StateQuiz.reward_keys(4),
+			"a bit more on a streak, up to a cap")
+	_cleanup()
+	var state := fresh()
+	var feet: int = state.feet
+	var first: int = state.answer_quiz(true)
+	var second: int = state.answer_quiz(true)
+	check(first > 0 and second > first and state.feet == feet + first + second, "right answers, on a streak")
+	check(state.answer_quiz(false) == 0 and state.stats.quiz_streak == 0 and state.stats.quiz_best == 2, "a wrong one ends it")
+	check(state.stat_value("quiz_right") == 2, "counted")
+	state.free()
+	_cleanup()
 
 
 func test_i_spy() -> void:

@@ -417,6 +417,9 @@ var critters: Array = []
 ## The props in plain view at the last draw (by name; the trip's road sign is
 ## "sign"), for road bingo.
 var seen_props := {}
+## The hitchhikers by the road at the last draw (Hitchhikers.in_view), when
+## you've no one riding with you.
+var hitchers: Array = []
 var _season := "summer"
 var _holiday := ""  ## see holiday()
 var _new_year := false  ## see new_year_hour()
@@ -730,6 +733,7 @@ func draw(canvas: CanvasItem, buddy: Buddy, region: String, floor_y: float, sign
 		on_rails := false) -> void:
 	critters = []
 	seen_props = {}
+	hitchers = []
 	if floor_y - 3.0 >= Buddy.ART_SIZE.y:
 		return  # The road is below the window.
 	var width := Buddy.ART_SIZE.x
@@ -767,6 +771,7 @@ func draw(canvas: CanvasItem, buddy: Buddy, region: String, floor_y: float, sign
 		_draw_sea(floor_y, left, width)
 	_draw_props(buddy, region, floor_y, left, width)
 	_draw_critters(region, floor_y, left, width)
+	_draw_hitchers(region, floor_y, left, width)
 	var road := not afloat and not on_rails
 	if road and GameState.settings.get("traffic", true):
 		_traffic.draw_roadside(self, region, floor_y - 2.5, left, width)
@@ -884,6 +889,24 @@ func _draw_critters(region: String, floor_y: float, left: float, width: float) -
 		_canvas.draw_line(centre - Vector2(arm, 0), centre + Vector2(arm, 0), gold, 0.5)
 		_canvas.draw_line(centre - Vector2(0, arm), centre + Vector2(0, arm), gold, 0.5)
 		_canvas.draw_circle(centre, 0.5, Color(1, 1, 0.9, alpha))
+
+
+## Someone by the road with their thumb out (Hitchhikers), facing the way
+## you're coming from, when there's room for them on the back.
+func _draw_hitchers(region: String, floor_y: float, left: float, width: float) -> void:
+	if not GameState.rider.is_empty():
+		return
+	for hitcher in Hitchhikers.in_view(region, left, width, floor_y, _dark > Wildlife.NIGHT, SLOT):
+		var alpha := _fade(hitcher.at.x + hitcher.size.x / 2.0, width)
+		if alpha <= 0.0:
+			continue
+		hitcher.alpha = alpha
+		hitchers.append(hitcher)
+		var at: Vector2 = hitcher.at
+		# The thumb goes up and down a little, to get your attention.
+		Hitchhikers.draw(_canvas, hitcher.person, at, Hitchhikers.PX, false, -1.0, _lit(Color.WHITE, alpha))
+		if sin(_time * 3.0 + hitcher.n) > 0.0:
+			_canvas.draw_rect(Rect2(at + Vector2(2, 5), Vector2(1, 1)), _lit(Color(hitcher.person.colours.s), alpha))
 
 
 ## The Ferris wheel's bulbs: faint by day, and after dark a ring of lights

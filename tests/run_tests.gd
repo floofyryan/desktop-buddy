@@ -25,7 +25,7 @@ func _initialize() -> void:
 		"test_choose_next_trip", "test_long_jump_over_trips", "test_migrate_old_save", "test_remap_after_miles_change", "test_save_round_trip",
 		"test_backup_recovery", "test_rewards_from_earlier_stops", "test_daily_goal_once_a_day",
 		"test_roadside_event", "test_every_trip_is_sound", "test_weather", "test_holidays", "test_year_review",
-		"test_see_the_usa_needs_every_trip", "test_garage_filter", "test_travel_map", "test_states", "test_passport", "test_camp", "test_road_signs", "test_stop_card", "test_change_trip", "test_journal", "test_key_calendar", "test_roads_and_towns", "test_town_signs", "test_award_order", "test_souvenirs", "test_terrain", "test_catalog_unique", "test_held_extras", "test_trip_runs", "test_export_import", "test_versions", "test_typing_speed", "test_palette", "test_own_trip", "test_backwards", "test_award_badges", "test_card_maps", "test_garage_room", "test_saved_postcard", "test_trip_page", "test_settings_checkup", "test_autostart_files", "test_volume_setting", "test_photos", "test_scrapbook", "test_weekly", "test_decor", "test_odometer", "test_companions", "test_radio", "test_fishing", "test_night_sky", "test_names", "test_gift_shop", "test_plates", "test_mishaps", "test_birthday", "test_letters", "test_wildlife", "test_bingo", "test_every_item_obtainable", "test_buddy_look",
+		"test_see_the_usa_needs_every_trip", "test_garage_filter", "test_travel_map", "test_states", "test_passport", "test_camp", "test_road_signs", "test_stop_card", "test_change_trip", "test_journal", "test_key_calendar", "test_roads_and_towns", "test_town_signs", "test_award_order", "test_souvenirs", "test_terrain", "test_catalog_unique", "test_held_extras", "test_trip_runs", "test_export_import", "test_versions", "test_typing_speed", "test_palette", "test_own_trip", "test_backwards", "test_award_badges", "test_card_maps", "test_garage_room", "test_saved_postcard", "test_trip_page", "test_settings_checkup", "test_autostart_files", "test_volume_setting", "test_photos", "test_scrapbook", "test_weekly", "test_decor", "test_odometer", "test_companions", "test_radio", "test_fishing", "test_night_sky", "test_names", "test_gift_shop", "test_plates", "test_mishaps", "test_birthday", "test_letters", "test_wildlife", "test_bingo", "test_hitchhikers", "test_every_item_obtainable", "test_buddy_look",
 	]:
 		_test = test
 		var started := Time.get_ticks_msec()
@@ -2157,6 +2157,76 @@ func test_night_sky() -> void:
 	check(loaded.sky_log.size() == 5 and loaded.stats.wishes == 1, "the sky log and wishes are saved")
 	state.free()
 	loaded.free()
+
+
+func test_hitchhikers() -> void:
+	var ids := {}
+	for person in Hitchhikers.PEOPLE:
+		check(not ids.has(person.id), "one %s" % person.id)
+		ids[person.id] = true
+		check(person.name != "" and person.about != "" and person.thanks != "" and person.chat.size() >= 3, "%s talks" % person.id)
+		check("%s" in person.hello, "%s says where they're going" % person.id)
+		for region in person.regions:
+			check(Scenery.REGIONS.has(region), "%s hitches in a real place: %s" % [person.id, region])
+		for gear in person.gear:
+			check(Hitchhikers.GEAR.has(gear), "%s's %s" % [person.id, gear])
+			for row in Hitchhikers.GEAR[gear]:
+				check(row.length() == Hitchhikers.STAND[0].length(), "%s fits" % gear)
+				for c in row:
+					check(c in ".hk" or person.colours.has(c), "%s has a colour for %s's %s" % [person.id, gear, c])
+		for c in "shcpb":
+			check(person.colours.has(c), "%s has %s" % [person.id, c])
+	for region in Scenery.REGIONS:
+		check(not Hitchhikers.for_region(region, false).is_empty(), "someone hitches in %s" % region)
+	check(Hitchhikers.for_region("plains", true).is_empty(), "nobody hitches after dark")
+	check(Hitchhikers.for_region("desert", true).map(func(p): return p.id) == ["zib"], "except Zib")
+	var found := 0
+	var hanks := 0
+	for slot in 200000:
+		var person := Hitchhikers.at_slot(slot, "prairie", false)
+		if not person.is_empty():
+			found += 1
+			if person.id == "hank":
+				hanks += 1
+			check(person.regions.is_empty() or "prairie" in person.regions, "only who hitches there")
+	check(found > 200000 / Hitchhikers.ONE_IN * 0.8 and found < 200000 / Hitchhikers.ONE_IN * 1.2, "now and then (%d)" % found)
+	check(hanks > found / 8, "the locals more often (%d of %d)" % [hanks, found])
+	var view := Hitchhikers.in_view("prairie", 0.0, 112.0 * 300.0, 44.0, false, 11.0)
+	check(not view.is_empty(), "someone by the road")
+	for hitcher in view:
+		check(hitcher.at.y + hitcher.size.y == 44.0 - 1.5, "standing on the verge")
+		check(Hitchhikers.box(hitcher).has_point(hitcher.at + hitcher.size / 2.0), "clicking them picks them up")
+	# Giving a lift.
+	_cleanup()
+	var state := fresh()
+	var heard := []
+	state.rider_picked.connect(func(person): heard.append(["in", person.id]))
+	state.rider_dropped.connect(func(person, stop, feet): heard.append(["out", person.id, stop.id, feet]))
+	check(not state.pick_up("nobody"), "no made-up people")
+	check(state.pick_up("jun") and state.rider.id == "jun", "Jun's riding")
+	check(not state.pick_up("bea"), "one at a time")
+	state.save_game()
+	var loaded := fresh()
+	loaded.load_game()
+	check(loaded.rider.get("id", "") == "jun", "still riding after a restart")
+	loaded.free()
+	var feet: int = state.feet
+	var stop: Dictionary = state.next_stop()
+	state.add_feet(Route.feet_at(stop) - state.trip_at + 10)
+	check(state.rider.is_empty(), "dropped off at the next stop")
+	check(state.guests.has("jun") and state.guests.jun.times == 1 and state.guests.jun.to == stop.name, "signed the Guestbook")
+	check(heard.size() == 2 and heard[1][1] == "jun" and heard[1][3] > 0, "and thanked you: %s" % [heard])
+	check(state.feet > feet + heard[1][3] - 1, "with bonus feet")
+	check(state.stat_value("guests") == 1, "counted")
+	state.drop_rider(stop)
+	check(state.guests.jun.times == 1, "no one to drop off")
+	state.save_game()
+	loaded = fresh()
+	loaded.load_game()
+	check(loaded.guests.has("jun") and loaded.rider.is_empty(), "the Guestbook is saved")
+	state.free()
+	loaded.free()
+	_cleanup()
 
 
 func test_bingo() -> void:

@@ -283,6 +283,8 @@ func _ready() -> void:
 	add_child(birthday_check)
 	GameState.mishap_fixed.connect(_on_mishap_fixed)
 	GameState.bingo_marked.connect(_on_bingo_marked)
+	GameState.rider_picked.connect(_on_rider_picked)
+	GameState.rider_dropped.connect(_on_rider_dropped)
 	GameState.bingo_won.connect(_on_bingo_won)
 	GameState.dish_eaten.connect(func(dish: Dictionary, first: bool):
 		get_tree().create_timer(DINER_AFTER).timeout.connect(_on_dish_eaten.bind(dish, first)))
@@ -388,6 +390,7 @@ func _process(delta: float) -> void:
 	_update_plates()
 	_update_critters()
 	_update_bingo(delta)
+	_update_rider(delta)
 	_pet_cooldown -= delta
 	GameState.window_position = pos
 
@@ -888,6 +891,8 @@ func _sky_boxes() -> Array:
 		out.append(Traffic.car_box(car))
 	for critter in _new_critters():
 		out.append(Wildlife.box(critter))
+	for hitcher in _hitchers():
+		out.append(Hitchhikers.box(hitcher))
 	if _line:
 		out.append(Rect2(_bobber_at() - Vector2(4, 5), Vector2(8, 7)))
 	return out
@@ -916,6 +921,10 @@ func _click_sky() -> bool:
 	for critter in _new_critters():
 		if Wildlife.box(critter).has_point(mouse):
 			_spot_critter(critter)
+			return true
+	for hitcher in _hitchers():
+		if Hitchhikers.box(hitcher).has_point(mouse):
+			GameState.pick_up(hitcher.person.id)
 			return true
 	if _line and (_mouse_on_vehicle() or Rect2(_bobber_at() - Vector2(4, 5), Vector2(8, 7)).has_point(mouse)):
 		return _hook()
@@ -955,6 +964,71 @@ func _new_critter_in_view(critter: Dictionary) -> bool:
 
 var _critter_hinted := false
 var _bingo_check := 0.0
+
+
+# --- Hitchhikers -----------------------------------------------------------------
+
+var _rider_chat := 40.0
+var _rider_line := 0
+var _hitch_hinted := false
+
+
+## The hitchhikers in view who'd take a lift (Scenery.hitchers, from the
+## last draw).
+func _hitchers() -> Array:
+	if state == State.DRAG or not GameState.rider.is_empty():
+		return []
+	return _scenery.hitchers.filter(func(hitcher): return hitcher.alpha > 0.3)
+
+
+## Now and then your rider says something; and the first hitchhiker you
+## see, your buddy points out.
+func _update_rider(delta: float) -> void:
+	if not _hitch_hinted and GameState.guests.is_empty() and state == State.ACTIVE and _speech_time <= 0.0:
+		var hitchers := _hitchers()
+		if not hitchers.is_empty():
+			_hitch_hinted = true
+			say("Someone's hitching a ride! Click them to give them a lift to the next stop.", 4.0)
+	if GameState.rider.is_empty():
+		return
+	_rider_chat -= delta
+	if _rider_chat > 0.0 or _speech_time > 0.0 or state != State.ACTIVE:
+		return
+	_rider_chat = randf_range(Hitchhikers.CHAT_GAP.x, Hitchhikers.CHAT_GAP.y)
+	var person := Hitchhikers.find(GameState.rider.id)
+	if person.is_empty():
+		return
+	say("%s: \"%s\"" % [person.name, person.chat[_rider_line % person.chat.size()]], 4.5)
+	_rider_line += 1
+
+
+func _on_rider_picked(person: Dictionary) -> void:
+	_rider_chat = randf_range(Hitchhikers.CHAT_GAP.x, Hitchhikers.CHAT_GAP.y) * 0.5
+	_rider_line = randi() % person.chat.size()
+	say("%s: \"%s\"" % [person.name, person.hello % GameState.next_stop().get("name", "the next stop")], 4.5)
+	Sfx.play("honk")
+
+
+func _on_rider_dropped(person: Dictionary, stop: Dictionary, feet: int) -> void:
+	get_tree().create_timer(5.0).timeout.connect(func():
+		say("%s: \"%s\" +%s ft. (They signed your Guestbook.)" % [person.name, person.thanks, Fmt.with_commas(feet)], 5.0)
+		Sfx.play("coin"))
+
+
+## Your hitchhiker, sitting on the back of your ride.
+func _draw_rider() -> void:
+	if GameState.rider.is_empty() or state == State.DRAG or (_taking_photo and _photo_cameo):
+		return
+	var person := Hitchhikers.find(GameState.rider.id)
+	if person.is_empty():
+		return
+	var size := Hitchhikers.sit_size()
+	# Just behind your buddy (the pilot's 16x22 canvas), sitting at the same height.
+	var seat: Vector2 = art_transform(vehicle.rotation, vehicle.offset, false) * (vehicle.pilot_at + Vector2(-3.0, 19.0))
+	var bob := -absf(sin(anim_time * 6.0)) * 0.5 if vehicle.is_moving() else 0.0
+	var at := Vector2(snappedf(clampf(seat.x - size.x / 2.0, 0.0, ART_SIZE.x - size.x), 0.5),
+			snappedf(seat.y - size.y + bob, 0.5))
+	Hitchhikers.draw(self, person, at, Hitchhikers.PX, true, facing)
 
 
 ## Looks at the road twice a second for anything on today's bingo card: the
@@ -2228,6 +2302,8 @@ func _draw() -> void:
 		vehicle.draw_lights((dark - 0.25) / 0.75)
 
 	draw_set_transform_matrix(to_window)
+	if not is_camping():
+		_draw_rider()  # on the back of the ride, in front of it
 	if not _taking_photo:
 		_draw_fishing()
 		_draw_mishap()

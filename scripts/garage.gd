@@ -930,7 +930,7 @@ func _page_title_for(index: int) -> String:
 func go_to_place(place: String) -> void:
 	var to := {trip = [TAB_TRIP, 0], plan = [TAB_TRIP, 2], buddy = [TAB_BUDDY, 0], outfits = [TAB_OUTFITS, 0],
 			vehicles = [TAB_VEHICLES, 0], paint = [TAB_VEHICLES, 1], collection = [TAB_COLLECTION, 0],
-			photos = [TAB_COLLECTION, 3], shop = [TAB_COLLECTION, SHOP_PAGE], letters = [TAB_COLLECTION, LETTERS_PAGE], wildlife = [TAB_COLLECTION, GUIDE_PAGE], bingo = [TAB_COLLECTION, BINGO_PAGE], awards = [TAB_AWARDS, 0], stats = [TAB_STATS, 0],
+			photos = [TAB_COLLECTION, 3], shop = [TAB_COLLECTION, SHOP_PAGE], letters = [TAB_COLLECTION, LETTERS_PAGE], wildlife = [TAB_COLLECTION, GUIDE_PAGE], bingo = [TAB_COLLECTION, BINGO_PAGE], guestbook = [TAB_COLLECTION, GUESTBOOK_PAGE], awards = [TAB_AWARDS, 0], stats = [TAB_STATS, 0],
 			settings = [TAB_SETTINGS, 0]}
 	if place == "review":
 		# The year just gone, to look back on.
@@ -2352,9 +2352,9 @@ func _refresh_choices(hovered_slot := "", hovered := {}) -> void:
 ## An album of the postcards from the trip's big stops.
 func _build_postcards_tab(tab: VBoxContainer) -> void:
 	var pages := _sub_pages(tab, ["Postcards", "Road signs", "Souvenirs", "Photos", "Diner menu", "Fish log", "Night sky",
-			"Gift shop", "Plates", "Letters", "Field guide", "Road bingo"], [_build_road_signs, _build_souvenirs,
-			_build_photos, _build_menu_page, _build_fish_page, _build_sky_page, _build_shop_page, _build_plates_page,
-			_build_letters_page, _build_field_guide_page, _build_bingo_page])
+			"Gift shop", "Plates", "Letters", "Field guide", "Road bingo", "Guestbook"], [_build_road_signs,
+			_build_souvenirs, _build_photos, _build_menu_page, _build_fish_page, _build_sky_page, _build_shop_page,
+			_build_plates_page, _build_letters_page, _build_field_guide_page, _build_bingo_page, _build_guestbook_page])
 	var list: VBoxContainer = pages[0]
 	var top := HBoxContainer.new()
 	top.add_theme_constant_override("separation", 10)
@@ -2522,6 +2522,21 @@ func _build_field_guide_page(page: VBoxContainer) -> void:
 	var guide := FieldGuide.new()
 	guide.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	page.add_child(guide)
+
+
+## The Guestbook page of the Collection tab: the hitchhikers you've given a lift.
+const GUESTBOOK_PAGE := 12
+
+
+func _build_guestbook_page(page: VBoxContainer) -> void:
+	var note := _dim_label("Now and then someone stands by the road with their thumb out. Click them to give them a "
+			+ "lift: they ride on the back to the next stop, chatting on the way, and leave you bonus feet and a line "
+			+ "in the Guestbook. Different people hitch in different places, and one only comes out after dark.")
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	page.add_child(note)
+	var book := Guestbook.new()
+	book.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	page.add_child(book)
 
 
 ## The Road bingo page of the Collection tab: today's card.

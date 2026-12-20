@@ -336,6 +336,7 @@ const PAINTS := [
 	{id = "paint_plateyellow", name = "Plate Yellow", color = "f2c72e"},
 	{id = "paint_ranger", name = "Ranger Green", color = "4f6b3a"},
 	{id = "paint_dauber", name = "Dauber Purple", color = "8a4fb0"},
+	{id = "paint_thumbsup", name = "Thumbs Up Teal", color = "2f9aa8"},
 	{id = "paint_towtruck", name = "Tow Truck Orange", color = "e8761e"},
 	# The gift shops' paints, with their special finishes (GiftShop.SHOPS).
 	{id = "paint_neonmotel", name = "Neon Motel", color = "shift:ff4a8a:3ad8e0"},
@@ -669,6 +670,9 @@ const ACHIEVEMENTS := [
 	{id = "critters_15", name = "Park Ranger", desc = "Log 15 different animals in the field guide", stat = "critters", goal = 15, item = "paint_ranger"},
 	{id = "critters_all", name = "Field Guide Complete", desc = "Log every animal in the field guide, legends and all", stat = "critters", goal = -1, feet = 100000},
 	{id = "legends", name = "Believer", desc = "See both of the road's legends with your own eyes", stat = "legends", goal = -1, feet = 25000},
+	{id = "guests_1", name = "Thumbs Up", desc = "Give a hitchhiker a lift: click someone with their thumb out by the road", stat = "guests", goal = 1, feet = 1000},
+	{id = "guests_8", name = "Good Samaritan", desc = "Give 8 different hitchhikers a lift", stat = "guests", goal = 8, item = "paint_thumbsup"},
+	{id = "guests_all", name = "Full Guestbook", desc = "Give everyone who hitches a lift, even the one from very far away", stat = "guests", goal = -1, feet = 50000},
 	{id = "bingo_1", name = "BINGO!", desc = "Get a line on the road bingo card (right-click your buddy, Road bingo)", stat = "bingos", goal = 1, feet = 1000},
 	{id = "bingo_25", name = "Bingo Hall", desc = "Get 25 lines on road bingo cards", stat = "bingos", goal = 25, item = "paint_dauber"},
 	{id = "blackout", name = "Blackout", desc = "Mark every square on a day's bingo card", stat = "blackouts", goal = 1, feet = 50000},
@@ -827,6 +831,8 @@ static func goal_of(achievement: Dictionary) -> int:
 			return Plates.PLATES.size()
 		"critters":
 			return Wildlife.KINDS.size()
+		"guests":
+			return Hitchhikers.PEOPLE.size()
 		"legends":
 			return Wildlife.legends().size()
 		"fix_kinds":

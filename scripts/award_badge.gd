@@ -45,6 +45,7 @@ const KINDS := {
 	plates = [Color("3a6a8c"), "plate"],
 	critters = [Color("5a7a3a"), "paw"],
 	bingos = [Color("8a4fb0"), "bingo"],
+	guests = [Color("2f8a9a"), "thumb"],
 	blackouts = [Color("6a2a8a"), "bingo"],
 	legends = [Color("4a3a2a"), "paw"],
 	fixes = [Color("8a6a2a"), "wrench"],
@@ -229,6 +230,10 @@ func _icon(look: Array, u: float, ink: Color) -> void:
 			draw_circle(up + Vector2(u * 0.32, -u * 0.32), u * 0.32, ink, true, -1.0, true)
 			var jaw := Color(look[0]) if ink.a > 0.9 else Color(0, 0, 0, 0)
 			draw_colored_polygon(_shape([[0.3, -0.35], [0.75, -0.75], [0.75, -0.3], [0.45, -0.2]], u, up), jaw)
+		"thumb":
+			draw_rect(Rect2(up + Vector2(-u * 0.55, -u * 0.1), Vector2(u * 0.9, u * 0.75)), ink, true)
+			draw_rect(Rect2(up + Vector2(-u * 0.5, -u * 0.75), Vector2(u * 0.34, u * 0.75)), ink, true)
+			draw_circle(up + Vector2(-u * 0.33, -u * 0.75), u * 0.17, ink, true, -1.0, true)
 		"bingo":
 			draw_rect(Rect2(up - Vector2(u * 0.7, u * 0.7), Vector2(u * 1.4, u * 1.4)), ink, false, w, true)
 			for k in 3:

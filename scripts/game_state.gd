@@ -65,6 +65,10 @@ signal gift_bought(item: Dictionary)
 signal plate_spotted(plate: Dictionary, first: bool)
 ## An animal by the road logged in the field guide (Wildlife).
 signal critter_seen(kind: Dictionary)
+## A hitchhiker picked up (Hitchhikers), and dropped off at `stop` with
+## thanks of `feet`.
+signal rider_picked(person: Dictionary)
+signal rider_dropped(person: Dictionary, stop: Dictionary, feet: int)
 ## A square marked on today's road bingo card (Bingo).
 signal bingo_marked(id: String)
 ## New lines on the bingo card (`lines` of them, or the whole card: `blackout`),
@@ -207,6 +211,11 @@ var road_cash := 0
 var plates := {}
 ## The animals in the field guide (Wildlife.KINDS): id -> the day first seen.
 var critters := {}
+## The hitchhiker riding with you ({} for none): {id, from (the stop's name), day}.
+var rider := {}
+## The Guestbook: everyone you've given a ride, id -> {day (first), times,
+## from, to (the last ride's)}.
+var guests := {}
 ## Today's road bingo card (Bingo): {day, card (25 square ids), marked (bools)}.
 var bingo := {}
 var cash_feet := 0
@@ -302,6 +311,7 @@ func _init() -> void:
 	roadside_event.connect(func(_event, _feet): mark_bingo("do:roadside"))
 	photo_taken.connect(func(_photo): mark_bingo("do:photo"))
 	mishap_fixed.connect(func(_kind, _feet): mark_bingo("do:fix"))
+	stop_reached.connect(func(stop, _drive, _rewards): drop_rider(stop))
 
 
 func _ready() -> void:
@@ -1822,6 +1832,41 @@ func spot_plate(code: String) -> bool:
 	return first
 
 
+## Gives a hitchhiker a lift to the next stop. False if someone's riding
+## already, or there's no such person.
+func pick_up(id: String) -> bool:
+	var person := Hitchhikers.find(id)
+	if person.is_empty() or not rider.is_empty():
+		return false
+	rider = {id = id, from = current_stop().name, day = today()}
+	_dirty = true
+	rider_picked.emit(person)
+	mark_bingo("do:rider")
+	return true
+
+
+## Drops the hitchhiker off at a stop reached: they sign the Guestbook and
+## leave bonus feet as thanks.
+func drop_rider(stop: Dictionary) -> void:
+	if rider.is_empty():
+		return
+	var person := Hitchhikers.find(rider.id)
+	var from: String = rider.from
+	rider = {}
+	_dirty = true
+	if person.is_empty():
+		return
+	var had: Dictionary = guests.get(person.id, {day = today(), times = 0})
+	had.times += 1
+	had.from = from
+	had.to = stop.get("name", "")
+	guests[person.id] = had
+	var feet := int(Hitchhikers.THANKS_KEYS * stride())
+	add_feet(feet)
+	rider_dropped.emit(person, stop, feet)
+	_check_achievements()
+
+
 ## Today's road bingo card, made the first time it's asked for each day for
 ## the road ahead: the stop before this one and the next few.
 func bingo_card() -> Dictionary:
@@ -1951,6 +1996,8 @@ func stat_value(stat: String) -> int:
 			return plates.size()
 		"critters":
 			return critters.size()
+		"guests":
+			return guests.size()
 		"bingos":
 			return stats.bingos
 		"blackouts":
@@ -2087,6 +2134,8 @@ func save_game() -> void:
 		plates = plates,
 		critters = critters,
 		bingo = bingo,
+		rider = rider,
+		guests = guests,
 		mishap = mishap,
 		first_day = first_day,
 		letters = letters,
@@ -2434,6 +2483,16 @@ func load_game() -> void:
 			var had = saved_plates[code]
 			if had is Dictionary and not Plates.find(str(code)).is_empty():
 				plates[str(code)] = {day = str(had.get("day", "")), times = maxi(1, int(had.get("times", 1)))}
+	var saved_rider = data.get("rider", {})
+	if saved_rider is Dictionary and not Hitchhikers.find(str(saved_rider.get("id", ""))).is_empty():
+		rider = {id = str(saved_rider.id), from = str(saved_rider.get("from", "")), day = str(saved_rider.get("day", ""))}
+	var saved_guests = data.get("guests", {})
+	if saved_guests is Dictionary:
+		for id in saved_guests:
+			var had = saved_guests[id]
+			if had is Dictionary and not Hitchhikers.find(str(id)).is_empty():
+				guests[str(id)] = {day = str(had.get("day", "")), times = maxi(1, int(had.get("times", 1))),
+						from = str(had.get("from", "")), to = str(had.get("to", ""))}
 	var saved_bingo = data.get("bingo", {})
 	if saved_bingo is Dictionary and saved_bingo.get("card", []) is Array and saved_bingo.get("marked", []) is Array \
 			and saved_bingo.get("card", []).size() == Bingo.SIZE * Bingo.SIZE \

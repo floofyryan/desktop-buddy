@@ -50,7 +50,7 @@ const DOS := {
 	keys1000 = "Type 1,000 keys", keys5000 = "Type 5,000 keys", roadside = "A roadside surprise",
 	fish = "Catch a fish", photo = "Take a photo", fix = "Fix a mishap", rider = "Give someone a ride",
 	package = "Catch a care package", ispy = "Win a game of I Spy",
-	quiz = "Ace a state line quiz", sale = "Buy at a yard sale",
+	quiz = "Ace a state line quiz", sale = "Buy at a yard sale", wash = "Get a car wash",
 }
 ## The lines: five across, five down, two corner to corner.
 const LINES := [[0, 1, 2, 3, 4], [5, 6, 7, 8, 9], [10, 11, 12, 13, 14], [15, 16, 17, 18, 19], [20, 21, 22, 23, 24],
@@ -121,7 +121,7 @@ static func candidates(regions: Array, states: Array, traffic: bool, mishaps: bo
 			if not Plates.find(state).is_empty() and "plate:" + state not in cars:
 				cars.append("plate:" + state)
 	var dos := ["do:stop", "do:town", "do:goal", "do:pet", "do:keys1000", "do:keys5000", "do:roadside", "do:photo",
-			"do:rider", "do:package", "do:ispy", "do:sale"]
+			"do:rider", "do:package", "do:ispy", "do:sale", "do:wash"]
 	if regions.any(func(region): return Fishing.water(region) != ""):
 		dos.append("do:fish")
 	if mishaps:

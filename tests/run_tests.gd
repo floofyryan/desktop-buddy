@@ -25,7 +25,7 @@ func _initialize() -> void:
 		"test_choose_next_trip", "test_long_jump_over_trips", "test_migrate_old_save", "test_remap_after_miles_change", "test_save_round_trip",
 		"test_backup_recovery", "test_rewards_from_earlier_stops", "test_daily_goal_once_a_day",
 		"test_roadside_event", "test_every_trip_is_sound", "test_weather", "test_holidays", "test_year_review",
-		"test_see_the_usa_needs_every_trip", "test_garage_filter", "test_travel_map", "test_states", "test_passport", "test_camp", "test_road_signs", "test_stop_card", "test_change_trip", "test_journal", "test_key_calendar", "test_roads_and_towns", "test_town_signs", "test_award_order", "test_souvenirs", "test_terrain", "test_catalog_unique", "test_held_extras", "test_trip_runs", "test_export_import", "test_versions", "test_typing_speed", "test_palette", "test_own_trip", "test_backwards", "test_award_badges", "test_card_maps", "test_garage_room", "test_saved_postcard", "test_trip_page", "test_settings_checkup", "test_autostart_files", "test_volume_setting", "test_photos", "test_scrapbook", "test_weekly", "test_decor", "test_odometer", "test_companions", "test_radio", "test_fishing", "test_night_sky", "test_names", "test_gift_shop", "test_plates", "test_mishaps", "test_birthday", "test_letters", "test_wildlife", "test_bingo", "test_hitchhikers", "test_banner_planes", "test_i_spy", "test_state_quiz", "test_yard_sales", "test_every_item_obtainable", "test_buddy_look",
+		"test_see_the_usa_needs_every_trip", "test_garage_filter", "test_travel_map", "test_states", "test_passport", "test_camp", "test_road_signs", "test_stop_card", "test_change_trip", "test_journal", "test_key_calendar", "test_roads_and_towns", "test_town_signs", "test_award_order", "test_souvenirs", "test_terrain", "test_catalog_unique", "test_held_extras", "test_trip_runs", "test_export_import", "test_versions", "test_typing_speed", "test_palette", "test_own_trip", "test_backwards", "test_award_badges", "test_card_maps", "test_garage_room", "test_saved_postcard", "test_trip_page", "test_settings_checkup", "test_autostart_files", "test_volume_setting", "test_photos", "test_scrapbook", "test_weekly", "test_decor", "test_odometer", "test_companions", "test_radio", "test_fishing", "test_night_sky", "test_names", "test_gift_shop", "test_plates", "test_mishaps", "test_birthday", "test_letters", "test_wildlife", "test_bingo", "test_hitchhikers", "test_banner_planes", "test_i_spy", "test_state_quiz", "test_yard_sales", "test_car_wash", "test_every_item_obtainable", "test_buddy_look",
 	]:
 		_test = test
 		var started := Time.get_ticks_msec()
@@ -2157,6 +2157,60 @@ func test_night_sky() -> void:
 	check(loaded.sky_log.size() == 5 and loaded.stats.wishes == 1, "the sky log and wishes are saved")
 	state.free()
 	loaded.free()
+
+
+func test_car_wash() -> void:
+	for region in CarWash.DUSTY:
+		check(Scenery.REGIONS.has(region), "dusty %s is a real region" % region)
+	check(is_equal_approx(CarWash.dirt_for(CarWash.DIRT_FEET, "forest"), 1.0), "filthy after DIRT_FEET")
+	check(is_equal_approx(CarWash.dirt_for(CarWash.DIRT_FEET, "desert"), 2.0), "twice as fast in the desert")
+	check(CarWash.shine_keys(1.0) == CarWash.SHINE_KEYS and CarWash.shine_keys(0.0) == 0, "more shine for more dirt")
+	var washes := 0
+	for slot in 6000:
+		if CarWash.has_wash(slot, "plains"):
+			washes += 1
+			check(not YardSale.has_sale(slot, "plains") and not YardSale.has_sale(slot + 1, "plains"),
+					"not on top of a yard sale")
+	check(washes > 8 and washes < 50, "a car wash now and then (%d)" % washes)
+	for c in "WASH ME CAR":
+		check(c == " " or CarWash.GLYPHS.has(c), "the font has %s" % c)
+	check(CarWash.writing_size("WASH ME") == Vector2i(25, 5), "WASH ME's size")
+	var car: Texture2D = load("res://art/vehicles/car_front0_paint.png") if ResourceLoader.exists(
+			"res://art/vehicles/car_front0_paint.png") else null
+	if car:
+		check(CarWash.writing_for(car) != "", "something fits on the car")
+		var specks := 0
+		for level in range(1, CarWash.LEVELS + 1):
+			var image := CarWash.specks(car, level).get_image()
+			for y in image.get_height():
+				for x in image.get_width():
+					if image.get_pixel(x, y).a > 0.0:
+						specks += 1
+		check(specks > 50, "dust on the car (%d specks)" % specks)
+	_cleanup()
+	var state := fresh()
+	state.dirt = 0.0
+	state.add_feet(int(CarWash.DIRT_FEET / 4.0))
+	check(state.dirt > 0.2 and state.dirt < 0.6, "dusty after a bit (%.2f)" % state.dirt)
+	state.add_feet(int(CarWash.DIRT_FEET * 3.0))
+	check(state.dirt == 1.0 and state.stats.filthy == 1, "filthy, and counted")
+	state.rinse(0.9, CarWash.RAIN_FLOOR)
+	check(state.dirt == CarWash.RAIN_FLOOR, "rain only gets you so clean")
+	state.dirt = 1.0
+	state.road_cash = CarWash.WASH_CASH - 1
+	check(state.wash() == -1 and state.dirt == 1.0, "no wash without the Road Cash")
+	state.road_cash = CarWash.WASH_CASH + 2
+	var boost: int = state.boost_keys
+	check(state.wash() == CarWash.SHINE_KEYS and state.dirt == 0.0 and state.road_cash == 2, "washed")
+	check(state.boost_keys == boost + CarWash.SHINE_KEYS and state.stat_value("washes") == 1, "the shine bonus")
+	state.dirt = 0.4
+	state.save_game()
+	state.free()
+	state = fresh()
+	state.load_game()
+	check(is_equal_approx(state.dirt, 0.4), "dirt kept after a restart")
+	state.free()
+	_cleanup()
 
 
 func test_yard_sales() -> void:

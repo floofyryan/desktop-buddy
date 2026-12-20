@@ -396,6 +396,7 @@ func _process(delta: float) -> void:
 	_update_planes(delta)
 	_update_ispy(delta)
 	_update_quiz(delta)
+	_update_wash(delta)
 	_pet_cooldown -= delta
 	GameState.window_position = pos
 
@@ -900,6 +901,8 @@ func _sky_boxes() -> Array:
 		out.append(Hitchhikers.box(hitcher))
 	for sale in _sales():
 		out.append(YardSale.box(sale))
+	for wash in _washes():
+		out.append(CarWash.box(wash))
 	if not _package.is_empty():
 		out.append(BannerPlanes.package_box(_package.pos, _package_sway()))
 	if not _ispy.is_empty():
@@ -944,6 +947,10 @@ func _click_sky() -> bool:
 	for sale in _sales():
 		if YardSale.box(sale).has_point(mouse):
 			_browse_sale(sale)
+			return true
+	for wash in _washes():
+		if CarWash.box(wash).has_point(mouse):
+			_go_wash()
 			return true
 	if not _package.is_empty() and BannerPlanes.package_box(_package.pos, _package_sway()).has_point(mouse):
 		_catch_package()
@@ -1122,6 +1129,123 @@ func _sales() -> Array:
 	if state == State.DRAG or not _quiz.is_empty():
 		return []
 	return _scenery.sales.filter(func(sale): return sale.alpha > 0.3)
+
+
+# --- Road dirt and car washes ----------------------------------------------------
+
+## Seconds left going through the car wash, and how dirty you went in.
+var _washing := 0.0
+var _wash_from := 0.0
+var _wash_keys := 0
+## Seconds left of the shine after a wash.
+var _shine := 0.0
+## How far the dirt remarks have got: 0 none, 1 dusty, 2 WASH ME.
+var _dirt_said := 0
+
+
+## The car washes in view (Scenery.washes), when you're not in one.
+func _washes() -> Array:
+	if state == State.DRAG or _washing > 0.0:
+		return []
+	return _scenery.washes.filter(func(wash): return wash.alpha > 0.3)
+
+
+## How dirty your ride looks: through the wash, it comes off bit by bit.
+func shown_dirt() -> float:
+	if _washing > 0.0:
+		return _wash_from * clampf((_washing - CarWash.WASH_TIME * 0.3) / (CarWash.WASH_TIME * 0.7), 0.0, 1.0)
+	return GameState.dirt
+
+
+func _go_wash() -> void:
+	if GameState.dirt < 0.1:
+		say("We're already sparkling! Maybe after a few more dusty miles.", 3.0)
+		return
+	var cash := GameState.road_cash
+	var dirt := GameState.dirt
+	var keys := GameState.wash()
+	if keys < 0:
+		say("A wash is %d Road Cash, and we've only got %d." % [CarWash.WASH_CASH, cash], 3.0)
+		Sfx.play("nope")
+		return
+	_wash_from = dirt
+	_wash_keys = keys
+	_washing = CarWash.WASH_TIME
+	_dirt_said = 0
+	say("Into the car wash! Scrub-a-dub-dub.", 2.5)
+	Sfx.play("splash")
+
+
+func _update_wash(delta: float) -> void:
+	if vehicle.afloat:
+		GameState.rinse(CarWash.WATER_RATE * delta)
+	elif vehicle.is_moving() and _scenery.weather_now() in ["rain", "storm"]:
+		GameState.rinse(CarWash.RAIN_RATE * delta, CarWash.RAIN_FLOOR)
+	var t := art_transform(vehicle.rotation, vehicle.offset, false)
+	var body := vehicle.body
+	if _washing > 0.0:
+		_washing -= delta
+		# Suds all over, and water spraying down from above.
+		if randf() < delta * 30.0:
+			var at: Vector2 = t * (body.position + Vector2(randf() * body.size.x, randf_range(0.3, 1.0) * body.size.y))
+			_particles.append({pos = at, vel = Vector2(randf_range(-3, 3), randf_range(-6, -2)), age = 0.0,
+					life = randf_range(0.6, 1.2), color = Color(1, 1, 1, 0.9), size = randf_range(0.6, 1.2), grow = 0.4,
+					gravity = 0.0, front = true})
+		if randf() < delta * 40.0:
+			var at: Vector2 = t * Vector2(body.position.x + randf() * body.size.x, body.position.y - 4.0)
+			_particles.append({pos = at, vel = Vector2(randf_range(-2, 2), randf_range(20, 30)), age = 0.0, life = 0.5,
+					color = Color("8ac8f0"), size = 0.5, grow = 0.0, gravity = 40.0, front = true})
+		if _washing <= 0.0:
+			_washing = 0.0
+			_shine = 20.0
+			_celebrate("Squeaky clean! Double distance for %d keys." % _wash_keys if _wash_keys > 0
+					else "Squeaky clean!", "coin")
+		return
+	if _shine > 0.0:
+		_shine -= delta
+		# A glint now and then on the fresh paint.
+		if randf() < delta * 1.5:
+			var at: Vector2 = t * (body.position + Vector2(randf() * body.size.x, randf_range(0.2, 0.7) * body.size.y))
+			for i in 4:
+				_particles.append({pos = at, vel = Vector2.from_angle(TAU * i / 4.0 + PI / 4.0) * 6.0, age = 0.0,
+						life = 0.35, color = Color("ffffff"), size = 0.5, grow = -0.5, gravity = 0.0, front = true,
+						glow = true})
+	# A word when it gets dusty, and when someone writes in it.
+	var dirt := GameState.dirt
+	if dirt < 0.3:
+		_dirt_said = 0
+	if state != State.ACTIVE or _speech_time > 0.0 or vehicle.afloat:
+		return
+	if dirt >= CarWash.WASH_ME and _dirt_said < 2:
+		_dirt_said = 2
+		say("Hey! Someone wrote WASH in the dust on our ride. Rude. (But fair.)", 4.0)
+	elif dirt >= 0.5 and _dirt_said < 1:
+		_dirt_said = 1
+		say("We're getting pretty dusty. Keep an eye out for a car wash!", 3.5)
+
+
+## The dust on one paint layer of your ride (from Vehicle.draw_layer), and
+## WASH ME written in it when it's filthy.
+func draw_dirt(layer: Texture2D, at: Vector2) -> void:
+	var dirt := shown_dirt()
+	if dirt < 0.02:
+		return
+	for level in range(1, CarWash.LEVELS + 1):
+		var amount := clampf(dirt * CarWash.LEVELS - (level - 1), 0.0, 1.0)
+		if amount <= 0.0:
+			break
+		var specks := CarWash.specks(layer, level)
+		if specks:
+			draw_art(specks, at, Color(1, 1, 1, amount))
+	if dirt >= CarWash.WASH_ME and _washing <= 0.0:
+		var ink: Color = paint_colour_for_writing()
+		ink.a = clampf((dirt - CarWash.WASH_ME) / 0.05, 0.0, 1.0)
+		CarWash.write_wash_me(self, layer, at, 1.0 / ART_RES, ink)
+
+
+## Clean paint, where a finger wiped the dust off.
+func paint_colour_for_writing() -> Color:
+	return paint.lightened(0.15) if paint != Color.WHITE else Color("e8e4dc")
 
 
 ## A rummage at a yard sale: one knick-knack you haven't got, to buy or not.

@@ -424,6 +424,8 @@ var prop_boxes: Array = []
 var hitchers: Array = []
 ## The yard sales by the road at the last draw (YardSale.in_view), by day.
 var sales: Array = []
+## The car washes by the road at the last draw (CarWash.in_view), by day.
+var washes: Array = []
 var _season := "summer"
 var _holiday := ""  ## see holiday()
 var _new_year := false  ## see new_year_hour()
@@ -740,6 +742,7 @@ func draw(canvas: CanvasItem, buddy: Buddy, region: String, floor_y: float, sign
 	prop_boxes = []
 	hitchers = []
 	sales = []
+	washes = []
 	if floor_y - 3.0 >= Buddy.ART_SIZE.y:
 		return  # The road is below the window.
 	var width := Buddy.ART_SIZE.x
@@ -777,6 +780,7 @@ func draw(canvas: CanvasItem, buddy: Buddy, region: String, floor_y: float, sign
 		_draw_sea(floor_y, left, width)
 	_draw_props(buddy, region, floor_y, left, width)
 	_draw_sales(region, floor_y, left, width)
+	_draw_washes(region, floor_y, left, width)
 	_draw_critters(region, floor_y, left, width)
 	_draw_hitchers(region, floor_y, left, width)
 	var road := not afloat and not on_rails
@@ -834,7 +838,8 @@ func _lit(color: Color, alpha: float) -> Color:
 func _draw_props(buddy: Buddy, region: String, floor_y: float, left: float, width: float) -> void:
 	for slot in range(floori((left - 30.0) / SLOT), floori((left + width) / SLOT) + 1):
 		var prop := _prop_at(slot, region)
-		if prop == "" or (_dark <= 0.5 and (YardSale.has_sale(slot, region) or YardSale.has_sale(slot - 1, region))):
+		if prop == "" or (_dark <= 0.5 and (YardSale.has_sale(slot, region) or YardSale.has_sale(slot - 1, region)
+				or CarWash.has_wash(slot, region) or CarWash.has_wash(slot - 1, region))):
 			continue  # nothing where a yard sale's set up
 		var roll := _hash(slot, region)
 		var texture := _art(prop + _season_suffix(prop))
@@ -910,6 +915,19 @@ func _draw_sales(region: String, floor_y: float, left: float, width: float) -> v
 		sale.alpha = alpha
 		sales.append(sale)
 		YardSale.draw_stand(_canvas, sale.at, _lit(Color.WHITE, alpha))
+
+
+## A car wash by the road (CarWash), by day.
+func _draw_washes(region: String, floor_y: float, left: float, width: float) -> void:
+	if _dark > 0.5:
+		return
+	for wash in CarWash.in_view(region, left, width, floor_y, SLOT):
+		var alpha := _fade(wash.at.x + wash.size.x / 2.0, width)
+		if alpha <= 0.0:
+			continue
+		wash.alpha = alpha
+		washes.append(wash)
+		CarWash.draw_stand(_canvas, wash.at, _lit(Color.WHITE, alpha), Time.get_ticks_msec() / 1000.0)
 
 
 ## Someone by the road with their thumb out (Hitchhikers), facing the way

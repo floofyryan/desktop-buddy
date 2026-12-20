@@ -162,7 +162,7 @@ var decor := Decor.DEFAULT.duplicate(true)
 var engine_level := 0
 var history := {}  # "YYYY-MM-DD" -> keys typed that day
 var achievements := {}  # achievement id -> true
-var stats := {throws = 0, max_combo = 0, pets = 0, roadside = 0, challenges = 0, wishes = 0, bingos = 0, blackouts = 0, packages = 0, ispy = 0, quiz_right = 0, quiz_streak = 0, quiz_best = 0}
+var stats := {throws = 0, max_combo = 0, pets = 0, roadside = 0, challenges = 0, wishes = 0, bingos = 0, blackouts = 0, packages = 0, ispy = 0, quiz_right = 0, quiz_streak = 0, quiz_best = 0, washes = 0, filthy = 0}
 ## ui_scale 0 means "match the screen" (see UiTheme.ui_scale).
 var settings := _DEFAULT_SETTINGS.duplicate()
 const _DEFAULT_SETTINGS := {muted = false, paused = false, autostart = false, daily_goal = 2500, engine_sounds = true,
@@ -209,6 +209,8 @@ var sky_log := {}
 ## Road Cash, for the gift shops: $1 for every mile driven. cash_feet is the
 ## part of a mile not yet paid.
 var road_cash := 0
+## How dirty your ride is (CarWash), 0 clean to 1 filthy.
+var dirt := 0.0
 ## The licence plates spotted (Plates): code -> {day, times}.
 var plates := {}
 ## The animals in the field guide (Wildlife.KINDS): id -> the day first seen.
@@ -786,6 +788,7 @@ func add_feet(amount: int) -> void:
 		feet_today = 0
 	feet_today += amount
 	cash_feet += amount
+	_get_dirty(amount)
 	if cash_feet >= Route.FEET_PER_MILE:
 		road_cash += cash_feet / Route.FEET_PER_MILE
 		cash_feet %= Route.FEET_PER_MILE
@@ -1880,6 +1883,41 @@ func win_ispy() -> int:
 	return amount
 
 
+## Road dust from `amount` feet of driving (CarWash). Counts each time it
+## gets all the way to filthy.
+func _get_dirty(amount: int) -> void:
+	if dirt >= 1.0:
+		return
+	dirt = minf(1.0, dirt + CarWash.dirt_for(amount, current_stop().region))
+	if dirt >= 1.0:
+		stats.filthy += 1
+		_check_achievements()
+
+
+## Rain or water rinsing the dust off, down to `floor`.
+func rinse(amount: float, floor := 0.0) -> void:
+	if dirt > floor:
+		dirt = maxf(floor, dirt - amount)
+		_dirty = true
+
+
+## A car wash (CarWash): pays WASH_CASH Road Cash and cleans you up, with
+## double distance for a bit, more the dirtier you were. Returns the boost
+## keys, or -1 if you're short of Road Cash.
+func wash() -> int:
+	if road_cash < CarWash.WASH_CASH:
+		return -1
+	road_cash -= CarWash.WASH_CASH
+	var keys := CarWash.shine_keys(dirt)
+	boost_keys += keys
+	dirt = 0.0
+	stats.washes += 1
+	_dirty = true
+	mark_bingo("do:wash")
+	_check_achievements()
+	return keys
+
+
 ## A care package from a banner plane, caught (BannerPlanes): `kind` is
 ## "feet", "cash" or "boost". Returns how much was in it.
 func open_package(kind: String) -> int:
@@ -2071,6 +2109,10 @@ func stat_value(stat: String) -> int:
 			return guests.size()
 		"packages":
 			return stats.packages
+		"washes":
+			return stats.washes
+		"filthy":
+			return stats.filthy
 		"ispy":
 			return stats.ispy
 		"trinkets":
@@ -2210,6 +2252,7 @@ func save_game() -> void:
 		dishes = dishes,
 		fish_caught = fish_caught,
 		road_cash = road_cash,
+		dirt = dirt,
 		cash_feet = cash_feet,
 		gifts = gifts,
 		plates = plates,
@@ -2545,6 +2588,7 @@ func load_game() -> void:
 			if had is Dictionary and not Fishing.find(str(id)).is_empty():
 				fish_caught[str(id)] = {day = str(had.get("day", "")), times = maxi(1, int(had.get("times", 1))),
 						best = maxi(1, int(had.get("best", 1)))}
+	dirt = clampf(float(data.get("dirt", 0.0)), 0.0, 1.0)
 	if data.has("road_cash"):
 		road_cash = maxi(0, int(data.road_cash))
 		cash_feet = clampi(int(data.get("cash_feet", 0)), 0, Route.FEET_PER_MILE - 1)

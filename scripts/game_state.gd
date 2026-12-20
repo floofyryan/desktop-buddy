@@ -160,7 +160,7 @@ var decor := Decor.DEFAULT.duplicate(true)
 var engine_level := 0
 var history := {}  # "YYYY-MM-DD" -> keys typed that day
 var achievements := {}  # achievement id -> true
-var stats := {throws = 0, max_combo = 0, pets = 0, roadside = 0, challenges = 0, wishes = 0, bingos = 0, blackouts = 0, packages = 0}
+var stats := {throws = 0, max_combo = 0, pets = 0, roadside = 0, challenges = 0, wishes = 0, bingos = 0, blackouts = 0, packages = 0, ispy = 0}
 ## ui_scale 0 means "match the screen" (see UiTheme.ui_scale).
 var settings := _DEFAULT_SETTINGS.duplicate()
 const _DEFAULT_SETTINGS := {muted = false, paused = false, autostart = false, daily_goal = 2500, engine_sounds = true,
@@ -1832,6 +1832,17 @@ func spot_plate(code: String) -> bool:
 	return first
 
 
+## A game of I Spy won (ISpy): bonus feet. Returns them.
+func win_ispy() -> int:
+	var amount := int(ISpy.WIN_KEYS * stride())
+	stats.ispy += 1
+	_dirty = true
+	add_feet(amount)
+	mark_bingo("do:ispy")
+	_check_achievements()
+	return amount
+
+
 ## A care package from a banner plane, caught (BannerPlanes): `kind` is
 ## "feet", "cash" or "boost". Returns how much was in it.
 func open_package(kind: String) -> int:
@@ -2023,6 +2034,8 @@ func stat_value(stat: String) -> int:
 			return guests.size()
 		"packages":
 			return stats.packages
+		"ispy":
+			return stats.ispy
 		"bingos":
 			return stats.bingos
 		"blackouts":

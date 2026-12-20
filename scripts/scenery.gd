@@ -417,6 +417,8 @@ var critters: Array = []
 ## The props in plain view at the last draw (by name; the trip's road sign is
 ## "sign"), for road bingo.
 var seen_props := {}
+## And where they are: {prop, box (art px)}, for I Spy.
+var prop_boxes: Array = []
 ## The hitchhikers by the road at the last draw (Hitchhikers.in_view), when
 ## you've no one riding with you.
 var hitchers: Array = []
@@ -733,6 +735,7 @@ func draw(canvas: CanvasItem, buddy: Buddy, region: String, floor_y: float, sign
 		on_rails := false) -> void:
 	critters = []
 	seen_props = {}
+	prop_boxes = []
 	hitchers = []
 	if floor_y - 3.0 >= Buddy.ART_SIZE.y:
 		return  # The road is below the window.
@@ -839,6 +842,7 @@ func _draw_props(buddy: Buddy, region: String, floor_y: float, left: float, widt
 		var at := Vector2(snappedf(x, 0.5), floor_y - 2.5 - size.y)
 		if alpha > 0.6:
 			seen_props["sign" if prop == _sign else prop] = true
+			prop_boxes.append({prop = "sign" if prop == _sign else prop, box = Rect2(at, size)})
 		_canvas.draw_texture_rect(texture, Rect2(at, size), false, _lit(Color.WHITE, alpha))
 		if _weather == "snow":
 			_canvas.draw_texture_rect(_art(prop + _season_suffix(prop) + "_snow"), Rect2(at, size), false,

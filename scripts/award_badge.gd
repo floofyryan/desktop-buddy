@@ -47,6 +47,7 @@ const KINDS := {
 	bingos = [Color("8a4fb0"), "bingo"],
 	guests = [Color("2f8a9a"), "thumb"],
 	packages = [Color("c8502a"), "parachute"],
+	ispy = [Color("3a7a8a"), "eye"],
 	blackouts = [Color("6a2a8a"), "bingo"],
 	legends = [Color("4a3a2a"), "paw"],
 	fixes = [Color("8a6a2a"), "wrench"],
@@ -231,6 +232,15 @@ func _icon(look: Array, u: float, ink: Color) -> void:
 			draw_circle(up + Vector2(u * 0.32, -u * 0.32), u * 0.32, ink, true, -1.0, true)
 			var jaw := Color(look[0]) if ink.a > 0.9 else Color(0, 0, 0, 0)
 			draw_colored_polygon(_shape([[0.3, -0.35], [0.75, -0.75], [0.75, -0.3], [0.45, -0.2]], u, up), jaw)
+		"eye":
+			var lid := PackedVector2Array()
+			for i in 17:
+				var a := TAU * i / 16.0
+				lid.append(up + Vector2(cos(a) * u * 0.8, sin(a) * u * 0.42))
+			draw_colored_polygon(lid, ink)
+			var pupil := Color(look[0]) if ink.a > 0.9 else Color(0, 0, 0, 0)
+			draw_circle(up, u * 0.28, pupil, true, -1.0, true)
+			draw_circle(up, u * 0.12, ink, true, -1.0, true)
 		"parachute":
 			var dome := PackedVector2Array()
 			for i in 9:

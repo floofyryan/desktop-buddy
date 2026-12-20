@@ -25,7 +25,7 @@ func _initialize() -> void:
 		"test_choose_next_trip", "test_long_jump_over_trips", "test_migrate_old_save", "test_remap_after_miles_change", "test_save_round_trip",
 		"test_backup_recovery", "test_rewards_from_earlier_stops", "test_daily_goal_once_a_day",
 		"test_roadside_event", "test_every_trip_is_sound", "test_weather", "test_holidays", "test_year_review",
-		"test_see_the_usa_needs_every_trip", "test_garage_filter", "test_travel_map", "test_states", "test_passport", "test_camp", "test_road_signs", "test_stop_card", "test_change_trip", "test_journal", "test_key_calendar", "test_roads_and_towns", "test_town_signs", "test_award_order", "test_souvenirs", "test_terrain", "test_catalog_unique", "test_held_extras", "test_trip_runs", "test_export_import", "test_versions", "test_typing_speed", "test_palette", "test_own_trip", "test_backwards", "test_award_badges", "test_card_maps", "test_garage_room", "test_saved_postcard", "test_trip_page", "test_settings_checkup", "test_autostart_files", "test_volume_setting", "test_photos", "test_scrapbook", "test_weekly", "test_decor", "test_odometer", "test_companions", "test_radio", "test_fishing", "test_night_sky", "test_names", "test_gift_shop", "test_plates", "test_mishaps", "test_birthday", "test_letters", "test_wildlife", "test_bingo", "test_hitchhikers", "test_banner_planes", "test_every_item_obtainable", "test_buddy_look",
+		"test_see_the_usa_needs_every_trip", "test_garage_filter", "test_travel_map", "test_states", "test_passport", "test_camp", "test_road_signs", "test_stop_card", "test_change_trip", "test_journal", "test_key_calendar", "test_roads_and_towns", "test_town_signs", "test_award_order", "test_souvenirs", "test_terrain", "test_catalog_unique", "test_held_extras", "test_trip_runs", "test_export_import", "test_versions", "test_typing_speed", "test_palette", "test_own_trip", "test_backwards", "test_award_badges", "test_card_maps", "test_garage_room", "test_saved_postcard", "test_trip_page", "test_settings_checkup", "test_autostart_files", "test_volume_setting", "test_photos", "test_scrapbook", "test_weekly", "test_decor", "test_odometer", "test_companions", "test_radio", "test_fishing", "test_night_sky", "test_names", "test_gift_shop", "test_plates", "test_mishaps", "test_birthday", "test_letters", "test_wildlife", "test_bingo", "test_hitchhikers", "test_banner_planes", "test_i_spy", "test_every_item_obtainable", "test_buddy_look",
 	]:
 		_test = test
 		var started := Time.get_ticks_msec()
@@ -2157,6 +2157,52 @@ func test_night_sky() -> void:
 	check(loaded.sky_log.size() == 5 and loaded.stats.wishes == 1, "the sky log and wishes are saved")
 	state.free()
 	loaded.free()
+
+
+func test_i_spy() -> void:
+	var colours := ["", "red", "blue", "yellow", "green", "white", "orange", "purple", "grey", "brown", "pink", "black"]
+	var every := {}
+	for region in Scenery.REGIONS:
+		for prop in Scenery.REGIONS[region]:
+			every[prop] = true
+	for holiday in Scenery.HOLIDAY_PROPS:
+		every[Scenery.HOLIDAY_PROPS[holiday]] = true
+	for prop in ["wildflowers", "maple", "fair"]:
+		every[prop] = true
+	for prop in every:
+		check(ISpy.PROPS.has(prop), "I Spy knows the %s" % prop)
+	for prop in ISpy.PROPS:
+		check(ISpy.PROPS[prop][0] != "" and ISpy.PROPS[prop][1] in colours, "%s has a name and a colour" % prop)
+	for colour in ISpy.CAR_COLOURS:
+		check(colour in colours, "a car colour: %s" % colour)
+	var windmill := ISpy.prop_thing("windmill", Rect2(10, 10, 5, 10))
+	var barn := ISpy.prop_thing("barn", Rect2(30, 10, 8, 8))
+	var red_car := ISpy.car_thing("sedan", 0, Rect2(50, 30, 10, 4))
+	var deer := ISpy.critter_thing(Wildlife.find("deer"), Rect2(70, 30, 7, 6))
+	check(deer.name == "deer" and red_car.name == "car" and red_car.colour == "red", "names and colours")
+	var by_w := {by = "letter", value = "W"}
+	var red := {by = "colour", value = "red"}
+	check(ISpy.fits(by_w, windmill) and not ISpy.fits(by_w, barn), "beginning with W")
+	check(ISpy.fits(red, barn) and ISpy.fits(red, red_car) and not ISpy.fits(red, windmill), "anything red counts")
+	check(ISpy.clue_text(by_w) == "something beginning with W" and ISpy.clue_text(red) == "something red", "the clues")
+	check(ISpy.a("elk") == "an elk" and ISpy.a("barn") == "a barn" and ISpy.a("RV") == "an RV" and ISpy.a("grass") == "some grass", "a and an")
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5
+	var by_colour := 0
+	for i in 200:
+		var clue := ISpy.clue_for(barn, rng)
+		check(ISpy.fits(clue, barn), "the clue fits what was spied")
+		if clue.by == "colour":
+			by_colour += 1
+	check(by_colour > 60 and by_colour < 140, "colours about half the time (%d)" % by_colour)
+	check(ISpy.clue_for(windmill, rng).by == "letter", "by its letter when it has no plain colour")
+	_cleanup()
+	var state := fresh()
+	var feet: int = state.feet
+	var won: int = state.win_ispy()
+	check(won > 0 and state.feet == feet + won and state.stat_value("ispy") == 1, "a win")
+	state.free()
+	_cleanup()
 
 
 func test_banner_planes() -> void:

@@ -392,6 +392,7 @@ func _process(delta: float) -> void:
 	_update_bingo(delta)
 	_update_rider(delta)
 	_update_planes(delta)
+	_update_ispy(delta)
 	_pet_cooldown -= delta
 	GameState.window_position = pos
 
@@ -896,6 +897,9 @@ func _sky_boxes() -> Array:
 		out.append(Hitchhikers.box(hitcher))
 	if not _package.is_empty():
 		out.append(BannerPlanes.package_box(_package.pos, _package_sway()))
+	if not _ispy.is_empty():
+		for thing in _spy_things():
+			out.append(thing.box)
 	if _line:
 		out.append(Rect2(_bobber_at() - Vector2(4, 5), Vector2(8, 7)))
 	return out
@@ -932,6 +936,15 @@ func _click_sky() -> bool:
 	if not _package.is_empty() and BannerPlanes.package_box(_package.pos, _package_sway()).has_point(mouse):
 		_catch_package()
 		return true
+	if not _ispy.is_empty():
+		# The smallest thing under the pointer: a fence in front of a mesa.
+		var picked := {}
+		for thing in _spy_things():
+			if thing.box.has_point(mouse) and (picked.is_empty() or thing.box.get_area() < picked.box.get_area()):
+				picked = thing
+		if not picked.is_empty():
+			_guess(picked)
+			return true
 	if _line and (_mouse_on_vehicle() or Rect2(_bobber_at() - Vector2(4, 5), Vector2(8, 7)).has_point(mouse)):
 		return _hook()
 	return false
@@ -970,6 +983,112 @@ func _new_critter_in_view(critter: Dictionary) -> bool:
 
 var _critter_hinted := false
 var _bingo_check := 0.0
+
+
+# --- I Spy ----------------------------------------------------------------------
+
+## The game on ({} for none): {clue, target (the name of what your buddy
+## spied), left (seconds), tries}.
+var _ispy := {}
+var _ispy_gap := ISpy.FIRST_GAP
+
+
+## Everything in view to spy (ISpy): the props, the animals and the cars.
+func _spy_things() -> Array:
+	var out := []
+	for prop in _scenery.prop_boxes:
+		out.append(ISpy.prop_thing(prop.prop, prop.box))
+	for critter in _scenery.critters:
+		if critter.alpha > 0.5:
+			out.append(ISpy.critter_thing(critter.kind, Wildlife.box(critter)))
+	if GameState.settings.get("traffic", true) and not vehicle.afloat and not vehicle.on_rails \
+			and floor_y() - 3.0 < ART_SIZE.y:
+		for car in Traffic.cars_now(anim_time, GameState.current_stop().region, floor_y() - 3.0, ART_SIZE.x,
+				Scenery.darkness(Scenery.hour())):
+			if car.at.x > 0.0 and car.at.x + car.length < ART_SIZE.x:
+				out.append(ISpy.car_thing(car.kind, Traffic.body_index(car.roll), Traffic.car_box(car)))
+	return out
+
+
+func _update_ispy(delta: float) -> void:
+	if _ispy.is_empty():
+		if state != State.ACTIVE:
+			return
+		_ispy_gap -= delta
+		if _ispy_gap > 0.0 or _speech_time > 0.0:
+			return
+		_ispy_gap = _sky_rng.randf_range(ISpy.GAP.x, ISpy.GAP.y)
+		_start_ispy()
+		return
+	_ispy.left -= delta
+	if _ispy.left <= 0.0:
+		_end_ispy(false)
+
+
+## Picks something ahead (a prop or an animal still well in view, so it
+## won't go by at once) and gives the clue.
+func _start_ispy() -> void:
+	if floor_y() - 3.0 >= ART_SIZE.y or _taking_photo:
+		return
+	var things := _spy_things()
+	var ahead := []
+	for prop in _scenery.prop_boxes:
+		var middle: float = prop.box.get_center().x
+		if middle > ART_SIZE.x * (0.35 if facing > 0.0 else 0.1) and middle < ART_SIZE.x * (0.9 if facing > 0.0 else 0.65):
+			ahead.append(ISpy.prop_thing(prop.prop, prop.box))
+	if things.size() < ISpy.ENOUGH or ahead.is_empty():
+		_ispy_gap = 30.0  # try again soon
+		return
+	var target: Dictionary = ahead[_sky_rng.randi() % ahead.size()]
+	var clue := ISpy.clue_for(target, _sky_rng)
+	_ispy = {clue = clue, target = target.name, left = ISpy.TIME, tries = 0}
+	var line := "I spy with my little eye... %s!" % ISpy.clue_text(clue)
+	if GameState.stats.ispy == 0:
+		line += " Click it, by the road."
+	say(line, 5.0)
+	Sfx.play("pick")
+
+
+func _guess(thing: Dictionary) -> void:
+	if ISpy.fits(_ispy.clue, thing):
+		_end_ispy(true, thing.name)
+		return
+	_ispy.tries += 1
+	var nope: String = ["Nope", "Not that", "Close, but no", "Uh-uh"][_ispy.tries % 4]
+	say("%s, that's %s! Still %s." % [nope, ISpy.a(thing.name), ISpy.clue_text(_ispy.clue)], 3.0)
+	Sfx.play("nope")
+
+
+func _end_ispy(won: bool, found := "") -> void:
+	var target: String = _ispy.target
+	_ispy = {}
+	if won:
+		var feet := GameState.win_ispy()
+		var also := "" if found == target else " (I was thinking of %s, but that counts!)" % ISpy.a(target)
+		var named := ISpy.a(found)
+		_celebrate("Yes! %s!%s +%s ft" % [named[0].to_upper() + named.substr(1), also, Fmt.with_commas(feet)], "coin")
+		return
+	var still := _spy_things().any(func(thing): return thing.name == target)
+	if still:
+		say("Time's up! I spied %s, right there." % ISpy.a(target), 3.5)
+	else:
+		say("Aw, it went by! It was %s." % ISpy.a(target), 3.5)
+
+
+## While a game's on: a little tag in the corner with the clue, and a bar
+## for the time left.
+func _draw_ispy_tag() -> void:
+	if _ispy.is_empty() or _taking_photo:
+		return
+	var font: Font = FONT
+	var text := ISpy.tag_text(_ispy.clue)
+	var width := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
+	var box := Rect2(Vector2(6, 6), Vector2(width + 14.0, 22.0))
+	draw_rect(box.grow(1.0), Color(0.15, 0.1, 0.2, 0.85))
+	draw_rect(box, Color("fff3d0"))
+	draw_string(font, box.position + Vector2(7, 15), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color("3a2030"))
+	var share: float = clampf(_ispy.left / ISpy.TIME, 0.0, 1.0)
+	draw_rect(Rect2(box.position + Vector2(0, box.size.y - 3.0), Vector2(box.size.x * share, 3.0)), Color("e8763a"))
 
 
 # --- Banner planes ---------------------------------------------------------------
@@ -2456,6 +2575,7 @@ func _draw() -> void:
 		_draw_town_sign()  # in the odometer's place
 	else:
 		_draw_odometer()
+	_draw_ispy_tag()
 	_draw_speech()
 
 

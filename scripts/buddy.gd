@@ -384,6 +384,7 @@ func _process(delta: float) -> void:
 	_update_fishing(delta)
 	_update_sky(delta)
 	_update_plates()
+	_update_critters()
 	_pet_cooldown -= delta
 	GameState.window_position = pos
 
@@ -882,6 +883,8 @@ func _sky_boxes() -> Array:
 		out.append(NightSky.star_box(star))
 	for car in _plate_cars():
 		out.append(Traffic.car_box(car))
+	for critter in _new_critters():
+		out.append(Wildlife.box(critter))
 	if _line:
 		out.append(Rect2(_bobber_at() - Vector2(4, 5), Vector2(8, 7)))
 	return out
@@ -907,6 +910,10 @@ func _click_sky() -> bool:
 		if Traffic.car_box(car).has_point(mouse):
 			_spot_plate(car)
 			return true
+	for critter in _new_critters():
+		if Wildlife.box(critter).has_point(mouse):
+			_spot_critter(critter)
+			return true
 	if _line and (_mouse_on_vehicle() or Rect2(_bobber_at() - Vector2(4, 5), Vector2(8, 7)).has_point(mouse)):
 		return _hook()
 	return false
@@ -929,6 +936,53 @@ func _new_plate_in_view(car: Dictionary) -> bool:
 
 
 var _plate_hinted := false
+
+
+## The animals by the road that aren't in the field guide yet, in view
+## (Scenery.critters, from the last draw).
+func _new_critters() -> Array:
+	if state == State.DRAG:
+		return []
+	return _scenery.critters.filter(_new_critter_in_view)
+
+
+func _new_critter_in_view(critter: Dictionary) -> bool:
+	return not GameState.critters.has(critter.kind.id) and critter.alpha > 0.3
+
+
+var _critter_hinted := false
+
+
+## Tells you about the field guide the first time a glinting animal turns up.
+func _update_critters() -> void:
+	if _critter_hinted or not GameState.critters.is_empty() or state != State.ACTIVE:
+		return
+	var new := _new_critters()
+	if not new.is_empty():
+		_critter_hinted = true
+		say("Look, a %s by the road! Click it to put it in your field guide." % new[0].kind.name.to_lower(), 4.0)
+
+
+func _spot_critter(critter: Dictionary) -> void:
+	var kind: Dictionary = critter.kind
+	if not GameState.see_critter(kind.id):
+		return
+	var called: String = kind.name if kind.id == "nene" else kind.name.to_lower()
+	var line := "A %s! %s" % [called, kind.about]
+	if kind.rarity == "rare":
+		line = "A %s! That's a rare one. %s" % [called, kind.about]
+	elif kind.rarity == "legendary":
+		line = "Was that... %s?! %s" % ["BIGFOOT" if kind.id == "bigfoot" else "a " + called, kind.about]
+	line += " (%d of %d in the field guide)" % [GameState.critters.size(), Wildlife.KINDS.size()]
+	if kind.rarity == "legendary":
+		_celebrate(line, "achievement")
+	else:
+		Sfx.play("coin")
+	say(line, 5.5)
+	var at: Vector2 = critter.at + Vector2(critter.size.x / 2.0, 0.0)
+	for i in 10:
+		_particles.append({pos = at, vel = Vector2.from_angle(TAU * i / 10.0) * randf_range(6, 12), age = 0.0,
+				life = 0.7, color = Color("fff3b0"), size = 0.6, grow = -0.5, gravity = 0.0, front = true, glow = true})
 
 
 ## Tells you about the plate game the first time a glinting plate comes by.

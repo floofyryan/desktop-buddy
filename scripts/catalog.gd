@@ -334,6 +334,7 @@ const PAINTS := [
 	{id = "paint_starparty", name = "Star Party", color = "1c2450"},
 	{id = "paint_bassboat", name = "Bass Boat Green", color = "2f8a5a"},
 	{id = "paint_plateyellow", name = "Plate Yellow", color = "f2c72e"},
+	{id = "paint_ranger", name = "Ranger Green", color = "4f6b3a"},
 	{id = "paint_towtruck", name = "Tow Truck Orange", color = "e8761e"},
 	# The gift shops' paints, with their special finishes (GiftShop.SHOPS).
 	{id = "paint_neonmotel", name = "Neon Motel", color = "shift:ff4a8a:3ad8e0"},
@@ -663,6 +664,10 @@ const ACHIEVEMENTS := [
 	{id = "fish_10", name = "Tackle Box", desc = "Catch 10 different kinds of fish", stat = "fish", goal = 10, item = "paint_bassboat"},
 	{id = "plates_1", name = "I Spy", desc = "Spot a licence plate: click a car with a glinting plate as it goes by", stat = "plates", goal = 1, feet = 1000},
 	{id = "plates_25", name = "Plate Spotter", desc = "Spot plates from 25 different places", stat = "plates", goal = 25, item = "paint_plateyellow"},
+	{id = "critters_1", name = "Spotted!", desc = "Log an animal in the field guide: click a glinting one by the road", stat = "critters", goal = 1, feet = 1000},
+	{id = "critters_15", name = "Park Ranger", desc = "Log 15 different animals in the field guide", stat = "critters", goal = 15, item = "paint_ranger"},
+	{id = "critters_all", name = "Field Guide Complete", desc = "Log every animal in the field guide, legends and all", stat = "critters", goal = -1, feet = 100000},
+	{id = "legends", name = "Believer", desc = "See both of the road's legends with your own eyes", stat = "legends", goal = -1, feet = 25000},
 	{id = "plates_all", name = "The Whole Board", desc = "Spot a plate from every state, DC, and the Canadian ones on the way", stat = "plates", goal = -1, feet = 100000},
 	{id = "fixes_1", name = "Roadside Assistance", desc = "Fix a mishap on the road (just keep typing, or click your buddy to help)", stat = "fixes", goal = 1, feet = 1000},
 	{id = "fixes_10", name = "Grease Monkey", desc = "Fix 10 mishaps on the road", stat = "fixes", goal = 10, item = "paint_towtruck"},
@@ -816,6 +821,10 @@ static func goal_of(achievement: Dictionary) -> int:
 			return GiftShop.items().size()
 		"plates":
 			return Plates.PLATES.size()
+		"critters":
+			return Wildlife.KINDS.size()
+		"legends":
+			return Wildlife.legends().size()
 		"fix_kinds":
 			return Mishaps.KINDS.size()
 		"sky":

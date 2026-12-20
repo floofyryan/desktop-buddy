@@ -25,7 +25,7 @@ func _initialize() -> void:
 		"test_choose_next_trip", "test_long_jump_over_trips", "test_migrate_old_save", "test_remap_after_miles_change", "test_save_round_trip",
 		"test_backup_recovery", "test_rewards_from_earlier_stops", "test_daily_goal_once_a_day",
 		"test_roadside_event", "test_every_trip_is_sound", "test_weather", "test_holidays", "test_year_review",
-		"test_see_the_usa_needs_every_trip", "test_garage_filter", "test_travel_map", "test_states", "test_passport", "test_camp", "test_road_signs", "test_stop_card", "test_change_trip", "test_journal", "test_key_calendar", "test_roads_and_towns", "test_town_signs", "test_award_order", "test_souvenirs", "test_terrain", "test_catalog_unique", "test_held_extras", "test_trip_runs", "test_export_import", "test_versions", "test_typing_speed", "test_palette", "test_own_trip", "test_backwards", "test_award_badges", "test_card_maps", "test_garage_room", "test_saved_postcard", "test_trip_page", "test_settings_checkup", "test_autostart_files", "test_volume_setting", "test_photos", "test_scrapbook", "test_weekly", "test_decor", "test_odometer", "test_companions", "test_radio", "test_fishing", "test_night_sky", "test_names", "test_gift_shop", "test_plates", "test_mishaps", "test_birthday", "test_letters", "test_every_item_obtainable", "test_buddy_look",
+		"test_see_the_usa_needs_every_trip", "test_garage_filter", "test_travel_map", "test_states", "test_passport", "test_camp", "test_road_signs", "test_stop_card", "test_change_trip", "test_journal", "test_key_calendar", "test_roads_and_towns", "test_town_signs", "test_award_order", "test_souvenirs", "test_terrain", "test_catalog_unique", "test_held_extras", "test_trip_runs", "test_export_import", "test_versions", "test_typing_speed", "test_palette", "test_own_trip", "test_backwards", "test_award_badges", "test_card_maps", "test_garage_room", "test_saved_postcard", "test_trip_page", "test_settings_checkup", "test_autostart_files", "test_volume_setting", "test_photos", "test_scrapbook", "test_weekly", "test_decor", "test_odometer", "test_companions", "test_radio", "test_fishing", "test_night_sky", "test_names", "test_gift_shop", "test_plates", "test_mishaps", "test_birthday", "test_letters", "test_wildlife", "test_every_item_obtainable", "test_buddy_look",
 	]:
 		_test = test
 		var started := Time.get_ticks_msec()
@@ -2157,6 +2157,70 @@ func test_night_sky() -> void:
 	check(loaded.sky_log.size() == 5 and loaded.stats.wishes == 1, "the sky log and wishes are saved")
 	state.free()
 	loaded.free()
+
+
+func test_wildlife() -> void:
+	var ids := {}
+	for kind in Wildlife.KINDS:
+		check(not ids.has(kind.id), "one %s" % kind.id)
+		ids[kind.id] = true
+		check(kind.name != "" and kind.about != "" and Wildlife.WEIGHT.has(kind.rarity), "%s is described" % kind.id)
+		for region in kind.regions:
+			check(Scenery.REGIONS.has(region), "%s lives in a real place: %s" % [kind.id, region])
+		check(Wildlife.where(kind) != "", "%s can be found on a trip" % kind.id)
+		var wide := 0
+		for row in kind.art:
+			wide = maxi(wide, row.length())
+			for c in row:
+				check(c == "." or (c == "k" and not kind.colours.has("k")) or kind.colours.has(c),
+						"%s's picture has its colours (%s)" % [kind.id, c])
+		check(Wildlife.art_size(kind) == Vector2(wide, kind.art.size()) * Wildlife.PX, "%s's size" % kind.id)
+	for region in Scenery.REGIONS:
+		check(not Wildlife.for_region(region, false).is_empty(), "something lives in %s" % region)
+	check(Wildlife.legends().size() == 2, "two legends of the road")
+	# How often they turn up, and which.
+	var counts := {}
+	var found := 0
+	for slot in 40000:
+		var kind := Wildlife.at_slot(slot, "forest", false)
+		if not kind.is_empty():
+			found += 1
+			counts[kind.id] = counts.get(kind.id, 0) + 1
+	check(found > 40000 / Wildlife.ONE_IN * 0.8 and found < 40000 / Wildlife.ONE_IN * 1.2, "now and then (%d)" % found)
+	check(counts.get("bigfoot", 0) < found * 0.05, "Bigfoot is hardly ever seen (%d of %d)" % [counts.get("bigfoot", 0), found])
+	check(not counts.has("owl"), "no owls by day")
+	check(counts.keys().all(func(id): return "forest" in Wildlife.find(id).regions), "only what lives there")
+	check(Wildlife.at_slot(123, "forest", false) == Wildlife.at_slot(123, "forest", false), "the same one in the same place")
+	var owls := 0
+	for slot in 40000:
+		if Wildlife.at_slot(slot, "forest", true).get("id", "") == "owl":
+			owls += 1
+	check(owls > 0, "owls at night")
+	var view := Wildlife.in_view("plains", 0.0, 112.0 * 40.0, 44.0, false, 11.0)
+	check(not view.is_empty(), "animals by the road")
+	for critter in view:
+		check(critter.at.y + critter.size.y == 44.0 - 2.5, "standing on the verge")
+		check(Wildlife.box(critter).has_point(critter.at + critter.size / 2.0), "clicking one spots it")
+	# Logging them.
+	_cleanup()
+	var state := fresh()
+	var heard := []
+	state.critter_seen.connect(func(kind): heard.append(kind.id))
+	var feet: int = state.feet
+	check(state.see_critter("bison"), "a new animal")
+	check(state.feet == feet + Wildlife.FEET.uncommon, "bonus feet by rarity")
+	check(not state.see_critter("bison") and state.feet == feet + Wildlife.FEET.uncommon, "only once")
+	check(not state.see_critter("unicorn") and not state.critters.has("unicorn"), "no made-up animals")
+	check(heard == ["bison"], "each new one is told")
+	state.see_critter("bigfoot")
+	check(state.stat_value("critters") == 2 and state.stat_value("legends") == 1, "counted, legends too")
+	state.save_game()
+	var loaded := fresh()
+	loaded.load_game()
+	check(loaded.critters.has("bigfoot") and loaded.critters.size() == 2, "the field guide is saved")
+	state.free()
+	loaded.free()
+	_cleanup()
 
 
 func test_letters() -> void:

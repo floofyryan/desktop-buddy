@@ -930,7 +930,7 @@ func _page_title_for(index: int) -> String:
 func go_to_place(place: String) -> void:
 	var to := {trip = [TAB_TRIP, 0], plan = [TAB_TRIP, 2], buddy = [TAB_BUDDY, 0], outfits = [TAB_OUTFITS, 0],
 			vehicles = [TAB_VEHICLES, 0], paint = [TAB_VEHICLES, 1], collection = [TAB_COLLECTION, 0],
-			photos = [TAB_COLLECTION, 3], shop = [TAB_COLLECTION, SHOP_PAGE], letters = [TAB_COLLECTION, LETTERS_PAGE], awards = [TAB_AWARDS, 0], stats = [TAB_STATS, 0],
+			photos = [TAB_COLLECTION, 3], shop = [TAB_COLLECTION, SHOP_PAGE], letters = [TAB_COLLECTION, LETTERS_PAGE], wildlife = [TAB_COLLECTION, GUIDE_PAGE], awards = [TAB_AWARDS, 0], stats = [TAB_STATS, 0],
 			settings = [TAB_SETTINGS, 0]}
 	if place == "review":
 		# The year just gone, to look back on.
@@ -2352,8 +2352,9 @@ func _refresh_choices(hovered_slot := "", hovered := {}) -> void:
 ## An album of the postcards from the trip's big stops.
 func _build_postcards_tab(tab: VBoxContainer) -> void:
 	var pages := _sub_pages(tab, ["Postcards", "Road signs", "Souvenirs", "Photos", "Diner menu", "Fish log", "Night sky",
-			"Gift shop", "Plates", "Letters"], [_build_road_signs, _build_souvenirs, _build_photos, _build_menu_page,
-			_build_fish_page, _build_sky_page, _build_shop_page, _build_plates_page, _build_letters_page])
+			"Gift shop", "Plates", "Letters", "Field guide"], [_build_road_signs, _build_souvenirs, _build_photos,
+			_build_menu_page, _build_fish_page, _build_sky_page, _build_shop_page, _build_plates_page, _build_letters_page,
+			_build_field_guide_page])
 	var list: VBoxContainer = pages[0]
 	var top := HBoxContainer.new()
 	top.add_theme_constant_override("separation", 10)
@@ -2505,6 +2506,22 @@ func _fill_letters() -> void:
 		text.add_theme_color_override("font_color", Color("3a2a20"))
 		text.add_theme_font_size_override("font_size", 16)
 		words.add_child(text)
+
+
+## The Field guide page of the Collection tab: the animals seen by the road.
+const GUIDE_PAGE := 10
+
+
+func _build_field_guide_page(page: VBoxContainer) -> void:
+	var note := _dim_label("Keep an eye on the roadside: now and then an animal turns up, different ones in different "
+			+ "places, and a few only come out after dark. One you haven't seen yet has a twinkle over it: click it "
+			+ "before it's gone by to put it in the field guide. The starred ones are rare, and there are two legends "
+			+ "of the road that hardly anybody sees. Hover over one to read about it.")
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	page.add_child(note)
+	var guide := FieldGuide.new()
+	guide.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	page.add_child(guide)
 
 
 ## The Plates page of the Collection tab: the licence plates you've spotted.

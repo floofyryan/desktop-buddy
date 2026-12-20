@@ -411,6 +411,9 @@ var _weather := "clear"
 ## The cars (Traffic.cars_now n) whose plates were spotted, so a plate stops
 ## glinting once it's clicked.
 var spotted := {}
+## The animals by the road at the last draw (Wildlife.in_view, with `alpha`),
+## for the buddy's clicks.
+var critters: Array = []
 var _season := "summer"
 var _holiday := ""  ## see holiday()
 var _new_year := false  ## see new_year_hour()
@@ -722,6 +725,7 @@ func update(delta: float) -> void:
 ## On water (`afloat`), a grassy riverbank takes the road's place.
 func draw(canvas: CanvasItem, buddy: Buddy, region: String, floor_y: float, sign := "sign66", afloat := false,
 		on_rails := false) -> void:
+	critters = []
 	if floor_y - 3.0 >= Buddy.ART_SIZE.y:
 		return  # The road is below the window.
 	var width := Buddy.ART_SIZE.x
@@ -758,6 +762,7 @@ func draw(canvas: CanvasItem, buddy: Buddy, region: String, floor_y: float, sign
 	if bridges:
 		_draw_sea(floor_y, left, width)
 	_draw_props(buddy, region, floor_y, left, width)
+	_draw_critters(region, floor_y, left, width)
 	var road := not afloat and not on_rails
 	if road and GameState.settings.get("traffic", true):
 		_traffic.draw_roadside(self, region, floor_y - 2.5, left, width)
@@ -845,6 +850,34 @@ func _draw_props(buddy: Buddy, region: String, floor_y: float, left: float, widt
 				_draw_beam(buddy, at + LAMPS[prop], alpha * _dark, slot)
 			if LANTERNS.has(prop):
 				_draw_lantern(at + LANTERNS[prop], alpha, slot)
+
+
+## The animals by the road (Wildlife), drifting by with the props. One
+## that isn't in the field guide yet has a twinkle over it.
+func _draw_critters(region: String, floor_y: float, left: float, width: float) -> void:
+	var night := _dark > Wildlife.NIGHT
+	for critter in Wildlife.in_view(region, left, width, floor_y, night, SLOT):
+		var alpha := _fade(critter.at.x + critter.size.x / 2.0, width)
+		if alpha <= 0.0:
+			continue
+		var kind: Dictionary = critter.kind
+		var at: Vector2 = critter.at
+		if kind.get("hop", false) and sin(_time * 1.3 + critter.n) > 0.75:
+			at.y -= snappedf(absf(sin(_time * 9.0 + critter.n)) * 1.5, 0.5)
+		critter.alpha = alpha
+		critters.append(critter)
+		Wildlife.draw(_canvas, kind, at, Wildlife.PX, critter.facing, _lit(Color.WHITE, alpha), Color(0, 0, 0, 0),
+				clampf((_dark - 0.3) * 2.0, 0.0, 1.0))
+		if GameState.critters.has(kind.id):
+			continue
+		var twinkle := 0.5 + 0.5 * sin(_time * 7.0 + critter.n)
+		var centre: Vector2 = at + Vector2(critter.size.x / 2.0, -2.5)
+		var arm := 1.4 + twinkle * 1.2
+		_canvas.draw_circle(centre, 1.4 + twinkle, Color(1.0, 0.95, 0.6, alpha * 0.25))
+		var gold := Color(1.0, 0.93, 0.5, alpha * (0.7 + 0.3 * twinkle))
+		_canvas.draw_line(centre - Vector2(arm, 0), centre + Vector2(arm, 0), gold, 0.5)
+		_canvas.draw_line(centre - Vector2(0, arm), centre + Vector2(0, arm), gold, 0.5)
+		_canvas.draw_circle(centre, 0.5, Color(1, 1, 0.9, alpha))
 
 
 ## The Ferris wheel's bulbs: faint by day, and after dark a ring of lights

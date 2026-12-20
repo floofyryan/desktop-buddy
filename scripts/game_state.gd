@@ -63,6 +63,8 @@ signal sky_seen(entry: String)
 signal gift_bought(item: Dictionary)
 ## A licence plate was spotted (Plates.find() entry); `first` if it's new to the board.
 signal plate_spotted(plate: Dictionary, first: bool)
+## An animal by the road logged in the field guide (Wildlife).
+signal critter_seen(kind: Dictionary)
 ## Something went wrong on the road (Mishaps.KINDS entry), or got fixed
 ## (`feet` given back with the bonus).
 signal mishap_started(kind: Dictionary)
@@ -198,6 +200,8 @@ var sky_log := {}
 var road_cash := 0
 ## The licence plates spotted (Plates): code -> {day, times}.
 var plates := {}
+## The animals in the field guide (Wildlife.KINDS): id -> the day first seen.
+var critters := {}
 var cash_feet := 0
 ## What you've bought from the gift shops: GiftShop item id -> the day.
 var gifts := {}
@@ -1796,6 +1800,20 @@ func spot_plate(code: String) -> bool:
 	return first
 
 
+## An animal clicked by the road: logged in the field guide, with bonus
+## feet by its rarity (Wildlife.FEET). True if it's new.
+func see_critter(id: String) -> bool:
+	var kind := Wildlife.find(id)
+	if kind.is_empty() or critters.has(id):
+		return false
+	critters[id] = today()
+	_dirty = true
+	add_feet(Wildlife.FEET[kind.rarity])
+	critter_seen.emit(kind)
+	_check_achievements()
+	return true
+
+
 ## Something seen in the night sky (NightSky.sky_entries()); true if it's
 ## new to the log.
 func see_sky(entry: String) -> bool:
@@ -1858,6 +1876,10 @@ func stat_value(stat: String) -> int:
 			return gifts.size()
 		"plates":
 			return plates.size()
+		"critters":
+			return critters.size()
+		"legends":
+			return Wildlife.legends().filter(func(kind): return critters.has(kind.id)).size()
 		"fixes":
 			var total := 0
 			for id in fixes:
@@ -1986,6 +2008,7 @@ func save_game() -> void:
 		cash_feet = cash_feet,
 		gifts = gifts,
 		plates = plates,
+		critters = critters,
 		mishap = mishap,
 		first_day = first_day,
 		letters = letters,
@@ -2333,6 +2356,11 @@ func load_game() -> void:
 			var had = saved_plates[code]
 			if had is Dictionary and not Plates.find(str(code)).is_empty():
 				plates[str(code)] = {day = str(had.get("day", "")), times = maxi(1, int(had.get("times", 1)))}
+	var saved_critters = data.get("critters", {})
+	if saved_critters is Dictionary:
+		for id in saved_critters:
+			if not Wildlife.find(str(id)).is_empty():
+				critters[str(id)] = str(saved_critters[id])
 	var saved_gifts = data.get("gifts", {})
 	if saved_gifts is Dictionary:
 		for id in saved_gifts:

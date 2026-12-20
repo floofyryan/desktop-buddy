@@ -2351,8 +2351,8 @@ func _refresh_choices(hovered_slot := "", hovered := {}) -> void:
 ## An album of the postcards from the trip's big stops.
 func _build_postcards_tab(tab: VBoxContainer) -> void:
 	var pages := _sub_pages(tab, ["Postcards", "Road signs", "Souvenirs", "Photos", "Diner menu", "Fish log", "Night sky",
-			"Gift shop"], [_build_road_signs, _build_souvenirs, _build_photos, _build_menu_page, _build_fish_page,
-			_build_sky_page, _build_shop_page])
+			"Gift shop", "Plates"], [_build_road_signs, _build_souvenirs, _build_photos, _build_menu_page, _build_fish_page,
+			_build_sky_page, _build_shop_page, _build_plates_page])
 	var list: VBoxContainer = pages[0]
 	var top := HBoxContainer.new()
 	top.add_theme_constant_override("separation", 10)
@@ -2441,6 +2441,19 @@ func _build_sky_page(page: VBoxContainer) -> void:
 	var chart := SkyLog.new()
 	chart.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	page.add_child(chart)
+
+
+## The Plates page of the Collection tab: the licence plates you've spotted.
+func _build_plates_page(page: VBoxContainer) -> void:
+	var note := _dim_label("Now and then a car coming the other way has a plate you can make out. If it's one you "
+			+ "haven't got, it glints: click the car before it's gone to spot it, and it goes up on the board. Most are "
+			+ "from where you're driving or along the trip; Alaska and Hawaii plates are rare a long way from home. "
+			+ "Hover over a plate to read about it. (Turn on Traffic in Settings to see the cars.)")
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	page.add_child(note)
+	var board := PlateBoard.new()
+	board.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	page.add_child(board)
 
 
 ## The Gift shop page of the Collection tab: each trip's shop, open once you've

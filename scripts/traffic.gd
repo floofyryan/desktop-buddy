@@ -91,18 +91,76 @@ const AMBER := Color(1.0, 0.68, 0.18)
 
 ## The cars going by now, coming the other way along the far lane.
 func draw_cars(sc: Scenery, region: String, top: float, width: float) -> void:
-	var busy: float = BUSY.get(region, 1.0) * (0.55 if sc._dark > 0.7 else 1.0)
-	var beat := floori(sc._time / EVERY)
+	for car in cars_now(sc._time, region, top, width, sc._dark):
+		_draw_car(sc, car.kind, car.roll, car.at, width)
+		if car.plate != "":
+			_draw_plate(sc, car)
+
+
+## Each vehicle's length and height, in pixels of the art.
+const LENGTHS := {sedan = 24, pickup = 26, van = 22, rv = 40, semi = 56, logs = 56, moto = 12}
+const HEIGHTS := {sedan = 9, pickup = 10, van = 11, rv = 15, semi = 19, logs = 14, moto = 14}
+
+
+## The cars on the road at `time` (seconds): {n (which car), roll, kind, at
+## (its front, at the wheels' bottom, in art px), length, height (art px),
+## plate (a Plates code, or "" if you can't make it out)}. The same for a
+## time every time, so the buddy can tell which car was clicked.
+static func cars_now(time: float, region: String, top: float, width: float, dark: float) -> Array:
+	var busy: float = BUSY.get(region, 1.0) * (0.55 if dark > 0.7 else 1.0)
+	var beat := floori(time / EVERY)
+	var out := []
 	for n in [beat - 1, beat]:
 		var roll := _roll(n, 1)
 		if (roll % 1000) / 1000.0 >= CHANCE * busy:
 			continue
 		var start: float = n * EVERY + float((roll / 1000) % 100) / 100.0 * EVERY * 0.6
 		var speed := lerpf(SPEED.x, SPEED.y, float((roll / 100000) % 100) / 100.0)
-		var x: float = width + 4.0 - (sc._time - start) * speed
-		if sc._time < start or x < -32.0:
+		var x: float = width + 4.0 - (time - start) * speed
+		if time < start or x < -32.0:
 			continue
-		_draw_car(sc, _kind(region, roll), roll, Vector2(snappedf(x, PX), top + 1.5), width)
+		var kind := _kind(region, roll)
+		var plate := ""
+		if Plates.has_plate(roll):
+			var stop := GameState.current_stop()
+			plate = Plates.for_car(roll, stop.get("state", ""), GameState.trip().stops.map(func(s): return s.state))
+		out.append({n = n, roll = roll, kind = kind, at = Vector2(snappedf(x, PX), top + 1.5),
+				length = LENGTHS[kind] * PX, height = HEIGHTS[kind] * PX, plate = plate})
+	return out
+
+
+## Where a car takes a click (art px): a little bigger than it is.
+static func car_box(car: Dictionary) -> Rect2:
+	return Rect2(car.at - Vector2(0, car.height), Vector2(car.length, car.height)).grow(Plates.GRAB)
+
+
+## The plate on the back of a car you can make it out on, glinting if it's
+## one you haven't spotted yet.
+func _draw_plate(sc: Scenery, car: Dictionary) -> void:
+	var alpha := Scenery._fade(car.at.x + car.length / 2.0, Buddy.ART_SIZE.x)
+	if alpha <= 0.0:
+		return
+	var plate := Plates.find(car.plate)
+	var up := 3.0 if car.kind not in ["rv", "semi", "logs", "moto"] else (6.0 if car.kind != "moto" else 3.0)
+	var at: Vector2 = car.at + Vector2(car.length - 2.0 * PX, -(up + 2.0) * PX)
+	var size := Vector2(PX * 2.0, PX * 2.0)
+	sc._canvas.draw_rect(Rect2(at - Vector2(PX * 0.5, 0), size + Vector2(PX, 0)), sc._lit(OUTLINE, alpha))
+	sc._canvas.draw_rect(Rect2(at, Vector2(size.x, PX * 1.5)), sc._lit(plate.back, alpha))
+	sc._canvas.draw_rect(Rect2(at, Vector2(size.x, PX * 0.5)), sc._lit(plate.band if plate.band.a > 0.0 else plate.ink, alpha))
+	if GameState.plates.has(car.plate) or sc.spotted.has(car.n):
+		return
+	# A twinkle: a new one for the board.
+	var twinkle := 0.5 + 0.5 * sin(sc._time * 8.0 + car.n)
+	var centre := at + Vector2(PX, PX * 0.75)
+	var arm := 2.0 + twinkle * 1.6
+	sc._canvas.draw_circle(centre, 1.8 + twinkle, Color(1.0, 0.95, 0.6, alpha * 0.25))
+	var gold := Color(1.0, 0.93, 0.5, alpha * (0.7 + 0.3 * twinkle))
+	sc._canvas.draw_line(centre - Vector2(arm, 0), centre + Vector2(arm, 0), gold, 0.5)
+	sc._canvas.draw_line(centre - Vector2(0, arm), centre + Vector2(0, arm), gold, 0.5)
+	var diag := arm * 0.45
+	sc._canvas.draw_line(centre - Vector2(diag, diag), centre + Vector2(diag, diag), Color(gold, gold.a * 0.6), 0.35)
+	sc._canvas.draw_line(centre - Vector2(diag, -diag), centre + Vector2(diag, -diag), Color(gold, gold.a * 0.6), 0.35)
+	sc._canvas.draw_circle(centre, 0.6, Color(1, 1, 0.9, alpha))
 
 
 ## A well-mixed random number fixed for `n` (the road's hash gives close
@@ -131,7 +189,7 @@ static func _kind(region: String, roll: int) -> String:
 ## facing left.
 func _draw_car(sc: Scenery, kind: String, roll: int, at: Vector2, width: float) -> void:
 	var body: Color = BODIES[(roll / 13) % BODIES.size()]
-	var length: float = {sedan = 24, pickup = 26, van = 22, rv = 40, semi = 56, logs = 56, moto = 12}[kind] * PX
+	var length: float = LENGTHS[kind] * PX
 	var alpha := Scenery._fade(at.x + length / 2.0, width)
 	if alpha <= 0.0:
 		return

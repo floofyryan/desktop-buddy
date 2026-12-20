@@ -61,6 +61,8 @@ signal wish_made(text: String)
 signal sky_seen(entry: String)
 ## Something was bought from a trip's gift shop (GiftShop.items() entry).
 signal gift_bought(item: Dictionary)
+## A licence plate was spotted (Plates.find() entry); `first` if it's new to the board.
+signal plate_spotted(plate: Dictionary, first: bool)
 ## A typing challenge (Challenges) started, and how it ended (see
 ## last_practice for whether it was a practice run).
 signal challenge_started(id: String)
@@ -186,6 +188,8 @@ var sky_log := {}
 ## Road Cash, for the gift shops: $1 for every mile driven. cash_feet is the
 ## part of a mile not yet paid.
 var road_cash := 0
+## The licence plates spotted (Plates): code -> {day, times}.
+var plates := {}
 var cash_feet := 0
 ## What you've bought from the gift shops: GiftShop item id -> the day.
 var gifts := {}
@@ -1613,6 +1617,24 @@ func make_wish() -> String:
 	return text
 
 
+## A licence plate spotted on a passing car: the first of a place goes on the
+## board, with bonus feet. Returns whether it was new.
+func spot_plate(code: String) -> bool:
+	var plate := Plates.find(code)
+	if plate.is_empty():
+		return false
+	var first := not plates.has(code)
+	var had: Dictionary = plates.get(code, {day = today(), times = 0})
+	had.times += 1
+	plates[code] = had
+	_dirty = true
+	if first:
+		add_feet(Plates.FIRST_PLATE_FEET)
+	plate_spotted.emit(plate, first)
+	_check_achievements()
+	return first
+
+
 ## Something seen in the night sky (NightSky.sky_entries()); true if it's
 ## new to the log.
 func see_sky(entry: String) -> bool:
@@ -1673,6 +1695,8 @@ func stat_value(stat: String) -> int:
 			return fish_caught.size()
 		"gifts":
 			return gifts.size()
+		"plates":
+			return plates.size()
 		"wishes":
 			return stats.wishes
 		"sky":
@@ -1793,6 +1817,7 @@ func save_game() -> void:
 		road_cash = road_cash,
 		cash_feet = cash_feet,
 		gifts = gifts,
+		plates = plates,
 		sky_log = sky_log,
 		buddy_name = buddy_name,
 		your_name = your_name,
@@ -2103,6 +2128,12 @@ func load_game() -> void:
 		cash_feet = clampi(int(data.get("cash_feet", 0)), 0, Route.FEET_PER_MILE - 1)
 	else:
 		road_cash = mini(feet / Route.FEET_PER_MILE, WELCOME_CASH)
+	var saved_plates = data.get("plates", {})
+	if saved_plates is Dictionary:
+		for code in saved_plates:
+			var had = saved_plates[code]
+			if had is Dictionary and not Plates.find(str(code)).is_empty():
+				plates[str(code)] = {day = str(had.get("day", "")), times = maxi(1, int(had.get("times", 1)))}
 	var saved_gifts = data.get("gifts", {})
 	if saved_gifts is Dictionary:
 		for id in saved_gifts:

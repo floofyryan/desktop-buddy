@@ -372,6 +372,7 @@ func _process(delta: float) -> void:
 	_caught_time = maxf(_caught_time - delta, 0.0)
 	_update_fishing(delta)
 	_update_sky(delta)
+	_update_plates()
 	_pet_cooldown -= delta
 	GameState.window_position = pos
 
@@ -855,11 +856,13 @@ func _update_sky(delta: float) -> void:
 
 
 ## The boxes (art px) besides the buddy that take a click: shooting stars,
-## and the bobber while fishing.
+## cars with a new licence plate, and the bobber while fishing.
 func _sky_boxes() -> Array:
 	var out := []
 	for star in _stars:
 		out.append(NightSky.star_box(star))
+	for car in _plate_cars():
+		out.append(Traffic.car_box(car))
 	if _line:
 		out.append(Rect2(_bobber_at() - Vector2(4, 5), Vector2(8, 7)))
 	return out
@@ -881,9 +884,57 @@ func _click_sky() -> bool:
 		if NightSky.star_box(star).has_point(mouse):
 			_wish_on(star)
 			return true
+	for car in _plate_cars():
+		if Traffic.car_box(car).has_point(mouse):
+			_spot_plate(car)
+			return true
 	if _line and (_mouse_on_vehicle() or Rect2(_bobber_at() - Vector2(4, 5), Vector2(8, 7)).has_point(mouse)):
 		return _hook()
 	return false
+
+
+## The cars going by with a plate you haven't got yet (Traffic.cars_now),
+## in view on the road.
+func _plate_cars() -> Array:
+	if not GameState.settings.get("traffic", true) or vehicle.afloat or vehicle.on_rails \
+			or floor_y() - 3.0 >= ART_SIZE.y or state == State.DRAG:
+		return []
+	var cars := Traffic.cars_now(anim_time, GameState.current_stop().region, floor_y() - 3.0, ART_SIZE.x,
+			Scenery.darkness(Scenery.hour()))
+	return cars.filter(_new_plate_in_view)
+
+
+func _new_plate_in_view(car: Dictionary) -> bool:
+	return car.plate != "" and not GameState.plates.has(car.plate) and not _scenery.spotted.has(car.n) \
+			and car.at.x < ART_SIZE.x - 2.0 and car.at.x + car.length > 2.0
+
+
+var _plate_hinted := false
+
+
+## Tells you about the plate game the first time a glinting plate comes by.
+func _update_plates() -> void:
+	if _plate_hinted or not GameState.plates.is_empty() or state != State.ACTIVE:
+		return
+	if not _plate_cars().is_empty():
+		_plate_hinted = true
+		say("See that glint on the car? Click it to spot its licence plate!", 3.5)
+
+
+func _spot_plate(car: Dictionary) -> void:
+	_scenery.spotted[car.n] = true
+	if _scenery.spotted.size() > 50:
+		_scenery.spotted.clear()
+		_scenery.spotted[car.n] = true
+	GameState.spot_plate(car.plate)
+	var plate := Plates.find(car.plate)
+	say("%s plate! %s. (%d of %d on the board)" % [plate.name, plate.nickname, GameState.plates.size(),
+			Plates.PLATES.size()], 4.0)
+	Sfx.play("coin")
+	var at: Vector2 = car.at + Vector2(car.length, -2.0)
+	for i in 10:
+		_particles.append({pos = at, vel = Vector2.from_angle(TAU * i / 10.0) * randf_range(6, 12), age = 0.0,
+				life = 0.7, color = Color("fff3b0"), size = 0.6, grow = -0.5, gravity = 0.0, front = true, glow = true})
 
 
 func _wish_on(star: Dictionary) -> void:

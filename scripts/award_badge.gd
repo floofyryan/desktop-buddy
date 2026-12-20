@@ -42,6 +42,7 @@ const KINDS := {
 	vehicles_owned = [Color("4b6f8f"), "car"],
 	fish = [Color("2f8a8a"), "fish"],
 	gifts = [Color("c2603a"), "gift"],
+	plates = [Color("3a6a8c"), "plate"],
 	wishes = [Color("5a4a9c"), "shooting"],
 	sky = [Color("2a3a6e"), "moon"],
 }
@@ -217,13 +218,12 @@ func _icon(look: Array, u: float, ink: Color) -> void:
 			draw_circle(up, u * 0.6, ink, true, -1.0, true)
 			var cut := Color(look[0]) if ink.a > 0.9 else Color(0, 0, 0, 0)
 			draw_circle(up + Vector2(u * 0.3, -u * 0.2), u * 0.5, cut, true, -1.0, true)
-		"gift":
-			draw_rect(Rect2(up + Vector2(-u * 0.6, -u * 0.2), Vector2(u * 1.2, u * 0.8)), ink, true)
-			draw_rect(Rect2(up + Vector2(-u * 0.7, -u * 0.42), Vector2(u * 1.4, u * 0.26)), ink, true)
-			var ribbon := Color(look[0]) if ink.a > 0.9 else Color(0, 0, 0, 0)
-			draw_line(up + Vector2(0, -u * 0.42), up + Vector2(0, u * 0.6), ribbon, w * 0.7, true)
-			draw_arc(up + Vector2(-u * 0.2, -u * 0.58), u * 0.2, 0, TAU, 12, ink, w * 0.7, true)
-			draw_arc(up + Vector2(u * 0.2, -u * 0.58), u * 0.2, 0, TAU, 12, ink, w * 0.7, true)
+		"plate":
+			draw_rect(Rect2(up + Vector2(-u * 0.75, -u * 0.45), Vector2(u * 1.5, u * 0.9)), ink, true)
+			var hole := Color(look[0]) if ink.a > 0.9 else Color(0, 0, 0, 0)
+			draw_rect(Rect2(up + Vector2(-u * 0.5, -u * 0.12), Vector2(u * 1.0, u * 0.3)), hole, true)
+			draw_circle(up + Vector2(-u * 0.5, -u * 0.3), u * 0.07, hole, true, -1.0, true)
+			draw_circle(up + Vector2(u * 0.5, -u * 0.3), u * 0.07, hole, true, -1.0, true)
 		"car":
 			draw_rect(Rect2(up + Vector2(-u * 0.75, -u * 0.05), Vector2(u * 1.5, u * 0.45)), ink, true)
 			draw_colored_polygon(_shape([[-0.45, -0.05], [-0.25, -0.45], [0.3, -0.45], [0.5, -0.05]], u, up), ink)

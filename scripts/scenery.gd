@@ -407,6 +407,9 @@ const BULBS := [Color("ff4a4a"), Color("5ee05e"), Color("ffd54a"), Color("5ab4ff
 const FIREWORKS := [Color("ff5a5a"), Color("ffffff"), Color("5aa8ff"), Color("ffd54a")]
 
 var _weather := "clear"
+## The cars (Traffic.cars_now n) whose plates were spotted, so a plate stops
+## glinting once it's clicked.
+var spotted := {}
 var _season := "summer"
 var _holiday := ""  ## see holiday()
 var _new_year := false  ## see new_year_hour()

@@ -25,7 +25,7 @@ func _initialize() -> void:
 		"test_choose_next_trip", "test_long_jump_over_trips", "test_migrate_old_save", "test_remap_after_miles_change", "test_save_round_trip",
 		"test_backup_recovery", "test_rewards_from_earlier_stops", "test_daily_goal_once_a_day",
 		"test_roadside_event", "test_every_trip_is_sound", "test_weather", "test_holidays", "test_year_review",
-		"test_see_the_usa_needs_every_trip", "test_garage_filter", "test_travel_map", "test_states", "test_passport", "test_camp", "test_road_signs", "test_stop_card", "test_change_trip", "test_journal", "test_key_calendar", "test_roads_and_towns", "test_town_signs", "test_award_order", "test_souvenirs", "test_terrain", "test_catalog_unique", "test_held_extras", "test_trip_runs", "test_export_import", "test_versions", "test_typing_speed", "test_palette", "test_own_trip", "test_backwards", "test_award_badges", "test_card_maps", "test_garage_room", "test_saved_postcard", "test_trip_page", "test_settings_checkup", "test_autostart_files", "test_volume_setting", "test_photos", "test_scrapbook", "test_weekly", "test_decor", "test_odometer", "test_companions", "test_radio", "test_fishing", "test_night_sky", "test_names", "test_gift_shop", "test_every_item_obtainable", "test_buddy_look",
+		"test_see_the_usa_needs_every_trip", "test_garage_filter", "test_travel_map", "test_states", "test_passport", "test_camp", "test_road_signs", "test_stop_card", "test_change_trip", "test_journal", "test_key_calendar", "test_roads_and_towns", "test_town_signs", "test_award_order", "test_souvenirs", "test_terrain", "test_catalog_unique", "test_held_extras", "test_trip_runs", "test_export_import", "test_versions", "test_typing_speed", "test_palette", "test_own_trip", "test_backwards", "test_award_badges", "test_card_maps", "test_garage_room", "test_saved_postcard", "test_trip_page", "test_settings_checkup", "test_autostart_files", "test_volume_setting", "test_photos", "test_scrapbook", "test_weekly", "test_decor", "test_odometer", "test_companions", "test_radio", "test_fishing", "test_night_sky", "test_names", "test_gift_shop", "test_plates", "test_every_item_obtainable", "test_buddy_look",
 	]:
 		_test = test
 		var started := Time.get_ticks_msec()
@@ -2136,6 +2136,83 @@ func test_night_sky() -> void:
 	check(loaded.sky_log.size() == 5 and loaded.stats.wishes == 1, "the sky log and wishes are saved")
 	state.free()
 	loaded.free()
+
+
+func test_plates() -> void:
+	var codes := Plates.codes()
+	var seen := {}
+	for plate in Plates.PLATES:
+		check(not seen.has(plate[0]), "one plate for %s" % plate[0])
+		seen[plate[0]] = true
+		check(Route.STATE_NAMES.has(plate[0]), "%s is a place on the map" % plate[0])
+		var found := Plates.find(plate[0])
+		check(found.name != "" and found.nickname != "", "%s has a name and a nickname" % plate[0])
+	for trip in Route.TRIPS:
+		for stop in trip.stops:
+			check(stop.state in codes, "%s's state %s has a plate" % [stop.id, stop.state])
+	check(codes.size() == 54, "50 states, DC and 3 from Canada: %d" % codes.size())
+	check(Plates.number("VT") == Plates.number("VT") and Plates.number("VT").length() == 7, "a plate number: %s" % Plates.number("VT"))
+	# Which plates turn up where.
+	var route66: Array = Route.find_trip("route66").stops.map(func(s): return s.state)
+	var counts := {}
+	var with_plates := 0
+	for roll in range(0, 2000000, 997):
+		if Plates.has_plate(roll):
+			with_plates += 1
+		var code := Plates.for_car(roll, "IL", route66)
+		check(code in codes, "a real plate")
+		counts[code] = counts.get(code, 0) + 1
+	var total := 0
+	for code in counts:
+		total += counts[code]
+	check(with_plates > total * 0.18 and with_plates < total * 0.32, "about one car in four has a plate you can read")
+	check(counts.get("IL", 0) > total * 0.4, "most plates are from where you are (%d of %d)" % [counts.get("IL", 0), total])
+	check(counts.get("CA", 0) > counts.get("ME", 0), "more from along the trip than from far away")
+	check(counts.get("HI", 0) < total * 0.004, "Hawaii plates are rare on Route 66 (%d)" % counts.get("HI", 0))
+	check(counts.size() > 40, "but plenty of places turn up (%d)" % counts.size())
+	var hana: Array = Route.find_trip("hana").stops.map(func(s): return s.state)
+	var hi := 0
+	for roll in range(0, 200000, 997):
+		if Plates.for_car(roll, "HI", hana) == "HI":
+			hi += 1
+	check(hi > 100, "Hawaii plates in Hawaii (%d)" % hi)
+	# The cars on the road.
+	var traffic: GDScript = load("res://scripts/traffic.gd")  # loaded late: it needs the autoloads
+	var found_car := {}
+	var t := 0.0
+	while t < 600.0 and found_car.is_empty():
+		for car in traffic.cars_now(t, "plains", 40.0, 112.0, 0.0):
+			check(car.plate == "" or car.plate in codes, "a car's plate is a real one")
+			if car.plate != "":
+				found_car = car
+		t += 0.5
+	check(not found_car.is_empty(), "cars with plates come by")
+	if not found_car.is_empty():
+		var again: Array = traffic.cars_now(t - 0.5, "plains", 40.0, 112.0, 0.0).filter(func(c): return c.n == found_car.n)
+		check(again.size() == 1 and again[0].at == found_car.at and again[0].plate == found_car.plate, "the same car at the same time")
+		check(traffic.car_box(found_car).has_point(found_car.at + Vector2(found_car.length / 2.0, -found_car.height / 2.0)),
+				"clicking the middle of the car spots it")
+	# The board.
+	_cleanup()
+	var state := fresh()
+	var heard := []
+	state.plate_spotted.connect(func(plate, first): heard.append([plate.code, first]))
+	var feet: int = state.feet
+	check(state.spot_plate("VT"), "a new plate")
+	check(state.feet == feet + Plates.FIRST_PLATE_FEET, "a new plate gives bonus feet")
+	check(not state.spot_plate("VT") and state.plates.VT.times == 2, "a plate seen again is counted")
+	check(state.feet == feet + Plates.FIRST_PLATE_FEET, "but no more feet")
+	check(not state.spot_plate("ZZ") and not state.plates.has("ZZ"), "no made-up plates")
+	check(heard == [["VT", true], ["VT", false]], "each spot is told: %s" % [heard])
+	state.spot_plate("TX")
+	check(state.stat_value("plates") == 2, "plates counted")
+	state.save_game()
+	var loaded := fresh()
+	loaded.load_game()
+	check(loaded.plates.size() == 2 and loaded.plates.VT.times == 2, "the board is saved")
+	state.free()
+	loaded.free()
+	_cleanup()
 
 
 func test_gift_shop() -> void:

@@ -333,6 +333,7 @@ const PAINTS := [
 	{id = "paint_enchanted", name = "Enchanted Pink", color = "d99a8c"},
 	{id = "paint_starparty", name = "Star Party", color = "1c2450"},
 	{id = "paint_bassboat", name = "Bass Boat Green", color = "2f8a5a"},
+	{id = "paint_plateyellow", name = "Plate Yellow", color = "f2c72e"},
 	# The gift shops' paints, with their special finishes (GiftShop.SHOPS).
 	{id = "paint_neonmotel", name = "Neon Motel", color = "shift:ff4a8a:3ad8e0"},
 	{id = "paint_abalone", name = "Abalone", color = "pearl:8fc8c0"},
@@ -659,6 +660,9 @@ const ACHIEVEMENTS := [
 	{id = "towns_5000", name = "Every Town Has a Story", desc = "Pass 5,000 towns along the road", stat = "towns", goal = 5000, feet = 100000},
 	{id = "fish_1", name = "Gone Fishin'", desc = "Catch a fish (right-click your buddy and pick Go fishing)", stat = "fish", goal = 1, feet = 1000},
 	{id = "fish_10", name = "Tackle Box", desc = "Catch 10 different kinds of fish", stat = "fish", goal = 10, item = "paint_bassboat"},
+	{id = "plates_1", name = "I Spy", desc = "Spot a licence plate: click a car with a glinting plate as it goes by", stat = "plates", goal = 1, feet = 1000},
+	{id = "plates_25", name = "Plate Spotter", desc = "Spot plates from 25 different places", stat = "plates", goal = 25, item = "paint_plateyellow"},
+	{id = "plates_all", name = "The Whole Board", desc = "Spot a plate from every state, DC, and the Canadian ones on the way", stat = "plates", goal = -1, feet = 100000},
 	{id = "fish_all", name = "Master Angler", desc = "Catch every kind of fish in the Fish log", stat = "fish", goal = -1, feet = 100000},
 	{id = "wishes_1", name = "Wish Upon a Star", desc = "Click a shooting star in the night sky to make a wish", stat = "wishes", goal = 1, feet = 1000},
 	{id = "wishes_25", name = "Starry-Eyed", desc = "Make 25 wishes on shooting stars", stat = "wishes", goal = 25, item = "paint_stardust"},
@@ -806,6 +810,8 @@ static func goal_of(achievement: Dictionary) -> int:
 			return Fishing.FISH.size()
 		"gifts":
 			return GiftShop.items().size()
+		"plates":
+			return Plates.PLATES.size()
 		"sky":
 			return NightSky.sky_entries().size()
 		"roads":

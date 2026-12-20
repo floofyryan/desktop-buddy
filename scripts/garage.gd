@@ -249,7 +249,8 @@ func _refresh_now() -> void:
 func _process(_delta: float) -> void:
 	if visible and _stale and Time.get_ticks_msec() - _refreshed_ms >= REFRESH_EVERY_MS:
 		_refresh()
-	if visible and (GameState.equipped("paint").color == "rainbow" or _paint_try == "paint_rainbow"):
+	if visible and (Catalog.paint_moves(GameState.equipped("paint").color)
+			or _paint_try != null and Catalog.paint_moves(Catalog.find_any(_paint_try).get("color", ""))):
 		_update_paint_previews()
 
 
@@ -764,6 +765,12 @@ func _build_room(holder: VBoxContainer) -> void:
 	_room.decorate_requested.connect(func(part: String):
 		decorate.button_pressed = true
 		_scroll_decor_to(part))
+	var gifts := Button.new()
+	gifts.text = "Gift shop"
+	gifts.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	gifts.tooltip_text = "Spend Road Cash ($1 a mile) on pennants for the beam and special paints from the trips you've driven"
+	gifts.pressed.connect(go_to_place.bind("shop"))
+	row.add_child(gifts)
 	var share := Button.new()
 	share.text = "Share my garage"
 	share.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -922,7 +929,7 @@ func _page_title_for(index: int) -> String:
 func go_to_place(place: String) -> void:
 	var to := {trip = [TAB_TRIP, 0], plan = [TAB_TRIP, 2], buddy = [TAB_BUDDY, 0], outfits = [TAB_OUTFITS, 0],
 			vehicles = [TAB_VEHICLES, 0], paint = [TAB_VEHICLES, 1], collection = [TAB_COLLECTION, 0],
-			photos = [TAB_COLLECTION, 3], awards = [TAB_AWARDS, 0], stats = [TAB_STATS, 0],
+			photos = [TAB_COLLECTION, 3], shop = [TAB_COLLECTION, SHOP_PAGE], awards = [TAB_AWARDS, 0], stats = [TAB_STATS, 0],
 			settings = [TAB_SETTINGS, 0]}
 	if place == "review":
 		# The year just gone, to look back on.
@@ -1760,14 +1767,17 @@ func _add_companions(list: Container) -> void:
 
 
 ## Items grouped by where they come from: [title, items], first what you
-## start with and achievement rewards, then each trip's, in trip order.
-## Groups with nothing in them are left out.
+## start with and achievement rewards, then each trip's, in trip order, then
+## the gift shops'. Groups with nothing in them are left out.
 static func _groups(items: Array) -> Array:
 	var groups := [["To start with, and awards", []]]
 	for trip in Route.TRIPS:
 		groups.append([trip.name, []])
+	groups.append([GIFT_SHOPS, []])
 	for item in items:
 		var index := 0
+		if not GiftShop.for_paint(item.id).is_empty():
+			index = groups.size() - 1
 		var stop := Route.stop_for(item.id)
 		if not stop.is_empty():
 			var trip_id: String = Route.trip_of(stop).id
@@ -2177,7 +2187,11 @@ static func filter_options() -> Array:
 	var options := ["Everything", "Unlocked", "Still locked", "To start with, and awards"]
 	for trip in Route.TRIPS:
 		options.append(trip.name)
+	options.append(GIFT_SHOPS)
 	return options
+
+
+const GIFT_SHOPS := "Gift shops"
 
 
 ## Whether `item` passes a filter: `text` (lower case) found in its name,
@@ -2185,6 +2199,9 @@ static func filter_options() -> Array:
 static func filter_match(item: Dictionary, text: String, show_index: int) -> bool:
 	var stop := Route.stop_for(item.id)
 	var trip_name: String = "" if stop.is_empty() else Route.trip_of(stop).name
+	var sold := GiftShop.for_paint(item.id)
+	if not sold.is_empty():
+		trip_name = Route.find_trip(sold.trip).name
 	match show_index:
 		1:
 			if not GameState.owns(item.id):
@@ -2193,10 +2210,13 @@ static func filter_match(item: Dictionary, text: String, show_index: int) -> boo
 			if GameState.owns(item.id):
 				return false
 		3:
-			if not stop.is_empty():
+			if not stop.is_empty() or not sold.is_empty():
 				return false
 		_:
-			if show_index >= 4 and trip_name != Route.TRIPS[show_index - 4].name:
+			if show_index == 4 + Route.TRIPS.size():
+				if sold.is_empty():
+					return false
+			elif show_index >= 4 and (trip_name != Route.TRIPS[show_index - 4].name or not sold.is_empty()):
 				return false
 	if text.is_empty():
 		return true
@@ -2308,7 +2328,7 @@ func _refresh_choices(hovered_slot := "", hovered := {}) -> void:
 		choice.button.modulate.a = 1.0 if owned else 0.4
 		choice.button.tooltip_text = "%s · %s" % [item.name, _status_text(item)]
 		if choice.slot == "paint":
-			var color := UiTheme.BACKGROUND if item.color == "rainbow" else Color(item.color)
+			var color := UiTheme.BACKGROUND if item.color == "rainbow" else Catalog.paint_swatch(item.color)
 			var box := UiTheme._box(color, 4 if equipped else 2, 8)
 			box.border_color = UiTheme.GOLD if equipped else UiTheme.OUTLINE
 			choice.button.begin_bulk_theme_override()
@@ -2330,8 +2350,9 @@ func _refresh_choices(hovered_slot := "", hovered := {}) -> void:
 
 ## An album of the postcards from the trip's big stops.
 func _build_postcards_tab(tab: VBoxContainer) -> void:
-	var pages := _sub_pages(tab, ["Postcards", "Road signs", "Souvenirs", "Photos", "Diner menu", "Fish log", "Night sky"],
-			[_build_road_signs, _build_souvenirs, _build_photos, _build_menu_page, _build_fish_page, _build_sky_page])
+	var pages := _sub_pages(tab, ["Postcards", "Road signs", "Souvenirs", "Photos", "Diner menu", "Fish log", "Night sky",
+			"Gift shop"], [_build_road_signs, _build_souvenirs, _build_photos, _build_menu_page, _build_fish_page,
+			_build_sky_page, _build_shop_page])
 	var list: VBoxContainer = pages[0]
 	var top := HBoxContainer.new()
 	top.add_theme_constant_override("separation", 10)
@@ -2420,6 +2441,99 @@ func _build_sky_page(page: VBoxContainer) -> void:
 	var chart := SkyLog.new()
 	chart.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	page.add_child(chart)
+
+
+## The Gift shop page of the Collection tab: each trip's shop, open once you've
+## driven that trip, selling a pennant for the garage's beam and a paint with
+## a special finish, for Road Cash.
+const SHOP_PAGE := 7
+var _shop_cash: Label
+var _shop_rows := []  # {item, swatch, button, note}
+
+
+func _build_shop_page(page: VBoxContainer) -> void:
+	var note := _dim_label("Every mile your buddy drives earns $1 of Road Cash. Each trip has a gift shop, open once "
+			+ "you've driven that trip: buy its felt pennant to hang along the garage's beam, and a paint job with a "
+			+ "special finish you can't get anywhere else. Spending Road Cash never takes away miles.")
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	page.add_child(note)
+	_shop_cash = Label.new()
+	_shop_cash.add_theme_font_override("font", UiTheme.FONT_BOLD)
+	_shop_cash.add_theme_font_size_override("font_size", 20)
+	_shop_cash.add_theme_color_override("font_color", UiTheme.GOLD)
+	page.add_child(_shop_cash)
+	_shop_rows.clear()
+	var items := GiftShop.items()
+	for shop in GiftShop.SHOPS:
+		var trip := Route.find_trip(shop[0])
+		var heading := Label.new()
+		heading.text = "%s gift shop" % trip.name
+		heading.add_theme_font_override("font", UiTheme.FONT_BOLD)
+		page.add_child(heading)
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 10)
+		page.add_child(row)
+		for item in items.filter(func(it): return it.trip == shop[0]):
+			var cell := HBoxContainer.new()
+			cell.add_theme_constant_override("separation", 6)
+			cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			cell.tooltip_text = item.about
+			row.add_child(cell)
+			var swatch := ShopSwatch.new()
+			swatch.item = item
+			swatch.tooltip_text = item.about
+			cell.add_child(swatch)
+			var words := VBoxContainer.new()
+			words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			words.add_theme_constant_override("separation", 2)
+			cell.add_child(words)
+			var name := Label.new()
+			name.text = "Pennant" if item.kind == "pennant" else "%s paint" % item.name
+			words.add_child(name)
+			var line := HBoxContainer.new()
+			line.add_theme_constant_override("separation", 6)
+			words.add_child(line)
+			var button := Button.new()
+			button.text = "Buy $%d" % item.price
+			button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			button.pressed.connect(func():
+				if GameState.buy_gift(item.id):
+					Sfx.play("coin"))
+			line.add_child(button)
+			var status := _dim_label("")
+			status.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			line.add_child(status)
+			_shop_rows.append({item = item, swatch = swatch, button = button, note = status})
+	page.visibility_changed.connect(_update_shop)
+	GameState.gift_bought.connect(func(_item): _update_shop())
+	GameState.feet_changed.connect(func():
+		if page.is_visible_in_tree():
+			_update_shop())
+	_update_shop()
+
+
+func _update_shop() -> void:
+	if _shop_cash == null:
+		return
+	var cash := "Road Cash: $%d" % GameState.road_cash
+	if _shop_cash.text != cash:
+		_shop_cash.text = cash
+	for row in _shop_rows:
+		var why := GameState.cant_buy(row.item.id)
+		var bought: bool = GameState.gifts.has(row.item.id)
+		var open := GameState.shop_open(row.item.trip)
+		row.button.visible = not bought and open
+		row.button.disabled = why != ""
+		var said := ""
+		if bought:
+			said = "Bought ✓" if row.item.kind == "paint" else "Hanging in the garage ✓"
+		elif not open or why != "":
+			said = why
+		if row.note.text != said:
+			row.note.text = said
+		if row.swatch.dim == open:
+			row.swatch.dim = not open
+			row.swatch.queue_redraw()
 
 
 ## The photos you've taken on the road, taped into a scrapbook by trip.
@@ -3834,7 +3948,7 @@ func _update_paint_previews() -> void:
 	var color := GameState.paint_color(time)
 	if _paint_try != null:
 		var hex: String = Catalog.find_any(_paint_try).color
-		color = Color.from_hsv(fmod(time * 0.15, 1.0), 0.65, 0.95) if hex == "rainbow" else Color(hex)
+		color = Catalog.paint_now(hex, time, Scenery.darkness(Scenery.hour()))
 	for paint in _paint_previews:
 		paint.set_shader_parameter("tint", color)
 

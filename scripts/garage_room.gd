@@ -663,6 +663,11 @@ func hit(at: Vector2) -> Dictionary:
 			if place[1].grow(2).has_point(at):
 				return {kind = "postcard", stop = place[0]}
 		return {}
+	for place in pennant_places():
+		if place[1].has_point(at):
+			var trip := Route.find_trip(place[0])
+			return {kind = "pennant", place = "shop", trip = trip, tip = "A %s pennant from its gift shop.\n" % trip.name
+					+ "Click for the Gift shop (Road Cash: $%d)." % GameState.road_cash}
 	for spot in hotspots():
 		if spot[1].has_point(at):
 			return {kind = spot[0], place = spot[2], tip = spot[3]}
@@ -858,6 +863,8 @@ static func _same(a: Dictionary, b: Dictionary) -> bool:
 			return a.souvenir.id == b.souvenir.id
 		"postcard":
 			return a.stop.id == b.stop.id
+		"pennant":
+			return a.trip.id == b.trip.id
 		"choice":
 			return a.item.id == b.item.id
 		"turn":
@@ -1126,6 +1133,7 @@ func _draw() -> void:
 	_draw_top()
 	if _pixel:
 		_blit("front", Vector2.ZERO)
+	_draw_pennants()
 	_draw_life()
 	_draw_light(hour)
 	_draw_night(hour)
@@ -2408,6 +2416,52 @@ func _draw_top() -> void:
 		draw_rect(Rect2(rect.get_center().x - 2, rect.position.y - 5, 4, 8), Color("c9a06a"))
 		if _hover.get("kind") == "postcard" and _hover.stop.id == place[0].id:
 			draw_rect(rect.grow(4), UiTheme.GOLD, false, 2.0)
+
+
+## The pennants hanging from the beam (bought in the gift shops), spread
+## evenly along it in trip order: [trip id, rect]. They're taken down for the
+## Fourth of July, when the bunting goes up.
+const PENNANT_SIZE := Vector2(22, 34)
+
+
+static func pennant_places() -> Array:
+	if Scenery.holiday(Scenery.date_now()) == "fourth":
+		return []
+	var hung := GameState.pennants_hung()
+	var out := []
+	for i in hung.size():
+		var x := DESIGN.x * (i + 1) / (hung.size() + 1)
+		out.append([hung[i], Rect2(x - PENNANT_SIZE.x / 2.0, TOP + 2.0, PENNANT_SIZE.x, PENNANT_SIZE.y)])
+	return out
+
+
+func _draw_pennants() -> void:
+	var places := pennant_places()
+	if places.is_empty():
+		return
+	# The string they hang from, looping down between them.
+	var pins := [Vector2(6, TOP + 2.0)]
+	for place in places:
+		pins.append(Vector2(place[1].get_center().x, TOP + 2.0))
+	pins.append(Vector2(DESIGN.x - 6, TOP + 2.0))
+	var string := PackedVector2Array()
+	for i in range(1, pins.size()):
+		var from: Vector2 = pins[i - 1]
+		var to: Vector2 = pins[i]
+		var sag := minf(8.0, (to.x - from.x) * 0.06)
+		for k in 9:
+			var f := k / 8.0
+			string.append(from.lerp(to, f) + Vector2(0, sag * sin(PI * f)))
+	draw_polyline(string, Color("d9cfbd"), 1.2)
+	var k := 0
+	for place in places:
+		var rect: Rect2 = place[1]
+		var sway := sin(_now() * 1.1 + k * 1.9) * 1.2
+		GiftShop.draw_hanging(self, place[0], Vector2(rect.get_center().x, rect.position.y), rect.size.x, rect.size.y, sway)
+		draw_circle(Vector2(rect.get_center().x, rect.position.y), 1.6, Color("c9a06a"))
+		if _hover.get("kind") == "pennant" and _hover.trip.id == place[0]:
+			draw_rect(rect.grow(3), UiTheme.GOLD, false, 1.5)
+		k += 1
 
 
 func _postcard_texture(id: String) -> Texture2D:

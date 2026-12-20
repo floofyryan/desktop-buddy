@@ -25,7 +25,7 @@ func _initialize() -> void:
 		"test_choose_next_trip", "test_long_jump_over_trips", "test_migrate_old_save", "test_remap_after_miles_change", "test_save_round_trip",
 		"test_backup_recovery", "test_rewards_from_earlier_stops", "test_daily_goal_once_a_day",
 		"test_roadside_event", "test_every_trip_is_sound", "test_weather", "test_holidays", "test_year_review",
-		"test_see_the_usa_needs_every_trip", "test_garage_filter", "test_travel_map", "test_states", "test_passport", "test_camp", "test_road_signs", "test_stop_card", "test_change_trip", "test_journal", "test_key_calendar", "test_roads_and_towns", "test_town_signs", "test_award_order", "test_souvenirs", "test_terrain", "test_catalog_unique", "test_held_extras", "test_trip_runs", "test_export_import", "test_versions", "test_typing_speed", "test_palette", "test_own_trip", "test_backwards", "test_award_badges", "test_card_maps", "test_garage_room", "test_saved_postcard", "test_trip_page", "test_settings_checkup", "test_autostart_files", "test_volume_setting", "test_photos", "test_scrapbook", "test_weekly", "test_decor", "test_odometer", "test_companions", "test_radio", "test_fishing", "test_night_sky", "test_names", "test_every_item_obtainable", "test_buddy_look",
+		"test_see_the_usa_needs_every_trip", "test_garage_filter", "test_travel_map", "test_states", "test_passport", "test_camp", "test_road_signs", "test_stop_card", "test_change_trip", "test_journal", "test_key_calendar", "test_roads_and_towns", "test_town_signs", "test_award_order", "test_souvenirs", "test_terrain", "test_catalog_unique", "test_held_extras", "test_trip_runs", "test_export_import", "test_versions", "test_typing_speed", "test_palette", "test_own_trip", "test_backwards", "test_award_badges", "test_card_maps", "test_garage_room", "test_saved_postcard", "test_trip_page", "test_settings_checkup", "test_autostart_files", "test_volume_setting", "test_photos", "test_scrapbook", "test_weekly", "test_decor", "test_odometer", "test_companions", "test_radio", "test_fishing", "test_night_sky", "test_names", "test_gift_shop", "test_every_item_obtainable", "test_buddy_look",
 	]:
 		_test = test
 		var started := Time.get_ticks_msec()
@@ -508,8 +508,11 @@ func test_every_item_obtainable() -> void:
 	for slot in Catalog.SLOTS:
 		for item in Catalog.SLOTS[slot]:
 			if not item.get("free", false):
-				check(given.has(item.id) or not Catalog.achievement_for(item.id).is_empty(),
-						"%s can be won at a stop or for an achievement" % item.id)
+				check(given.has(item.id) or not Catalog.achievement_for(item.id).is_empty()
+						or not GiftShop.for_paint(item.id).is_empty(),
+						"%s can be won at a stop or for an achievement, or bought" % item.id)
+				check(not (given.has(item.id) and not GiftShop.for_paint(item.id).is_empty()),
+						"%s isn't both won and sold" % item.id)
 
 
 func test_every_trip_is_sound() -> void:
@@ -672,6 +675,11 @@ func test_garage_filter() -> void:
 	check(garage.filter_match(feet, "walks", 0), "search by description")
 	check(garage.filter_match(airboat, "", gulf) and not garage.filter_match(feet, "", gulf), "one trip's items")
 	check(garage.filter_match(feet, "", 3) and not garage.filter_match(airboat, "", 3), "items to start with")
+	var neon := Catalog.find_any("paint_neonmotel")
+	var shops := options.size() - 1
+	check(options[shops] == "Gift shops", "a Show choice for the gift shops")
+	check(garage.filter_match(neon, "", shops) and not garage.filter_match(airboat, "", shops), "the gift shops' paints")
+	check(not garage.filter_match(neon, "", 3) and garage.filter_match(neon, "route 66", 0), "sold on a trip, not given")
 
 
 func test_travel_map() -> void:
@@ -2128,6 +2136,72 @@ func test_night_sky() -> void:
 	check(loaded.sky_log.size() == 5 and loaded.stats.wishes == 1, "the sky log and wishes are saved")
 	state.free()
 	loaded.free()
+
+
+func test_gift_shop() -> void:
+	var trips := {}
+	for shop in GiftShop.SHOPS:
+		check(not Route.find_trip(shop[0]).is_empty(), "the %s shop is on a trip" % shop[0])
+		check(not trips.has(shop[0]), "one shop for %s" % shop[0])
+		trips[shop[0]] = true
+		var paint := Catalog.find("paint", shop[1])
+		check(not paint.is_empty(), "%s is a paint" % shop[1])
+		check(Catalog.paint_moves(paint.get("color", "")), "%s has a finish" % shop[1])
+	check(trips.size() == Route.TRIPS.size(), "every trip has a gift shop (%d of %d)" % [trips.size(), Route.TRIPS.size()])
+	check(GiftShop.items().size() == GiftShop.SHOPS.size() * 2, "a pennant and a paint in each")
+	# The finishes.
+	var shift_a := Catalog.paint_now("shift:ff0000:0000ff", 0.0)
+	var shift_b := Catalog.paint_now("shift:ff0000:0000ff", PI / 0.6)
+	check(shift_a.is_equal_approx(Color("ff0000").lerp(Color("0000ff"), 0.5)), "a shift starts halfway")
+	check(shift_b.is_equal_approx(Color("ff0000").lerp(Color("0000ff"), 0.5)) and Catalog.paint_now("shift:ff0000:0000ff", PI / 1.2).b > 0.99,
+			"and turns all the way")
+	check(Catalog.paint_now("glow:40a040", 0.0, 1.0).v > Catalog.paint_now("glow:40a040", 0.0, 0.0).v, "glow paint glows at night")
+	var glints := 0
+	for k in 200:
+		if Catalog.paint_now("flake:808080", k * 0.05).v > 0.6:
+			glints += 1
+	check(glints > 0 and glints < 60, "metal flake glints now and then (%d of 200)" % glints)
+	check(Catalog.paint_now("2f8a5a", 3.0) == Color("2f8a5a") and not Catalog.paint_moves("2f8a5a"), "plain paint stays put")
+	check(Catalog.paint_moves("rainbow"), "the rainbow moves")
+	# Road Cash.
+	_cleanup()
+	var state := fresh()
+	check(state.road_cash == 0, "no cash to start")
+	state.add_feet(Route.FEET_PER_MILE * 2 + Route.FEET_PER_MILE / 2)
+	check(state.road_cash == 2, "$1 a mile: %d" % state.road_cash)
+	state.add_feet(Route.FEET_PER_MILE / 2)
+	check(state.road_cash == 3, "the part miles add up")
+	var first: String = Route.TRIPS[0].id
+	var other: String = Route.TRIPS[5].id
+	check(state.shop_open(first) and not state.shop_open(other), "only the trip you're on has its shop open")
+	var pennant := "pennant_" + first
+	check(state.cant_buy(pennant) == "$%d more Road Cash" % (GiftShop.PENNANT_PRICE - 3), "not enough cash")
+	check(not state.buy_gift(pennant) and state.road_cash == 3, "and nothing bought")
+	state.road_cash = 500
+	var feet_before: int = state.feet
+	var bought := []
+	state.gift_bought.connect(func(item): bought.append(item.id))
+	check(state.buy_gift(pennant), "bought a pennant")
+	check(state.road_cash == 500 - GiftShop.PENNANT_PRICE and state.feet == feet_before, "paid in cash, not miles")
+	check(not state.buy_gift(pennant), "a pennant's bought once")
+	check(state.pennants_hung() == [first], "it hangs on the beam")
+	var paint_id: String = GiftShop.SHOPS.filter(func(s): return s[0] == first)[0][1]
+	check(not state.owns(paint_id) and state.unlock_hint(paint_id).begins_with("From the gift shop on"), "where a shop paint comes from")
+	check(state.buy_gift(paint_id) and state.owns(paint_id), "a bought paint goes in the garage")
+	var other_paint: String = GiftShop.SHOPS.filter(func(s): return s[0] == other)[0][1]
+	check(state.cant_buy(other_paint).begins_with("Drive ") and not state.buy_gift(other_paint), "closed shops sell nothing")
+	state.trips_done[other] = 1
+	check(state.buy_gift("pennant_" + other), "a trip you've driven has its shop open")
+	check(state.pennants_hung() == [first, other] or state.pennants_hung() == [other, first], "two pennants")
+	check(bought.size() == 3, "each sale is told")
+	check(state.stat_value("gifts") == 3, "gifts counted")
+	state.add_feet(Route.FEET_PER_MILE / 4)
+	var cash: int = state.road_cash
+	state.save_game()
+	var loaded := fresh()
+	loaded.load_game()
+	check(loaded.road_cash == cash and loaded.cash_feet == state.cash_feet and loaded.gifts.size() == 3, "the shop's saved")
+	_cleanup()
 
 
 func test_names() -> void:

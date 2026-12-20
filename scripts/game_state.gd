@@ -59,6 +59,8 @@ signal name_changed(who: String)
 signal wish_made(text: String)
 ## Something new in the night sky log (NightSky.sky_entries()).
 signal sky_seen(entry: String)
+## Something was bought from a trip's gift shop (GiftShop.items() entry).
+signal gift_bought(item: Dictionary)
 ## A typing challenge (Challenges) started, and how it ended (see
 ## last_practice for whether it was a practice run).
 signal challenge_started(id: String)
@@ -181,6 +183,14 @@ const NAME_LENGTH := 20
 var fish_caught := {}
 ## The night sky log (NightSky.sky_entries()): entry -> the day first seen.
 var sky_log := {}
+## Road Cash, for the gift shops: $1 for every mile driven. cash_feet is the
+## part of a mile not yet paid.
+var road_cash := 0
+var cash_feet := 0
+## What you've bought from the gift shops: GiftShop item id -> the day.
+var gifts := {}
+## Road Cash to start an old save with, from the miles it had already driven.
+const WELCOME_CASH := 150
 ## The typing challenge on now (Challenges): {id, ends, done, last_key}, or empty.
 var challenge := {}
 ## Whether the challenge that ended last was a practice run (start_practice).
@@ -699,6 +709,10 @@ func add_feet(amount: int) -> void:
 		feet_today_day = day
 		feet_today = 0
 	feet_today += amount
+	cash_feet += amount
+	if cash_feet >= Route.FEET_PER_MILE:
+		road_cash += cash_feet / Route.FEET_PER_MILE
+		cash_feet %= Route.FEET_PER_MILE
 	_dirty = true
 	var entry := _log_day(day, feet - amount)
 	_with_companion(amount)
@@ -1355,6 +1369,9 @@ func unlock_hint(id: String) -> String:
 	var ach := Catalog.achievement_for(id)
 	if not ach.is_empty():
 		return "Achievement: %s" % ach.name
+	var shop := GiftShop.for_paint(id)
+	if not shop.is_empty():
+		return "From the gift shop on %s ($%d)" % [Route.find_trip(shop.trip).name, shop.price]
 	return ""
 
 
@@ -1418,10 +1435,7 @@ func speed_multiplier() -> float:
 
 ## The equipped paint colour; the rainbow paint shifts over time.
 func paint_color(time: float) -> Color:
-	var color: String = equipped("paint").color
-	if color == "rainbow":
-		return Color.from_hsv(fmod(time * 0.15, 1.0), 0.65, 0.95)
-	return Color(color)
+	return Catalog.paint_now(equipped("paint").color, time, Scenery.darkness(Scenery.hour()))
 
 
 func _unlock(id: String, announce := true) -> void:
@@ -1537,6 +1551,53 @@ func land_fish(fish_id: String, inches: int) -> Dictionary:
 	return {first = first, record = record}
 
 
+## Whether a trip's gift shop is open to you: on the trip you're driving, and
+## on any trip you've driven before.
+func shop_open(trip: String) -> bool:
+	return trip == trip_id or trips_done.get(trip, 0) > 0 or trip_runs.any(func(run): return run.trip == trip)
+
+
+## Why a gift can't be bought, or "" if it can.
+func cant_buy(id: String) -> String:
+	var item := GiftShop.find(id)
+	if item.is_empty():
+		return "Not for sale"
+	if gifts.has(id):
+		return "Bought"
+	if not shop_open(item.trip):
+		return "Drive %s to visit this shop" % Route.find_trip(item.trip).name
+	if road_cash < item.price:
+		return "$%d more Road Cash" % (item.price - road_cash)
+	return ""
+
+
+## Buys something from a gift shop: pays for it, and a paint goes in the
+## garage. Returns whether it was bought.
+func buy_gift(id: String) -> bool:
+	if cant_buy(id) != "":
+		return false
+	var item := GiftShop.find(id)
+	road_cash -= item.price
+	gifts[id] = today()
+	if item.kind == "paint":
+		_unlock(id)
+	_dirty = true
+	gift_bought.emit(item)
+	if item.kind == "pennant":
+		decor_changed.emit()
+	_check_achievements()
+	return true
+
+
+## The trips whose pennants you've bought, in trip order.
+func pennants_hung() -> Array:
+	var out := []
+	for trip in Route.TRIPS:
+		if gifts.has("pennant_" + trip.id):
+			out.append(trip.id)
+	return out
+
+
 ## A wish on a shooting star: the next NightSky.WISH_KEYS keys go twice as
 ## far. During a meteor shower, it goes in the night sky log.
 func make_wish() -> String:
@@ -1610,6 +1671,8 @@ func stat_value(stat: String) -> int:
 			return souvenirs_found().size()
 		"fish":
 			return fish_caught.size()
+		"gifts":
+			return gifts.size()
 		"wishes":
 			return stats.wishes
 		"sky":
@@ -1727,6 +1790,9 @@ func save_game() -> void:
 		new_year_cheered = new_year_cheered,
 		dishes = dishes,
 		fish_caught = fish_caught,
+		road_cash = road_cash,
+		cash_feet = cash_feet,
+		gifts = gifts,
 		sky_log = sky_log,
 		buddy_name = buddy_name,
 		your_name = your_name,
@@ -2032,6 +2098,16 @@ func load_game() -> void:
 			if had is Dictionary and not Fishing.find(str(id)).is_empty():
 				fish_caught[str(id)] = {day = str(had.get("day", "")), times = maxi(1, int(had.get("times", 1))),
 						best = maxi(1, int(had.get("best", 1)))}
+	if data.has("road_cash"):
+		road_cash = maxi(0, int(data.road_cash))
+		cash_feet = clampi(int(data.get("cash_feet", 0)), 0, Route.FEET_PER_MILE - 1)
+	else:
+		road_cash = mini(feet / Route.FEET_PER_MILE, WELCOME_CASH)
+	var saved_gifts = data.get("gifts", {})
+	if saved_gifts is Dictionary:
+		for id in saved_gifts:
+			if not GiftShop.find(str(id)).is_empty():
+				gifts[str(id)] = str(saved_gifts[id])
 	var saved_sky = data.get("sky_log", {})
 	if saved_sky is Dictionary:
 		var entries := NightSky.sky_entries()

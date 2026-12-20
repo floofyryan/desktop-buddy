@@ -204,7 +204,8 @@ const EXTRAS := [
 	{id = "extra_passport", name = "Passport", texture = "res://art/extra_passport.png", hold = "up"},
 ]
 
-## Paint applies to whichever vehicle you're using. "rainbow" cycles colours.
+## Paint applies to whichever vehicle you're using. "rainbow" cycles colours;
+## the gift shops' paints have finishes (see paint_now).
 const PAINTS := [
 	{id = "paint_red", name = "Cherry Red", free = true, color = "d8343b"},
 	{id = "paint_blue", name = "Ocean Blue", color = "3b6fd8"},
@@ -332,6 +333,27 @@ const PAINTS := [
 	{id = "paint_enchanted", name = "Enchanted Pink", color = "d99a8c"},
 	{id = "paint_starparty", name = "Star Party", color = "1c2450"},
 	{id = "paint_bassboat", name = "Bass Boat Green", color = "2f8a5a"},
+	# The gift shops' paints, with their special finishes (GiftShop.SHOPS).
+	{id = "paint_neonmotel", name = "Neon Motel", color = "shift:ff4a8a:3ad8e0"},
+	{id = "paint_abalone", name = "Abalone", color = "pearl:8fc8c0"},
+	{id = "paint_brass", name = "Riverboat Brass", color = "flake:c8a040"},
+	{id = "paint_chrome", name = "Chrome Bumper", color = "flake:c4c9d2"},
+	{id = "paint_firefly", name = "Firefly", color = "glow:c8e85a"},
+	{id = "paint_nacre", name = "Mother of Pearl", color = "pearl:f0e2dc"},
+	{id = "paint_desertheat", name = "Desert Heat", color = "shift:e0582e:f0b040"},
+	{id = "paint_foliage", name = "Fall Foliage", color = "shift:d43c28:e8a030"},
+	{id = "paint_panning", name = "Pay Dirt", color = "flake:dcae2c"},
+	{id = "paint_lavaflow", name = "Lava Flow", color = "glow:e4502a"},
+	{id = "paint_bluebonnet", name = "Bluebonnet Pearl", color = "pearl:5a78d8"},
+	{id = "paint_lighthouse", name = "Lighthouse Lamp", color = "glow:f0dc48"},
+	{id = "paint_twilight", name = "Prairie Twilight", color = "shift:e8a070:6a5aa8"},
+	{id = "paint_geyserbasin", name = "Geyser Basin", color = "shift:2fb4c8:e8b440"},
+	{id = "paint_biolume", name = "Bioluminescence", color = "glow:42dccb"},
+	{id = "paint_timessquare", name = "Times Square", color = "shift:ff3a6a:ffcc33"},
+	{id = "paint_dancinglights", name = "Dancing Lights", color = "shift:36dc86:a04ae0"},
+	{id = "paint_hibiscus", name = "Hibiscus Pearl", color = "pearl:e4567a"},
+	{id = "paint_icepearl", name = "Ice Pearl", color = "pearl:bde6f2"},
+	{id = "paint_graniteflake", name = "Granite Flake", color = "flake:a6a69c"},
 	{id = "paint_stardust", name = "Stardust", color = "c9b8f0"},
 	{id = "paint_marfa", name = "Marfa Lights", color = "eed26a"},
 	{id = "paint_desertsky", name = "Desert Sky", color = "7fb6e2"},
@@ -642,6 +664,8 @@ const ACHIEVEMENTS := [
 	{id = "wishes_25", name = "Starry-Eyed", desc = "Make 25 wishes on shooting stars", stat = "wishes", goal = 25, item = "paint_stardust"},
 	{id = "sky_5", name = "Stargazer", desc = "See 5 things for the Night sky log: meteor showers, full moons, the northern lights", stat = "sky", goal = 5, feet = 10000},
 	{id = "sky_all", name = "Every Night Sky", desc = "Fill the whole Night sky log", stat = "sky", goal = -1, feet = 100000},
+	{id = "gifts_1", name = "Souvenir Shopper", desc = "Buy something from a gift shop (in the Collection, or Gift shop under the garage)", stat = "gifts", goal = 1, feet = 1000},
+	{id = "gifts_all", name = "Bought the Whole Store", desc = "Buy everything from every trip's gift shop", stat = "gifts", goal = -1, feet = 100000},
 	{id = "all_vehicles", name = "Full Garage", desc = "Own every vehicle", stat = "vehicles_owned", goal = -1, item = "suit_royal"},
 ]
 
@@ -685,6 +709,42 @@ const DEFAULT_LOADOUT := {
 	"decal": "decal_none",
 	"pet": "pet_none",
 }
+
+
+## A paint's colour at `time` (seconds) with `darkness` outside (0 day, 1
+## night). Besides a plain hex colour: "rainbow" cycles through the colours,
+## "shift:a:b" slowly turns from one colour to the other and back,
+## "pearl:c" shimmers, "flake:c" glints now and then like metal flake, and
+## "glow:c" grows brighter after dark.
+static func paint_now(color: String, time: float, darkness := 0.0) -> Color:
+	if color == "rainbow":
+		return Color.from_hsv(fmod(time * 0.15, 1.0), 0.65, 0.95)
+	var parts := color.split(":")
+	if parts.size() < 2:
+		return Color(color)
+	var base := Color(parts[1])
+	match parts[0]:
+		"shift":
+			return base.lerp(Color(parts[2]) if parts.size() > 2 else base, 0.5 + 0.5 * sin(time * 0.6))
+		"pearl":
+			var shimmer := 0.5 + 0.5 * sin(time * 1.3)
+			return Color.from_hsv(fposmod(base.h + 0.04 * (shimmer - 0.5), 1.0), base.s * (0.85 + 0.15 * shimmer),
+					minf(1.0, base.v * 1.04 + 0.04 * shimmer))
+		"flake":
+			return base.lightened(0.3 * pow(maxf(0.0, sin(time * 2.7)), 14.0))
+		"glow":
+			return base.darkened(0.15 * (1.0 - darkness)).lightened(0.35 * darkness * (0.9 + 0.1 * sin(time * 3.0)))
+	return base
+
+
+## A paint's colour standing still, for its swatch.
+static func paint_swatch(color: String) -> Color:
+	return paint_now(color, PI / 2.0 / 0.6, 0.0) if color.begins_with("shift:") else paint_now(color, 0.0, 0.0)
+
+
+## Whether a paint changes as you look at it.
+static func paint_moves(color: String) -> bool:
+	return color == "rainbow" or ":" in color
 
 
 static func find(slot: String, id: String) -> Dictionary:
@@ -744,6 +804,8 @@ static func goal_of(achievement: Dictionary) -> int:
 			return Souvenirs.reachable().size()
 		"fish":
 			return Fishing.FISH.size()
+		"gifts":
+			return GiftShop.items().size()
 		"sky":
 			return NightSky.sky_entries().size()
 		"roads":

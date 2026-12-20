@@ -397,7 +397,8 @@ const BANK_EARTH := Color("7a5a3f")
 const BANK_STONE := Color("a39a8c")
 
 ## On holidays, some props by the road are swapped for one of these.
-const HOLIDAY_PROPS := {winter = "snowman", halloween = "pumpkin", fourth = "flag"}
+const HOLIDAY_PROPS := {winter = "snowman", halloween = "pumpkin", fourth = "flag", valentine = "heart_sign",
+		stpatricks = "pot_of_gold", thanksgiving = "cornshock", birthday = "balloons"}
 ## Where it's too warm in December for a snowman by the road.
 const NO_SNOWMEN := ["gulf", "everglades", "keys", "northshore", "rainforest", "hanacoast", "coast", "pacific", "desert",
 		"chihuahuan", "transpecos", "lowcountry", "deathvalley"]
@@ -475,7 +476,49 @@ static func date_now() -> Dictionary:
 ## (snowmen, and string lights on the trees, fences and cabins), "halloween"
 ## for the last two weeks of October (pumpkins that glow after dark) and
 ## "fourth" around the Fourth of July (flags, and fireworks at night).
+## Your buddy's birthday: the first day you typed ("YYYY-MM-DD", set by
+## GameState), or "". From a year on, that day is a holiday of its own.
+static var birthday := ""
+
+
+## Whether `date` is your buddy's birthday (a year or more on).
+static func is_birthday(date: Dictionary) -> bool:
+	if birthday.length() < 10:
+		return false
+	var first := birthday.split("-")
+	return int(first[1]) == date.month and int(first[2]) == date.day and date.get("year", 0) > int(first[0])
+
+
+## How many years your buddy's been on the road with you on `date` (0 before
+## the first birthday).
+static func birthday_years(date: Dictionary) -> int:
+	if birthday.length() < 10:
+		return 0
+	var first := birthday.split("-")
+	var years: int = date.get("year", 0) - int(first[0])
+	if date.month < int(first[1]) or date.month == int(first[1]) and date.day < int(first[2]):
+		years -= 1
+	return maxi(0, years)
+
+
+## The day of Thanksgiving in `year` (the fourth Thursday of November).
+static func thanksgiving_day(year: int) -> int:
+	var first: int = Time.get_datetime_dict_from_unix_time(
+			Time.get_unix_time_from_datetime_dict({year = year, month = 11, day = 1, hour = 12})).weekday
+	return 1 + (4 - first + 7) % 7 + 21
+
+
 static func holiday(date: Dictionary) -> String:
+	if is_birthday(date):
+		return "birthday"
+	if date.month == 2 and date.day >= 10 and date.day <= 14:
+		return "valentine"
+	if date.month == 3 and date.day >= 14 and date.day <= 17:
+		return "stpatricks"
+	if date.month == 11:
+		var thursday := thanksgiving_day(date.get("year", 2026))
+		if date.day >= thursday - 3 and date.day <= thursday + 3:
+			return "thanksgiving"
 	if date.month == 12 and date.day >= 15 or date.month == 1 and date.day == 1:
 		return "winter"
 	if date.month == 10 and date.day >= 18:
@@ -487,12 +530,20 @@ static func holiday(date: Dictionary) -> String:
 
 ## What the buddy says on a holiday (the day itself first), or "".
 static func holiday_greeting(date: Dictionary) -> String:
+	if is_birthday(date):
+		var years := birthday_years(date)
+		return "It's my birthday! %s on the road together!" % ("A whole year" if years == 1 else "%d years" % years)
 	var special := {"12-24": "Merry Christmas Eve!", "12-25": "Merry Christmas!", "12-31": "Happy New Year's Eve!",
-			"1-1": "Happy New Year!", "10-31": "Happy Halloween! Boo!", "7-4": "Happy Fourth of July!"}
+			"1-1": "Happy New Year!", "10-31": "Happy Halloween! Boo!", "7-4": "Happy Fourth of July!",
+			"2-14": "Happy Valentine's Day!", "3-17": "Happy St. Patrick's Day!"}
 	var key := "%d-%d" % [date.month, date.day]
 	if special.has(key):
 		return special[key]
-	return {winter = "Happy holidays!", halloween = "Boo! Spooky season!", fourth = "Happy Fourth!"}.get(holiday(date), "")
+	if date.month == 11 and date.day == thanksgiving_day(date.get("year", 2026)):
+		return "Happy Thanksgiving!"
+	return {winter = "Happy holidays!", halloween = "Boo! Spooky season!", fourth = "Happy Fourth!",
+			valentine = "Love is in the air!", stpatricks = "Top o' the morning!", thanksgiving = "Happy Thanksgiving week!"
+			}.get(holiday(date), "")
 
 
 ## The minutes to midnight on New Year's Eve when your buddy says how long
@@ -529,6 +580,13 @@ const HOLIDAY_CHATTER := {
 	halloween = ["Boo!", "Trick or treat!", "Spooky pumpkins out tonight.", "I'm not scared. Much.",
 			"Did that pumpkin just grin at me?"],
 	fourth = ["Happy Fourth!", "Wait for the fireworks!", "Red, white and blue!", "Who brought the sparklers?"],
+	valentine = ["Roses are red, roads are long...", "Be my Valentine?", "I heart road trips.", "Who sent all these hearts?"],
+	stpatricks = ["Wear something green!", "I'm looking for the end of the rainbow.", "Feeling lucky!",
+			"Is that a pot of gold?"],
+	thanksgiving = ["I'm thankful for you!", "Save me some pie!", "Gobble gobble!", "Who's carving?",
+			"Is it time for leftovers yet?"],
+	birthday = ["It's my birthday!", "Is that cake I smell?", "Thanks for all the miles!", "Make a wish!",
+			"Another year on the road!"],
 }
 
 
@@ -552,6 +610,17 @@ static func holiday_banner(date: Dictionary) -> Array:
 			return ["Spooky season!", "Pumpkins by the road until Halloween. They glow after dark."]
 		"fourth":
 			return ["Happy Fourth!", "Flags along the road, and fireworks at night."]
+		"valentine":
+			return ["Happy Valentine's!", "Hearts by the road and along the garage beam until the 14th."]
+		"stpatricks":
+			return ["Happy St. Patrick's!", "Pots of gold at the ends of little rainbows by the road until the 17th."]
+		"thanksgiving":
+			return ["Happy Thanksgiving!", "Corn shocks and pumpkins by the road all Thanksgiving week."]
+		"birthday":
+			var years := birthday_years(date)
+			return ["Happy birthday, %s!" % GameState.buddy_called("buddy"),
+					"%s on the road together today. Balloons by the road, and a present: %s bonus feet." % [
+					"One year" if years == 1 else "%d years" % years, Fmt.with_commas(GameState.BIRTHDAY_FEET)]]
 	return []
 
 

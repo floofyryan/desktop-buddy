@@ -25,7 +25,7 @@ func _initialize() -> void:
 		"test_choose_next_trip", "test_long_jump_over_trips", "test_migrate_old_save", "test_remap_after_miles_change", "test_save_round_trip",
 		"test_backup_recovery", "test_rewards_from_earlier_stops", "test_daily_goal_once_a_day",
 		"test_roadside_event", "test_every_trip_is_sound", "test_weather", "test_holidays", "test_year_review",
-		"test_see_the_usa_needs_every_trip", "test_garage_filter", "test_travel_map", "test_states", "test_passport", "test_camp", "test_road_signs", "test_stop_card", "test_change_trip", "test_journal", "test_key_calendar", "test_roads_and_towns", "test_town_signs", "test_award_order", "test_souvenirs", "test_terrain", "test_catalog_unique", "test_held_extras", "test_trip_runs", "test_export_import", "test_versions", "test_typing_speed", "test_palette", "test_own_trip", "test_backwards", "test_award_badges", "test_card_maps", "test_garage_room", "test_saved_postcard", "test_trip_page", "test_settings_checkup", "test_autostart_files", "test_volume_setting", "test_photos", "test_scrapbook", "test_weekly", "test_decor", "test_odometer", "test_companions", "test_radio", "test_fishing", "test_night_sky", "test_names", "test_gift_shop", "test_plates", "test_mishaps", "test_every_item_obtainable", "test_buddy_look",
+		"test_see_the_usa_needs_every_trip", "test_garage_filter", "test_travel_map", "test_states", "test_passport", "test_camp", "test_road_signs", "test_stop_card", "test_change_trip", "test_journal", "test_key_calendar", "test_roads_and_towns", "test_town_signs", "test_award_order", "test_souvenirs", "test_terrain", "test_catalog_unique", "test_held_extras", "test_trip_runs", "test_export_import", "test_versions", "test_typing_speed", "test_palette", "test_own_trip", "test_backwards", "test_award_badges", "test_card_maps", "test_garage_room", "test_saved_postcard", "test_trip_page", "test_settings_checkup", "test_autostart_files", "test_volume_setting", "test_photos", "test_scrapbook", "test_weekly", "test_decor", "test_odometer", "test_companions", "test_radio", "test_fishing", "test_night_sky", "test_names", "test_gift_shop", "test_plates", "test_mishaps", "test_birthday", "test_every_item_obtainable", "test_buddy_look",
 	]:
 		_test = test
 		var started := Time.get_ticks_msec()
@@ -582,6 +582,24 @@ func test_holidays() -> void:
 	check(on.call(12, 14) == "" and on.call(1, 2) == "", "not before or after")
 	check(on.call(10, 31) == "halloween" and on.call(10, 1) == "", "Halloween")
 	check(on.call(7, 4) == "fourth" and on.call(7, 6) == "", "the Fourth")
+	check(on.call(2, 14) == "valentine" and on.call(2, 10) == "valentine" and on.call(2, 15) == "", "Valentine's")
+	check(on.call(3, 17) == "stpatricks" and on.call(3, 13) == "", "St. Patrick's")
+	check(scenery.thanksgiving_day(2026) == 26 and scenery.thanksgiving_day(2025) == 27
+			and scenery.thanksgiving_day(2024) == 28, "Thanksgiving is the fourth Thursday")
+	check(on.call(11, 26) == "thanksgiving" and on.call(11, 23) == "thanksgiving" and on.call(11, 29) == "thanksgiving"
+			and on.call(11, 22) == "" and on.call(11, 30) == "", "Thanksgiving week")
+	var greet_day := func(month, day): return scenery.holiday_greeting({year = 2026, month = month, day = day})
+	check(greet_day.call(11, 26) == "Happy Thanksgiving!" and greet_day.call(2, 14) == "Happy Valentine's Day!"
+			and greet_day.call(3, 17) == "Happy St. Patrick's Day!", "the new holidays' days")
+	# Your buddy's birthday: from a year after the first day you typed.
+	scenery.birthday = "2025-06-12"
+	check(on.call(6, 12) == "birthday" and scenery.holiday({year = 2025, month = 6, day = 12}) == "", "a birthday, a year on")
+	check(scenery.birthday_years({year = 2027, month = 6, day = 12}) == 2
+			and scenery.birthday_years({year = 2027, month = 6, day = 11}) == 1, "years on the road")
+	check(greet_day.call(6, 12).begins_with("It's my birthday! A whole year"), "the birthday greeting")
+	check(scenery.holiday_banner({year = 2026, month = 6, day = 12}).size() == 2, "a birthday banner")
+	scenery.birthday = ""
+	check(on.call(6, 12) == "", "no birthday till you've typed")
 	for holiday in scenery.HOLIDAY_PROPS:
 		var prop: String = scenery.HOLIDAY_PROPS[holiday]
 		check(ResourceLoader.exists("res://art/scenery/%s.png" % prop), "%s art" % prop)
@@ -592,7 +610,10 @@ func test_holidays() -> void:
 	check(greet.call(3, 3) == "" and scenery.holiday_banner({year = 2026, month = 3, day = 3}).is_empty(), "no holiday")
 	for holiday in scenery.HOLIDAY_PROPS:
 		check(scenery.HOLIDAY_CHATTER.has(holiday), "chatter for %s" % holiday)
-		var on_day: Array = {winter = [12, 20], halloween = [10, 20], fourth = [7, 4]}[holiday]
+		if holiday == "birthday":
+			continue
+		var on_day: Array = {winter = [12, 20], halloween = [10, 20], fourth = [7, 4], valentine = [2, 12],
+				stpatricks = [3, 16], thanksgiving = [11, 26]}[holiday]
 		check(scenery.holiday_banner({year = 2026, month = on_day[0], day = on_day[1]}).size() == 2, "banner for %s" % holiday)
 	# New Year's Eve: the countdown, and the first hour of the new year.
 	var eve := {year = 2026, month = 12, day = 31}
@@ -2136,6 +2157,32 @@ func test_night_sky() -> void:
 	check(loaded.sky_log.size() == 5 and loaded.stats.wishes == 1, "the sky log and wishes are saved")
 	state.free()
 	loaded.free()
+
+
+func test_birthday() -> void:
+	var scenery: GDScript = load("res://scripts/scenery.gd")
+	_cleanup()
+	var state := fresh()
+	state.first_day = ""
+	state.settings.paused = false
+	state.add_keys(5)
+	check(state.first_day == state.today() and scenery.birthday == state.today(), "the first day you type is the birthday")
+	state.save_game()
+	var loaded := fresh()
+	loaded.load_game()
+	check(loaded.first_day == state.first_day, "the birthday is saved")
+	# On the day, a present once a year.
+	var now: Dictionary = scenery.date_now()
+	loaded.first_day = "%d-%02d-%02d" % [now.year - 2, now.month, now.day]
+	scenery.birthday = loaded.first_day
+	var feet: int = loaded.feet
+	check(loaded.birthday_present() == loaded.BIRTHDAY_FEET and loaded.feet == feet + loaded.BIRTHDAY_FEET, "a birthday present")
+	check(loaded.birthday_present() == 0, "once a year")
+	check(scenery.holiday(now) == "birthday", "and it's a holiday")
+	scenery.birthday = ""
+	state.free()
+	loaded.free()
+	_cleanup()
 
 
 func test_mishaps() -> void:

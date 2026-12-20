@@ -215,6 +215,11 @@ var _keys_to_works := randi_range(WORKS_GAP.x, WORKS_GAP.y)
 ## The mishap being fixed (Mishaps): {id, left (keys to go), held (feet the
 ## keys typed while fixing it would have gone), day}, or empty.
 var mishap := {}
+## The first day you typed: your buddy's birthday (see Scenery.birthday).
+var first_day := ""
+## The last year your buddy had their birthday present.
+var birthday_year := 0
+const BIRTHDAY_FEET := 2000
 ## Mishaps fixed: kind id -> how many times.
 var fixes := {}
 var _keys_to_mishap := randi_range(Mishaps.GAP.x, Mishaps.GAP.y)
@@ -312,6 +317,9 @@ func add_keys(count: int) -> void:
 	_checks_held = true
 	total_keys += count
 	var day := today()
+	if first_day == "":
+		first_day = day
+		Scenery.birthday = day
 	history[day] = history.get(day, 0) + count
 	var month := _month(day)
 	month.keys += count
@@ -1633,6 +1641,30 @@ func make_wish() -> String:
 	return text
 
 
+## The days in a save's trip log and trip runs, for its first day.
+static func trip_log_days(data: Dictionary) -> Array:
+	var days := []
+	if data.get("trip_log") is Dictionary:
+		days.append_array((data.trip_log as Dictionary).keys())
+	if data.get("trip_runs") is Array:
+		for run in data.trip_runs:
+			if run is Dictionary and str(run.get("began", "")) != "":
+				days.append(str(run.began))
+	return days
+
+
+## Your buddy's birthday present, once a year on the day: bonus feet. Returns
+## the feet given (0 if it's not the day, or they've had it).
+func birthday_present() -> int:
+	var date := Scenery.date_now()
+	if not Scenery.is_birthday(date) or birthday_year == int(date.year):
+		return 0
+	birthday_year = int(date.year)
+	_dirty = true
+	add_feet(BIRTHDAY_FEET)
+	return BIRTHDAY_FEET
+
+
 ## Counts keys towards the next mishap, and starts one when it's due (if
 ## they're on, nothing else is going on, and there haven't been too many
 ## today).
@@ -1899,6 +1931,8 @@ func save_game() -> void:
 		gifts = gifts,
 		plates = plates,
 		mishap = mishap,
+		first_day = first_day,
+		birthday_year = birthday_year,
 		fixes = fixes,
 		sky_log = sky_log,
 		buddy_name = buddy_name,
@@ -2096,6 +2130,15 @@ func load_game() -> void:
 	for day in saved_history:
 		if day >= oldest:
 			history[day] = int(saved_history[day])
+	first_day = str(data.get("first_day", ""))
+	if first_day.length() != 10:
+		# Older saves: the earliest day there's a record of.
+		first_day = ""
+		for day in saved_history.keys() + trip_log_days(data):
+			if str(day).length() == 10 and (first_day == "" or str(day) < first_day):
+				first_day = str(day)
+	Scenery.birthday = first_day
+	birthday_year = int(data.get("birthday_year", 0))
 
 	var saved_typing = data.get("typing", {})
 	if saved_typing is Dictionary:

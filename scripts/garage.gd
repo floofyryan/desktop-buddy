@@ -184,7 +184,8 @@ var _holiday_banner: PanelContainer
 var _holiday_title: Label
 var _holiday_text: Label
 ## The banner's colour for each holiday.
-const HOLIDAY_COLORS := {winter = Color("2f6b4a"), halloween = Color("8a4a1c"), fourth = Color("2c4a8a")}
+const HOLIDAY_COLORS := {winter = Color("2f6b4a"), halloween = Color("8a4a1c"), fourth = Color("2c4a8a"),
+		valentine = Color("a8344e"), stpatricks = Color("2a7a44"), thanksgiving = Color("9a5a1e"), birthday = Color("6a3a9a")}
 
 
 func _init() -> void:

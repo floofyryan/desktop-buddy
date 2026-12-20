@@ -3025,6 +3025,56 @@ func _draw_holiday(holiday: String, hour: float) -> void:
 				draw_colored_polygon(PackedVector2Array([at + Vector2(-9, -2), at + Vector2(9, -2), at + Vector2(0, 14)]),
 						colours[k % colours.size()])
 				k += 1
+		"valentine":
+			var k := 0
+			for at in _garland(TOP + 2.0, 24.0):
+				var c: Color = [Color("e0364e"), Color("f08aa8"), Color("f4f0f0")][k % 3]
+				_draw_heart(at + Vector2(0, 4), 5.0 + (k % 2), c.lerp(Color(0.2, 0.15, 0.3), dark * 0.4))
+				k += 1
+		"stpatricks":
+			var k := 0
+			for at in _garland(TOP + 2.0, 24.0):
+				var c: Color = [Color("2e9a4a"), Color("7ad06a"), Color("e5b030")][k % 3]
+				if k % 3 == 2:
+					draw_circle(at + Vector2(0, 5), 3.5, c)  # a gold coin
+					draw_circle(at + Vector2(0, 5), 2.2, c.lightened(0.3))
+				else:
+					for leaf in 3:
+						var a := -PI / 2.0 + leaf * TAU / 3.0
+						draw_circle(at + Vector2(0, 6) + Vector2(cos(a), sin(a)) * 3.0, 2.8, c.lerp(Color(0.1, 0.2, 0.15), dark * 0.4))
+					draw_line(at + Vector2(0, 7), at + Vector2(1.5, 12), c.darkened(0.3), 1.2)
+				k += 1
+		"thanksgiving":
+			var colours := [Color("c8602a"), Color("8a4a24"), Color("e5a830"), Color("a8342a")]
+			var k := 0
+			for at in _garland(TOP + 2.0, 20.0):
+				draw_colored_polygon(PackedVector2Array([at + Vector2(-8, -2), at + Vector2(8, -2), at + Vector2(0, 13)]),
+						(colours[k % colours.size()] as Color).lerp(Color(0.18, 0.2, 0.32), dark * 0.5))
+				k += 1
+		"birthday":
+			var colours := [Color("e8455a"), Color("f2c230"), Color("4aa8e0"), Color("6ac060"), Color("b06ad8")]
+			var k := 0
+			for at in _garland(TOP + 2.0, 20.0):
+				draw_colored_polygon(PackedVector2Array([at + Vector2(-8, -2), at + Vector2(8, -2), at + Vector2(0, 13)]),
+						colours[k % colours.size()])
+				k += 1
+			# Balloons tied up in both corners, bobbing a little.
+			for corner in [Vector2(14, TOP + 70), Vector2(DESIGN.x - 14, TOP + 70)]:
+				for b in 3:
+					var c: Color = colours[(b + int(corner.x)) % colours.size()]
+					var at: Vector2 = corner + Vector2((b - 1) * 8.0, -26.0 - (b % 2) * 8.0 + sin(_now() * 1.4 + b) * 1.5)
+					draw_line(at + Vector2(0, 7), corner + Vector2(0, 14), Color(0.9, 0.9, 0.95, 0.7), 1.0)
+					draw_circle(at, 6.5, c.darkened(0.25))
+					draw_circle(at, 5.8, c)
+					draw_circle(at + Vector2(-2, -2.5), 1.6, c.lightened(0.45))
+
+
+## A heart with its point at the bottom, `size` across from its middle.
+func _draw_heart(centre: Vector2, size: float, colour: Color) -> void:
+	draw_circle(centre + Vector2(-size * 0.45, -size * 0.2), size * 0.52, colour)
+	draw_circle(centre + Vector2(size * 0.45, -size * 0.2), size * 0.52, colour)
+	draw_colored_polygon(PackedVector2Array([centre + Vector2(-size * 0.95, 0), centre + Vector2(size * 0.95, 0),
+			centre + Vector2(0, size * 1.0)]), colour)
 
 
 ## Where the little Christmas tree stands on the floor by the bench (the

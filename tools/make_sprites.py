@@ -4956,6 +4956,74 @@ def camp_logs():
     return sp
 
 
+def heart_sign():
+    """A yard sign with a big red heart, for Valentine's Day."""
+    sp = prop(16, 24)
+    s = sp.s
+    ground_shadow(sp, 8, 4)
+    sp.fill(s.rect(7.2, 12, 8.8, 24), "wood", mode="vcyl")
+    heart = s.circle(5, 6, 3.6) | s.circle(11, 6, 3.6) | s.poly([(1.6, 7.2), (14.4, 7.2), (8, 14.5)])
+    sp.fill(heart, "red", radius=4)
+    sp.put(s.circle(4.4, 5, 1.1) & heart, RAMPS["red"][4])
+    sp.put(s.circle(11.6, 8.5, 0.6) & heart, RAMPS["pink"][3])
+    return sp
+
+
+def pot_of_gold():
+    """A black pot heaped with gold coins and a little rainbow rising out of
+    it, for St. Patrick's Day."""
+    sp = prop(22, 22)
+    s = sp.s
+    ground_shadow(sp, 11, 6)
+    bands = ["red", "orange", "gold", "green", "blue", "purple"]
+    for i, band in enumerate(bands):
+        r = 10.5 - i * 0.9
+        arc = s.ellipse(18, 15, r, r) & ~s.ellipse(18, 15, r - 0.9, r - 0.9) & s.rect(0, 0, 22, 13) & s.rect(0, 0, 18, 22)
+        sp.put(arc, RAMPS[band][3])
+    pot = s.ellipse(9, 17.5, 5.5, 4.2) & s.rect(0, 14, 22, 22)
+    sp.fill(pot, "black", radius=4)
+    sp.fill(s.rect(3, 13.4, 15, 14.8, r=0.6), "black", mode="hcyl")
+    coins = s.ellipse(9, 13.4, 5, 1.8) & s.rect(0, 11, 22, 13.6)
+    sp.fill(coins, "gold", radius=2)
+    sp.px([(6, 12), (9, 11), (12, 12), (8, 12)], RAMPS["gold"][4])
+    return sp
+
+
+def cornshock():
+    """A shock of dried corn stalks tied round the middle, with a pumpkin
+    and gourds at its foot, for Thanksgiving."""
+    sp = prop(20, 30)
+    s = sp.s
+    ground_shadow(sp, 10, 8)
+    bundle = s.poly([(8.5, 1), (11.5, 1), (12.5, 14), (17, 29), (3, 29), (7.5, 14)])
+    sp.fill(bundle, "tan", mode="vcyl", texture=0.35, seed=321)
+    for x0, x1 in ((9.2, 6), (10, 9.5), (10.8, 13), (9.6, 4.5), (10.4, 15.5)):
+        sp.put(s.line([(x0, 3), (x1, 28)], 0.4) & bundle & ~edge(bundle), RAMPS["tan"][1])
+    for x, y, d in ((8, 6, -1), (12, 9, 1), (7.5, 19, -1), (13.5, 21, 1)):
+        leaf = s.line([(x, y + 3), (x + d * 3.5, y - 0.5)], 1.0)
+        sp.fill(leaf, "tan", mode="flat", bias=0.15)
+    sp.fill(s.rect(6.8, 13.6, 13.2, 15.4), "brown", mode="hcyl")
+    sp.fill(s.ellipse(6, 26.5, 3.6, 3), "orange", radius=3)
+    sp.put(s.rect(5.6, 22.6, 6.6, 24), RAMPS["green"][1])
+    sp.fill(s.ellipse(14, 27.5, 2.4, 2), "gold", radius=2)
+    sp.fill(s.ellipse(17.2, 28, 1.8, 1.6), "green", radius=1)
+    return sp
+
+
+def balloons():
+    """Three balloons tied to a post, for your buddy's birthday."""
+    sp = prop(16, 30)
+    s = sp.s
+    ground_shadow(sp, 8, 3)
+    sp.fill(s.rect(7.2, 20, 8.8, 30), "wood", mode="vcyl")
+    for cx, cy, colour in ((4.5, 6, "red"), (11.5, 5, "blue"), (8, 10.5, "gold")):
+        sp.put(s.line([(cx, cy + 4), (8, 20.5)], 0.35), RAMPS["white"][1])
+        sp.fill(s.ellipse(cx, cy, 3.2, 3.8), colour, radius=3)
+        sp.put(s.poly([(cx - 0.8, cy + 4.4), (cx + 0.8, cy + 4.4), (cx, cy + 3.4)]), RAMPS[colour][1])
+        sp.put(s.circle(cx - 1.1, cy - 1.4, 0.8), RAMPS[colour][4])
+    return sp
+
+
 def save_prop(sp, name):
     """Saves a prop, and beside it <name>_snow.png: snow lying on every top
     edge, two pixels deep, drawn over the prop when it's snowing."""
@@ -6183,6 +6251,7 @@ SCENERY = {
     "birch": birch, "cypress": cypress, "cotton": cotton, "sign_grr": sign_grr,
     "maple": maple, "church": church, "stonewall": stonewall, "sign90": sign90,
     "sign_brp": sign_brp, "cabin": cabin, "snowman": snowman, "pumpkin": pumpkin, "flag": flag,
+    "heart_sign": heart_sign, "pot_of_gold": pot_of_gold, "cornshock": cornshock, "balloons": balloons,
     "sign_mm": sign_mm, "mangrove": mangrove, "umbrella": umbrella, "flamingo": flamingo,
     "marker": marker, "pelican": pelican,
     "arch": arch, "hoodoo": hoodoo, "juniper": juniper, "sage": sage, "sign12": sign12,

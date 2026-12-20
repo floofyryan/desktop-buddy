@@ -272,6 +272,11 @@ func _ready() -> void:
 			say("Past the road works. Open road again!", 3.0))
 	GameState.name_changed.connect(_on_name_changed)
 	GameState.mishap_started.connect(_on_mishap_started)
+	var birthday_check := Timer.new()
+	birthday_check.wait_time = 20.0
+	birthday_check.autostart = true
+	birthday_check.timeout.connect(_check_birthday)
+	add_child(birthday_check)
 	GameState.mishap_fixed.connect(_on_mishap_fixed)
 	GameState.dish_eaten.connect(func(dish: Dictionary, first: bool):
 		get_tree().create_timer(DINER_AFTER).timeout.connect(_on_dish_eaten.bind(dish, first)))
@@ -956,6 +961,23 @@ func _wish_on(star: Dictionary) -> void:
 	for i in 14:
 		_particles.append({pos = head, vel = Vector2.from_angle(TAU * i / 14.0) * randf_range(8, 16), age = 0.0,
 				life = 0.9, color = Color("fff3b0"), size = 0.75, grow = -0.6, gravity = 0.0, front = true, glow = true})
+
+
+# --- Birthday ------------------------------------------------------------------
+
+## On your buddy's birthday, the first time they're awake: a present of
+## bonus feet, and a party.
+func _check_birthday() -> void:
+	if state != State.ACTIVE or not Scenery.is_birthday(Scenery.date_now()):
+		return
+	var feet := GameState.birthday_present()
+	if feet == 0:
+		return
+	_celebrate("%s Here's to the road ahead: +%s ft" % [Scenery.holiday_greeting(Scenery.date_now()),
+			Fmt.with_commas(feet)], "achievement")
+	_speech_time = 6.0
+	for i in 3:
+		get_tree().create_timer(0.4 + i * 0.5).timeout.connect(_firework)
 
 
 # --- Mishaps -------------------------------------------------------------------

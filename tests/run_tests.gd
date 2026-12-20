@@ -25,7 +25,7 @@ func _initialize() -> void:
 		"test_choose_next_trip", "test_long_jump_over_trips", "test_migrate_old_save", "test_remap_after_miles_change", "test_save_round_trip",
 		"test_backup_recovery", "test_rewards_from_earlier_stops", "test_daily_goal_once_a_day",
 		"test_roadside_event", "test_every_trip_is_sound", "test_weather", "test_holidays", "test_year_review",
-		"test_see_the_usa_needs_every_trip", "test_garage_filter", "test_travel_map", "test_states", "test_passport", "test_camp", "test_road_signs", "test_stop_card", "test_change_trip", "test_journal", "test_key_calendar", "test_roads_and_towns", "test_town_signs", "test_award_order", "test_souvenirs", "test_terrain", "test_catalog_unique", "test_held_extras", "test_trip_runs", "test_export_import", "test_versions", "test_typing_speed", "test_palette", "test_own_trip", "test_backwards", "test_award_badges", "test_card_maps", "test_garage_room", "test_saved_postcard", "test_trip_page", "test_settings_checkup", "test_autostart_files", "test_volume_setting", "test_photos", "test_scrapbook", "test_weekly", "test_decor", "test_odometer", "test_companions", "test_radio", "test_fishing", "test_night_sky", "test_names", "test_gift_shop", "test_plates", "test_mishaps", "test_birthday", "test_every_item_obtainable", "test_buddy_look",
+		"test_see_the_usa_needs_every_trip", "test_garage_filter", "test_travel_map", "test_states", "test_passport", "test_camp", "test_road_signs", "test_stop_card", "test_change_trip", "test_journal", "test_key_calendar", "test_roads_and_towns", "test_town_signs", "test_award_order", "test_souvenirs", "test_terrain", "test_catalog_unique", "test_held_extras", "test_trip_runs", "test_export_import", "test_versions", "test_typing_speed", "test_palette", "test_own_trip", "test_backwards", "test_award_badges", "test_card_maps", "test_garage_room", "test_saved_postcard", "test_trip_page", "test_settings_checkup", "test_autostart_files", "test_volume_setting", "test_photos", "test_scrapbook", "test_weekly", "test_decor", "test_odometer", "test_companions", "test_radio", "test_fishing", "test_night_sky", "test_names", "test_gift_shop", "test_plates", "test_mishaps", "test_birthday", "test_letters", "test_every_item_obtainable", "test_buddy_look",
 	]:
 		_test = test
 		var started := Time.get_ticks_msec()
@@ -2159,6 +2159,66 @@ func test_night_sky() -> void:
 	loaded.free()
 
 
+func test_letters() -> void:
+	var context := {you = "Sam", buddy = "Biscuit", place = "Springfield", sight = "", water = "Lake Springfield",
+			weather = "rain", season = "summer", hours = 30.0, pet = "Rex", next_place = "St. Louis", next_miles = 98,
+			holiday = ""}
+	var letter := Letters.write(context, 7)
+	check(letter == Letters.write(context, 7), "the same day writes the same letter")
+	check(letter.begins_with("Dear Sam,") and letter.ends_with("Biscuit"), "to you, from your buddy: %s" % letter)
+	check("Springfield" in letter and "a whole day" in letter, "where and how long")
+	check("Lake Springfield" in letter, "by the water there")
+	check("Rex" in letter and "St. Louis" in letter and "98" in letter, "the companion and the road ahead")
+	check(Letters.WEATHER.rain.any(func(line): return line in letter), "the weather")
+	var different := 0
+	for seed in 20:
+		if Letters.write(context, seed) != letter:
+			different += 1
+	check(different > 12, "letters vary (%d of 20 differ)" % different)
+	var plain := context.duplicate()
+	plain.merge({you = "you", pet = "", water = "", sight = "The Gateway Arch", next_place = "", weather = "clear"}, true)
+	var other := Letters.write(plain, 3)
+	check(other.begins_with("Dear you,") and "The Gateway Arch" in other and not "Rex" in other, "no pet, a sight: %s" % other)
+	check(Letters.away_words(3.5) == "a few hours" and Letters.away_words(80.0) == "3 days" and Letters.away_words(500.0) == "ages",
+			"how long you were away")
+	# Away a while: a letter, the first time you type.
+	_cleanup()
+	var state := fresh()
+	var came := []
+	state.letter_arrived.connect(func(l): came.append(l))
+	var now := Time.get_unix_time_from_system()
+	state.last_active = 0.0
+	state.add_keys(1)
+	check(came.is_empty(), "no letter the very first time")
+	state.last_active = now - 3600.0
+	state.add_keys(1)
+	check(came.is_empty(), "nor after an hour")
+	state.last_active = now - 5.0 * 3600.0
+	state.add_keys(1)
+	check(came.size() == 1 and state.letters.size() == 1 and state.unread_letters() == 1, "away five hours: a letter")
+	check(state.letters[0].day == state.today() and state.letters[0].text.begins_with("Dear "), "dated, and written")
+	state.last_active = now - 6.0 * 3600.0
+	state.add_keys(1)
+	check(came.size() == 1, "one a day")
+	var read := []
+	state.letters_read.connect(func(): read.append(true))
+	state.read_letters()
+	check(state.unread_letters() == 0 and read.size() == 1, "read")
+	state.save_game()
+	var loaded := fresh()
+	loaded.load_game()
+	check(loaded.letters.size() == 1 and loaded.letters[0].text == state.letters[0].text and loaded.letters[0].read,
+			"letters are saved")
+	check(absf(loaded.last_active - state.last_active) < 1.0, "and when you last typed")
+	for i in Letters.KEPT + 5:
+		loaded.letters.append({day = "2020-01-01", place = "", text = "x", read = true})
+	loaded.write_letter(10.0)
+	check(loaded.letters.size() == Letters.KEPT and not loaded.letters[-1].read, "the newest are kept")
+	state.free()
+	loaded.free()
+	_cleanup()
+
+
 func test_birthday() -> void:
 	var scenery: GDScript = load("res://scripts/scenery.gd")
 	_cleanup()
@@ -2255,7 +2315,7 @@ func test_mishaps() -> void:
 	loaded.load_game()
 	check(loaded.mishap.get("id", "") == "cows" and loaded.mishap.left == state.mishap.left
 			and loaded.mishap.held == state.mishap.held, "a mishap is saved")
-	check(loaded.fixes.get("flat", 0) == 1, "and the fixes")
+	check(loaded.fixes == state.fixes and loaded.fixes.get("flat", 0) >= 1, "and the fixes: %s vs %s" % [loaded.fixes, state.fixes])
 	state.free()
 	twin.free()
 	loaded.free()

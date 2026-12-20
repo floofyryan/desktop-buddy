@@ -37,6 +37,8 @@ const TROPHIES := Rect2(110, 78, 138, 92)
 const MIRROR := Rect2(714, 76, 66, 98)
 const HOOKS := Rect2(788, 78, 52, 92)
 const PHOTOS := Rect2(848, 78, 100, 92)
+## The mailbox on its post on the floor, left of the spot (letters from your buddy).
+const MAILBOX := Rect2(96, 476, 46, 78)
 const FRAME := Rect2(256, 72, 448, 300)
 const MAP := Rect2(268, 108, 424, 236)
 ## The workbench under the map, and what's on it.
@@ -184,6 +186,8 @@ func _ready() -> void:
 	GameState.achievement_unlocked.connect(func(_a): _redraw())
 	GameState.photo_taken.connect(func(_p): _redraw())
 	GameState.decor_changed.connect(_redraw)
+	GameState.letter_arrived.connect(func(_letter): _redraw())
+	GameState.letters_read.connect(_redraw)
 	resized.connect(_place_reflection)
 	resized.connect(_place_walker)
 	# The windows and lamps follow the clock.
@@ -638,7 +642,20 @@ static func hotspots() -> Array:
 		["paint", PAINT, "paint", "Paint cans: paint colours, decals and engine upgrades"],
 		["picture", PICTURE, "picture", "A picture frame: put a postcard or a photo in it with Decorate"],
 		["radio", RADIO, "radio", "Radio: tunes for the road while you're in the Garage"],
+		["mailbox", MAILBOX, "letters", mailbox_tip()],
 	]
+
+
+## The mailbox's tooltip: whether there's a letter in it.
+static func mailbox_tip() -> String:
+	var unread := GameState.unread_letters()
+	if unread > 0:
+		return "Mailbox: %s from %s! Click to read it." % ["a letter" if unread == 1 else "%d letters" % unread,
+				GameState.buddy_called("your buddy")]
+	if GameState.letters.is_empty():
+		return "Mailbox: your buddy writes you a letter when you've been away a while (%d hours or more)" % Letters.AWAY_HOURS
+	return "Mailbox: the letters from %s (%d). Click to read them again." % [GameState.buddy_called("your buddy"),
+			GameState.letters.size()]
 
 
 # --- Mouse --------------------------------------------------------------------
@@ -1722,6 +1739,7 @@ func _draw_hotspots() -> void:
 	_draw_paint()
 	_draw_picture()
 	_draw_radio()
+	_draw_mailbox()
 	for spot in hotspots():
 		var rect: Rect2 = spot[1]
 		if _hover.get("kind") == spot[0]:
@@ -1736,12 +1754,54 @@ func _draw_labels() -> void:
 	if _hover.get("kind") == "decor":
 		draw_rect(_snap(_hover.rect), UiTheme.GOLD, false, 2.5)
 	for each in [[CALENDAR, "Stats"], [TROPHIES, "Awards"], [MIRROR, "Look"], [HOOKS, "Outfits"],
-			[PHOTOS, "Photos"]]:
+			[PHOTOS, "Photos"], [MAILBOX, "Mail"]]:
 		_text(Vector2(each[0].get_center().x, each[0].end.y + 13), each[1], 12, LABEL)
 	_text(Vector2(TOOLBOX.get_center().x, BENCH.end.y + 14), "Settings", 11, LABEL)
 	_text(Vector2(CLIPBOARD.get_center().x + 6, BENCH.end.y + 14), "Plan", 11, LABEL)
 	_text(Vector2(PAINT.get_center().x, BENCH.end.y + 14), "Paint", 11, LABEL)
 	_text(Vector2(RADIO.get_center().x, BENCH.end.y + 14), "Radio", 11, LABEL)
+
+
+## A rural mailbox on a post, its red flag up while there's a letter in it.
+func _draw_mailbox() -> void:
+	var r := MAILBOX
+	var ink := Color("2a1d36")
+	var post := Rect2(r.get_center().x - 4, r.position.y + 26, 8, r.size.y - 26)
+	draw_rect(post.grow(1.5), ink)
+	draw_rect(post, Color("8a5a36"))
+	draw_rect(Rect2(post.position, Vector2(3, post.size.y)), Color("a8754a"))
+	draw_rect(Rect2(r.get_center().x - 10, r.end.y - 3, 20, 3), Color(0, 0, 0, 0.25))  # its shadow
+	# The box: a long body with a rounded top, seen from the side, door on the left.
+	var box := Rect2(r.position.x + 2, r.position.y + 10, r.size.x - 4, 18)
+	draw_rect(box.grow(1.5), ink)
+	draw_circle(Vector2(box.get_center().x, box.position.y + 2), box.size.x / 2.0 + 1.5, ink, true, -1.0, true)
+	draw_rect(Rect2(box.position.x - 1.5, box.position.y + 2, box.size.x + 3, box.size.y), ink)
+	var metal := Color("9aa0ac")
+	draw_rect(box, metal)
+	draw_circle(Vector2(box.get_center().x, box.position.y + 2), box.size.x / 2.0, metal, true, -1.0, true)
+	draw_rect(Rect2(box.position.x, box.position.y + 2, box.size.x, box.size.y - 2), metal)
+	draw_rect(Rect2(box.position.x, box.position.y + 4, box.size.x, 2), Color("c4c9d2"))
+	draw_rect(Rect2(box.position.x, box.end.y - 3, box.size.x, 3), Color("7a808c"))
+	draw_line(Vector2(box.position.x + 3, box.position.y - 4), Vector2(box.position.x + 3, box.end.y), ink, 1.0)
+	var unread := GameState.unread_letters() > 0
+	if unread:
+		# A letter sticking out of the door.
+		draw_rect(Rect2(box.position.x - 7, box.position.y + 6, 9, 6), ink)
+		draw_rect(Rect2(box.position.x - 6, box.position.y + 7, 8, 4), Color("f4ecd8"))
+		draw_line(Vector2(box.position.x - 6, box.position.y + 7), Vector2(box.position.x - 2, box.position.y + 9.5),
+				Color("c89a6a"), 1.0)
+	# The flag on the far side: up with mail in, down without.
+	var pivot := Vector2(box.end.x - 4, box.get_center().y + 2)
+	var arm := Vector2(0, -16) if unread else Vector2(9, 0)
+	var wave := sin(_now() * 3.0) * 0.8 if unread else 0.0
+	draw_line(pivot, pivot + arm, ink, 4.0)
+	draw_line(pivot, pivot + arm, Color("d8382e"), 2.0)
+	var tip := pivot + arm
+	var flag := Rect2(tip + (Vector2(0, 0) if unread else Vector2(-2, -1)), Vector2(7, 5) if unread else Vector2(5, 6))
+	flag.position.x += wave
+	draw_rect(flag.grow(1.0), ink)
+	draw_rect(flag, Color("e84a3a"))
+	draw_circle(pivot, 1.5, ink)
 
 
 ## A little tabletop radio: speaker, dial and knobs, lit when it's on.

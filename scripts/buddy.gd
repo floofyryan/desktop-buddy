@@ -272,6 +272,10 @@ func _ready() -> void:
 			say("Past the road works. Open road again!", 3.0))
 	GameState.name_changed.connect(_on_name_changed)
 	GameState.mishap_started.connect(_on_mishap_started)
+	GameState.letter_arrived.connect(func(_letter):
+		get_tree().create_timer(2.5).timeout.connect(func():
+			say("You've got mail! I wrote you a letter while you were away. It's in the mailbox in the garage.", 5.0)
+			Sfx.play("postcard")))
 	var birthday_check := Timer.new()
 	birthday_check.wait_time = 20.0
 	birthday_check.autostart = true

@@ -66,6 +66,10 @@ signal plate_spotted(plate: Dictionary, first: bool)
 ## Something went wrong on the road (Mishaps.KINDS entry), or got fixed
 ## (`feet` given back with the bonus).
 signal mishap_started(kind: Dictionary)
+## A letter from your buddy came (see Letters): {day, place, text, read}.
+signal letter_arrived(letter: Dictionary)
+## Letters were read (the mailbox flag goes down).
+signal letters_read
 signal mishap_fixed(kind: Dictionary, feet: int)
 ## A typing challenge (Challenges) started, and how it ended (see
 ## last_practice for whether it was a practice run).
@@ -217,6 +221,10 @@ var _keys_to_works := randi_range(WORKS_GAP.x, WORKS_GAP.y)
 var mishap := {}
 ## The first day you typed: your buddy's birthday (see Scenery.birthday).
 var first_day := ""
+## Letters from your buddy, oldest first: {day, place, text, read}.
+var letters := []
+## When you last typed (Unix seconds), to tell how long you've been away.
+var last_active := 0.0
 ## The last year your buddy had their birthday present.
 var birthday_year := 0
 const BIRTHDAY_FEET := 2000
@@ -313,6 +321,7 @@ func _notification(what: int) -> void:
 func add_keys(count: int) -> void:
 	if settings.paused or count <= 0:
 		return
+	_check_away(Time.get_unix_time_from_system())
 	# Achievements are checked once, at the end, rather than after each step.
 	_checks_held = true
 	total_keys += count
@@ -1641,6 +1650,53 @@ func make_wish() -> String:
 	return text
 
 
+## Back after AWAY_HOURS or more: a letter from your buddy (one a day at most).
+func _check_away(now: float) -> void:
+	var gap := now - last_active
+	var had := last_active
+	last_active = now
+	if had <= 0.0 or gap < Letters.AWAY_HOURS * 3600.0:
+		return
+	if not letters.is_empty() and letters[-1].day == today():
+		return
+	write_letter(gap / 3600.0)
+
+
+## Writes your buddy's letter about where they are, after `hours` away.
+func write_letter(hours: float) -> Dictionary:
+	var stop := current_stop()
+	var next := next_stop()
+	var date := Scenery.date_now()
+	var pet := equipped("pet")
+	var context := {you = your_name if your_name else "you", buddy = buddy_called("your buddy"),
+			place = stop.name, sight = stop.get("sight", ""), water = Fishing.water(stop.region),
+			weather = Scenery.weather(stop.region, Scenery.hour(), date), season = Scenery.season(date.month), hours = hours,
+			pet = pet_called(pet) if pet.get("kind", "") != "" else "",
+			next_place = next.name if next.id != stop.id else "", next_miles = feet_to(next) / Route.FEET_PER_MILE,
+			holiday = Scenery.holiday_greeting(date)}
+	var letter := {day = today(), place = Route.label(stop), text = Letters.write(context, hash("%s %s %d" % [today(), stop.id, letters.size()])),
+			read = false}
+	letters.append(letter)
+	if letters.size() > Letters.KEPT:
+		letters = letters.slice(letters.size() - Letters.KEPT)
+	_dirty = true
+	letter_arrived.emit(letter)
+	return letter
+
+
+func unread_letters() -> int:
+	return letters.filter(func(letter): return not letter.read).size()
+
+
+func read_letters() -> void:
+	if unread_letters() == 0:
+		return
+	for letter in letters:
+		letter.read = true
+	_dirty = true
+	letters_read.emit()
+
+
 ## The days in a save's trip log and trip runs, for its first day.
 static func trip_log_days(data: Dictionary) -> Array:
 	var days := []
@@ -1932,6 +1988,8 @@ func save_game() -> void:
 		plates = plates,
 		mishap = mishap,
 		first_day = first_day,
+		letters = letters,
+		last_active = last_active,
 		birthday_year = birthday_year,
 		fixes = fixes,
 		sky_log = sky_log,
@@ -2138,6 +2196,13 @@ func load_game() -> void:
 			if str(day).length() == 10 and (first_day == "" or str(day) < first_day):
 				first_day = str(day)
 	Scenery.birthday = first_day
+	last_active = float(data.get("last_active", 0.0))
+	var saved_letters = data.get("letters", [])
+	if saved_letters is Array:
+		for letter in saved_letters:
+			if letter is Dictionary and str(letter.get("text", "")) != "":
+				letters.append({day = str(letter.get("day", "")), place = str(letter.get("place", "")),
+						text = str(letter.text), read = bool(letter.get("read", true))})
 	birthday_year = int(data.get("birthday_year", 0))
 
 	var saved_typing = data.get("typing", {})

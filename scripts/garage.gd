@@ -930,7 +930,7 @@ func _page_title_for(index: int) -> String:
 func go_to_place(place: String) -> void:
 	var to := {trip = [TAB_TRIP, 0], plan = [TAB_TRIP, 2], buddy = [TAB_BUDDY, 0], outfits = [TAB_OUTFITS, 0],
 			vehicles = [TAB_VEHICLES, 0], paint = [TAB_VEHICLES, 1], collection = [TAB_COLLECTION, 0],
-			photos = [TAB_COLLECTION, 3], shop = [TAB_COLLECTION, SHOP_PAGE], awards = [TAB_AWARDS, 0], stats = [TAB_STATS, 0],
+			photos = [TAB_COLLECTION, 3], shop = [TAB_COLLECTION, SHOP_PAGE], letters = [TAB_COLLECTION, LETTERS_PAGE], awards = [TAB_AWARDS, 0], stats = [TAB_STATS, 0],
 			settings = [TAB_SETTINGS, 0]}
 	if place == "review":
 		# The year just gone, to look back on.
@@ -2352,8 +2352,8 @@ func _refresh_choices(hovered_slot := "", hovered := {}) -> void:
 ## An album of the postcards from the trip's big stops.
 func _build_postcards_tab(tab: VBoxContainer) -> void:
 	var pages := _sub_pages(tab, ["Postcards", "Road signs", "Souvenirs", "Photos", "Diner menu", "Fish log", "Night sky",
-			"Gift shop", "Plates"], [_build_road_signs, _build_souvenirs, _build_photos, _build_menu_page, _build_fish_page,
-			_build_sky_page, _build_shop_page, _build_plates_page])
+			"Gift shop", "Plates", "Letters"], [_build_road_signs, _build_souvenirs, _build_photos, _build_menu_page,
+			_build_fish_page, _build_sky_page, _build_shop_page, _build_plates_page, _build_letters_page])
 	var list: VBoxContainer = pages[0]
 	var top := HBoxContainer.new()
 	top.add_theme_constant_override("separation", 10)
@@ -2442,6 +2442,69 @@ func _build_sky_page(page: VBoxContainer) -> void:
 	var chart := SkyLog.new()
 	chart.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	page.add_child(chart)
+
+
+## The Letters page of the Collection tab: the letters your buddy wrote
+## while you were away, newest first. Opening it reads them (the mailbox
+## flag goes down).
+const LETTERS_PAGE := 9
+var _letters_list: VBoxContainer
+
+
+func _build_letters_page(page: VBoxContainer) -> void:
+	var note := _dim_label(("When you've been away a while (%d hours or more), %s writes you a letter about what "
+			+ "they got up to at the stop they're at, and leaves it in the mailbox in the garage (its flag goes up). "
+			+ "Every letter is kept here, newest first.") % [Letters.AWAY_HOURS, GameState.buddy_called("your buddy")])
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	page.add_child(note)
+	_letters_list = VBoxContainer.new()
+	_letters_list.add_theme_constant_override("separation", 14)
+	page.add_child(_letters_list)
+	page.visibility_changed.connect(func():
+		if page.is_visible_in_tree():
+			_fill_letters()
+			GameState.read_letters())
+	GameState.letter_arrived.connect(func(_letter): if page.is_visible_in_tree(): _fill_letters())
+	_fill_letters()
+
+
+func _fill_letters() -> void:
+	for child in _letters_list.get_children():
+		child.queue_free()
+	if GameState.letters.is_empty():
+		_letters_list.add_child(_dim_label("No letters yet. Come back after a break and there'll be one waiting."))
+		return
+	for i in range(GameState.letters.size() - 1, -1, -1):
+		var letter: Dictionary = GameState.letters[i]
+		var paper := PanelContainer.new()
+		var style := StyleBoxFlat.new()
+		style.bg_color = Color("f6efdc")
+		style.border_color = Color("c9b48a")
+		style.set_border_width_all(1)
+		style.set_content_margin_all(18)
+		style.shadow_color = Color(0, 0, 0, 0.35)
+		style.shadow_size = 4
+		style.shadow_offset = Vector2(2, 3)
+		paper.add_theme_stylebox_override("panel", style)
+		paper.custom_minimum_size.x = 560
+		paper.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		_letters_list.add_child(paper)
+		var words := VBoxContainer.new()
+		words.add_theme_constant_override("separation", 8)
+		paper.add_child(words)
+		var head := Label.new()
+		head.text = "%s · %s%s" % [Fmt.date_text(letter.day), letter.place, "  · NEW" if not letter.read else ""]
+		head.add_theme_color_override("font_color", Color("8a3328"))
+		head.add_theme_font_override("font", UiTheme.FONT_BOLD)
+		head.add_theme_font_size_override("font_size", 14)
+		words.add_child(head)
+		var text := Label.new()
+		text.text = letter.text
+		text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		text.custom_minimum_size.x = 520
+		text.add_theme_color_override("font_color", Color("3a2a20"))
+		text.add_theme_font_size_override("font_size", 16)
+		words.add_child(text)
 
 
 ## The Plates page of the Collection tab: the licence plates you've spotted.

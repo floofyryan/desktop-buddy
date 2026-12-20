@@ -25,7 +25,7 @@ func _initialize() -> void:
 		"test_choose_next_trip", "test_long_jump_over_trips", "test_migrate_old_save", "test_remap_after_miles_change", "test_save_round_trip",
 		"test_backup_recovery", "test_rewards_from_earlier_stops", "test_daily_goal_once_a_day",
 		"test_roadside_event", "test_every_trip_is_sound", "test_weather", "test_holidays", "test_year_review",
-		"test_see_the_usa_needs_every_trip", "test_garage_filter", "test_travel_map", "test_states", "test_passport", "test_camp", "test_road_signs", "test_stop_card", "test_change_trip", "test_journal", "test_key_calendar", "test_roads_and_towns", "test_town_signs", "test_award_order", "test_souvenirs", "test_terrain", "test_catalog_unique", "test_held_extras", "test_trip_runs", "test_export_import", "test_versions", "test_typing_speed", "test_palette", "test_own_trip", "test_backwards", "test_award_badges", "test_card_maps", "test_garage_room", "test_saved_postcard", "test_trip_page", "test_settings_checkup", "test_autostart_files", "test_volume_setting", "test_photos", "test_scrapbook", "test_weekly", "test_decor", "test_odometer", "test_companions", "test_radio", "test_fishing", "test_night_sky", "test_every_item_obtainable", "test_buddy_look",
+		"test_see_the_usa_needs_every_trip", "test_garage_filter", "test_travel_map", "test_states", "test_passport", "test_camp", "test_road_signs", "test_stop_card", "test_change_trip", "test_journal", "test_key_calendar", "test_roads_and_towns", "test_town_signs", "test_award_order", "test_souvenirs", "test_terrain", "test_catalog_unique", "test_held_extras", "test_trip_runs", "test_export_import", "test_versions", "test_typing_speed", "test_palette", "test_own_trip", "test_backwards", "test_award_badges", "test_card_maps", "test_garage_room", "test_saved_postcard", "test_trip_page", "test_settings_checkup", "test_autostart_files", "test_volume_setting", "test_photos", "test_scrapbook", "test_weekly", "test_decor", "test_odometer", "test_companions", "test_radio", "test_fishing", "test_night_sky", "test_names", "test_every_item_obtainable", "test_buddy_look",
 	]:
 		_test = test
 		var started := Time.get_ticks_msec()
@@ -2126,5 +2126,42 @@ func test_night_sky() -> void:
 	var loaded := fresh()
 	loaded.load_game()
 	check(loaded.sky_log.size() == 5 and loaded.stats.wishes == 1, "the sky log and wishes are saved")
+	state.free()
+	loaded.free()
+
+
+func test_names() -> void:
+	var state_script: GDScript = _game_state
+	check(state_script.clean_name("  Biscuit  ") == "Biscuit", "spaces trimmed")
+	check(state_script.clean_name("Sir\nHonks\ta  Lot") == "Sir Honks a Lot", "no line breaks or tabs, single spaces")
+	check(state_script.clean_name("A".repeat(40)).length() == state_script.NAME_LENGTH, "names are kept short")
+	check(state_script.clean_name(42) == "" and state_script.clean_name(null) == "", "only text is a name")
+	_cleanup()
+	var state := fresh()
+	check(state.to_you("Good morning!") == "Good morning!", "no name, no change")
+	check(state.buddy_called() == "your buddy", "unnamed buddy")
+	var dog := Catalog.find("pet", "pet_dog")
+	check(state.pet_called(dog) == "Road Dog", "an unnamed companion goes by its kind")
+	var heard := []
+	state.name_changed.connect(func(who): heard.append(who))
+	state.set_buddy_name(" Biscuit ")
+	state.set_your_name("Sam")
+	state.set_pet_name("pet_dog", "Rex")
+	state.set_pet_name("pet_none", "Nobody")
+	state.set_buddy_name("Biscuit")
+	check(heard == ["buddy", "you", "pet_dog"], "each change is told once: %s" % [heard])
+	check(state.buddy_called() == "Biscuit" and state.pet_called(dog) == "Rex", "named")
+	check(not state.pet_names.has("pet_none"), "no companion, no name")
+	check(state.to_you("Good morning!") == "Good morning, Sam!", "a hello with your name")
+	check(state.to_you("Up late, huh?") == "Up late, huh, Sam?", "a question with your name")
+	check(state.to_you("Five more minutes...") == "Five more minutes, Sam...", "trailing dots")
+	check(state.to_you("Hi") == "Hi, Sam", "no punctuation")
+	state.save_game()
+	var loaded := fresh()
+	loaded.load_game()
+	check(loaded.buddy_name == "Biscuit" and loaded.your_name == "Sam" and loaded.pet_names == {"pet_dog": "Rex"},
+			"names are saved")
+	state.set_pet_name("pet_dog", "")
+	check(state.pet_called(dog) == "Road Dog", "clearing a name goes back to the kind")
 	state.free()
 	loaded.free()

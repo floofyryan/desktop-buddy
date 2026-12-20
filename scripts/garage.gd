@@ -669,7 +669,10 @@ func _build_ui() -> void:
 	tabs.tab_changed.connect(build_tab)
 	tabs.tab_changed.connect(func(index):
 		_back_bar.visible = index != TAB_ROOM
-		_page_title.text = PAGE_TITLES[index])
+		_page_title.text = _page_title_for(index))
+	GameState.name_changed.connect(func(who):
+		if who == "buddy" and tabs.current_tab == TAB_BUDDY:
+			_page_title.text = _page_title_for(TAB_BUDDY))
 
 	var footer := HBoxContainer.new()
 	layout.add_child(footer)
@@ -906,6 +909,13 @@ static func garage_picture() -> GarageRoom:
 	walker.follow_loadout = true
 	room.set_walker(walker)
 	return room
+
+
+## A page's title: the mirror's says whose look it is once your buddy has a name.
+func _page_title_for(index: int) -> String:
+	if index == TAB_BUDDY and GameState.buddy_name:
+		return "%s's look" % GameState.buddy_name
+	return PAGE_TITLES[index]
 
 
 ## Shows one of the Garage's pages by name (the garage room's hotspots).
@@ -1473,6 +1483,12 @@ func _build_buddy_tab(tabs: Container) -> void:
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	note.custom_minimum_size.x = 32 * 4 + 16
 	left.add_child(note)
+	left.add_child(_dim_label("Name"))
+	left.add_child(_name_box("Your buddy", "What your buddy's called: on the postcards, the tray and in what they say",
+			func(): return GameState.buddy_name, GameState.set_buddy_name))
+	left.add_child(_dim_label("They call you"))
+	left.add_child(_name_box("You", "What your buddy calls you when they say hello",
+			func(): return GameState.your_name, GameState.set_your_name))
 	var shuffle := Button.new()
 	shuffle.text = "Surprise me"
 	shuffle.tooltip_text = "A random skin, hair and face (your outfit stays)"
@@ -1512,6 +1528,30 @@ func _build_buddy_tab(tabs: Container) -> void:
 		for id in Look.PARTS[part]:
 			flow.add_child(_look_tile(part, id, Look.PARTS[part][id]))
 	pages[6].add_child(_dim_label("Beards are the hair colour."))
+
+
+## A box to type a name in: shows `current`'s answer, and passes what's
+## typed to `apply` on Enter or on clicking away. Esc puts it back.
+func _name_box(placeholder: String, tip: String, current: Callable, apply: Callable) -> LineEdit:
+	var box := LineEdit.new()
+	box.placeholder_text = placeholder
+	box.tooltip_text = tip
+	box.max_length = GameState.NAME_LENGTH
+	box.custom_minimum_size.x = 144
+	box.text = current.call()
+	box.text_submitted.connect(func(text: String):
+		apply.call(text)
+		box.release_focus())
+	box.focus_exited.connect(func(): apply.call(box.text))
+	box.gui_input.connect(func(event: InputEvent):
+		if event.is_action_pressed("ui_cancel"):
+			box.text = current.call()
+			box.release_focus()
+			box.accept_event())
+	GameState.name_changed.connect(func(_who):
+		if not box.has_focus():
+			box.text = current.call())
+	return box
 
 
 func _look_flow(page: VBoxContainer) -> HFlowContainer:
@@ -1655,10 +1695,18 @@ func _add_companions(list: Container) -> void:
 		words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		words.alignment = BoxContainer.ALIGNMENT_CENTER
 		row.add_child(words)
+		var title := HBoxContainer.new()
+		title.add_theme_constant_override("separation", 10)
+		words.add_child(title)
 		var name := Label.new()
 		name.text = item.name
 		name.add_theme_font_override("font", UiTheme.FONT_BOLD)
-		words.add_child(name)
+		title.add_child(name)
+		var naming: LineEdit = null
+		if item.kind != "":
+			naming = _name_box("Name it", "Give your %s a name" % item.name.to_lower(),
+					func(): return GameState.pet_names.get(item.id, ""), func(text: String): GameState.set_pet_name(item.id, text))
+			title.add_child(naming)
 		var about := _dim_label(item.get("desc", "Ride on your own."))
 		about.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		words.add_child(about)
@@ -1675,7 +1723,8 @@ func _add_companions(list: Container) -> void:
 		button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		button.pressed.connect(GameState.equip.bind("pet", item.id))
 		row.add_child(button)
-		rows.append({item = item, button = button, about = about, picture = picture, friends = friends, meter = meter})
+		rows.append({item = item, button = button, about = about, picture = picture, friends = friends, meter = meter,
+				naming = naming})
 	var refresh := func():
 		for row in rows:
 			var owned := GameState.owns(row.item.id)
@@ -1691,6 +1740,8 @@ func _add_companions(list: Container) -> void:
 			row.picture.level = level
 			row.picture.queue_redraw()
 			row.friends.visible = owned and row.item.kind != ""
+			if row.naming:
+				row.naming.visible = owned
 			row.meter.visible = row.friends.visible
 			row.meter.value = Companion.level_progress(together)
 			var miles := together / Route.FEET_PER_MILE
@@ -2714,10 +2765,16 @@ func _open_postcard(stop: Dictionary) -> void:
 func _postcard_message(stop: Dictionary) -> String:
 	var trip := Route.trip_of(stop)
 	if Route.feet_at(stop) == 0:
-		return "Dear you, we're off! %s starts right here. %s." % [trip.name, stop.get("sight", "What a view")]
+		return "Dear %s, we're off! %s starts right here. %s." % [_dear(), trip.name, stop.get("sight", "What a view")]
 	if Route.is_trip_end(stop):
-		return "Dear you, we made it all the way along %s! %s. Love, your buddy" % [trip.name, stop.get("sight", "")]
-	return "Dear you, greetings from %s! %s. Wish you were here. Love, your buddy" % [stop.name, stop.get("sight", "")]
+		return "Dear %s, we made it all the way along %s! %s. Love, %s" % [_dear(), trip.name, stop.get("sight", ""),
+				GameState.buddy_called()]
+	return "Dear %s, greetings from %s! %s. Wish you were here. Love, %s" % [_dear(), stop.name, stop.get("sight", ""),
+			GameState.buddy_called()]
+
+
+static func _dear() -> String:
+	return GameState.your_name if GameState.your_name else "you"
 
 
 ## The years there's anything to look back on, newest first (always this one).

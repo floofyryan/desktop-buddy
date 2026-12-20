@@ -2055,6 +2055,10 @@ func _draw_pet_bed() -> void:
 			Companion.draw_gear(self, kind, "sleep", Companion.level_for(GameState.feet_with(GameState.loadout.pet)), 2.0)
 			draw_set_transform(_offset(), 0.0, Vector2.ONE * _zoom())
 	_blit("petbed_%s_front" % look.id, BED_AT)
+	# A named companion has its name painted on a little sign by the bed.
+	var pet := GameState.equipped("pet")
+	if kind != "" and GameState.pet_names.has(pet.id):
+		_text((BED_AT + Vector2(18, 23)) * ART, GameState.pet_called(pet), 11, LABEL)
 	_draw_food()
 
 

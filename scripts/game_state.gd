@@ -53,6 +53,8 @@ signal dish_eaten(dish: Dictionary, first: bool)
 ## A fish caught (Fishing): `first` the first of its kind, `record` the
 ## biggest of its kind yet.
 signal fish_landed(fish: Dictionary, inches: int, first: bool, record: bool)
+## A name changed: "buddy", "you" or a companion's id.
+signal name_changed(who: String)
 ## A wish on a shooting star (NightSky).
 signal wish_made(text: String)
 ## Something new in the night sky log (NightSky.sky_entries()).
@@ -168,6 +170,13 @@ var review_told := 0
 var new_year_cheered := 0
 ## The diner dishes you've had (Diners): dish id -> {day, times}.
 var dishes := {}
+## Names: your buddy's, what your buddy calls you, and your companions'
+## (pet id -> name). Empty: not named, so "your buddy", "you" and the
+## companion's kind are used.
+var buddy_name := ""
+var your_name := ""
+var pet_names := {}
+const NAME_LENGTH := 20
 ## The fish you've caught (Fishing): fish id -> {day, times, best (inches)}.
 var fish_caught := {}
 ## The night sky log (NightSky.sky_entries()): entry -> the day first seen.
@@ -1438,6 +1447,76 @@ func record_pet() -> void:
 	_check_achievements()
 
 
+## A name as typed, tidied: no line breaks or control characters, single
+## spaces, at most NAME_LENGTH letters. Anything that isn't text is "".
+static func clean_name(text) -> String:
+	if not text is String:
+		return ""
+	var typed: String = text
+	var out := ""
+	for i in typed.length():
+		var code := typed.unicode_at(i)
+		out += " " if code < 32 or code == 127 else typed[i]
+	while "  " in out:
+		out = out.replace("  ", " ")
+	return out.strip_edges().left(NAME_LENGTH).strip_edges()
+
+
+func set_buddy_name(text: String) -> void:
+	var named := clean_name(text)
+	if named != buddy_name:
+		buddy_name = named
+		_dirty = true
+		name_changed.emit("buddy")
+
+
+func set_your_name(text: String) -> void:
+	var named := clean_name(text)
+	if named != your_name:
+		your_name = named
+		_dirty = true
+		name_changed.emit("you")
+
+
+## Names a companion (Catalog.PETS id); "" goes back to its kind's name.
+func set_pet_name(pet_id: String, text: String) -> void:
+	if Catalog.find("pet", pet_id).get("kind", "") == "":
+		return
+	var named := clean_name(text)
+	if named == pet_names.get(pet_id, ""):
+		return
+	if named:
+		pet_names[pet_id] = named
+	else:
+		pet_names.erase(pet_id)
+	_dirty = true
+	name_changed.emit(pet_id)
+
+
+## What to call your buddy: their name, or `unnamed` ("your buddy").
+func buddy_called(unnamed := "your buddy") -> String:
+	return buddy_name if buddy_name else unnamed
+
+
+## What to call a companion (one of Catalog.PETS): its name, or its kind's
+## ("Road Dog").
+func pet_called(pet: Dictionary) -> String:
+	return pet_names.get(pet.get("id", ""), pet.get("name", ""))
+
+
+## A line said to you, with your name in it if your buddy knows it:
+## "Good morning!" -> "Good morning, Sam!".
+func to_you(line: String) -> String:
+	if your_name == "" or line == "":
+		return line
+	var end := line.length()
+	while end > 0 and line[end - 1] in "!?.":
+		end -= 1
+	if end == 0:
+		return line
+	return "%s, %s%s" % [line.left(end), your_name, line.substr(end)]
+
+
 ## A fish landed: logs it (the first of a kind gives bonus feet) and says
 ## whether it's the first of its kind and the biggest yet: {first, record}.
 func land_fish(fish_id: String, inches: int) -> Dictionary:
@@ -1649,6 +1728,9 @@ func save_game() -> void:
 		dishes = dishes,
 		fish_caught = fish_caught,
 		sky_log = sky_log,
+		buddy_name = buddy_name,
+		your_name = your_name,
+		pet_names = pet_names,
 		months = months,
 		typing = typing,
 		update_checked = update_checked,
@@ -1935,6 +2017,14 @@ func load_game() -> void:
 			var had = saved_dishes[id]
 			if had is Dictionary and not Diners.find(str(id)).is_empty():
 				dishes[str(id)] = {day = str(had.get("day", "")), times = maxi(1, int(had.get("times", 1)))}
+	buddy_name = clean_name(data.get("buddy_name", ""))
+	your_name = clean_name(data.get("your_name", ""))
+	var saved_names = data.get("pet_names", {})
+	if saved_names is Dictionary:
+		for id in saved_names:
+			var named := clean_name(saved_names[id])
+			if named and Catalog.find("pet", str(id)).get("kind", "") != "":
+				pet_names[str(id)] = named
 	var saved_fish = data.get("fish_caught", {})
 	if saved_fish is Dictionary:
 		for id in saved_fish:

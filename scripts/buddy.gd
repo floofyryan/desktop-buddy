@@ -270,6 +270,7 @@ func _ready() -> void:
 			Sfx.play("horn")
 		elif GameState.settings.chatty:
 			say("Past the road works. Open road again!", 3.0))
+	GameState.name_changed.connect(_on_name_changed)
 	GameState.dish_eaten.connect(func(dish: Dictionary, first: bool):
 		get_tree().create_timer(DINER_AFTER).timeout.connect(_on_dish_eaten.bind(dish, first)))
 	# At the turn of the year, once: your year in review is ready.
@@ -295,7 +296,7 @@ func _ready() -> void:
 	var bounds := bounds()
 	pos = pos.clamp(bounds.position, bounds.end)
 	apply_position()
-	say(_greeting())
+	say(GameState.to_you(_greeting()))
 	Updates.found.connect(func(version, _page):
 		if GameState.update_told != version:
 			GameState.update_told = version
@@ -343,7 +344,7 @@ func _process(delta: float) -> void:
 			if _chatter_timer <= 0.0:
 				_chatter_timer = randf_range(CHATTER_INTERVAL.x, CHATTER_INTERVAL.y)
 				if GameState.settings.chatty:
-					say((CHATTER + vehicle.chatter() + _trip_chatter() + _holiday_chatter()).pick_random())
+					say((CHATTER + vehicle.chatter() + _trip_chatter() + _holiday_chatter() + _name_chatter()).pick_random())
 		State.DRAG:
 			_process_drag()
 		State.ASLEEP:
@@ -538,7 +539,8 @@ func _wake_up() -> void:
 	Engine.max_fps = ACTIVE_FPS
 	_idle_time = 0.0
 	_was_camping = false
-	say(Camp.PACK_UP.pick_random() if camped else ["I'm awake!", "Huh? What did I miss?", "Five more minutes..."].pick_random())
+	say(Camp.PACK_UP.pick_random() if camped
+			else GameState.to_you(["I'm awake!", "Huh? What did I miss?", "Five more minutes..."].pick_random()))
 
 
 # --- Camping ------------------------------------------------------------------
@@ -1112,6 +1114,41 @@ func _greeting() -> String:
 	return "Good evening!"
 
 
+## Lines with names in, once your buddy has one, knows yours, or your
+## companion has one.
+func _name_chatter() -> Array:
+	var lines := []
+	if GameState.your_name:
+		lines += ["Hey %s, look at that view!" % GameState.your_name, "Thanks for the drive, %s!" % GameState.your_name,
+				"%s, you're the best co-pilot." % GameState.your_name]
+	if GameState.buddy_name:
+		lines.append("%s's on the road again!" % GameState.buddy_name)
+	var pet := GameState.equipped("pet")
+	if pet.get("kind", "") != "" and GameState.pet_names.has(pet.id):
+		lines.append("%s's having the best time back there." % GameState.pet_called(pet))
+	return lines
+
+
+## Your buddy answers to a new name, or says hello to yours.
+func _on_name_changed(who: String) -> void:
+	match who:
+		"buddy":
+			if GameState.buddy_name:
+				say(["%s? I love it!", "%s it is! That's me!", "Call me %s from now on!"].pick_random() % GameState.buddy_name, 3.5)
+			else:
+				say("Just plain buddy again? Okay!", 3.0)
+		"you":
+			if GameState.your_name:
+				say("Nice to meet you, %s!" % GameState.your_name, 3.5)
+		_:
+			var pet := Catalog.find("pet", who)
+			if GameState.pet_names.has(who):
+				if GameState.loadout.pet == who:
+					companion_does(Companion.trick(pet.kind).move)
+				say("Say hello to %s!" % GameState.pet_called(pet), 3.0)
+	Sfx.play("giggle")
+
+
 ## A holiday's chatter, said twice as often as anything else.
 func _holiday_chatter() -> Array:
 	var date := Scenery.date_now()
@@ -1530,7 +1567,9 @@ func _tell_review() -> void:
 ## You and your companion are better friends: it says so, and wears what it's earned.
 func _on_companion_befriended(pet: Dictionary, level: int) -> void:
 	var it: Dictionary = Companion.LEVELS[level]
-	_celebrate("Your %s is now your %s! It earned %s." % [pet.name, it.name.to_lower(), it.earned], "achievement")
+	var who := GameState.pet_called(pet)
+	_celebrate("%s is now your %s! It earned %s." % [who if GameState.pet_names.has(pet.id) else "Your " + who,
+			it.name.to_lower(), it.earned], "achievement")
 	if GameState.loadout.pet == pet.id:
 		companion_does(Companion.trick(pet.kind).move)
 
@@ -1640,7 +1679,7 @@ func take_photo() -> Dictionary:
 	frame.at_hour = Scenery.hour()
 	if _photo_cameo:
 		frame.cameo_kind = pet.kind
-		frame.cameo_name = pet.name
+		frame.cameo_name = GameState.pet_called(pet)
 		frame.cameo_level = Companion.level_for(GameState.feet_with(pet.id))
 	_photo_cameo = false
 	var viewport := SubViewport.new()
@@ -1827,7 +1866,8 @@ func _update_tray(delta: float) -> void:
 	if _tray and _tray_timer <= 0.0:
 		_tray_timer = 2.0
 		var next := GameState.next_stop()
-		_tray.tooltip = "Desktop Buddy: %s ft travelled on %s. Next stop: %s" % [Fmt.with_commas(GameState.feet),
+		_tray.tooltip = "%s: %s ft travelled on %s. Next stop: %s" % [GameState.buddy_called("Desktop Buddy"),
+				Fmt.with_commas(GameState.feet),
 				GameState.trip().name, Route.label(next)]
 
 

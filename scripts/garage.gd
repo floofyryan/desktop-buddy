@@ -3612,6 +3612,7 @@ const SETTING_GROUPS := [
 		["challenges", "Typing challenges now and then (win one and your next keys count double)"],
 		["traffic", "Traffic, hitchhikers and farm stands along the road"],
 		["weather", "Weather on the road (rain, snow in winter, desert heat)"],
+		["mishaps", "Mishaps now and then (a flat tire, an empty tank) that your typing fixes, with a bonus"],
 	]],
 	["Cards, signs and maps", [
 		["stop_card", "Show a card by the buddy at each stop (postcard, unlocks, the road ahead)"],
@@ -3626,7 +3627,7 @@ const SETTING_GROUPS := [
 ]
 ## What "Put these back" resets: everything on the first Settings page.
 const SETTINGS_RESET := ["muted", "engine_sounds", "volume", "paused", "roadside", "challenges", "traffic", "weather",
-		"stop_card", "town_signs", "terrain_map", "chatty", "garage_at_start"]
+		"stop_card", "town_signs", "terrain_map", "chatty", "garage_at_start", "mishaps"]
 
 
 func _setting_box(list: VBoxContainer, key: String, text: String) -> void:

@@ -271,6 +271,8 @@ func _ready() -> void:
 		elif GameState.settings.chatty:
 			say("Past the road works. Open road again!", 3.0))
 	GameState.name_changed.connect(_on_name_changed)
+	GameState.mishap_started.connect(_on_mishap_started)
+	GameState.mishap_fixed.connect(_on_mishap_fixed)
 	GameState.dish_eaten.connect(func(dish: Dictionary, first: bool):
 		get_tree().create_timer(DINER_AFTER).timeout.connect(_on_dish_eaten.bind(dish, first)))
 	# At the turn of the year, once: your year in review is ready.
@@ -410,6 +412,10 @@ func _input(event: InputEvent) -> void:
 
 	if mb.button_index == MOUSE_BUTTON_LEFT and mb.pressed and state != State.DRAG and _click_sky():
 		return
+	if mb.button_index == MOUSE_BUTTON_LEFT and mb.pressed and not mb.double_click and state != State.DRAG \
+			and not GameState.mishap.is_empty() and _mouse_on_body():
+		_fixing(Mishaps.CLICK_KEYS)
+		GameState.work_on_mishap(Mishaps.CLICK_KEYS)
 	if mb.button_index == MOUSE_BUTTON_LEFT:
 		if mb.pressed and state != State.DRAG and _mouse_on_companion() and not _mouse_on_vehicle():
 			_on_companion_clicked()
@@ -633,6 +639,10 @@ const FISH_PX := 0.5  ## art px for each of a fish's pixels
 func go_fishing() -> void:
 	if state == State.ASLEEP:
 		_wake_up()
+	if not GameState.mishap.is_empty():
+		say("Let's fix this %s first!" % Mishaps.find(GameState.mishap.id).name.to_lower(), 3.0)
+		Sfx.play("nope")
+		return
 	var region: String = GameState.current_stop().region
 	var water := Fishing.water(region)
 	if water == "":
@@ -948,6 +958,139 @@ func _wish_on(star: Dictionary) -> void:
 				life = 0.9, color = Color("fff3b0"), size = 0.75, grow = -0.6, gravity = 0.0, front = true, glow = true})
 
 
+# --- Mishaps -------------------------------------------------------------------
+
+func _on_mishap_started(kind: Dictionary) -> void:
+	heat = 0.0
+	vehicle.rest()
+	if _line:
+		_stop_fishing("")
+	say(kind.start + " Keep typing to fix it, or click me to help.", 5.0)
+	Sfx.play(kind.sound)
+	if kind.prop == "steam":
+		_puff(16)
+
+
+func _on_mishap_fixed(kind: Dictionary, feet: int) -> void:
+	_celebrate("%s +%s ft" % [kind.fix, Fmt.with_commas(feet)], "unlock")
+	_speech_time = 4.0
+	Sfx.play("coin")
+
+
+## A bit of work on the repair: a clink and a spark or two (or a puff of
+## steam, a splash...).
+func _fixing(keys: int) -> void:
+	if GameState.mishap.is_empty():
+		return
+	_fix_clinks += keys
+	if _fix_clinks < 6:
+		return
+	_fix_clinks = 0
+	var kind := Mishaps.find(GameState.mishap.id)
+	var at := _mishap_spot()
+	match kind.prop:
+		"steam":
+			_puff(3)
+		"weeds", "patch":
+			_splash(Vector2(at.x, floor_y() - 1.0), 3)
+		_:
+			Sfx.play("click")
+			for i in 3:
+				_particles.append({pos = at + Vector2(0, -2), vel = Vector2(randf_range(-10, 10), randf_range(-14, -6)),
+						age = 0.0, life = 0.35, color = Color("ffe08a"), size = 0.5, grow = -0.8, gravity = 40.0,
+						front = true, glow = true})
+
+
+var _fix_clinks := 0
+
+
+## Steam rising from the front of the ride.
+func _puff(count: int) -> void:
+	var at := _mishap_spot(true) + Vector2(0, -6)
+	for i in count:
+		_particles.append({pos = at + Vector2(randf_range(-2, 2), 0), vel = Vector2(randf_range(-3, 3), randf_range(-12, -6)),
+				age = 0.0, life = randf_range(0.8, 1.4), color = Color(0.95, 0.95, 0.97, 0.7), size = 1.2, grow = 1.6,
+				gravity = -4.0, front = true, glow = false})
+
+
+## Where the work is going on: by the back of the ride on the ground, or
+## (`front`) by its front.
+func _mishap_spot(front := false) -> Vector2:
+	var t := art_transform(vehicle.rotation, vehicle.offset, false)
+	var x: float = vehicle.body.end.x if front else vehicle.body.position.x
+	var spot := t * Vector2(x, vehicle.body.end.y)
+	return Vector2(clampf(spot.x, 4.0, ART_SIZE.x - 4.0), floor_y() - 0.5)
+
+
+## The prop by the ride while a mishap's being fixed, and how far along the
+## repair is: a little bar over your buddy's head.
+func _draw_mishap() -> void:
+	if GameState.mishap.is_empty():
+		return
+	var kind := Mishaps.find(GameState.mishap.id)
+	var back := _mishap_spot()
+	var front := _mishap_spot(true)
+	var ground := floor_y()
+	var away := -facing  # the back of the ride is behind the way it faces
+	var ink := Color("2e2a40")
+	match kind.prop:
+		"jack":
+			# A spare tire leaning by the back, and the jack under it.
+			var tire := back + Vector2(away * 5.0, -3.0)
+			draw_circle(tire, 3.0, ink)
+			draw_circle(tire, 2.4, Color("26222e"))
+			draw_circle(tire, 1.1, Color("8a8698"))
+			draw_rect(Rect2(back + Vector2(-1.5, -2.5), Vector2(3, 2.5)), ink)
+			draw_rect(Rect2(back + Vector2(-1.0, -2.0), Vector2(2, 2)), Color("c84a3a"))
+		"gascan":
+			var can := front + Vector2(facing * 5.0, 0)
+			draw_rect(Rect2(can + Vector2(-2.5, -5.5), Vector2(5, 5.5)), ink)
+			draw_rect(Rect2(can + Vector2(-2.0, -5.0), Vector2(4, 5)), Color("d8382e"))
+			draw_rect(Rect2(can + Vector2(-1.0, -4.0), Vector2(2, 1)), Color("f0d040"))
+			draw_line(can + Vector2(1.5, -5.5), can + Vector2(3.0, -7.0), ink, 0.75)
+		"wrench", "horseshoe", "pebble":
+			var on_ground := back + Vector2(away * 4.0, 0)
+			if kind.prop == "horseshoe":
+				draw_arc(on_ground + Vector2(0, -1.5), 1.6, PI * 0.1, PI * 1.9, 10, Color("9a9aa6"), 0.9)
+			elif kind.prop == "pebble":
+				draw_circle(on_ground + Vector2(0, -0.7), 0.9, Color("8a8070"))
+			else:
+				draw_line(on_ground + Vector2(-2.5, -0.5), on_ground + Vector2(2.0, -0.5), Color("9a9aa6"), 0.9)
+				draw_circle(on_ground + Vector2(2.5, -0.6), 0.9, Color("9a9aa6"))
+		"weeds":
+			for k in 5:
+				var x := back.x + away * (1.0 + k * 1.6)
+				var sway := sin(anim_time * 2.0 + k) * 0.8
+				draw_line(Vector2(x, ground), Vector2(x + sway, ground - 2.5 - (k % 3)), Color("3a7a3a"), 0.75)
+		"patch":
+			var patch := (back + front) / 2.0 + Vector2(0, -2.0)
+			draw_rect(Rect2(patch - Vector2(1.5, 1.0), Vector2(3, 2)), Color("e8d8b0"))
+			draw_line(patch - Vector2(1.5, 1.0), patch + Vector2(1.5, 1.0), ink, 0.4)
+			draw_line(patch + Vector2(-1.5, 1.0), patch + Vector2(1.5, -1.0), ink, 0.4)
+		"cow":
+			var cow := front + Vector2(facing * 11.0, 0)
+			var dir := -facing  # looking back at the train
+			draw_rect(Rect2(cow + Vector2(-4.5, -6.5), Vector2(9, 4.5)), ink)
+			draw_rect(Rect2(cow + Vector2(-4.0, -6.0), Vector2(8, 3.5)), Color("f4f0e8"))
+			draw_rect(Rect2(cow + Vector2(-2.0, -6.0), Vector2(2.5, 2)), Color("2a2628"))
+			for leg in [-3.5, -1.5, 1.5, 3.0]:
+				draw_rect(Rect2(cow + Vector2(leg, -2.5), Vector2(1, 2.5)), ink)
+			var head := cow + Vector2(dir * 5.0, -6.5)
+			draw_rect(Rect2(head - Vector2(1.5, 1.0), Vector2(3, 3)), Color("f4f0e8"))
+			draw_rect(Rect2(head + Vector2(-1.5, 1.2), Vector2(3, 1)), Color("e8a0a0"))
+		"bird":
+			var perch := _head_position() + Vector2(away * 6.0, -3.0 + sin(anim_time * 6.0) * 0.2)
+			draw_circle(perch, 1.4, Color("6a5a4a"))
+			draw_circle(perch + Vector2(facing * 1.2, -1.0), 0.9, Color("6a5a4a"))
+			draw_rect(Rect2(perch + Vector2(facing * 2.0 - 0.3, -1.2), Vector2(0.8, 0.4)), Color("f0b030"))
+	# How far along the fix is.
+	var at := Vector2(clampf(back.x + away * 12.0, 9.0, ART_SIZE.x - 9.0), ground - 11.0)
+	var bar := Rect2(at - Vector2(7, 0), Vector2(14, 2))
+	draw_rect(bar.grow(0.5), ink)
+	draw_rect(bar, Color("4a4658"))
+	draw_rect(Rect2(bar.position, Vector2(bar.size.x * GameState.mishap_progress(), bar.size.y)), Color("f0c040"))
+
+
 # --- Typing & celebrations -----------------------------------------------------
 
 func _on_keys_counted(keys: int) -> void:
@@ -958,6 +1101,10 @@ func _on_keys_counted(keys: int) -> void:
 			_stop_fishing("Reeling in. Back on the road!")
 	if state == State.ASLEEP:
 		_wake_up()
+	if not GameState.mishap.is_empty():
+		_fixing(keys)  # stopped by the road until it's fixed
+		_cheer_new_year()
+		return
 	heat = minf(heat + keys * HEAT_PER_KEY, MAX_HEAT)
 	_odometer_time = ODOMETER_SHOW
 	_odometer_bump = 1.0
@@ -1944,6 +2091,7 @@ func _draw() -> void:
 	draw_set_transform_matrix(to_window)
 	if not _taking_photo:
 		_draw_fishing()
+		_draw_mishap()
 	_draw_particles(true)
 	_scenery.draw_front(self, self)
 	draw_set_transform_matrix(Transform2D.IDENTITY)

@@ -63,6 +63,10 @@ signal sky_seen(entry: String)
 signal gift_bought(item: Dictionary)
 ## A licence plate was spotted (Plates.find() entry); `first` if it's new to the board.
 signal plate_spotted(plate: Dictionary, first: bool)
+## Something went wrong on the road (Mishaps.KINDS entry), or got fixed
+## (`feet` given back with the bonus).
+signal mishap_started(kind: Dictionary)
+signal mishap_fixed(kind: Dictionary, feet: int)
 ## A typing challenge (Challenges) started, and how it ended (see
 ## last_practice for whether it was a practice run).
 signal challenge_started(id: String)
@@ -147,7 +151,7 @@ var settings := _DEFAULT_SETTINGS.duplicate()
 const _DEFAULT_SETTINGS := {muted = false, paused = false, autostart = false, daily_goal = 2500, engine_sounds = true,
 		chatty = true, roadside = true, challenges = true, traffic = true, weather = true, stop_card = true, town_signs = true, terrain_map = false,
 		ui_scale = 0.0, volume = 1.0, check_updates = true, high_contrast = false, colour_blind = false, tour_done = false,
-		radio = "", garage_at_start = true}
+		radio = "", garage_at_start = true, mishaps = true}
 var last_bonus_day := ""
 ## Postcards from the big stops: stop id -> the day it was collected ("" if unknown).
 var postcards := {}
@@ -208,6 +212,13 @@ const WORKS_PACE := 0.6
 ## Keys left through the road works on now (0 when the road's clear).
 var road_works := 0
 var _keys_to_works := randi_range(WORKS_GAP.x, WORKS_GAP.y)
+## The mishap being fixed (Mishaps): {id, left (keys to go), held (feet the
+## keys typed while fixing it would have gone), day}, or empty.
+var mishap := {}
+## Mishaps fixed: kind id -> how many times.
+var fixes := {}
+var _keys_to_mishap := randi_range(Mishaps.GAP.x, Mishaps.GAP.y)
+var _mishap_rng := RandomNumberGenerator.new()
 const RUNS_KEPT := 300
 ## How close a town has to be for a photo to be taken "near" it.
 const PLACE_NEAR_MILES := 15
@@ -319,7 +330,12 @@ func add_keys(count: int) -> void:
 	_works_keys(count)
 	var gained := int(_feet_fraction)
 	_feet_fraction -= gained
-	add_feet(gained)
+	if mishap.is_empty():
+		add_feet(gained)
+		_mishap_keys(count)
+	else:
+		mishap.held += gained
+		work_on_mishap(count)
 
 	_challenge_keys(count, _now())
 
@@ -1617,6 +1633,63 @@ func make_wish() -> String:
 	return text
 
 
+## Counts keys towards the next mishap, and starts one when it's due (if
+## they're on, nothing else is going on, and there haven't been too many
+## today).
+func _mishap_keys(count: int) -> void:
+	_keys_to_mishap -= count
+	if _keys_to_mishap > 0:
+		return
+	_keys_to_mishap = _mishap_rng.randi_range(Mishaps.GAP.x, Mishaps.GAP.y)
+	if not settings.get("mishaps", true) or not challenge.is_empty() or road_works > 0:
+		return
+	if _log_day(today()).get("mishaps", 0) >= Mishaps.MAX_PER_DAY:
+		return
+	start_mishap(Mishaps.pick(loadout.vehicle, _mishap_rng).get("id", ""))
+
+
+## Something goes wrong with the ride (a Mishaps id). True if it did.
+func start_mishap(id: String) -> bool:
+	var kind := Mishaps.find(id)
+	if kind.is_empty() or not mishap.is_empty():
+		return false
+	mishap = {id = id, left = Mishaps.FIX_KEYS, held = 0, day = today()}
+	var entry := _log_day(today())
+	entry.mishaps = entry.get("mishaps", 0) + 1
+	_dirty = true
+	mishap_started.emit(kind)
+	return true
+
+
+## Work on the mishap: `keys` typed (or their worth in clicks). Fixes it
+## when there's no work left.
+func work_on_mishap(keys: int) -> void:
+	if mishap.is_empty() or keys <= 0:
+		return
+	mishap.left = maxi(0, int(mishap.left) - keys)
+	_dirty = true
+	if mishap.left == 0:
+		_fix_mishap()
+
+
+## How far along the repair is, 0 to 1.
+func mishap_progress() -> float:
+	if mishap.is_empty():
+		return 0.0
+	return 1.0 - float(mishap.left) / Mishaps.FIX_KEYS
+
+
+func _fix_mishap() -> void:
+	var kind := Mishaps.find(mishap.id)
+	var feet_back: int = int(mishap.held) + Mishaps.BONUS_FEET
+	fixes[mishap.id] = fixes.get(mishap.id, 0) + 1
+	mishap = {}
+	_dirty = true
+	add_feet(feet_back)
+	mishap_fixed.emit(kind, feet_back)
+	_check_achievements()
+
+
 ## A licence plate spotted on a passing car: the first of a place goes on the
 ## board, with bonus feet. Returns whether it was new.
 func spot_plate(code: String) -> bool:
@@ -1697,6 +1770,13 @@ func stat_value(stat: String) -> int:
 			return gifts.size()
 		"plates":
 			return plates.size()
+		"fixes":
+			var total := 0
+			for id in fixes:
+				total += fixes[id]
+			return total
+		"fix_kinds":
+			return fixes.size()
 		"wishes":
 			return stats.wishes
 		"sky":
@@ -1818,6 +1898,8 @@ func save_game() -> void:
 		cash_feet = cash_feet,
 		gifts = gifts,
 		plates = plates,
+		mishap = mishap,
+		fixes = fixes,
 		sky_log = sky_log,
 		buddy_name = buddy_name,
 		your_name = your_name,
@@ -2128,6 +2210,15 @@ func load_game() -> void:
 		cash_feet = clampi(int(data.get("cash_feet", 0)), 0, Route.FEET_PER_MILE - 1)
 	else:
 		road_cash = mini(feet / Route.FEET_PER_MILE, WELCOME_CASH)
+	var saved_mishap = data.get("mishap", {})
+	if saved_mishap is Dictionary and not Mishaps.find(str(saved_mishap.get("id", ""))).is_empty():
+		mishap = {id = str(saved_mishap.id), left = clampi(int(saved_mishap.get("left", Mishaps.FIX_KEYS)), 1, Mishaps.FIX_KEYS),
+				held = maxi(0, int(saved_mishap.get("held", 0))), day = str(saved_mishap.get("day", today()))}
+	var saved_fixes = data.get("fixes", {})
+	if saved_fixes is Dictionary:
+		for id in saved_fixes:
+			if not Mishaps.find(str(id)).is_empty():
+				fixes[str(id)] = maxi(1, int(saved_fixes[id]))
 	var saved_plates = data.get("plates", {})
 	if saved_plates is Dictionary:
 		for code in saved_plates:

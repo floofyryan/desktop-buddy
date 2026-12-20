@@ -25,7 +25,7 @@ func _initialize() -> void:
 		"test_choose_next_trip", "test_long_jump_over_trips", "test_migrate_old_save", "test_remap_after_miles_change", "test_save_round_trip",
 		"test_backup_recovery", "test_rewards_from_earlier_stops", "test_daily_goal_once_a_day",
 		"test_roadside_event", "test_every_trip_is_sound", "test_weather", "test_holidays", "test_year_review",
-		"test_see_the_usa_needs_every_trip", "test_garage_filter", "test_travel_map", "test_states", "test_passport", "test_camp", "test_road_signs", "test_stop_card", "test_change_trip", "test_journal", "test_key_calendar", "test_roads_and_towns", "test_town_signs", "test_award_order", "test_souvenirs", "test_terrain", "test_catalog_unique", "test_held_extras", "test_trip_runs", "test_export_import", "test_versions", "test_typing_speed", "test_palette", "test_own_trip", "test_backwards", "test_award_badges", "test_card_maps", "test_garage_room", "test_saved_postcard", "test_trip_page", "test_settings_checkup", "test_autostart_files", "test_volume_setting", "test_photos", "test_scrapbook", "test_weekly", "test_decor", "test_odometer", "test_companions", "test_radio", "test_fishing", "test_night_sky", "test_names", "test_gift_shop", "test_plates", "test_every_item_obtainable", "test_buddy_look",
+		"test_see_the_usa_needs_every_trip", "test_garage_filter", "test_travel_map", "test_states", "test_passport", "test_camp", "test_road_signs", "test_stop_card", "test_change_trip", "test_journal", "test_key_calendar", "test_roads_and_towns", "test_town_signs", "test_award_order", "test_souvenirs", "test_terrain", "test_catalog_unique", "test_held_extras", "test_trip_runs", "test_export_import", "test_versions", "test_typing_speed", "test_palette", "test_own_trip", "test_backwards", "test_award_badges", "test_card_maps", "test_garage_room", "test_saved_postcard", "test_trip_page", "test_settings_checkup", "test_autostart_files", "test_volume_setting", "test_photos", "test_scrapbook", "test_weekly", "test_decor", "test_odometer", "test_companions", "test_radio", "test_fishing", "test_night_sky", "test_names", "test_gift_shop", "test_plates", "test_mishaps", "test_every_item_obtainable", "test_buddy_look",
 	]:
 		_test = test
 		var started := Time.get_ticks_msec()
@@ -2136,6 +2136,83 @@ func test_night_sky() -> void:
 	check(loaded.sky_log.size() == 5 and loaded.stats.wishes == 1, "the sky log and wishes are saved")
 	state.free()
 	loaded.free()
+
+
+func test_mishaps() -> void:
+	var ids := {}
+	for kind in Mishaps.KINDS:
+		check(not ids.has(kind.id), "one mishap called %s" % kind.id)
+		ids[kind.id] = true
+		check(not kind.rides.is_empty(), "%s happens to some ride" % kind.id)
+		for ride in kind.rides:
+			check(not Catalog.find("vehicle", ride).is_empty(), "%s's ride %s is a vehicle" % [kind.id, ride])
+		check(kind.start != "" and kind.fix != "", "%s has its lines" % kind.id)
+	check(Mishaps.for_ride("spaceship").size() >= 1 and Mishaps.for_ride("nothing").is_empty(), "mishaps by ride")
+	var rng := RandomNumberGenerator.new()
+	check(Mishaps.pick("feet", rng).id in ["shoelace", "pebble"], "on foot, a shoelace or a pebble")
+	# Typing fixes it, and the miles come back with a bonus.
+	_cleanup()
+	var state := fresh()
+	var twin := fresh()
+	for each in [state, twin]:
+		each.settings.roadside = false
+		each.settings.challenges = false
+		each.settings.mishaps = false  # none at random; this one's started by hand
+		each.loadout.vehicle = "car"
+	var started := []
+	var fixed := []
+	state.mishap_started.connect(func(kind): started.append(kind.id))
+	state.mishap_fixed.connect(func(kind, feet): fixed.append([kind.id, feet]))
+	check(not state.start_mishap("nope") and state.mishap.is_empty(), "no made-up mishaps")
+	check(state.start_mishap("flat") and started == ["flat"], "a flat tire")
+	check(not state.start_mishap("gas"), "one at a time")
+	var feet: int = state.feet
+	state.add_keys(100)
+	twin.add_keys(100)
+	check(state.feet == feet, "stopped while it's fixed")
+	check(is_equal_approx(state.mishap_progress(), 100.0 / Mishaps.FIX_KEYS), "the fix is two thirds done")
+	state.work_on_mishap(Mishaps.CLICK_KEYS)
+	twin.add_keys(Mishaps.CLICK_KEYS)
+	check(state.mishap.left == Mishaps.FIX_KEYS - 100 - Mishaps.CLICK_KEYS, "clicking helps")
+	var rest: int = state.mishap.left
+	state.add_keys(rest + 40)
+	twin.add_keys(rest + 40)
+	check(state.mishap.is_empty() and fixed.size() == 1 and fixed[0][0] == "flat", "fixed")
+	check(state.feet == twin.feet + Mishaps.BONUS_FEET - int(Mishaps.CLICK_KEYS * twin.stride()) or
+			absi(state.feet - (twin.feet + Mishaps.BONUS_FEET - int(Mishaps.CLICK_KEYS * twin.stride()))) <= 1,
+			"no miles lost, and a bonus: %d vs %d" % [state.feet, twin.feet])
+	check(state.stat_value("fixes") == 1 and state.stat_value("fix_kinds") == 1, "fixes counted")
+	# They come by themselves, if they're on, a couple a day at most.
+	state.settings.mishaps = true
+	for i in Mishaps.MAX_PER_DAY + 1:
+		state._keys_to_mishap = 1
+		state.add_keys(2)
+		if not state.mishap.is_empty():
+			state.work_on_mishap(Mishaps.FIX_KEYS)
+	check(started.size() == Mishaps.MAX_PER_DAY, "at most %d a day: %d" % [Mishaps.MAX_PER_DAY, started.size()])
+	state.settings.mishaps = false
+	state.trip_log[state.today()].mishaps = 0
+	state._keys_to_mishap = 1
+	state.add_keys(2)
+	check(state.mishap.is_empty(), "none when they're off")
+	state.loadout.vehicle = "nothing"
+	state.settings.mishaps = true
+	state._keys_to_mishap = 1
+	state.add_keys(2)
+	check(state.mishap.is_empty(), "none for a ride nothing can happen to")
+	# A mishap half fixed is still there tomorrow.
+	state.start_mishap("cows")
+	state.add_keys(30)
+	state.save_game()
+	var loaded := fresh()
+	loaded.load_game()
+	check(loaded.mishap.get("id", "") == "cows" and loaded.mishap.left == state.mishap.left
+			and loaded.mishap.held == state.mishap.held, "a mishap is saved")
+	check(loaded.fixes.get("flat", 0) == 1, "and the fixes")
+	state.free()
+	twin.free()
+	loaded.free()
+	_cleanup()
 
 
 func test_plates() -> void:

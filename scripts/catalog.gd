@@ -334,6 +334,7 @@ const PAINTS := [
 	{id = "paint_starparty", name = "Star Party", color = "1c2450"},
 	{id = "paint_bassboat", name = "Bass Boat Green", color = "2f8a5a"},
 	{id = "paint_plateyellow", name = "Plate Yellow", color = "f2c72e"},
+	{id = "paint_towtruck", name = "Tow Truck Orange", color = "e8761e"},
 	# The gift shops' paints, with their special finishes (GiftShop.SHOPS).
 	{id = "paint_neonmotel", name = "Neon Motel", color = "shift:ff4a8a:3ad8e0"},
 	{id = "paint_abalone", name = "Abalone", color = "pearl:8fc8c0"},
@@ -663,6 +664,9 @@ const ACHIEVEMENTS := [
 	{id = "plates_1", name = "I Spy", desc = "Spot a licence plate: click a car with a glinting plate as it goes by", stat = "plates", goal = 1, feet = 1000},
 	{id = "plates_25", name = "Plate Spotter", desc = "Spot plates from 25 different places", stat = "plates", goal = 25, item = "paint_plateyellow"},
 	{id = "plates_all", name = "The Whole Board", desc = "Spot a plate from every state, DC, and the Canadian ones on the way", stat = "plates", goal = -1, feet = 100000},
+	{id = "fixes_1", name = "Roadside Assistance", desc = "Fix a mishap on the road (just keep typing, or click your buddy to help)", stat = "fixes", goal = 1, feet = 1000},
+	{id = "fixes_10", name = "Grease Monkey", desc = "Fix 10 mishaps on the road", stat = "fixes", goal = 10, item = "paint_towtruck"},
+	{id = "fix_kinds", name = "Seen It All", desc = "Fix every kind of mishap (some only happen to some rides)", stat = "fix_kinds", goal = -1, feet = 50000},
 	{id = "fish_all", name = "Master Angler", desc = "Catch every kind of fish in the Fish log", stat = "fish", goal = -1, feet = 100000},
 	{id = "wishes_1", name = "Wish Upon a Star", desc = "Click a shooting star in the night sky to make a wish", stat = "wishes", goal = 1, feet = 1000},
 	{id = "wishes_25", name = "Starry-Eyed", desc = "Make 25 wishes on shooting stars", stat = "wishes", goal = 25, item = "paint_stardust"},
@@ -812,6 +816,8 @@ static func goal_of(achievement: Dictionary) -> int:
 			return GiftShop.items().size()
 		"plates":
 			return Plates.PLATES.size()
+		"fix_kinds":
+			return Mishaps.KINDS.size()
 		"sky":
 			return NightSky.sky_entries().size()
 		"roads":

@@ -65,6 +65,11 @@ signal gift_bought(item: Dictionary)
 signal plate_spotted(plate: Dictionary, first: bool)
 ## An animal by the road logged in the field guide (Wildlife).
 signal critter_seen(kind: Dictionary)
+## A square marked on today's road bingo card (Bingo).
+signal bingo_marked(id: String)
+## New lines on the bingo card (`lines` of them, or the whole card: `blackout`),
+## worth `feet`.
+signal bingo_won(lines: int, feet: int, blackout: bool)
 ## Something went wrong on the road (Mishaps.KINDS entry), or got fixed
 ## (`feet` given back with the bonus).
 signal mishap_started(kind: Dictionary)
@@ -151,7 +156,7 @@ var decor := Decor.DEFAULT.duplicate(true)
 var engine_level := 0
 var history := {}  # "YYYY-MM-DD" -> keys typed that day
 var achievements := {}  # achievement id -> true
-var stats := {throws = 0, max_combo = 0, pets = 0, roadside = 0, challenges = 0, wishes = 0}
+var stats := {throws = 0, max_combo = 0, pets = 0, roadside = 0, challenges = 0, wishes = 0, bingos = 0, blackouts = 0}
 ## ui_scale 0 means "match the screen" (see UiTheme.ui_scale).
 var settings := _DEFAULT_SETTINGS.duplicate()
 const _DEFAULT_SETTINGS := {muted = false, paused = false, autostart = false, daily_goal = 2500, engine_sounds = true,
@@ -202,6 +207,8 @@ var road_cash := 0
 var plates := {}
 ## The animals in the field guide (Wildlife.KINDS): id -> the day first seen.
 var critters := {}
+## Today's road bingo card (Bingo): {day, card (25 square ids), marked (bools)}.
+var bingo := {}
 var cash_feet := 0
 ## What you've bought from the gift shops: GiftShop item id -> the day.
 var gifts := {}
@@ -286,6 +293,17 @@ var _minute: Array = []
 var _record_to_beat := 0
 
 
+func _init() -> void:
+	# Things to do on the bingo card.
+	stop_reached.connect(func(_stop, _drive, _rewards): mark_bingo("do:stop"))
+	town_reached.connect(func(_town): mark_bingo("do:town"))
+	daily_goal_reached.connect(func(_bonus, _streak): mark_bingo("do:goal"))
+	fish_landed.connect(func(_fish, _inches, _first, _record): mark_bingo("do:fish"))
+	roadside_event.connect(func(_event, _feet): mark_bingo("do:roadside"))
+	photo_taken.connect(func(_photo): mark_bingo("do:photo"))
+	mishap_fixed.connect(func(_kind, _feet): mark_bingo("do:fix"))
+
+
 func _ready() -> void:
 	if get_tree().get_script() != null:
 		# Started by a script such as tests/run_tests.gd, not as the game:
@@ -334,6 +352,9 @@ func add_keys(count: int) -> void:
 		first_day = day
 		Scenery.birthday = day
 	history[day] = history.get(day, 0) + count
+	for goal in [1000, 5000]:
+		if history[day] >= goal and history[day] - count < goal:
+			mark_bingo("do:keys%d" % goal)
 	var month := _month(day)
 	month.keys += count
 	if history[day] > month.best_keys:
@@ -1498,6 +1519,7 @@ func _unlock(id: String, announce := true) -> void:
 
 func record_pet() -> void:
 	stats.pets += 1
+	mark_bingo("do:pet")
 	_dirty = true
 	_check_achievements()
 
@@ -1800,6 +1822,57 @@ func spot_plate(code: String) -> bool:
 	return first
 
 
+## Today's road bingo card, made the first time it's asked for each day for
+## the road ahead: the stop before this one and the next few.
+func bingo_card() -> Dictionary:
+	var day := today()
+	if bingo.get("day", "") == day and bingo.get("card", []).size() == Bingo.SIZE * Bingo.SIZE:
+		return bingo
+	var stops: Array = trip().stops
+	var here: String = current_stop().id
+	var at := 0
+	for i in stops.size():
+		if stops[i].id == here:
+			at = i
+	var regions := []
+	var states := []
+	for stop in stops.slice(maxi(0, at - 1), at + 5):
+		if stop.region not in regions:
+			regions.append(stop.region)
+		if stop.state not in states:
+			states.append(stop.state)
+	var card := Bingo.make_card(hash(day + " " + trip_id), regions, states, settings.get("traffic", true),
+			settings.get("mishaps", true))
+	bingo = {day = day, card = card, marked = card.map(func(id): return id == "free")}
+	_dirty = true
+	return bingo
+
+
+## Marks a square on today's bingo card, if it's there and not marked yet,
+## paying out any lines it finishes (and the whole card). True if marked.
+func mark_bingo(id: String) -> bool:
+	var card := bingo_card()
+	var i: int = card.card.find(id)
+	if i < 0 or card.marked[i]:
+		return false
+	var before := Bingo.lines_done(card.marked).size()
+	card.marked[i] = true
+	_dirty = true
+	bingo_marked.emit(id)
+	var lines := Bingo.lines_done(card.marked).size() - before
+	var blackout: bool = card.marked.all(func(m): return m)
+	if lines > 0:
+		var feet := lines * int(Bingo.LINE_KEYS * stride())
+		if blackout:
+			feet += int(Bingo.BLACKOUT_KEYS * stride())
+			stats.blackouts += 1
+		stats.bingos += lines
+		add_feet(feet)
+		bingo_won.emit(lines, feet, blackout)
+		_check_achievements()
+	return true
+
+
 ## An animal clicked by the road: logged in the field guide, with bonus
 ## feet by its rarity (Wildlife.FEET). True if it's new.
 func see_critter(id: String) -> bool:
@@ -1878,6 +1951,10 @@ func stat_value(stat: String) -> int:
 			return plates.size()
 		"critters":
 			return critters.size()
+		"bingos":
+			return stats.bingos
+		"blackouts":
+			return stats.blackouts
 		"legends":
 			return Wildlife.legends().filter(func(kind): return critters.has(kind.id)).size()
 		"fixes":
@@ -2009,6 +2086,7 @@ func save_game() -> void:
 		gifts = gifts,
 		plates = plates,
 		critters = critters,
+		bingo = bingo,
 		mishap = mishap,
 		first_day = first_day,
 		letters = letters,
@@ -2356,6 +2434,12 @@ func load_game() -> void:
 			var had = saved_plates[code]
 			if had is Dictionary and not Plates.find(str(code)).is_empty():
 				plates[str(code)] = {day = str(had.get("day", "")), times = maxi(1, int(had.get("times", 1)))}
+	var saved_bingo = data.get("bingo", {})
+	if saved_bingo is Dictionary and saved_bingo.get("card", []) is Array and saved_bingo.get("marked", []) is Array \
+			and saved_bingo.get("card", []).size() == Bingo.SIZE * Bingo.SIZE \
+			and saved_bingo.get("marked", []).size() == Bingo.SIZE * Bingo.SIZE:
+		bingo = {day = str(saved_bingo.get("day", "")), card = saved_bingo.card.map(func(id): return str(id)),
+				marked = saved_bingo.marked.map(func(m): return bool(m))}
 	var saved_critters = data.get("critters", {})
 	if saved_critters is Dictionary:
 		for id in saved_critters:

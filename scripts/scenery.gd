@@ -414,6 +414,9 @@ var spotted := {}
 ## The animals by the road at the last draw (Wildlife.in_view, with `alpha`),
 ## for the buddy's clicks.
 var critters: Array = []
+## The props in plain view at the last draw (by name; the trip's road sign is
+## "sign"), for road bingo.
+var seen_props := {}
 var _season := "summer"
 var _holiday := ""  ## see holiday()
 var _new_year := false  ## see new_year_hour()
@@ -726,6 +729,7 @@ func update(delta: float) -> void:
 func draw(canvas: CanvasItem, buddy: Buddy, region: String, floor_y: float, sign := "sign66", afloat := false,
 		on_rails := false) -> void:
 	critters = []
+	seen_props = {}
 	if floor_y - 3.0 >= Buddy.ART_SIZE.y:
 		return  # The road is below the window.
 	var width := Buddy.ART_SIZE.x
@@ -828,6 +832,8 @@ func _draw_props(buddy: Buddy, region: String, floor_y: float, left: float, widt
 		if alpha <= 0.0:
 			continue
 		var at := Vector2(snappedf(x, 0.5), floor_y - 2.5 - size.y)
+		if alpha > 0.6:
+			seen_props["sign" if prop == _sign else prop] = true
 		_canvas.draw_texture_rect(texture, Rect2(at, size), false, _lit(Color.WHITE, alpha))
 		if _weather == "snow":
 			_canvas.draw_texture_rect(_art(prop + _season_suffix(prop) + "_snow"), Rect2(at, size), false,

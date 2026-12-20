@@ -44,6 +44,8 @@ const KINDS := {
 	gifts = [Color("c2603a"), "gift"],
 	plates = [Color("3a6a8c"), "plate"],
 	critters = [Color("5a7a3a"), "paw"],
+	bingos = [Color("8a4fb0"), "bingo"],
+	blackouts = [Color("6a2a8a"), "bingo"],
 	legends = [Color("4a3a2a"), "paw"],
 	fixes = [Color("8a6a2a"), "wrench"],
 	fix_kinds = [Color("5a5a6a"), "wrench"],
@@ -227,6 +229,10 @@ func _icon(look: Array, u: float, ink: Color) -> void:
 			draw_circle(up + Vector2(u * 0.32, -u * 0.32), u * 0.32, ink, true, -1.0, true)
 			var jaw := Color(look[0]) if ink.a > 0.9 else Color(0, 0, 0, 0)
 			draw_colored_polygon(_shape([[0.3, -0.35], [0.75, -0.75], [0.75, -0.3], [0.45, -0.2]], u, up), jaw)
+		"bingo":
+			draw_rect(Rect2(up - Vector2(u * 0.7, u * 0.7), Vector2(u * 1.4, u * 1.4)), ink, false, w, true)
+			for k in 3:
+				draw_circle(up + Vector2(-u * 0.42 + k * u * 0.42, -u * 0.42 + k * u * 0.42), u * 0.2, ink, true, -1.0, true)
 		"paw":
 			draw_circle(up + Vector2(0, u * 0.25), u * 0.38, ink, true, -1.0, true)
 			for toe in [[-0.48, -0.2], [-0.17, -0.5], [0.17, -0.5], [0.48, -0.2]]:

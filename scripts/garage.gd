@@ -930,7 +930,7 @@ func _page_title_for(index: int) -> String:
 func go_to_place(place: String) -> void:
 	var to := {trip = [TAB_TRIP, 0], plan = [TAB_TRIP, 2], buddy = [TAB_BUDDY, 0], outfits = [TAB_OUTFITS, 0],
 			vehicles = [TAB_VEHICLES, 0], paint = [TAB_VEHICLES, 1], collection = [TAB_COLLECTION, 0],
-			photos = [TAB_COLLECTION, 3], shop = [TAB_COLLECTION, SHOP_PAGE], letters = [TAB_COLLECTION, LETTERS_PAGE], wildlife = [TAB_COLLECTION, GUIDE_PAGE], awards = [TAB_AWARDS, 0], stats = [TAB_STATS, 0],
+			photos = [TAB_COLLECTION, 3], shop = [TAB_COLLECTION, SHOP_PAGE], letters = [TAB_COLLECTION, LETTERS_PAGE], wildlife = [TAB_COLLECTION, GUIDE_PAGE], bingo = [TAB_COLLECTION, BINGO_PAGE], awards = [TAB_AWARDS, 0], stats = [TAB_STATS, 0],
 			settings = [TAB_SETTINGS, 0]}
 	if place == "review":
 		# The year just gone, to look back on.
@@ -2352,9 +2352,9 @@ func _refresh_choices(hovered_slot := "", hovered := {}) -> void:
 ## An album of the postcards from the trip's big stops.
 func _build_postcards_tab(tab: VBoxContainer) -> void:
 	var pages := _sub_pages(tab, ["Postcards", "Road signs", "Souvenirs", "Photos", "Diner menu", "Fish log", "Night sky",
-			"Gift shop", "Plates", "Letters", "Field guide"], [_build_road_signs, _build_souvenirs, _build_photos,
-			_build_menu_page, _build_fish_page, _build_sky_page, _build_shop_page, _build_plates_page, _build_letters_page,
-			_build_field_guide_page])
+			"Gift shop", "Plates", "Letters", "Field guide", "Road bingo"], [_build_road_signs, _build_souvenirs,
+			_build_photos, _build_menu_page, _build_fish_page, _build_sky_page, _build_shop_page, _build_plates_page,
+			_build_letters_page, _build_field_guide_page, _build_bingo_page])
 	var list: VBoxContainer = pages[0]
 	var top := HBoxContainer.new()
 	top.add_theme_constant_override("separation", 10)
@@ -2522,6 +2522,23 @@ func _build_field_guide_page(page: VBoxContainer) -> void:
 	var guide := FieldGuide.new()
 	guide.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	page.add_child(guide)
+
+
+## The Road bingo page of the Collection tab: today's card.
+const BINGO_PAGE := 11
+
+
+func _build_bingo_page(page: VBoxContainer) -> void:
+	var note := _dim_label(("Every day there's a new bingo card of things to spot on the road ahead and things to do. "
+			+ "Squares mark themselves as you go: a windmill going by, a red car, a plate, an animal, a stop reached. "
+			+ "Get five in a row (across, down or corner to corner) for a BINGO, worth %s keys' worth of feet, and "
+			+ "mark the whole card for a blackout, worth %s more. Cars and plates are only on the card with Traffic on.")
+			% [Fmt.with_commas(Bingo.LINE_KEYS), Fmt.with_commas(Bingo.BLACKOUT_KEYS)])
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	page.add_child(note)
+	var card := BingoCard.new()
+	card.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	page.add_child(card)
 
 
 ## The Plates page of the Collection tab: the licence plates you've spotted.

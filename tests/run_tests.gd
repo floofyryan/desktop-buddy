@@ -25,7 +25,7 @@ func _initialize() -> void:
 		"test_choose_next_trip", "test_long_jump_over_trips", "test_migrate_old_save", "test_remap_after_miles_change", "test_save_round_trip",
 		"test_backup_recovery", "test_rewards_from_earlier_stops", "test_daily_goal_once_a_day",
 		"test_roadside_event", "test_every_trip_is_sound", "test_weather", "test_holidays", "test_year_review",
-		"test_see_the_usa_needs_every_trip", "test_garage_filter", "test_travel_map", "test_states", "test_passport", "test_camp", "test_road_signs", "test_stop_card", "test_change_trip", "test_journal", "test_key_calendar", "test_roads_and_towns", "test_town_signs", "test_award_order", "test_souvenirs", "test_terrain", "test_catalog_unique", "test_held_extras", "test_trip_runs", "test_export_import", "test_versions", "test_typing_speed", "test_palette", "test_own_trip", "test_backwards", "test_award_badges", "test_card_maps", "test_garage_room", "test_saved_postcard", "test_trip_page", "test_settings_checkup", "test_autostart_files", "test_volume_setting", "test_photos", "test_scrapbook", "test_weekly", "test_decor", "test_odometer", "test_companions", "test_radio", "test_fishing", "test_night_sky", "test_names", "test_gift_shop", "test_plates", "test_mishaps", "test_birthday", "test_letters", "test_wildlife", "test_every_item_obtainable", "test_buddy_look",
+		"test_see_the_usa_needs_every_trip", "test_garage_filter", "test_travel_map", "test_states", "test_passport", "test_camp", "test_road_signs", "test_stop_card", "test_change_trip", "test_journal", "test_key_calendar", "test_roads_and_towns", "test_town_signs", "test_award_order", "test_souvenirs", "test_terrain", "test_catalog_unique", "test_held_extras", "test_trip_runs", "test_export_import", "test_versions", "test_typing_speed", "test_palette", "test_own_trip", "test_backwards", "test_award_badges", "test_card_maps", "test_garage_room", "test_saved_postcard", "test_trip_page", "test_settings_checkup", "test_autostart_files", "test_volume_setting", "test_photos", "test_scrapbook", "test_weekly", "test_decor", "test_odometer", "test_companions", "test_radio", "test_fishing", "test_night_sky", "test_names", "test_gift_shop", "test_plates", "test_mishaps", "test_birthday", "test_letters", "test_wildlife", "test_bingo", "test_every_item_obtainable", "test_buddy_look",
 	]:
 		_test = test
 		var started := Time.get_ticks_msec()
@@ -2157,6 +2157,98 @@ func test_night_sky() -> void:
 	check(loaded.sky_log.size() == 5 and loaded.stats.wishes == 1, "the sky log and wishes are saved")
 	state.free()
 	loaded.free()
+
+
+func test_bingo() -> void:
+	check(Bingo.LINES.size() == 12 and Bingo.LINES.all(func(line): return line.size() == 5), "12 lines of 5")
+	var traffic: GDScript = load("res://scripts/traffic.gd")  # loaded late: it needs the autoloads
+	check(Bingo.CAR_REGIONS == traffic.MORE, "the cars' regions match the traffic's")
+	var route66: Array = Route.find_trip("route66").stops
+	var regions := ["plains", "prairie"]
+	var card := Bingo.make_card(42, regions, ["IL", "MO"], true, true)
+	check(card.size() == 25 and card[Bingo.FREE] == "free", "25 squares, free in the middle")
+	check(card == Bingo.make_card(42, regions, ["IL", "MO"], true, true), "the same day, the same card")
+	check(card != Bingo.make_card(43, regions, ["IL", "MO"], true, true), "a new day, a new card")
+	var seen := {}
+	for id in card:
+		check(not seen.has(id), "no square twice (%s)" % id)
+		seen[id] = true
+		check(Bingo.label(id) != "" and Bingo.label(id) != id, "%s has words" % id)
+		var bits: PackedStringArray = id.split(":")
+		match bits[0]:
+			"prop":
+				check(regions.any(func(r): return Scenery.REGIONS[r].has(bits[1])), "%s grows by this road" % id)
+			"critter":
+				check(regions.any(func(r): return r in Wildlife.find(bits[1]).regions), "%s lives here" % id)
+			"plate":
+				check(bits[1] in ["IL", "MO"], "%s is from along the way" % id)
+	check(card.any(func(id): return id.begins_with("do:")), "things to do as well")
+	var quiet := Bingo.make_card(42, regions, ["IL"], false, false)
+	var noisy := quiet.filter(_is_traffic_or_fix)
+	check(noisy.is_empty(), "no cars without traffic, no mishaps when they're off: %s" % [noisy])
+	for trip in Route.TRIPS:
+		for stop in trip.stops:
+			var one := Bingo.make_card(stop.miles, [stop.region], [stop.state], false, false)
+			check(one.size() == 25 and Array(one).filter(func(id): return id != "free").size() == 24,
+					"a full card even at %s" % stop.id)
+	check(Bingo.label("critter:armadillo") == "An armadillo" and Bingo.label("prop:windmill") == "A windmill"
+			and Bingo.label("plate:TX") == "A Texas plate" and Bingo.label("colour:0") == "A red car", "what squares say")
+	var marked := []
+	marked.resize(25)
+	marked.fill(false)
+	check(Bingo.lines_done(marked).is_empty() and not Bingo.one_away(marked), "an empty card")
+	for i in [0, 6, 18, 24]:
+		marked[i] = true
+	marked[12] = true
+	check(Bingo.lines_done(marked) == [[0, 6, 12, 18, 24]], "corner to corner")
+	# On today's card.
+	_cleanup()
+	var state := fresh()
+	var won := []
+	state.bingo_won.connect(func(lines, feet, blackout): won.append([lines, feet, blackout]))
+	var today: Dictionary = state.bingo_card()
+	check(today.day == state.today() and today.card.size() == 25 and today.marked.count(true) == 1, "today's card, free marked")
+	check(not state.mark_bingo("prop:no_such_thing"), "only what's on the card")
+	var row: Array = today.card.slice(0, 5)
+	var feet: int = state.feet
+	for id in row.slice(0, 4):
+		check(state.mark_bingo(id), "marked %s" % id)
+	check(not state.mark_bingo(row[0]), "once")
+	check(won.is_empty(), "no line yet")
+	var before: int = state.feet
+	state.mark_bingo(row[4])
+	check(won.size() >= 1 and won[0][0] >= 1 and state.stats.bingos >= 1, "BINGO!")
+	check(state.feet > before, "worth feet")
+	for id in today.card:
+		state.mark_bingo(id)
+	check(won[-1][2] and state.stats.blackouts == 1, "blackout")
+	check(state.stats.bingos == 12, "every line once: %d" % state.stats.bingos)
+	state.save_game()
+	var loaded := fresh()
+	loaded.load_game()
+	check(loaded.bingo.card == today.card and loaded.bingo.marked.all(func(m): return m), "the card is saved")
+	check(loaded.bingo_card().card == today.card, "and kept for the day")
+	loaded.bingo.day = "2001-01-01"
+	check(loaded.bingo_card().marked.count(true) == 1, "a new card on a new day")
+	state.free()
+	loaded.free()
+	_cleanup()
+	# Keys mark their squares.
+	var typist := fresh()
+	typist.bingo = {day = typist.today(), card = Bingo.make_card(1, ["plains"], ["IL"], false, false), marked = []}
+	typist.bingo.card[0] = "do:keys1000"
+	typist.bingo.marked = typist.bingo.card.map(func(id): return id == "free")
+	typist.add_keys(999)
+	check(not typist.bingo.marked[0], "not yet")
+	typist.add_keys(5)
+	check(typist.bingo.marked[0], "1,000 keys marks it")
+	typist.record_pet()
+	typist.free()
+	_cleanup()
+
+
+func _is_traffic_or_fix(id: String) -> bool:
+	return id.begins_with("car:") or id.begins_with("colour:") or id.begins_with("plate:") or id == "do:fix"
 
 
 func test_wildlife() -> void:

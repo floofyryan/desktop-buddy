@@ -335,6 +335,7 @@ const PAINTS := [
 	{id = "paint_bassboat", name = "Bass Boat Green", color = "2f8a5a"},
 	{id = "paint_plateyellow", name = "Plate Yellow", color = "f2c72e"},
 	{id = "paint_ranger", name = "Ranger Green", color = "4f6b3a"},
+	{id = "paint_dauber", name = "Dauber Purple", color = "8a4fb0"},
 	{id = "paint_towtruck", name = "Tow Truck Orange", color = "e8761e"},
 	# The gift shops' paints, with their special finishes (GiftShop.SHOPS).
 	{id = "paint_neonmotel", name = "Neon Motel", color = "shift:ff4a8a:3ad8e0"},
@@ -668,6 +669,9 @@ const ACHIEVEMENTS := [
 	{id = "critters_15", name = "Park Ranger", desc = "Log 15 different animals in the field guide", stat = "critters", goal = 15, item = "paint_ranger"},
 	{id = "critters_all", name = "Field Guide Complete", desc = "Log every animal in the field guide, legends and all", stat = "critters", goal = -1, feet = 100000},
 	{id = "legends", name = "Believer", desc = "See both of the road's legends with your own eyes", stat = "legends", goal = -1, feet = 25000},
+	{id = "bingo_1", name = "BINGO!", desc = "Get a line on the road bingo card (right-click your buddy, Road bingo)", stat = "bingos", goal = 1, feet = 1000},
+	{id = "bingo_25", name = "Bingo Hall", desc = "Get 25 lines on road bingo cards", stat = "bingos", goal = 25, item = "paint_dauber"},
+	{id = "blackout", name = "Blackout", desc = "Mark every square on a day's bingo card", stat = "blackouts", goal = 1, feet = 50000},
 	{id = "plates_all", name = "The Whole Board", desc = "Spot a plate from every state, DC, and the Canadian ones on the way", stat = "plates", goal = -1, feet = 100000},
 	{id = "fixes_1", name = "Roadside Assistance", desc = "Fix a mishap on the road (just keep typing, or click your buddy to help)", stat = "fixes", goal = 1, feet = 1000},
 	{id = "fixes_10", name = "Grease Monkey", desc = "Fix 10 mishaps on the road", stat = "fixes", goal = 10, item = "paint_towtruck"},

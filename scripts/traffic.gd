@@ -169,6 +169,11 @@ static func _roll(n: int, salt: int) -> int:
 	return absi(hash(Vector2i(n, salt)))
 
 
+## Which of BODIES a car is painted (its roll from cars_now).
+static func body_index(roll: int) -> int:
+	return (roll / 13) % BODIES.size()
+
+
 static func _kind(region: String, roll: int) -> String:
 	var weights := KINDS.duplicate()
 	for kind in MORE:
@@ -188,7 +193,7 @@ static func _kind(region: String, roll: int) -> String:
 ## One vehicle with its front at `at` (art px, at its wheels' bottom),
 ## facing left.
 func _draw_car(sc: Scenery, kind: String, roll: int, at: Vector2, width: float) -> void:
-	var body: Color = BODIES[(roll / 13) % BODIES.size()]
+	var body: Color = BODIES[body_index(roll)]
 	var length: float = LENGTHS[kind] * PX
 	var alpha := Scenery._fade(at.x + length / 2.0, width)
 	if alpha <= 0.0:

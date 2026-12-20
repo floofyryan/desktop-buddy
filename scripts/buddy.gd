@@ -14,7 +14,7 @@ extends Node2D
 ##   Right-click    menu (also on the tray icon)
 
 enum State { ACTIVE, DRAG, ASLEEP }
-enum MenuItem { GARAGE, PAUSE, MUTE, ENGINE, AUTOSTART, QUIT, PHOTO, PRACTICE, FISH }
+enum MenuItem { GARAGE, PAUSE, MUTE, ENGINE, AUTOSTART, QUIT, PHOTO, PRACTICE, FISH, BINGO }
 
 ## 1 art pixel = SCALE screen pixels. The window is ART_SIZE art pixels.
 ## Vehicles are laid out on a 48x48 grid; DESIGN_OFFSET centres that grid in
@@ -282,6 +282,8 @@ func _ready() -> void:
 	birthday_check.timeout.connect(_check_birthday)
 	add_child(birthday_check)
 	GameState.mishap_fixed.connect(_on_mishap_fixed)
+	GameState.bingo_marked.connect(_on_bingo_marked)
+	GameState.bingo_won.connect(_on_bingo_won)
 	GameState.dish_eaten.connect(func(dish: Dictionary, first: bool):
 		get_tree().create_timer(DINER_AFTER).timeout.connect(_on_dish_eaten.bind(dish, first)))
 	# At the turn of the year, once: your year in review is ready.
@@ -385,6 +387,7 @@ func _process(delta: float) -> void:
 	_update_sky(delta)
 	_update_plates()
 	_update_critters()
+	_update_bingo(delta)
 	_pet_cooldown -= delta
 	GameState.window_position = pos
 
@@ -951,6 +954,58 @@ func _new_critter_in_view(critter: Dictionary) -> bool:
 
 
 var _critter_hinted := false
+var _bingo_check := 0.0
+
+
+## Looks at the road twice a second for anything on today's bingo card: the
+## props in view, the animals, and the cars going by (their kind, colour and
+## plate).
+func _update_bingo(delta: float) -> void:
+	_bingo_check -= delta
+	if _bingo_check > 0.0 or state == State.DRAG:
+		return
+	_bingo_check = 0.5
+	var card: Array = GameState.bingo_card().card
+	var sights := []
+	for prop in _scenery.seen_props:
+		sights.append("prop:" + prop)
+	for critter in _scenery.critters:
+		if critter.alpha > 0.6:
+			sights.append("critter:" + critter.kind.id)
+	if GameState.settings.get("traffic", true) and not vehicle.afloat and not vehicle.on_rails \
+			and floor_y() - 3.0 < ART_SIZE.y:
+		for car in Traffic.cars_now(anim_time, GameState.current_stop().region, floor_y() - 3.0, ART_SIZE.x,
+				Scenery.darkness(Scenery.hour())):
+			if car.at.x < 4.0 or car.at.x + car.length > ART_SIZE.x - 4.0:
+				continue
+			sights.append("car:" + car.kind)
+			sights.append("colour:%d" % Traffic.body_index(car.roll))
+			if car.plate != "":
+				sights.append("plate:" + car.plate)
+	for id in sights:
+		if id in card:
+			GameState.mark_bingo(id)
+
+
+func _on_bingo_marked(id: String) -> void:
+	if _speech_time > 0.0 or id.begins_with("do:"):
+		return
+	var card := GameState.bingo_card()
+	var left: int = card.marked.count(false)
+	var line := "%s! That's on the bingo card." % Bingo.label(id)
+	if left > 0 and Bingo.one_away(card.marked):
+		line += " One away from a line!"
+	say(line, 2.5)
+	Sfx.play("click")
+
+
+func _on_bingo_won(lines: int, feet: int, blackout: bool) -> void:
+	var text := "BINGO! +%s ft" % Fmt.with_commas(feet)
+	if lines > 1:
+		text = "Double BINGO! +%s ft" % Fmt.with_commas(feet) if lines == 2 else "%d BINGOs! +%s ft" % [lines, Fmt.with_commas(feet)]
+	if blackout:
+		text = "BLACKOUT! The whole card! +%s ft" % Fmt.with_commas(feet)
+	_celebrate(text, "achievement")
 
 
 ## Tells you about the field guide the first time a glinting animal turns up.
@@ -1902,6 +1957,7 @@ func _build_menu() -> void:
 	_menu.add_item("Take a photo", MenuItem.PHOTO)
 	_menu.add_item("Practice a typing challenge", MenuItem.PRACTICE)
 	_menu.add_item("Go fishing", MenuItem.FISH)
+	_menu.add_item("Road bingo…", MenuItem.BINGO)
 	_menu.add_separator()
 	_menu.add_check_item("Pause the trip", MenuItem.PAUSE)
 	_menu.add_check_item("Mute sounds", MenuItem.MUTE)
@@ -2119,6 +2175,9 @@ func _on_menu_item(id: int) -> void:
 				say("Couldn't change that, sorry.")
 		MenuItem.PHOTO:
 			take_photo()
+		MenuItem.BINGO:
+			open_garage()
+			_garage.go_to_place("bingo")
 		MenuItem.PRACTICE:
 			if GameState.start_practice():
 				say("Practice run! Just for fun.", 2.5)

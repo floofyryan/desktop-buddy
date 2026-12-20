@@ -391,6 +391,7 @@ func _process(delta: float) -> void:
 	_update_critters()
 	_update_bingo(delta)
 	_update_rider(delta)
+	_update_planes(delta)
 	_pet_cooldown -= delta
 	GameState.window_position = pos
 
@@ -893,6 +894,8 @@ func _sky_boxes() -> Array:
 		out.append(Wildlife.box(critter))
 	for hitcher in _hitchers():
 		out.append(Hitchhikers.box(hitcher))
+	if not _package.is_empty():
+		out.append(BannerPlanes.package_box(_package.pos, _package_sway()))
 	if _line:
 		out.append(Rect2(_bobber_at() - Vector2(4, 5), Vector2(8, 7)))
 	return out
@@ -926,6 +929,9 @@ func _click_sky() -> bool:
 		if Hitchhikers.box(hitcher).has_point(mouse):
 			GameState.pick_up(hitcher.person.id)
 			return true
+	if not _package.is_empty() and BannerPlanes.package_box(_package.pos, _package_sway()).has_point(mouse):
+		_catch_package()
+		return true
 	if _line and (_mouse_on_vehicle() or Rect2(_bobber_at() - Vector2(4, 5), Vector2(8, 7)).has_point(mouse)):
 		return _hook()
 	return false
@@ -964,6 +970,133 @@ func _new_critter_in_view(critter: Dictionary) -> bool:
 
 var _critter_hinted := false
 var _bingo_check := 0.0
+
+
+# --- Banner planes ---------------------------------------------------------------
+
+## The banner plane in the sky ({} for none): {x, y (art px, its top-left),
+## dir, text, banner (its width, art px), drop (if it'll drop a package),
+## drop_at, dropped}. And the package falling (or landed): {pos (its bottom
+## centre), kind, age, landed}.
+var _plane := {}
+var _package := {}
+var _plane_gap := BannerPlanes.FIRST_GAP
+
+
+func _update_planes(delta: float) -> void:
+	if not _plane.is_empty():
+		_plane.x += _plane.dir * BannerPlanes.SPEED * delta
+		var wide := BannerPlanes.plane_size().x
+		if _plane.drop and not _plane.dropped and (_plane.x - _plane.drop_at) * _plane.dir >= 0.0:
+			_plane.dropped = true
+			_package = {pos = Vector2(_plane.x + wide / 2.0, _plane.y + 11.0), kind = BannerPlanes.package_kind(_sky_rng),
+					age = 0.0, landed = 0.0}
+			if GameState.stats.packages == 0 and state == State.ACTIVE:
+				say("The plane dropped something! Click the parachute before it lands!", 3.5)
+		var gone: bool = _plane.x - _plane.banner - 8.0 > ART_SIZE.x if _plane.dir > 0.0 \
+				else _plane.x + wide + _plane.banner + 8.0 < 0.0
+		if gone:
+			_plane = {}
+	if not _package.is_empty():
+		_package.age += delta
+		var ground := floor_y() - 2.0
+		if _package.pos.y < ground:
+			_package.pos.y = minf(_package.pos.y + BannerPlanes.FALL * delta, ground)
+		else:
+			_package.landed += delta
+			if _package.landed > BannerPlanes.LANDED_FOR:
+				_package = {}
+	if _plane.is_empty() and state == State.ACTIVE:
+		_plane_gap -= delta
+		if _plane_gap <= 0.0:
+			_plane_gap = _sky_rng.randf_range(BannerPlanes.GAP.x, BannerPlanes.GAP.y)
+			_launch_plane()
+
+
+func _package_sway() -> float:
+	return sin(_package.age * 1.6) * 1.2 if _package.landed <= 0.0 else 0.0
+
+
+## Sends a plane over, by day, unless there's a storm or the sky's out of view.
+func _launch_plane() -> void:
+	if Scenery.darkness(Scenery.hour()) > 0.5 or _scenery.weather_now() == "storm" or floor_y() > ART_SIZE.y + 4.0 \
+			or not _package.is_empty():
+		return
+	var text := BannerPlanes.pick(_banner_context(), _sky_rng)
+	var width := UiTheme.FONT_BOLD.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, BannerPlanes.FONT_SIZE).x
+	var dir := 1.0 if _sky_rng.randf() < 0.5 else -1.0
+	var wide := BannerPlanes.plane_size().x
+	_plane = {x = -wide if dir > 0.0 else ART_SIZE.x, y = _sky_rng.randf_range(0.0, 1.0), dir = dir, text = text,
+			banner = ceilf(width / SCALE) + 4.0, drop = _sky_rng.randf() < BannerPlanes.DROP_CHANCE,
+			drop_at = _sky_rng.randf_range(24.0, ART_SIZE.x - 30.0), dropped = false}
+	Sfx.play("zoom_out")
+
+
+## What the banner might say about your trip (BannerPlanes.messages).
+func _banner_context() -> Dictionary:
+	var next := GameState.next_stop()
+	var miles := absi(Route.feet_at(next) - GameState.trip_at) / Route.FEET_PER_MILE
+	var greeting := Scenery.holiday_greeting(Scenery.date_now())
+	var card := GameState.bingo_card()
+	var rider := Hitchhikers.find(GameState.rider.get("id", ""))
+	return {you = GameState.your_name, buddy = GameState.buddy_name, next = next.get("name", ""), miles = miles,
+			goal_left = maxi(0, GameState.settings.daily_goal - GameState.history.get(GameState.today(), 0)),
+			bingo_left = 1 if Bingo.one_away(card.marked) else 0, rider = rider.get("name", ""),
+			holiday = greeting if greeting.length() <= 26 else ""}
+
+
+func _catch_package() -> void:
+	var kind: String = _package.kind
+	var at: Vector2 = _package.pos
+	_package = {}
+	var amount := GameState.open_package(kind)
+	match kind:
+		"feet":
+			say("A care package! Inside: a map with a shortcut on it. +%s ft" % Fmt.with_commas(amount), 4.0)
+		"cash":
+			say("A care package! Inside: %d Road Cash for the gift shops." % amount, 4.0)
+		"boost":
+			say("A care package! Inside: a tailwind. The next %d keys go twice as far!" % amount, 4.0)
+	Sfx.play("coin")
+	for i in 12:
+		_particles.append({pos = at + Vector2(0, -2), vel = Vector2.from_angle(TAU * i / 12.0) * randf_range(6, 12),
+				age = 0.0, life = 0.7, color = Color("fff3b0"), size = 0.6, grow = -0.5, gravity = 0.0, front = true,
+				glow = true})
+
+
+## The plane and its banner, and the package on its parachute.
+func _draw_plane() -> void:
+	var light := Scenery.daylight(Scenery.hour()).lerp(Color.WHITE, 0.3)
+	if not _package.is_empty():
+		var alpha := clampf((BannerPlanes.LANDED_FOR - _package.landed) / 1.5, 0.0, 1.0)
+		BannerPlanes.draw_package(_scenery_layer, _package.pos, _package_sway(), alpha)
+	if _plane.is_empty():
+		return
+	var wide := BannerPlanes.plane_size().x
+	var at := Vector2(snappedf(_plane.x, 0.25), snappedf(_plane.y, 0.25))
+	BannerPlanes.draw_plane(_scenery_layer, at, _plane.dir, anim_time, light)
+	var banner := Rect2(at + Vector2(-3.0 - _plane.banner, 0.5), Vector2(_plane.banner, 4.5)) if _plane.dir > 0.0 \
+			else Rect2(at + Vector2(wide + 3.0, 0.5), Vector2(_plane.banner, 4.5))
+	var tow := at + Vector2(0.0 if _plane.dir > 0.0 else wide, 2.5)
+	var end := Vector2(banner.end.x if _plane.dir > 0.0 else banner.position.x, banner.position.y + 2.25)
+	_scenery_layer.draw_line(tow, end, Color(0.2, 0.2, 0.2, 0.6), 0.25)
+	# The banner ripples a little in the wind.
+	var cloth := Color(Color("fbf6e6") * light, 1.0)
+	var edge := Color(Color("c8382a") * light, 1.0)
+	var segments := int(banner.size.x / 2.0)
+	for k in segments:
+		var x := banner.position.x + k * banner.size.x / segments
+		var dy := sin(anim_time * 6.0 + k * 0.7) * 0.35
+		_scenery_layer.draw_rect(Rect2(Vector2(x, banner.position.y + dy), Vector2(banner.size.x / segments + 0.05,
+				banner.size.y)), cloth)
+		_scenery_layer.draw_rect(Rect2(Vector2(x, banner.position.y + dy), Vector2(banner.size.x / segments + 0.05, 0.4)),
+				edge)
+		_scenery_layer.draw_rect(Rect2(Vector2(x, banner.end.y + dy - 0.4), Vector2(banner.size.x / segments + 0.05, 0.4)),
+				edge)
+	_scenery_layer.draw_set_transform_matrix(Transform2D.IDENTITY)
+	_scenery_layer.draw_string(UiTheme.FONT_BOLD, Vector2(banner.position.x * SCALE, (banner.position.y + 3.4) * SCALE),
+			_plane.text, HORIZONTAL_ALIGNMENT_CENTER, banner.size.x * SCALE, BannerPlanes.FONT_SIZE, Color(Color("3a1a20") * light, 1.0))
+	_scenery_layer.draw_set_transform_matrix(Transform2D(0.0, Vector2(SCALE, SCALE), 0.0, Vector2.ZERO))
 
 
 # --- Hitchhikers -----------------------------------------------------------------
@@ -2334,6 +2467,7 @@ func _draw_scenery() -> void:
 	if not _taking_photo:
 		for star in _stars:
 			NightSky.draw_star(_scenery_layer, star, 1.0 / ART_RES)
+		_draw_plane()
 	_draw_fishing_hole()
 	_draw_headlight()
 

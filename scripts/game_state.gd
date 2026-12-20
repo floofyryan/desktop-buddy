@@ -160,7 +160,7 @@ var decor := Decor.DEFAULT.duplicate(true)
 var engine_level := 0
 var history := {}  # "YYYY-MM-DD" -> keys typed that day
 var achievements := {}  # achievement id -> true
-var stats := {throws = 0, max_combo = 0, pets = 0, roadside = 0, challenges = 0, wishes = 0, bingos = 0, blackouts = 0}
+var stats := {throws = 0, max_combo = 0, pets = 0, roadside = 0, challenges = 0, wishes = 0, bingos = 0, blackouts = 0, packages = 0}
 ## ui_scale 0 means "match the screen" (see UiTheme.ui_scale).
 var settings := _DEFAULT_SETTINGS.duplicate()
 const _DEFAULT_SETTINGS := {muted = false, paused = false, autostart = false, daily_goal = 2500, engine_sounds = true,
@@ -1832,6 +1832,29 @@ func spot_plate(code: String) -> bool:
 	return first
 
 
+## A care package from a banner plane, caught (BannerPlanes): `kind` is
+## "feet", "cash" or "boost". Returns how much was in it.
+func open_package(kind: String) -> int:
+	var amount := 0
+	match kind:
+		"feet":
+			amount = int(BannerPlanes.PACKAGE_KEYS * stride())
+			add_feet(amount)
+		"cash":
+			amount = BannerPlanes.PACKAGE_CASH
+			road_cash += amount
+		"boost":
+			amount = BannerPlanes.BOOST_KEYS
+			boost_keys += amount
+		_:
+			return 0
+	stats.packages += 1
+	_dirty = true
+	mark_bingo("do:package")
+	_check_achievements()
+	return amount
+
+
 ## Gives a hitchhiker a lift to the next stop. False if someone's riding
 ## already, or there's no such person.
 func pick_up(id: String) -> bool:
@@ -1998,6 +2021,8 @@ func stat_value(stat: String) -> int:
 			return critters.size()
 		"guests":
 			return guests.size()
+		"packages":
+			return stats.packages
 		"bingos":
 			return stats.bingos
 		"blackouts":

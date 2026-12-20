@@ -337,6 +337,7 @@ const PAINTS := [
 	{id = "paint_ranger", name = "Ranger Green", color = "4f6b3a"},
 	{id = "paint_dauber", name = "Dauber Purple", color = "8a4fb0"},
 	{id = "paint_thumbsup", name = "Thumbs Up Teal", color = "2f9aa8"},
+	{id = "paint_airmail", name = "Air Mail Red", color = "c8382a"},
 	{id = "paint_towtruck", name = "Tow Truck Orange", color = "e8761e"},
 	# The gift shops' paints, with their special finishes (GiftShop.SHOPS).
 	{id = "paint_neonmotel", name = "Neon Motel", color = "shift:ff4a8a:3ad8e0"},
@@ -670,6 +671,8 @@ const ACHIEVEMENTS := [
 	{id = "critters_15", name = "Park Ranger", desc = "Log 15 different animals in the field guide", stat = "critters", goal = 15, item = "paint_ranger"},
 	{id = "critters_all", name = "Field Guide Complete", desc = "Log every animal in the field guide, legends and all", stat = "critters", goal = -1, feet = 100000},
 	{id = "legends", name = "Believer", desc = "See both of the road's legends with your own eyes", stat = "legends", goal = -1, feet = 25000},
+	{id = "packages_1", name = "Special Delivery", desc = "Catch a care package dropped by a banner plane before it lands", stat = "packages", goal = 1, feet = 1000},
+	{id = "packages_15", name = "Air Mail", desc = "Catch 15 care packages from banner planes", stat = "packages", goal = 15, item = "paint_airmail"},
 	{id = "guests_1", name = "Thumbs Up", desc = "Give a hitchhiker a lift: click someone with their thumb out by the road", stat = "guests", goal = 1, feet = 1000},
 	{id = "guests_8", name = "Good Samaritan", desc = "Give 8 different hitchhikers a lift", stat = "guests", goal = 8, item = "paint_thumbsup"},
 	{id = "guests_all", name = "Full Guestbook", desc = "Give everyone who hitches a lift, even the one from very far away", stat = "guests", goal = -1, feet = 50000},

@@ -412,6 +412,7 @@ func _process(delta: float) -> void:
 	for part in _parts:
 		part.update(delta)
 	_since_remark += delta
+	_happening_wait -= delta
 	_update_plates()
 	_update_critters()
 	_update_bingo(delta)
@@ -441,6 +442,11 @@ func _input(event: InputEvent) -> void:
 	# only what's on the buddy counts.
 	if _clips_to_hitbox and event is InputEventMouse and state != State.DRAG and not _mouse_on_body() \
 			and _sky_box_under_mouse().size == Vector2.ZERO:
+		_pass_to_other_window(event)
+		return
+	if event is InputEventMouse and state != State.DRAG and not _mouse_on_body() and _mouse_over_other_window():
+		# Off the buddy and over the Garage: that's where it was meant for.
+		_pass_to_other_window(event)
 		return
 	var motion := event as InputEventMouseMotion
 	if motion and state != State.DRAG and not _mouse_on_body():
@@ -1536,6 +1542,27 @@ func _spy_things() -> Array:
 	return out
 
 
+## Seconds till the road's quiet enough for the next thing on a timer (a
+## plane, I Spy, a stray kite): see Pace. Nothing for a while after starting.
+var _happening_wait := Pace.WARM_UP
+## How soon something that couldn't have its turn looks again.
+const WAIT_YOUR_TURN := 20.0
+
+
+## Whether something on a timer can start now: it's been a while since the
+## last, and there's nothing else going on (a plane, I Spy, a quiz, a film,
+## or someone or something by the road to click).
+func road_quiet() -> bool:
+	return _happening_wait <= 0.0 and _plane.is_empty() and _ispy.is_empty() and _quiz.is_empty() \
+			and _movie.is_empty() and _hitchers().is_empty() and _sales().is_empty() and _washes().is_empty() \
+			and _drive_ins().is_empty() and _kite_part.strays.is_empty()
+
+
+## Something on a timer has started: the next waits its turn.
+func happened() -> void:
+	_happening_wait = Pace.spacing()
+
+
 func _update_ispy(delta: float) -> void:
 	if _ispy.is_empty():
 		if state != State.ACTIVE or not GameState.settings.road_games:
@@ -1543,8 +1570,13 @@ func _update_ispy(delta: float) -> void:
 		_ispy_gap -= delta
 		if _ispy_gap > 0.0 or _speech_time > 0.0:
 			return
-		_ispy_gap = _sky_rng.randf_range(ISpy.GAP.x, ISpy.GAP.y)
+		if not road_quiet():
+			_ispy_gap = WAIT_YOUR_TURN
+			return
+		_ispy_gap = Pace.gap(ISpy.GAP, _sky_rng)
 		_start_ispy()
+		if not _ispy.is_empty():
+			happened()
 		return
 	_ispy.left -= delta
 	if _ispy.left <= 0.0:
@@ -1653,9 +1685,13 @@ func _update_planes(delta: float) -> void:
 				_package = {}
 	if _plane.is_empty() and state == State.ACTIVE and GameState.settings.sky_show:
 		_plane_gap -= delta
-		if _plane_gap <= 0.0:
-			_plane_gap = _sky_rng.randf_range(BannerPlanes.GAP.x, BannerPlanes.GAP.y)
+		if _plane_gap <= 0.0 and not road_quiet():
+			_plane_gap = WAIT_YOUR_TURN
+		elif _plane_gap <= 0.0:
+			_plane_gap = Pace.gap(BannerPlanes.GAP, _sky_rng)
 			_launch_plane()
+			if not _plane.is_empty():
+				happened()
 
 
 func _package_sway() -> float:
@@ -2493,6 +2529,11 @@ func _update_blink(delta: float) -> void:
 ## big map...) where it overlaps the buddy's. The list of windows is looked
 ## up now and then, not every frame.
 func _mouse_over_other_window() -> bool:
+	return _other_window_under_mouse() != null
+
+
+## The game's other window under the mouse where it overlaps the buddy's, or null.
+func _other_window_under_mouse() -> Window:
 	var now := Time.get_ticks_msec()
 	if now - _windows_checked_ms > 1000:
 		_windows_checked_ms = now
@@ -2500,12 +2541,29 @@ func _mouse_over_other_window() -> bool:
 	var mouse := Vector2(DisplayServer.mouse_get_position())
 	var mine := Rect2(Vector2(_window.position), Vector2(_window.size))
 	if not mine.has_point(mouse):
-		return false
+		return null
 	for window in _other_windows:
 		if is_instance_valid(window) and window.visible and window != _window \
 				and Rect2(Vector2(window.position), Vector2(window.size)).has_point(mouse):
-			return true
-	return false
+			return window
+	return null
+
+
+## Hands a mouse event that missed the buddy to the game's window under it
+## (the Garage, say). The buddy's window changes its click-through shape once
+## a frame, and only a few frames a second while the buddy sleeps, so a click
+## can reach it before that catches up. Returns true if it went somewhere.
+func _pass_to_other_window(event: InputEventMouse) -> bool:
+	var window := _other_window_under_mouse()
+	if window == null:
+		return false
+	var passed := event.duplicate() as InputEventMouse
+	passed.position = Vector2(DisplayServer.mouse_get_position() - window.position)
+	passed.global_position = passed.position
+	if passed is InputEventMouseButton and passed.pressed:
+		window.grab_focus()
+	window.push_input(passed)
+	return true
 
 
 var _other_windows: Array = []

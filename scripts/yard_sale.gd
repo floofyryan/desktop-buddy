@@ -113,7 +113,7 @@ static func _roll(slot: int, region: String) -> int:
 
 
 static func has_sale(slot: int, region: String) -> bool:
-	return _roll(slot, region) % ONE_IN == 0
+	return _roll(slot, region) % Pace.one_in(ONE_IN) == 0
 
 
 ## What's for sale at a slot's sale: a knick-knack you haven't got (`owned`
@@ -122,7 +122,7 @@ static func offer(slot: int, region: String, owned: Dictionary) -> Dictionary:
 	var left := TRINKETS.filter(func(trinket): return not owned.has(trinket.id))
 	if left.is_empty():
 		return {}
-	return left[(_roll(slot, region) / ONE_IN) % left.size()]
+	return left[(_roll(slot, region) / Pace.one_in(ONE_IN)) % left.size()]
 
 
 ## The sales in view: {n (the slot), at (art px, top-left), size}.

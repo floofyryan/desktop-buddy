@@ -3609,6 +3609,8 @@ func _build_settings_tab(tab: VBoxContainer) -> void:
 				_setting_box(list, entry[0], entry[1])
 			elif Autostart.is_supported():
 				_setting_box(list, "autostart", Autostart.label())
+		if group[0] == "Little things along the way":
+			_pace_row(list)
 		if group[0] == "The trip":
 			var goal_row := HBoxContainer.new()
 			goal_row.add_theme_constant_override("separation", 12)
@@ -3834,7 +3836,28 @@ const SETTING_GROUPS := [
 ## What "Put these back" resets: everything on the first Settings page.
 const SETTINGS_RESET := ["muted", "engine_sounds", "volume", "paused", "roadside", "challenges", "traffic", "weather",
 		"stop_card", "town_signs", "terrain_map", "chatty", "garage_at_start", "mishaps", "sky_show", "kites",
-		"beachcombing", "fireflies", "stands", "road_games"]
+		"beachcombing", "fireflies", "stands", "road_games", "pace"]
+
+
+## How often things happen along the road (Pace): Calm, Normal or Lively.
+func _pace_row(list: VBoxContainer) -> void:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 12)
+	list.add_child(row)
+	var label := Label.new()
+	label.text = "How often things happen:"
+	row.add_child(label)
+	var choice := OptionButton.new()
+	for pace in Pace.PACES:
+		choice.add_item(Pace.NAMES[pace])
+	choice.tooltip_text = "Calm keeps hitchhikers, yard sales, planes, kites and the rest rare, so there's " \
+			+ "always more to find. Lively has them about three times as often."
+	var show := func(): choice.select(Pace.PACES.find(GameState.settings.pace))
+	show.call()
+	choice.item_selected.connect(func(i: int): GameState.set_setting("pace", Pace.PACES[i]))
+	GameState.settings_changed.connect(show)
+	row.add_child(choice)
+	row.add_child(_dim_label("Calm makes everything along the road rarer, so the trip lasts."))
 
 
 func _setting_box(list: VBoxContainer, key: String, text: String) -> void:

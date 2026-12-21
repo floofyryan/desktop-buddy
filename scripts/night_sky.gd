@@ -141,7 +141,7 @@ static func starry(darkness: float, weather: String) -> bool:
 
 ## How likely a shooting star is in the next `delta` seconds.
 static func star_chance(delta: float, shower: bool, camping: bool) -> float:
-	var gap := SHOWER_GAP if shower else STAR_GAP
+	var gap := SHOWER_GAP if shower else STAR_GAP * Pace.factor()
 	if camping:
 		gap /= CAMPING_MORE
 	return delta / gap

@@ -25,9 +25,11 @@ func _initialize() -> void:
 		"test_choose_next_trip", "test_long_jump_over_trips", "test_migrate_old_save", "test_remap_after_miles_change", "test_save_round_trip",
 		"test_backup_recovery", "test_rewards_from_earlier_stops", "test_daily_goal_once_a_day",
 		"test_roadside_event", "test_every_trip_is_sound", "test_weather", "test_holidays", "test_year_review",
-		"test_see_the_usa_needs_every_trip", "test_garage_filter", "test_travel_map", "test_states", "test_passport", "test_camp", "test_road_signs", "test_stop_card", "test_change_trip", "test_journal", "test_key_calendar", "test_roads_and_towns", "test_town_signs", "test_award_order", "test_souvenirs", "test_terrain", "test_catalog_unique", "test_held_extras", "test_trip_runs", "test_export_import", "test_versions", "test_typing_speed", "test_palette", "test_own_trip", "test_backwards", "test_award_badges", "test_card_maps", "test_garage_room", "test_saved_postcard", "test_trip_page", "test_settings_checkup", "test_autostart_files", "test_volume_setting", "test_photos", "test_scrapbook", "test_weekly", "test_decor", "test_odometer", "test_companions", "test_radio", "test_fishing", "test_night_sky", "test_names", "test_gift_shop", "test_plates", "test_mishaps", "test_birthday", "test_letters", "test_wildlife", "test_bingo", "test_hitchhikers", "test_banner_planes", "test_i_spy", "test_state_quiz", "test_yard_sales", "test_car_wash", "test_drive_in", "test_clouds", "test_rainbows", "test_marshmallows", "test_firefly_jar", "test_kites", "test_seashells", "test_collection_sections", "test_little_things_settings", "test_one_copy", "test_every_item_obtainable", "test_buddy_look",
+		"test_see_the_usa_needs_every_trip", "test_garage_filter", "test_travel_map", "test_states", "test_passport", "test_camp", "test_road_signs", "test_stop_card", "test_change_trip", "test_journal", "test_key_calendar", "test_roads_and_towns", "test_town_signs", "test_award_order", "test_souvenirs", "test_terrain", "test_catalog_unique", "test_held_extras", "test_trip_runs", "test_export_import", "test_versions", "test_typing_speed", "test_palette", "test_own_trip", "test_backwards", "test_award_badges", "test_card_maps", "test_garage_room", "test_saved_postcard", "test_trip_page", "test_settings_checkup", "test_autostart_files", "test_volume_setting", "test_photos", "test_scrapbook", "test_weekly", "test_decor", "test_odometer", "test_companions", "test_radio", "test_fishing", "test_night_sky", "test_names", "test_gift_shop", "test_plates", "test_mishaps", "test_birthday", "test_letters", "test_wildlife", "test_bingo", "test_hitchhikers", "test_banner_planes", "test_i_spy", "test_state_quiz", "test_yard_sales", "test_car_wash", "test_drive_in", "test_clouds", "test_rainbows", "test_marshmallows", "test_firefly_jar", "test_kites", "test_seashells", "test_collection_sections", "test_little_things_settings", "test_one_copy", "test_pace", "test_every_item_obtainable", "test_buddy_look",
 	]:
 		_test = test
+		# The rates below are checked at the Lively pace (see test_pace).
+		root.get_node("GameState").settings.pace = "lively"
 		var started := Time.get_ticks_msec()
 		call(test)
 		times.append([Time.get_ticks_msec() - started, test])
@@ -2157,6 +2159,33 @@ func test_night_sky() -> void:
 	check(loaded.sky_log.size() == 5 and loaded.stats.wishes == 1, "the sky log and wishes are saved")
 	state.free()
 	loaded.free()
+
+
+func test_pace() -> void:
+	var settings: Dictionary = root.get_node("GameState").settings
+	var counts := {}
+	for pace in Pace.PACES:
+		settings.pace = pace
+		var found := {hitchers = 0, sales = 0, animals = 0}
+		for slot in 100000:
+			if not Hitchhikers.at_slot(slot, "plains", false).is_empty():
+				found.hitchers += 1
+			if YardSale.has_sale(slot, "plains"):
+				found.sales += 1
+			if not Wildlife.at_slot(slot, "plains", false).is_empty():
+				found.animals += 1
+		counts[pace] = found
+	for what in ["hitchers", "sales", "animals"]:
+		check(counts.calm[what] < counts.normal[what] and counts.normal[what] < counts.lively[what],
+				"%s: rarer the calmer the pace (%d, %d, %d)" % [what, counts.calm[what], counts.normal[what], counts.lively[what]])
+		check(counts.calm[what] < counts.lively[what] * 0.45, "%s: Calm has about a third as many" % what)
+	settings.pace = "calm"
+	check(is_equal_approx(Pace.spacing(), Pace.SPACING * 3.0), "Calm spaces things on a timer out the most")
+	check(Pace.one_in(1) >= 1, "never one in nothing")
+	var fresh_settings := fresh().settings as Dictionary
+	check(fresh_settings.pace == "calm", "a new game starts Calm")
+	check("pace" in load("res://scripts/garage.gd").SETTINGS_RESET, "Put these back resets it")
+	settings.pace = "lively"
 
 
 func test_one_copy() -> void:

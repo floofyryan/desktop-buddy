@@ -72,7 +72,7 @@ static func breezy(region: String, at_hour: float, date: Dictionary, weather: St
 	if weather not in WEATHER or Scenery.darkness(at_hour) >= DARK:
 		return false
 	var spell := "%d-%02d-%02d %d" % [date.year, date.month, date.day, int(at_hour / SPELL_HOURS)]
-	return _roll(spell, region) % (WINDY_ONE_IN if region in WINDY else CALM_ONE_IN) == 0
+	return _roll(spell, region) % Pace.one_in(WINDY_ONE_IN if region in WINDY else CALM_ONE_IN) == 0
 
 
 ## The kites not caught yet, for a stray to be one of (all of them, once

@@ -179,7 +179,8 @@ const _DEFAULT_SETTINGS := {muted = false, paused = false, autostart = false, da
 		chatty = true, roadside = true, challenges = true, traffic = true, weather = true, stop_card = true, town_signs = true, terrain_map = false,
 		ui_scale = 0.0, volume = 1.0, check_updates = true, high_contrast = false, colour_blind = false, tour_done = false,
 		radio = "", garage_at_start = true, mishaps = true,
-		sky_show = true, kites = true, beachcombing = true, fireflies = true, stands = true, road_games = true}
+		sky_show = true, kites = true, beachcombing = true, fireflies = true, stands = true, road_games = true,
+		pace = "calm"}
 var last_bonus_day := ""
 ## Postcards from the big stops: stop id -> the day it was collected ("" if unknown).
 var postcards := {}
@@ -1797,7 +1798,7 @@ func _mishap_keys(count: int) -> void:
 	_keys_to_mishap -= count
 	if _keys_to_mishap > 0:
 		return
-	_keys_to_mishap = _mishap_rng.randi_range(Mishaps.GAP.x, Mishaps.GAP.y)
+	_keys_to_mishap = roundi(_mishap_rng.randi_range(Mishaps.GAP.x, Mishaps.GAP.y) * Pace.factor())
 	if not settings.get("mishaps", true) or not challenge.is_empty() or road_works > 0:
 		return
 	if _log_day(today()).get("mishaps", 0) >= Mishaps.MAX_PER_DAY:

@@ -63,7 +63,7 @@ static func _roll(slot: int, region: String) -> int:
 
 
 static func has_drive_in(slot: int, region: String) -> bool:
-	return _roll(slot, region) % ONE_IN == 0
+	return _roll(slot, region) % Pace.one_in(ONE_IN) == 0
 
 
 ## What's showing at a slot's drive-in: a film you haven't seen (`seen` is
@@ -72,7 +72,7 @@ static func showing(slot: int, region: String, seen: Dictionary) -> Dictionary:
 	var left := FILMS.filter(func(film): return not seen.has(film.id))
 	if left.is_empty():
 		left = FILMS
-	return left[(_roll(slot, region) / ONE_IN) % left.size()]
+	return left[(_roll(slot, region) / Pace.one_in(ONE_IN)) % left.size()]
 
 
 ## The drive-ins in view: {n (the slot), at (art px, top-left), size}.

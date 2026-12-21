@@ -46,8 +46,11 @@ func update(delta: float) -> void:
 	if not breezy or buddy.state == Buddy.State.ASLEEP:
 		return
 	_stray_gap -= delta
-	if _stray_gap <= 0.0:
-		_stray_gap = _rng.randf_range(Kites.STRAY_GAP.x, Kites.STRAY_GAP.y)
+	if _stray_gap <= 0.0 and not buddy.road_quiet():
+		_stray_gap = Buddy.WAIT_YOUR_TURN
+	elif _stray_gap <= 0.0:
+		_stray_gap = Pace.gap(Kites.STRAY_GAP, _rng)
+		buddy.happened()
 		strays.append({id = Kites.strays(GameState.kites).pick_random(), x = Buddy.ART_SIZE.x + 8.0,
 				y = _rng.randf_range(6.0, 13.0), time = 0.0, caught = false})
 		buddy.remark(Kites.SAY_STRAY.pick_random(), 2.5)

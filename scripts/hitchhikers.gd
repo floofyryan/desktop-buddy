@@ -226,7 +226,8 @@ static func _roll(slot: int, region: String) -> int:
 ## Who's hitching at a slot of the scenery, or {} for no one.
 static func at_slot(slot: int, region: String, night: bool) -> Dictionary:
 	var roll := _roll(slot, region)
-	if roll % ONE_IN != 0:
+	var one_in := Pace.one_in(ONE_IN)
+	if roll % one_in != 0:
 		return {}
 	var here := for_region(region, night)
 	if here.is_empty():
@@ -234,7 +235,7 @@ static func at_slot(slot: int, region: String, night: bool) -> Dictionary:
 	var total := 0.0
 	for person in here:
 		total += _weight(person, region)
-	var pick := float((roll / ONE_IN) % 100000) / 100000.0 * total
+	var pick := float((roll / one_in) % 100000) / 100000.0 * total
 	for person in here:
 		pick -= _weight(person, region)
 		if pick < 0.0:

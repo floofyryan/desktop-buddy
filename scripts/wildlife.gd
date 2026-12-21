@@ -236,7 +236,8 @@ static func for_region(region: String, night: bool) -> Array:
 ## slot always has the same one (so it's still there when you look again).
 static func at_slot(slot: int, region: String, night: bool) -> Dictionary:
 	var roll := _roll(slot, region)
-	if roll % ONE_IN != 0:
+	var one_in := Pace.one_in(ONE_IN)
+	if roll % one_in != 0:
 		return {}
 	var here := for_region(region, night)
 	if here.is_empty():
@@ -244,7 +245,7 @@ static func at_slot(slot: int, region: String, night: bool) -> Dictionary:
 	var total := 0.0
 	for kind in here:
 		total += WEIGHT[kind.rarity]
-	var pick := float((roll / ONE_IN) % 100000) / 100000.0 * total
+	var pick := float((roll / one_in) % 100000) / 100000.0 * total
 	for kind in here:
 		pick -= WEIGHT[kind.rarity]
 		if pick < 0.0:

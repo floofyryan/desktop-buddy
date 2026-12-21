@@ -1207,9 +1207,10 @@ func _draw_shells(region: String, floor_y: float, left: float, width: float) -> 
 	var step := Seashells.SLOT
 	for slot in range(floori(left / step) - 1, floori((left + width) / step) + 2):
 		var roll := Seashells.roll(slot, region)
-		if roll % Seashells.ONE_IN or picked_shells.has(slot):
+		var one_in := Pace.one_in(Seashells.ONE_IN)
+		if roll % one_in or picked_shells.has(slot):
 			continue
-		var id := Seashells.pick(region, roll / Seashells.ONE_IN)
+		var id := Seashells.pick(region, roll / one_in)
 		if id == "":
 			continue
 		var world := slot * step + (roll / 7) % int(step - 4.0) + 2.0

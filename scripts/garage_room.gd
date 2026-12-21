@@ -157,6 +157,9 @@ var _eating := 0.0  # seconds of eating left
 var _art := {}  # name -> texture (or null when there's no such art)
 var _pixel := false  # whether the room is drawn from its pixel art (see _draw)
 const WALK_SPEED := 260.0
+## The walk cycle (the on-foot ride's) and its steps a second.
+const WALK_CYCLE := [preload("res://art/pilot_walk.png"), null, preload("res://art/pilot_walk2.png"), null]
+const WALK_STEPS := 10.0
 var _rolling := ""  # the vehicle rolling out of its spot, just picked
 var picking := false  # the ride picker is open
 var picker_page := 0  # the page of the picker that's showing
@@ -268,7 +271,17 @@ func _place_walker() -> void:
 	if _walker == null:
 		return
 	var zoom := _zoom() * 2.0
-	var bob := -absf(sin(_walk_time * 14.0)) * 3.0 if _walk_time > 0.0 else 0.0
+	# The same walk as on the road: stride, pass (up an image pixel), the
+	# other stride, pass.
+	var bob := 0.0
+	var legs: Texture2D = null
+	if _walk_time > 0.0:
+		legs = WALK_CYCLE[int(_walk_time * WALK_STEPS) % WALK_CYCLE.size()]
+		if legs == null:
+			bob = -2.0  # an image pixel of the pilot, in room units
+	if "body" in _walker and _walker.body != legs:
+		_walker.body = legs
+		_walker.queue_redraw()
 	_walker.pivot_offset = Vector2(16, 0)
 	_walker.scale = Vector2(zoom * (-1.0 if _facing < 0.0 else 1.0), zoom)
 	# The pivot (the top middle of the pilot) lands on the point above their feet.

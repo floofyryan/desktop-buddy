@@ -5526,6 +5526,8 @@ class PilotPreview extends Control:
 	var extras_only := false
 	## Parts of the look to show instead of yours (e.g. {hair = "afro"}).
 	var look_override := {}
+	## The body to draw in place of standing still (a step of the walk).
+	var body: Texture2D = null
 
 	func _ready() -> void:
 		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -5558,7 +5560,7 @@ class PilotPreview extends Control:
 				items.append(wearing.get(slot, GameState.equipped(slot)))
 			worn = Look.outfit_of(items)
 		var look: Dictionary = GameState.look if look_override.is_empty() else GameState.look.merged(look_override, true)
-		Look.draw_pilot(draw, look, PILOT_IDLE, Vector2.ZERO, Vector2.ZERO, false, worn)
+		Look.draw_pilot(draw, look, body if body else PILOT_IDLE, Vector2.ZERO, Vector2.ZERO, false, worn)
 
 
 ## Drawn over an inventory slot: a padlock while it's locked, a tick while

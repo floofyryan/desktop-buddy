@@ -50,6 +50,8 @@ var speed := 60.0  ## base speed in screen pixels per second
 ## going, a pause stops it.
 const GO_RATE := 1.5
 const STOP_RATE := 0.6
+## Stopped typing: the ride stops this soon after the last key.
+const STOP_AFTER := 0.5
 
 var motion := Motion.FALL
 var motion_time := 0.0
@@ -170,7 +172,7 @@ func drive(_delta: float) -> void:
 		return
 	buddy.facing = FORWARD
 	# Keep going while being typed at, and stop soon after.
-	if motion_time > 0.5 and buddy.typing_rate < STOP_RATE:
+	if motion_time > 0.5 and (buddy.typing_rate < STOP_RATE or buddy.since_key > STOP_AFTER):
 		set_motion(Motion.IDLE)
 
 

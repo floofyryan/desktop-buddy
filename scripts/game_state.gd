@@ -2196,6 +2196,16 @@ func pick_up(id: String) -> bool:
 	return true
 
 
+## Lets the hitchhiker off early, wherever you are: no Guestbook signature
+## or thanks, as they didn't get where they were going. False if no one's riding.
+func let_rider_off() -> bool:
+	if rider.is_empty():
+		return false
+	rider = {}
+	_dirty = true
+	return true
+
+
 ## Drops the hitchhiker off at a stop reached: they sign the Guestbook and
 ## leave bonus feet as thanks.
 func drop_rider(stop: Dictionary) -> void:

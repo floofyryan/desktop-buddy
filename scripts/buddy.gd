@@ -14,7 +14,7 @@ extends Node2D
 ##   Right-click    menu (also on the tray icon)
 
 enum State { ACTIVE, DRAG, ASLEEP }
-enum MenuItem { GARAGE, PAUSE, MUTE, ENGINE, AUTOSTART, QUIT, PHOTO, PRACTICE, FISH, BINGO }
+enum MenuItem { GARAGE, PAUSE, MUTE, ENGINE, AUTOSTART, QUIT, PHOTO, PRACTICE, FISH, BINGO, LET_OFF }
 
 ## 1 art pixel = SCALE screen pixels. The window is ART_SIZE art pixels.
 ## Vehicles are laid out on a 48x48 grid; DESIGN_OFFSET centres that grid in
@@ -113,6 +113,8 @@ var heat := 0.0
 ## About how many keys a second you've been typing lately (it eases off
 ## over a second or so once you stop): what gets the ride going.
 var typing_rate := 0.0
+## Seconds since the last key was typed.
+var since_key := 1000.0
 var anim_time := 0.0
 var paint := Color.WHITE
 var vehicle: Vehicle
@@ -376,6 +378,7 @@ func _process(delta: float) -> void:
 		queue_redraw()
 	heat = maxf(heat - HEAT_DECAY * delta, 0.0)
 	typing_rate *= exp(-delta / TYPING_EASE)
+	since_key += delta
 	paint = GameState.paint_color(anim_time)
 	_update_blink(delta)
 	_update_squash(delta)
@@ -1864,8 +1867,13 @@ func _update_rider(delta: float) -> void:
 func _on_rider_picked(person: Dictionary) -> void:
 	_rider_chat = randf_range(Hitchhikers.CHAT_GAP.x, Hitchhikers.CHAT_GAP.y) * 0.5
 	_rider_line = randi() % person.chat.size()
-	say("%s: \"%s\"" % [person.name, person.hello % GameState.next_stop().get("name", "the next stop")], 4.5)
+	var to: String = GameState.next_stop().get("name", "the next stop")
+	say("%s: \"%s\"" % [person.name, person.hello % to], 4.5)
 	Sfx.play("honk")
+	# Say plainly who this is and how they get off, in case it was a stray click.
+	get_tree().create_timer(5.0).timeout.connect(func():
+		if GameState.rider.get("id", "") == person.id:
+			say("%s is riding along with you to %s. (Right-click me to let them off sooner.)" % [person.name, to], 5.0))
 
 
 func _on_rider_dropped(person: Dictionary, stop: Dictionary, feet: int) -> void:
@@ -2176,6 +2184,7 @@ func _on_keys_counted(keys: int) -> void:
 		return
 	heat = minf(heat + keys * HEAT_PER_KEY, MAX_HEAT)
 	typing_rate += keys / TYPING_EASE
+	since_key = 0.0
 	_odometer_time = ODOMETER_SHOW
 	_odometer_bump = 1.0
 	_scenery.advance(keys * sqrt(GameState.stride() / 2.5), 1.0)  # the road always goes the same way
@@ -2938,6 +2947,7 @@ func _build_menu() -> void:
 	_menu.add_item("Practice a typing challenge", MenuItem.PRACTICE)
 	_menu.add_item("Go fishing", MenuItem.FISH)
 	_menu.add_item("Road bingo…", MenuItem.BINGO)
+	_menu.add_item("Let your hitchhiker off", MenuItem.LET_OFF)
 	_menu.add_separator()
 	_menu.add_check_item("Pause the trip", MenuItem.PAUSE)
 	_menu.add_check_item("Mute sounds", MenuItem.MUTE)
@@ -2958,6 +2968,10 @@ func _refresh_menu() -> void:
 	var fish_item := _menu.get_item_index(MenuItem.FISH)
 	_menu.set_item_text(fish_item, "Reel in" if _line else ("Go fishing" if water else "Go fishing (no water here)"))
 	_menu.set_item_disabled(fish_item, water == "" and _line == null)
+	var rider := Hitchhikers.find(GameState.rider.get("id", ""))
+	var off_item := _menu.get_item_index(MenuItem.LET_OFF)
+	_menu.set_item_text(off_item, "Let %s off here" % rider.name if not rider.is_empty() else "Let your hitchhiker off (no one riding)")
+	_menu.set_item_disabled(off_item, rider.is_empty())
 	_menu.set_item_checked(_menu.get_item_index(MenuItem.PAUSE), GameState.settings.paused)
 	_menu.set_item_checked(_menu.get_item_index(MenuItem.MUTE), GameState.settings.muted)
 	_menu.set_item_checked(_menu.get_item_index(MenuItem.ENGINE), GameState.settings.engine_sounds)
@@ -3170,6 +3184,10 @@ func _on_menu_item(id: int) -> void:
 				_stop_fishing("Reeling in. Maybe next time!")
 			else:
 				go_fishing()
+		MenuItem.LET_OFF:
+			var person := Hitchhikers.find(GameState.rider.get("id", ""))
+			if GameState.let_rider_off():
+				say("%s: \"This'll do nicely. Thanks for the lift!\"" % person.name, 3.5)
 		MenuItem.QUIT:
 			GameState.quit_game()
 

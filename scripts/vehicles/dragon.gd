@@ -77,7 +77,7 @@ func process(delta: float) -> void:
 		Phase.FLYING:
 			_flight_time += delta
 			_fly_forward(delta, bounds)
-			var want_y := _target_y + sin(_flight_time * 1.6) * 40.0
+			var want_y := _target_y + sin(_flight_time * 1.6) * 40.0 * Buddy.size_ratio()
 			buddy.pos.y += clampf((want_y - buddy.pos.y) * 2.0, -150.0, 150.0) * delta
 			if randf() < delta / 5.0:
 				_target_y = randf_range(bounds.position.y + 40.0, maxf(bounds.position.y + 41.0, bounds.end.y - 120.0))

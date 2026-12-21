@@ -161,6 +161,7 @@ var _goal_picker: OptionButton
 ## Settings tab: setting key -> its CheckBox.
 var _setting_boxes := {}
 var _size_picker: OptionButton
+var _buddy_size_picker: OptionButton
 var _save_note: Label
 var _update_label: Label
 var _update_get: Button
@@ -3573,10 +3574,12 @@ var _volume_text: Label
 
 ## Text and window sizes for the Settings tab; 0 is "match the screen".
 const UI_SIZES := [0.0, 1.0, 1.5, 2.0, 2.5, 3.0]
+## What the buddy sizes (GameState.BUDDY_SCALES) are called.
+const BUDDY_SIZE_NAMES := ["Small", "Normal", "Big", "Huge"]
 
 
 func _build_settings_tab(tab: VBoxContainer) -> void:
-	var pages := _sub_pages(tab, ["Buddy and trip", "Text and colours", "Updates and save"])
+	var pages := _sub_pages(tab, ["Buddy and trip", "Sizes and colours", "Updates and save"])
 	var list: VBoxContainer = pages[0]
 	_add_heading(list, "Sound")
 	_setting_box(list, "muted", "Mute all sounds")
@@ -3632,6 +3635,19 @@ func _build_settings_tab(tab: VBoxContainer) -> void:
 			GameState.set_setting(key, fresh[key]))
 	reset_row.add_child(reset)
 	list = pages[1]
+	_add_heading(list, "Buddy size")
+	var buddy_size_row := HBoxContainer.new()
+	buddy_size_row.add_theme_constant_override("separation", 12)
+	list.add_child(buddy_size_row)
+	_buddy_size_picker = OptionButton.new()
+	for i in GameState.BUDDY_SCALES.size():
+		_buddy_size_picker.add_item(BUDDY_SIZE_NAMES[i])
+	_buddy_size_picker.item_selected.connect(func(index): GameState.set_setting("buddy_scale", GameState.BUDDY_SCALES[index]))
+	buddy_size_row.add_child(_buddy_size_picker)
+	var buddy_size_note := _dim_label("How big your buddy is on your desktop, with the road and everything along it. The text in its speech bubbles stays the same size.")
+	buddy_size_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	buddy_size_note.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	buddy_size_row.add_child(buddy_size_note)
 	_add_heading(list, "Text size")
 	var size_row := HBoxContainer.new()
 	size_row.add_theme_constant_override("separation", 12)
@@ -3870,6 +3886,7 @@ func _refresh_settings() -> void:
 	if _goal_setting_note:
 		_goal_setting_note.text = "Now %s keys a day." % Fmt.with_commas(GameState.settings.daily_goal)
 	_size_picker.select(maxi(0, UI_SIZES.find(GameState.settings.ui_scale)))
+	_buddy_size_picker.select(maxi(0, GameState.BUDDY_SCALES.find(GameState.settings.buddy_scale)))
 	if _volume_slider:
 		_volume_slider.set_value_no_signal(roundf(GameState.settings.volume * 100.0))
 		_volume_text.text = "%d%%" % int(_volume_slider.value)

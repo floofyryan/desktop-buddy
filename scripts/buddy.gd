@@ -390,6 +390,7 @@ func _process(delta: float) -> void:
 	_update_fishing(delta)
 	_update_sky(delta)
 	_update_clouds(delta)
+	_update_rainbow(delta)
 	_update_plates()
 	_update_critters()
 	_update_bingo(delta)
@@ -897,6 +898,8 @@ func _sky_boxes() -> Array:
 		out.append(NightSky.star_box(star))
 	for cloud in _shape_clouds():
 		out.append(Clouds.box(cloud))
+	if _pot_showing():
+		out.append(Rainbows.pot_box(floor_y()))
 	for car in _plate_cars():
 		out.append(Traffic.car_box(car))
 	for critter in _new_critters():
@@ -934,6 +937,9 @@ func _sky_box_under_mouse() -> Rect2:
 ## or the bobber (to hook a fish). True if the click went to one of those.
 func _click_sky() -> bool:
 	var mouse := Vector2(DisplayServer.mouse_get_position() - _window.position) / SCALE
+	if _pot_showing() and Rainbows.pot_box(floor_y()).has_point(mouse):
+		_find_pot()
+		return true
 	for cloud in _shape_clouds():
 		if Clouds.box(cloud).has_point(mouse):
 			_spot_cloud(cloud)
@@ -1143,6 +1149,79 @@ func _sales() -> Array:
 	if state == State.DRAG or not _quiz.is_empty():
 		return []
 	return _scenery.sales.filter(func(sale): return sale.alpha > 0.3)
+
+
+# --- Rainbows --------------------------------------------------------------------
+
+## The bow up now ("" for none, or Rainbows.now's kind), which one it is,
+## and how far it's faded in.
+var _rainbow := ""
+var _rainbow_key := ""
+var _rainbow_alpha := 0.0
+var _rainbow_check := 0.0
+var _rainbow_up := false
+var _rainbow_said := ""
+
+
+func _update_rainbow(delta: float) -> void:
+	# Look at the sky every few seconds; the bow fades in and out.
+	_rainbow_check -= delta
+	if _rainbow_check <= 0.0:
+		_rainbow_check = 5.0
+		var kind := ""
+		if GameState.settings.get("weather", true) and not vehicle.afloat:
+			kind = Rainbows.now(GameState.current_stop().region, Scenery.hour(), Scenery.date_now(),
+					NightSky.moon_phase(NightSky.unix_now()))
+		_rainbow_up = kind != ""
+		if _rainbow_up:
+			_rainbow = kind
+			_rainbow_key = Rainbows.key(Scenery.hour(), Scenery.date_now())
+	_rainbow_alpha = move_toward(_rainbow_alpha, 1.0 if _rainbow_up else 0.0, delta * 0.25)
+	if not _rainbow_up and _rainbow_alpha <= 0.0:
+		_rainbow = ""
+	# A word when one comes out.
+	if _rainbow != "" and _rainbow_alpha > 0.5 and _rainbow_said != _rainbow_key and state == State.ACTIVE \
+			and _speech_time <= 0.0 and _quiz.is_empty() and _movie.is_empty():
+		_rainbow_said = _rainbow_key
+		match _rainbow:
+			"double":
+				say("Whoa! A DOUBLE rainbow! All the way across the sky!", 4.0)
+			"moonbow":
+				say("Is that... a rainbow at night? A moonbow!", 4.0)
+			_:
+				say("Look, a rainbow! I bet there's a pot of gold at the end...", 4.0)
+
+
+## Whether the pot of gold's there to click: the rainbow's well out, and
+## its pot not found yet.
+func _pot_showing() -> bool:
+	return _rainbow != "" and _rainbow_alpha > 0.6 and GameState.rainbow_key != _rainbow_key and state != State.DRAG
+
+
+func _find_pot() -> void:
+	var cash := GameState.find_pot(_rainbow, _rainbow_key)
+	if cash <= 0:
+		return
+	var at := Rainbows.pot_at(floor_y()) + Vector2(0, -5)
+	for i in 24:
+		_particles.append({pos = at, vel = Vector2(randf_range(-14, 14), randf_range(-28, -12)), age = 0.0,
+				life = randf_range(0.7, 1.2), color = Color("f2c838") if i % 3 else Color("fff3a0"), size = 0.75,
+				grow = 0.0, gravity = 50.0, front = true, glow = i % 3 == 0})
+	var text: String = {
+		double = "A double pot of gold, for a double rainbow! +%d Road Cash.",
+		moonbow = "A pot of silver-gold at the end of the moonbow! +%d Road Cash.",
+	}.get(_rainbow, "A pot of gold at the end of the rainbow! +%d Road Cash.")
+	say(text % cash, 4.0)
+	Sfx.play("coin")
+
+
+func _draw_rainbow() -> void:
+	if _rainbow == "" or _rainbow_alpha <= 0.0:
+		return
+	Rainbows.draw(_scenery_layer, _rainbow, floor_y(), _rainbow_alpha)
+	if GameState.rainbow_key != _rainbow_key:
+		Rainbows.draw_pot(_scenery_layer, Rainbows.pot_at(floor_y()), clampf(_rainbow_alpha * 1.5 - 0.5, 0.0, 1.0),
+				anim_time)
 
 
 # --- Clouds ----------------------------------------------------------------------
@@ -3080,6 +3159,7 @@ func _draw() -> void:
 func _draw_scenery() -> void:
 	_scenery.set_region(GameState.current_stop().region)
 	_scenery_layer.draw_set_transform_matrix(Transform2D(0.0, Vector2(SCALE, SCALE), 0.0, Vector2.ZERO))
+	_draw_rainbow()
 	_draw_clouds()
 	_scenery.draw(_scenery_layer, self, GameState.current_stop().region, floor_y(), GameState.trip().sign,
 			vehicle.afloat, vehicle.on_rails)

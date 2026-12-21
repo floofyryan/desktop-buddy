@@ -344,6 +344,7 @@ const PAINTS := [
 	{id = "paint_showroom", name = "Showroom Shine", color = "flake:c8d8e8"},
 	{id = "paint_marquee", name = "Marquee Pink", color = "ff5a9a"},
 	{id = "paint_cumulus", name = "Cumulus", color = "e4ecf6"},
+	{id = "paint_leprechaun", name = "Pot o' Gold", color = "flake:e8b830"},
 	{id = "paint_towtruck", name = "Tow Truck Orange", color = "e8761e"},
 	# The gift shops' paints, with their special finishes (GiftShop.SHOPS).
 	{id = "paint_neonmotel", name = "Neon Motel", color = "shift:ff4a8a:3ad8e0"},
@@ -677,6 +678,10 @@ const ACHIEVEMENTS := [
 	{id = "critters_15", name = "Park Ranger", desc = "Log 15 different animals in the field guide", stat = "critters", goal = 15, item = "paint_ranger"},
 	{id = "critters_all", name = "Field Guide Complete", desc = "Log every animal in the field guide, legends and all", stat = "critters", goal = -1, feet = 100000},
 	{id = "legends", name = "Believer", desc = "See both of the road's legends with your own eyes", stat = "legends", goal = -1, feet = 25000},
+	{id = "rainbows_1", name = "Somewhere Over", desc = "Find the pot of gold at the end of a rainbow", stat = "rainbows", goal = 1, feet = 1000},
+	{id = "rainbows_10", name = "Rainbow Chaser", desc = "Find 10 pots of gold at the ends of rainbows", stat = "rainbows", goal = 10, item = "paint_leprechaun"},
+	{id = "doubles_1", name = "Double Rainbow", desc = "See a double rainbow, all the way across the sky", stat = "doubles", goal = 1, feet = 3000},
+	{id = "moonbows_1", name = "Moonbow", desc = "Find the pot of gold at the end of a moonbow, after rain on a moonlit night", stat = "moonbows", goal = 1, feet = 5000},
 	{id = "clouds_1", name = "Head in the Clouds", desc = "Spot a shape in the clouds", stat = "clouds", goal = 1, feet = 500},
 	{id = "clouds_10", name = "Cloud Nine", desc = "Spot 10 different shapes in the clouds", stat = "clouds", goal = 10, item = "paint_cumulus"},
 	{id = "clouds_all", name = "Cloud Atlas", desc = "Spot every shape in the clouds", stat = "clouds", goal = -1, feet = 20000},

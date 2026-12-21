@@ -166,7 +166,7 @@ var decor := Decor.DEFAULT.duplicate(true)
 var engine_level := 0
 var history := {}  # "YYYY-MM-DD" -> keys typed that day
 var achievements := {}  # achievement id -> true
-var stats := {throws = 0, max_combo = 0, pets = 0, roadside = 0, challenges = 0, wishes = 0, bingos = 0, blackouts = 0, packages = 0, ispy = 0, quiz_right = 0, quiz_streak = 0, quiz_best = 0, washes = 0, filthy = 0}
+var stats := {throws = 0, max_combo = 0, pets = 0, roadside = 0, challenges = 0, wishes = 0, bingos = 0, blackouts = 0, packages = 0, ispy = 0, quiz_right = 0, quiz_streak = 0, quiz_best = 0, washes = 0, filthy = 0, rainbows = 0, doubles = 0, moonbows = 0}
 ## ui_scale 0 means "match the screen" (see UiTheme.ui_scale).
 var settings := _DEFAULT_SETTINGS.duplicate()
 const _DEFAULT_SETTINGS := {muted = false, paused = false, autostart = false, daily_goal = 2500, engine_sounds = true,
@@ -230,6 +230,9 @@ var trinkets := {}
 var stubs := {}
 ## The shapes spotted in the clouds (Clouds): id -> {day, place, times}.
 var cloud_shapes := {}
+## The last rainbow whose pot of gold you found (Rainbows.key), so each
+## rainbow's pot can only be found once.
+var rainbow_key := ""
 ## Today's road bingo card (Bingo): {day, card (25 square ids), marked (bools)}.
 var bingo := {}
 var cash_feet := 0
@@ -1891,6 +1894,25 @@ func win_ispy() -> int:
 	return amount
 
 
+## The pot of gold at the end of a rainbow (Rainbows): `kind` is "rainbow",
+## "double" or "moonbow", `key` which rainbow it is. Returns the Road Cash,
+## or 0 if this one's pot has been found already.
+func find_pot(kind: String, key: String) -> int:
+	if key == rainbow_key or not Rainbows.GOLD.has(kind):
+		return 0
+	rainbow_key = key
+	var cash: int = Rainbows.GOLD[kind]
+	road_cash += cash
+	stats.rainbows += 1
+	if kind == "double":
+		stats.doubles += 1
+	elif kind == "moonbow":
+		stats.moonbows += 1
+	_dirty = true
+	_check_achievements()
+	return cash
+
+
 ## A shape spotted in the clouds: in the log, and feet the first time.
 ## Returns the feet.
 func spot_cloud(id: String) -> int:
@@ -2168,6 +2190,12 @@ func stat_value(stat: String) -> int:
 			return stats.packages
 		"washes":
 			return stats.washes
+		"rainbows":
+			return stats.rainbows
+		"doubles":
+			return stats.doubles
+		"moonbows":
+			return stats.moonbows
 		"filthy":
 			return stats.filthy
 		"ispy":
@@ -2324,6 +2352,7 @@ func save_game() -> void:
 		trinkets = trinkets,
 		stubs = stubs,
 		cloud_shapes = cloud_shapes,
+		rainbow_key = rainbow_key,
 		mishap = mishap,
 		first_day = first_day,
 		letters = letters,
@@ -2682,6 +2711,7 @@ func load_game() -> void:
 			if had is Dictionary and not Hitchhikers.find(str(id)).is_empty():
 				guests[str(id)] = {day = str(had.get("day", "")), times = maxi(1, int(had.get("times", 1))),
 						from = str(had.get("from", "")), to = str(had.get("to", ""))}
+	rainbow_key = str(data.get("rainbow_key", ""))
 	var saved_clouds = data.get("cloud_shapes", {})
 	if saved_clouds is Dictionary:
 		for id in saved_clouds:

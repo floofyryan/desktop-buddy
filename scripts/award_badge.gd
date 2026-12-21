@@ -52,6 +52,9 @@ const KINDS := {
 	washes = [Color("2a6ab8"), "drop"],
 	stubs = [Color("c83a6a"), "star"],
 	clouds = [Color("5a9ad8"), "cloud"],
+	rainbows = [Color("e8403a"), "rainbow"],
+	doubles = [Color("5ab84a"), "rainbow"],
+	moonbows = [Color("3a3a6a"), "moon"],
 	filthy = [Color("8a7050"), "drop"],
 	quiz_right = [Color("2f4a3a"), "book"],
 	quiz_best = [Color("8a6a2a"), "star"],
@@ -239,6 +242,10 @@ func _icon(look: Array, u: float, ink: Color) -> void:
 			draw_circle(up + Vector2(u * 0.32, -u * 0.32), u * 0.32, ink, true, -1.0, true)
 			var jaw := Color(look[0]) if ink.a > 0.9 else Color(0, 0, 0, 0)
 			draw_colored_polygon(_shape([[0.3, -0.35], [0.75, -0.75], [0.75, -0.3], [0.45, -0.2]], u, up), jaw)
+		"rainbow":
+			for k in 3:
+				var band: Color = [Color("f2d040"), Color("ffffff"), Color("5ab0f0")][k] if ink.a > 0.9 else ink
+				draw_arc(up + Vector2(0, u * 0.35), u * (0.75 - k * 0.17), PI, TAU, 24, band, w * 1.2, true)
 		"cloud":
 			draw_circle(up + Vector2(-u * 0.35, u * 0.12), u * 0.3, ink, true, -1.0, true)
 			draw_circle(up + Vector2(u * 0.05, -u * 0.12), u * 0.4, ink, true, -1.0, true)

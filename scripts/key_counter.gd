@@ -18,6 +18,8 @@ const HELPER_EXE := "key_counter.exe"
 ## Give a manually started helper (which retries every 2 s) a chance to connect
 ## before we launch our own, so keys aren't counted twice.
 const LAUNCH_DELAY := 3.0
+## How long a Python gets to connect before the next one is tried.
+const PYTHON_GRACE := 8.0
 
 var connected := false
 ## Whether another copy of the game already has the port (and so gets the keys).
@@ -112,9 +114,25 @@ func _launch_helper_if_needed() -> void:
 			if FileAccess.file_exists(path):
 				pythons = [path]
 				break
-	for python in pythons:
-		_helper_pid = OS.create_process(python, [script] + helper_args)
+	_try_pythons(pythons, [script] + helper_args)
+
+
+## Starts the helper with the first of `pythons` that runs and connects. On
+## Windows "python" can be the Microsoft Store's stand-in, which starts and
+## then does nothing, so one that hasn't connected after a while is stopped
+## and the next one tried.
+func _try_pythons(pythons: Array, args: Array) -> void:
+	if connected:
+		return
+	if _helper_pid > 0:
+		OS.kill(_helper_pid)
+		_helper_pid = -1
+	for i in pythons.size():
+		_helper_pid = OS.create_process(pythons[i], args)
 		if _helper_pid > 0:
+			var rest := pythons.slice(i + 1)
+			if not rest.is_empty():
+				get_tree().create_timer(PYTHON_GRACE).timeout.connect(_try_pythons.bind(rest, args))
 			return
 	push_warning("Key counter: could not start Python. See README.md.")
 

@@ -165,8 +165,8 @@ var _companion_clicks: Array = []  # when it was last clicked (seconds), for a t
 ## How a big stop's place makes your companion feel, to show a moment after you get there.
 const COMPANION_REACTS_AFTER := 2.2
 ## If the key counter hasn't connected this long after starting, the buddy
-## says so (KeyCounter starts it after 3 s).
-const KEYS_MISSING_AFTER := 12.0
+## says so (KeyCounter starts it after 3 s, then may try two more Pythons).
+const KEYS_MISSING_AFTER := 22.0
 const KEYS_MISSING := "I can't hear your typing, so we're not moving! The key counter isn't running. See README.md."
 const KEYS_TAKEN := "Another Desktop Buddy is already running and getting all your keys! Close it (right-click it, Quit)."
 var _last_hitbox := PackedVector2Array()

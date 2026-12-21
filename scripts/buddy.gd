@@ -854,6 +854,40 @@ func _draw_strays() -> void:
 		Kites.draw(_scenery_layer, kite, at, tumble, anim_time, 1.0)
 
 
+# --- Seashells -----------------------------------------------------------------
+
+## The shells by the road to pick up (Seashells): not ones hidden behind
+## the ride, where a click is for the buddy.
+func _shell_targets() -> Array:
+	if state == State.DRAG:
+		return []
+	var body := art_transform(vehicle.rotation, vehicle.offset, false) * vehicle.body
+	var out := []
+	for shell in _scenery.shells:
+		if not body.has_point(shell.at + Vector2(0, -1.5)):
+			out.append(shell)
+	return out
+
+
+func _pick_shell(shell: Dictionary) -> void:
+	_scenery.picked_shells[shell.slot] = true
+	var id: String = shell.id
+	var new := not GameState.shell_box.has(id)
+	var info: Dictionary = Seashells.SHELLS[id]
+	GameState.pick_shell(id)
+	if id == "junonia" and new:
+		_celebrate("A JUNONIA! On Sanibel they'd put my picture in the paper for this!", "coin")
+	elif new:
+		say("%s It's %s! New for the shell box." % [Seashells.SAY_FIND.pick_random(), info.name], 3.0)
+		Sfx.play("coin")
+	else:
+		say("Another %s." % info.name.trim_prefix("a ").trim_prefix("an "), 2.0)
+		Sfx.play("pick")
+	for i in 8:
+		_particles.append({pos = shell.at + Vector2(0, -1.5), vel = Vector2.from_angle(TAU * i / 8.0) * 5.0, age = 0.0,
+				life = 0.45, color = Color("fff3d0"), size = 0.5, grow = -0.4, gravity = 0.0, front = true, glow = true})
+
+
 # --- Roasting marshmallows ----------------------------------------------------
 
 ## The marshmallow on the stick (Marshmallows), {} for none: {toasted, rate}.
@@ -1185,6 +1219,8 @@ func _sky_boxes() -> Array:
 		out.append(FireflyJar.box(firefly.at))
 	if _kite_flying():
 		out.append(Kites.box(_kite_at()))
+	for shell in _shell_targets():
+		out.append(Seashells.box(shell.at))
 	for stray in _strays:
 		out.append(Kites.box(Vector2(stray.x, stray.y)))
 	for cloud in _shape_clouds():
@@ -1231,6 +1267,10 @@ func _click_sky() -> bool:
 	for firefly in _firefly_targets():
 		if FireflyJar.box(firefly.at).has_point(mouse):
 			_catch_firefly(firefly)
+			return true
+	for shell in _shell_targets():
+		if Seashells.box(shell.at).has_point(mouse):
+			_pick_shell(shell)
 			return true
 	if state != State.DRAG:
 		for stray in _strays:

@@ -348,6 +348,7 @@ const PAINTS := [
 	{id = "paint_toasted", name = "Toasted Marshmallow", color = "e8b860"},
 	{id = "paint_mason", name = "Mason Jar", color = "glow:9ad8c8"},
 	{id = "paint_skyhigh", name = "Kite String Sky", color = "6ab8f0"},
+	{id = "paint_seashell", name = "Seashell Pink", color = "flake:f0c0b0"},
 	{id = "paint_towtruck", name = "Tow Truck Orange", color = "e8761e"},
 	# The gift shops' paints, with their special finishes (GiftShop.SHOPS).
 	{id = "paint_neonmotel", name = "Neon Motel", color = "shift:ff4a8a:3ad8e0"},
@@ -681,6 +682,10 @@ const ACHIEVEMENTS := [
 	{id = "critters_15", name = "Park Ranger", desc = "Log 15 different animals in the field guide", stat = "critters", goal = 15, item = "paint_ranger"},
 	{id = "critters_all", name = "Field Guide Complete", desc = "Log every animal in the field guide, legends and all", stat = "critters", goal = -1, feet = 100000},
 	{id = "legends", name = "Believer", desc = "See both of the road's legends with your own eyes", stat = "legends", goal = -1, feet = 25000},
+	{id = "shells_1", name = "Beachcomber", desc = "Pick up a shell washed up by the road", stat = "shells", goal = 1, feet = 500},
+	{id = "shells_8", name = "She Sells Seashells", desc = "Find 8 different kinds of shell", stat = "shell_kinds", goal = 8, item = "paint_seashell"},
+	{id = "shells_all", name = "Shell Collector", desc = "Find every kind of shell, on every coast", stat = "shell_kinds", goal = -1, feet = 30000},
+	{id = "junonia", name = "In the Paper", desc = "Find a junonia, the rarest shell on the Gulf", stat = "junonia", goal = 1, feet = 5000},
 	{id = "strays_1", name = "Finders Keepers", desc = "Catch a stray kite blowing by on a breezy day", stat = "strays", goal = 1, feet = 1000},
 	{id = "kites_6", name = "High Flyer", desc = "Have 6 different kites", stat = "kites", goal = 6, item = "paint_skyhigh"},
 	{id = "kites_all", name = "Kite Festival", desc = "Have every kite there is", stat = "kites", goal = -1, feet = 20000},
@@ -887,6 +892,8 @@ static func goal_of(achievement: Dictionary) -> int:
 			return Clouds.SHAPES.size()
 		"kites":
 			return Kites.KITES.size()
+		"shell_kinds":
+			return Seashells.SHELLS.size()
 		"legends":
 			return Wildlife.legends().size()
 		"fix_kinds":

@@ -56,6 +56,9 @@ const KINDS := {
 	smores = [Color("c8945a"), "flame"],
 	fireflies = [Color("6a8a2a"), "star"],
 	kites = [Color("2a8ad8"), "kite"],
+	shells = [Color("e89a6a"), "shell"],
+	shell_kinds = [Color("3aa898"), "shell"],
+	junonia = [Color("8a4a2a"), "shell"],
 	strays = [Color("e8503a"), "kite"],
 	kite_tricks = [Color("8a4ab8"), "kite"],
 	jars = [Color("3a6a5a"), "star"],
@@ -169,6 +172,12 @@ func _icon(look: Array, u: float, ink: Color) -> void:
 			for i in 8:
 				var d := Vector2.from_angle(TAU * i / 8.0)
 				draw_line(up + d * u * 0.5, up + d * u * 0.75, ink, w, true)
+		"shell":
+			draw_colored_polygon(_shape([[0, 0.6], [-0.65, -0.05], [-0.45, -0.5], [0, -0.7], [0.45, -0.5], [0.65, -0.05]],
+					u, up), ink)
+			var rib := Color(look[0]) if ink.a > 0.9 else Color(0, 0, 0, 0)
+			for x in [-0.3, 0.0, 0.3]:
+				draw_line(up + Vector2(0, 0.5) * u, up + Vector2(x * 1.4, -0.45) * u, rib, maxf(1.0, w * 0.5))
 		"kite":
 			draw_colored_polygon(_shape([[0.1, -0.85], [0.6, -0.25], [0.1, 0.4], [-0.4, -0.25]], u, up), ink)
 			draw_polyline(_shape([[0.1, 0.4], [0.0, 0.55], [-0.2, 0.5], [-0.35, 0.7], [-0.55, 0.65]], u, up), ink, w)

@@ -930,7 +930,7 @@ func _page_title_for(index: int) -> String:
 func go_to_place(place: String) -> void:
 	var to := {trip = [TAB_TRIP, 0], plan = [TAB_TRIP, 2], buddy = [TAB_BUDDY, 0], outfits = [TAB_OUTFITS, 0],
 			vehicles = [TAB_VEHICLES, 0], paint = [TAB_VEHICLES, 1], collection = [TAB_COLLECTION, 0],
-			photos = [TAB_COLLECTION, 3], shop = [TAB_COLLECTION, SHOP_PAGE], letters = [TAB_COLLECTION, LETTERS_PAGE], wildlife = [TAB_COLLECTION, GUIDE_PAGE], bingo = [TAB_COLLECTION, BINGO_PAGE], guestbook = [TAB_COLLECTION, GUESTBOOK_PAGE], trinkets = [TAB_COLLECTION, TRINKETS_PAGE], stubs = [TAB_COLLECTION, STUBS_PAGE], clouds = [TAB_COLLECTION, CLOUDS_PAGE], kites = [TAB_COLLECTION, KITES_PAGE], awards = [TAB_AWARDS, 0], stats = [TAB_STATS, 0],
+			photos = [TAB_COLLECTION, 3], shop = [TAB_COLLECTION, SHOP_PAGE], letters = [TAB_COLLECTION, LETTERS_PAGE], wildlife = [TAB_COLLECTION, GUIDE_PAGE], bingo = [TAB_COLLECTION, BINGO_PAGE], guestbook = [TAB_COLLECTION, GUESTBOOK_PAGE], trinkets = [TAB_COLLECTION, TRINKETS_PAGE], stubs = [TAB_COLLECTION, STUBS_PAGE], clouds = [TAB_COLLECTION, CLOUDS_PAGE], kites = [TAB_COLLECTION, KITES_PAGE], shells = [TAB_COLLECTION, SHELLS_PAGE], awards = [TAB_AWARDS, 0], stats = [TAB_STATS, 0],
 			settings = [TAB_SETTINGS, 0]}
 	if place == "review":
 		# The year just gone, to look back on.
@@ -2352,9 +2352,9 @@ func _refresh_choices(hovered_slot := "", hovered := {}) -> void:
 ## An album of the postcards from the trip's big stops.
 func _build_postcards_tab(tab: VBoxContainer) -> void:
 	var pages := _sub_pages(tab, ["Postcards", "Road signs", "Souvenirs", "Photos", "Diner menu", "Fish log", "Night sky",
-			"Gift shop", "Plates", "Letters", "Field guide", "Road bingo", "Guestbook", "Knick-knacks", "Ticket stubs", "Cloud spotting", "Kites"], [_build_road_signs,
+			"Gift shop", "Plates", "Letters", "Field guide", "Road bingo", "Guestbook", "Knick-knacks", "Ticket stubs", "Cloud spotting", "Kites", "Shell box"], [_build_road_signs,
 			_build_souvenirs, _build_photos, _build_menu_page, _build_fish_page, _build_sky_page, _build_shop_page,
-			_build_plates_page, _build_letters_page, _build_field_guide_page, _build_bingo_page, _build_guestbook_page, _build_trinkets_page, _build_stubs_page, _build_clouds_page, _build_kites_page])
+			_build_plates_page, _build_letters_page, _build_field_guide_page, _build_bingo_page, _build_guestbook_page, _build_trinkets_page, _build_stubs_page, _build_clouds_page, _build_kites_page, _build_shells_page])
 	var list: VBoxContainer = pages[0]
 	var top := HBoxContainer.new()
 	top.add_theme_constant_override("separation", 10)
@@ -2537,6 +2537,20 @@ func _build_guestbook_page(page: VBoxContainer) -> void:
 	var book := Guestbook.new()
 	book.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	page.add_child(book)
+
+
+## The Shell box page of the Collection tab: the shells found beachcombing.
+const SHELLS_PAGE := 17
+
+
+func _build_shells_page(page: VBoxContainer) -> void:
+	var note := _dim_label("On the coasts and the Great Lakes, shells wash up along the road by day. Click one to pick it "
+			+ "up: every kind you find goes in this box. Each coast has its own, and some are rare.")
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	page.add_child(note)
+	var box := ShellBox.new()
+	box.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	page.add_child(box)
 
 
 ## The Kites page of the Collection tab: the kites you have, to pick one to fly.

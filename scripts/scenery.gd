@@ -426,6 +426,10 @@ var hitchers: Array = []
 var fireflies: Array = []
 ## The fireflies caught (by slot), gone from the fields.
 var caught_fireflies := {}
+## The shells lying by the road at the last draw (Seashells): {slot, id, at}.
+var shells: Array = []
+## The shells picked up (by slot), gone from the beach.
+var picked_shells := {}
 ## The yard sales by the road at the last draw (YardSale.in_view), by day.
 var sales: Array = []
 ## The car washes by the road at the last draw (CarWash.in_view), by day.
@@ -791,6 +795,9 @@ func draw(canvas: CanvasItem, buddy: Buddy, region: String, floor_y: float, sign
 	_draw_drive_ins(region, floor_y, left, width)
 	_draw_critters(region, floor_y, left, width)
 	_draw_hitchers(region, floor_y, left, width)
+	shells = []
+	if not afloat and not on_rails and _dark < Seashells.DARK and _weather != "snow":
+		_draw_shells(region, floor_y, left, width)
 	var road := not afloat and not on_rails
 	if road and GameState.settings.get("traffic", true):
 		_traffic.draw_roadside(self, region, floor_y - 2.5, left, width)
@@ -1189,6 +1196,30 @@ func _draw_fireflies(_buddy: Buddy, floor_y: float, left: float, width: float) -
 			_canvas.draw_circle(Vector2(x + 0.25, y + 0.25), 1.2, Color(FIREFLY, glow * 0.25))
 			if glow > FireflyJar.LIT:
 				fireflies.append({slot = slot, at = Vector2(x + 0.25, y + 0.25)})
+
+
+## Shells washed up along the verge on the coasts (Seashells), to pick up.
+func _draw_shells(region: String, floor_y: float, left: float, width: float) -> void:
+	var step := Seashells.SLOT
+	for slot in range(floori(left / step) - 1, floori((left + width) / step) + 2):
+		var roll := Seashells.roll(slot, region)
+		if roll % Seashells.ONE_IN or picked_shells.has(slot):
+			continue
+		var id := Seashells.pick(region, roll / Seashells.ONE_IN)
+		if id == "":
+			continue
+		var world := slot * step + (roll / 7) % int(step - 4.0) + 2.0
+		if region == "keys" and is_bridge(world):
+			continue  # nothing washes up on a bridge
+		var x := world - left
+		var alpha := _fade(x, width)
+		if alpha <= 0.05:
+			continue
+		var at := Vector2(snappedf(x, 0.5), floor_y - 2.5)
+		var w := Seashells.art_size(id).x * Seashells.PX
+		_canvas.draw_rect(Rect2(at.x - w * 0.45, at.y - 0.5, w * 0.9, 0.75), Color(0, 0, 0, 0.18 * alpha))
+		Seashells.draw(_canvas, id, at, Seashells.PX, _lit(Color.WHITE, alpha))
+		shells.append({slot = slot, id = id, at = at})
 
 
 ## Now and then, a pair of eyes in the dark at the roadside: they look out

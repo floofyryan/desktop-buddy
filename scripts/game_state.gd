@@ -77,6 +77,8 @@ signal cloud_spotted(id: String)
 ## A kite caught blowing loose (Kites), new or not.
 signal kite_caught(id: String, new: bool)
 ## The kite to fly picked (Kites).
+## A shell picked up on the beach (Seashells), new or not.
+signal shell_found(id: String, new: bool)
 signal kite_chosen(id: String)
 signal rider_dropped(person: Dictionary, stop: Dictionary, feet: int)
 ## A square marked on today's road bingo card (Bingo).
@@ -170,7 +172,7 @@ var decor := Decor.DEFAULT.duplicate(true)
 var engine_level := 0
 var history := {}  # "YYYY-MM-DD" -> keys typed that day
 var achievements := {}  # achievement id -> true
-var stats := {throws = 0, max_combo = 0, pets = 0, roadside = 0, challenges = 0, wishes = 0, bingos = 0, blackouts = 0, packages = 0, ispy = 0, quiz_right = 0, quiz_streak = 0, quiz_best = 0, washes = 0, filthy = 0, rainbows = 0, doubles = 0, moonbows = 0, marshmallows = 0, smores = 0, burnt = 0, roast_streak = 0, roast_best = 0, fireflies = 0, jars = 0, strays = 0, kite_tricks = 0}
+var stats := {throws = 0, max_combo = 0, pets = 0, roadside = 0, challenges = 0, wishes = 0, bingos = 0, blackouts = 0, packages = 0, ispy = 0, quiz_right = 0, quiz_streak = 0, quiz_best = 0, washes = 0, filthy = 0, rainbows = 0, doubles = 0, moonbows = 0, marshmallows = 0, smores = 0, burnt = 0, roast_streak = 0, roast_best = 0, fireflies = 0, jars = 0, strays = 0, kite_tricks = 0, shells = 0}
 ## ui_scale 0 means "match the screen" (see UiTheme.ui_scale).
 var settings := _DEFAULT_SETTINGS.duplicate()
 const _DEFAULT_SETTINGS := {muted = false, paused = false, autostart = false, daily_goal = 2500, engine_sounds = true,
@@ -240,6 +242,8 @@ var cloud_shapes := {}
 var kites := {"diamond": {day = "", place = ""}}
 ## The kite your buddy flies on breezy days.
 var kite := "diamond"
+## The kinds of shell found beachcombing (Seashells): id -> {day, place, times}.
+var shell_box := {}
 ## The last rainbow whose pot of gold you found (Rainbows.key), so each
 ## rainbow's pot can only be found once.
 var rainbow_key := ""
@@ -1929,6 +1933,27 @@ func catch_stray(id: String) -> int:
 	return amount
 
 
+## A shell picked up on the beach: in the shell box, and feet (more for a
+## kind you haven't found before). Returns the feet.
+func pick_shell(id: String) -> int:
+	if not Seashells.SHELLS.has(id):
+		return 0
+	var new := not shell_box.has(id)
+	stats.shells += 1
+	if new:
+		var stop := current_stop()
+		shell_box[id] = {day = today(), place = "%s, %s" % [stop.name, stop.state], times = 1}
+	else:
+		shell_box[id].times += 1
+	var amount := int((Seashells.NEW_KEYS if new else Seashells.SPARE_KEYS) * stride())
+	add_feet(amount)
+	_dirty = true
+	shell_found.emit(id, new)
+	mark_bingo("do:shell")
+	_check_achievements()
+	return amount
+
+
 ## A loop-the-loop with the kite.
 func kite_trick() -> void:
 	stats.kite_tricks += 1
@@ -2284,6 +2309,12 @@ func stat_value(stat: String) -> int:
 			return stats.fireflies
 		"strays":
 			return stats.strays
+		"shells":
+			return stats.shells
+		"shell_kinds":
+			return shell_box.size()
+		"junonia":
+			return 1 if shell_box.has("junonia") else 0
 		"kite_tricks":
 			return stats.kite_tricks
 		"kites":
@@ -2455,6 +2486,7 @@ func save_game() -> void:
 		stubs = stubs,
 		cloud_shapes = cloud_shapes,
 		kites = kites,
+		shell_box = shell_box,
 		kite = kite,
 		rainbow_key = rainbow_key,
 		mishap = mishap,
@@ -2816,6 +2848,13 @@ func load_game() -> void:
 				guests[str(id)] = {day = str(had.get("day", "")), times = maxi(1, int(had.get("times", 1))),
 						from = str(had.get("from", "")), to = str(had.get("to", ""))}
 	rainbow_key = str(data.get("rainbow_key", ""))
+	var saved_shells = data.get("shell_box", {})
+	if saved_shells is Dictionary:
+		for id in saved_shells:
+			var had = saved_shells[id]
+			if had is Dictionary and Seashells.SHELLS.has(str(id)):
+				shell_box[str(id)] = {day = str(had.get("day", "")), place = str(had.get("place", "")),
+						times = maxi(1, int(had.get("times", 1)))}
 	var saved_kites = data.get("kites", {})
 	if saved_kites is Dictionary:
 		for id in saved_kites:

@@ -72,6 +72,8 @@ signal rider_picked(person: Dictionary)
 signal trinket_bought(trinket: Dictionary)
 ## A film watched to the end at a drive-in (DriveIn).
 signal film_seen(film: Dictionary)
+## A shape spotted in the clouds (Clouds).
+signal cloud_spotted(id: String)
 signal rider_dropped(person: Dictionary, stop: Dictionary, feet: int)
 ## A square marked on today's road bingo card (Bingo).
 signal bingo_marked(id: String)
@@ -226,6 +228,8 @@ var guests := {}
 var trinkets := {}
 ## The films seen at drive-ins (DriveIn): id -> {day, place, times}.
 var stubs := {}
+## The shapes spotted in the clouds (Clouds): id -> {day, place, times}.
+var cloud_shapes := {}
 ## Today's road bingo card (Bingo): {day, card (25 square ids), marked (bools)}.
 var bingo := {}
 var cash_feet := 0
@@ -1887,6 +1891,26 @@ func win_ispy() -> int:
 	return amount
 
 
+## A shape spotted in the clouds: in the log, and feet the first time.
+## Returns the feet.
+func spot_cloud(id: String) -> int:
+	if not Clouds.SHAPES.has(id):
+		return 0
+	var amount := 0
+	if cloud_shapes.has(id):
+		cloud_shapes[id].times += 1
+	else:
+		var stop := current_stop()
+		cloud_shapes[id] = {day = today(), place = "%s, %s" % [stop.name, stop.state], times = 1}
+		amount = int(Clouds.SPOT_KEYS * stride())
+		add_feet(amount)
+	_dirty = true
+	cloud_spotted.emit(id)
+	mark_bingo("do:cloud")
+	_check_achievements()
+	return amount
+
+
 ## Pays for a drive-in ticket (DriveIn). False if you're short of Road Cash.
 func buy_ticket() -> bool:
 	if road_cash < DriveIn.TICKET_CASH:
@@ -2152,6 +2176,8 @@ func stat_value(stat: String) -> int:
 			return trinkets.size()
 		"stubs":
 			return stubs.size()
+		"clouds":
+			return cloud_shapes.size()
 		"quiz_right":
 			return stats.quiz_right
 		"quiz_best":
@@ -2297,6 +2323,7 @@ func save_game() -> void:
 		guests = guests,
 		trinkets = trinkets,
 		stubs = stubs,
+		cloud_shapes = cloud_shapes,
 		mishap = mishap,
 		first_day = first_day,
 		letters = letters,
@@ -2655,6 +2682,13 @@ func load_game() -> void:
 			if had is Dictionary and not Hitchhikers.find(str(id)).is_empty():
 				guests[str(id)] = {day = str(had.get("day", "")), times = maxi(1, int(had.get("times", 1))),
 						from = str(had.get("from", "")), to = str(had.get("to", ""))}
+	var saved_clouds = data.get("cloud_shapes", {})
+	if saved_clouds is Dictionary:
+		for id in saved_clouds:
+			var had = saved_clouds[id]
+			if had is Dictionary and Clouds.SHAPES.has(str(id)):
+				cloud_shapes[str(id)] = {day = str(had.get("day", "")), place = str(had.get("place", "")),
+						times = maxi(1, int(had.get("times", 1)))}
 	var saved_stubs = data.get("stubs", {})
 	if saved_stubs is Dictionary:
 		for id in saved_stubs:

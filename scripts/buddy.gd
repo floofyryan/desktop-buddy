@@ -389,6 +389,7 @@ func _process(delta: float) -> void:
 	_caught_time = maxf(_caught_time - delta, 0.0)
 	_update_fishing(delta)
 	_update_sky(delta)
+	_update_clouds(delta)
 	_update_plates()
 	_update_critters()
 	_update_bingo(delta)
@@ -894,6 +895,8 @@ func _sky_boxes() -> Array:
 	var out := []
 	for star in _stars:
 		out.append(NightSky.star_box(star))
+	for cloud in _shape_clouds():
+		out.append(Clouds.box(cloud))
 	for car in _plate_cars():
 		out.append(Traffic.car_box(car))
 	for critter in _new_critters():
@@ -931,6 +934,10 @@ func _sky_box_under_mouse() -> Rect2:
 ## or the bobber (to hook a fish). True if the click went to one of those.
 func _click_sky() -> bool:
 	var mouse := Vector2(DisplayServer.mouse_get_position() - _window.position) / SCALE
+	for cloud in _shape_clouds():
+		if Clouds.box(cloud).has_point(mouse):
+			_spot_cloud(cloud)
+			return true
 	for star in _stars:
 		if NightSky.star_box(star).has_point(mouse):
 			_wish_on(star)
@@ -1136,6 +1143,101 @@ func _sales() -> Array:
 	if state == State.DRAG or not _quiz.is_empty():
 		return []
 	return _scenery.sales.filter(func(sale): return sale.alpha > 0.3)
+
+
+# --- Clouds ----------------------------------------------------------------------
+
+## The clouds in the sky (Clouds): {x, y (art px, top-left), art, shape (""
+## for a plain puff), speed, alpha, spotted, hinted}.
+var _clouds: Array = []
+var _cloud_gap := Clouds.FIRST_GAP
+var _clouds_started := false
+var _cloud_rng := RandomNumberGenerator.new()
+
+
+func _fair_for_clouds() -> bool:
+	return Scenery.darkness(Scenery.hour()) < Clouds.DARK and _scenery.weather_now() in Clouds.WEATHER
+
+
+func _update_clouds(delta: float) -> void:
+	var fair := _fair_for_clouds()
+	for cloud in _clouds:
+		cloud.x -= Clouds.SPEED * cloud.speed * delta
+		cloud.alpha = move_toward(cloud.alpha, 1.0 if fair else 0.0, delta * 0.5)
+	_clouds = _clouds.filter(func(cloud): return cloud.x + cloud.art[0].length() > -2.0 and cloud.alpha > 0.0)
+	if not fair:
+		return
+	if not _clouds_started:
+		# Some sky to start with: a puff or two already up there.
+		_clouds_started = true
+		for i in _cloud_rng.randi_range(1, 2):
+			_add_cloud(_cloud_rng.randf_range(10.0, ART_SIZE.x - 20.0), false)
+	_cloud_gap -= delta
+	if _cloud_gap <= 0.0:
+		_cloud_gap = _cloud_rng.randf_range(Clouds.GAP.x, Clouds.GAP.y)
+		if _clouds.size() < Clouds.MOST:
+			_add_cloud(ART_SIZE.x + 1.0, _cloud_rng.randf() < Clouds.SHAPE_CHANCE)
+	# A word when a shape comes over, now and then.
+	for cloud in _shape_clouds():
+		var middle: float = cloud.x + cloud.art[0].length() / 2.0
+		if cloud.hinted or middle > ART_SIZE.x - 25.0:
+			continue
+		cloud.hinted = true
+		if state == State.ACTIVE and _speech_time <= 0.0 and _quiz.is_empty() and _cloud_rng.randf() < 0.5:
+			say(["Ooh, look at that cloud up there...", "Does that cloud look like something to you?",
+					"Hmm, that cloud's a funny shape."].pick_random(), 3.0)
+
+
+func _add_cloud(x: float, shaped: bool) -> void:
+	var shape := Clouds.pick_shape(_cloud_rng, GameState.cloud_shapes) if shaped else ""
+	var art: Array = Clouds.SHAPES[shape].art if shaped else Clouds.puff(_cloud_rng.randi())
+	# A height that isn't right on top of another cloud.
+	var y := 1.0
+	for attempt in 6:
+		y = snappedf(_cloud_rng.randf_range(0.5, 13.0 - art.size() * 0.5), 0.5)
+		var clear := true
+		for other in _clouds:
+			if absf(other.y - y) < 4.0 and absf(other.x - x) < 30.0:
+				clear = false
+		if clear:
+			break
+	_clouds.append({x = x, y = y, art = art, shape = shape, speed = _cloud_rng.randf_range(0.8, 1.3), alpha = 1.0,
+			spotted = false, hinted = false})
+
+
+## The shaped clouds still to spot, well in view.
+func _shape_clouds() -> Array:
+	if state == State.DRAG:
+		return []
+	var out := []
+	for cloud in _clouds:
+		if cloud.shape != "" and not cloud.spotted and cloud.alpha > 0.5 and cloud.x < ART_SIZE.x - 8.0:
+			out.append(cloud)
+	return out
+
+
+func _spot_cloud(cloud: Dictionary) -> void:
+	cloud.spotted = true
+	var shape: Dictionary = Clouds.SHAPES[cloud.shape]
+	var feet := GameState.spot_cloud(cloud.shape)
+	var text := "That cloud looks like %s!" % shape.name
+	if feet > 0:
+		text += " That's a new one for the cloud log."
+	say(text, 3.5)
+	Sfx.play("coin" if feet > 0 else "pick")
+	var size := Clouds.art_size(cloud.art)
+	for i in 14:
+		var at := Vector2(cloud.x, cloud.y) + Vector2(randf() * size.x, randf() * size.y)
+		_particles.append({pos = at, vel = Vector2(randf_range(-4, 4), randf_range(-4, 4)), age = 0.0, life = 0.8,
+				color = Color("fff3b0"), size = 0.5, grow = -0.3, gravity = 0.0, front = true, glow = true})
+
+
+func _draw_clouds() -> void:
+	if _clouds.is_empty():
+		return
+	var light := Scenery.daylight(Scenery.hour()).lerp(Color.WHITE, 0.45)
+	for cloud in _clouds:
+		Clouds.draw(_scenery_layer, cloud.art, Vector2(snappedf(cloud.x, 0.25), cloud.y), 1.0, cloud.alpha * 0.92, light)
 
 
 # --- Drive-in movies -------------------------------------------------------------
@@ -2978,6 +3080,7 @@ func _draw() -> void:
 func _draw_scenery() -> void:
 	_scenery.set_region(GameState.current_stop().region)
 	_scenery_layer.draw_set_transform_matrix(Transform2D(0.0, Vector2(SCALE, SCALE), 0.0, Vector2.ZERO))
+	_draw_clouds()
 	_scenery.draw(_scenery_layer, self, GameState.current_stop().region, floor_y(), GameState.trip().sign,
 			vehicle.afloat, vehicle.on_rails)
 	if not _taking_photo:

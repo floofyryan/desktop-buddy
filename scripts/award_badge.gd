@@ -51,6 +51,7 @@ const KINDS := {
 	trinkets = [Color("9a6a8a"), "gift"],
 	washes = [Color("2a6ab8"), "drop"],
 	stubs = [Color("c83a6a"), "star"],
+	clouds = [Color("5a9ad8"), "cloud"],
 	filthy = [Color("8a7050"), "drop"],
 	quiz_right = [Color("2f4a3a"), "book"],
 	quiz_best = [Color("8a6a2a"), "star"],
@@ -238,6 +239,11 @@ func _icon(look: Array, u: float, ink: Color) -> void:
 			draw_circle(up + Vector2(u * 0.32, -u * 0.32), u * 0.32, ink, true, -1.0, true)
 			var jaw := Color(look[0]) if ink.a > 0.9 else Color(0, 0, 0, 0)
 			draw_colored_polygon(_shape([[0.3, -0.35], [0.75, -0.75], [0.75, -0.3], [0.45, -0.2]], u, up), jaw)
+		"cloud":
+			draw_circle(up + Vector2(-u * 0.35, u * 0.12), u * 0.3, ink, true, -1.0, true)
+			draw_circle(up + Vector2(u * 0.05, -u * 0.12), u * 0.4, ink, true, -1.0, true)
+			draw_circle(up + Vector2(u * 0.42, u * 0.12), u * 0.28, ink, true, -1.0, true)
+			draw_rect(Rect2(up + Vector2(-u * 0.35, u * 0.12), Vector2(u * 0.77, u * 0.28)), ink)
 		"drop":
 			var drop := PackedVector2Array()
 			for i in 17:

@@ -25,7 +25,7 @@ func _initialize() -> void:
 		"test_choose_next_trip", "test_long_jump_over_trips", "test_migrate_old_save", "test_remap_after_miles_change", "test_save_round_trip",
 		"test_backup_recovery", "test_rewards_from_earlier_stops", "test_daily_goal_once_a_day",
 		"test_roadside_event", "test_every_trip_is_sound", "test_weather", "test_holidays", "test_year_review",
-		"test_see_the_usa_needs_every_trip", "test_garage_filter", "test_travel_map", "test_states", "test_passport", "test_camp", "test_road_signs", "test_stop_card", "test_change_trip", "test_journal", "test_key_calendar", "test_roads_and_towns", "test_town_signs", "test_award_order", "test_souvenirs", "test_terrain", "test_catalog_unique", "test_held_extras", "test_trip_runs", "test_export_import", "test_versions", "test_typing_speed", "test_palette", "test_own_trip", "test_backwards", "test_award_badges", "test_card_maps", "test_garage_room", "test_saved_postcard", "test_trip_page", "test_settings_checkup", "test_autostart_files", "test_volume_setting", "test_photos", "test_scrapbook", "test_weekly", "test_decor", "test_odometer", "test_companions", "test_radio", "test_fishing", "test_night_sky", "test_names", "test_gift_shop", "test_plates", "test_mishaps", "test_birthday", "test_letters", "test_wildlife", "test_bingo", "test_hitchhikers", "test_banner_planes", "test_i_spy", "test_state_quiz", "test_yard_sales", "test_car_wash", "test_drive_in", "test_every_item_obtainable", "test_buddy_look",
+		"test_see_the_usa_needs_every_trip", "test_garage_filter", "test_travel_map", "test_states", "test_passport", "test_camp", "test_road_signs", "test_stop_card", "test_change_trip", "test_journal", "test_key_calendar", "test_roads_and_towns", "test_town_signs", "test_award_order", "test_souvenirs", "test_terrain", "test_catalog_unique", "test_held_extras", "test_trip_runs", "test_export_import", "test_versions", "test_typing_speed", "test_palette", "test_own_trip", "test_backwards", "test_award_badges", "test_card_maps", "test_garage_room", "test_saved_postcard", "test_trip_page", "test_settings_checkup", "test_autostart_files", "test_volume_setting", "test_photos", "test_scrapbook", "test_weekly", "test_decor", "test_odometer", "test_companions", "test_radio", "test_fishing", "test_night_sky", "test_names", "test_gift_shop", "test_plates", "test_mishaps", "test_birthday", "test_letters", "test_wildlife", "test_bingo", "test_hitchhikers", "test_banner_planes", "test_i_spy", "test_state_quiz", "test_yard_sales", "test_car_wash", "test_drive_in", "test_clouds", "test_every_item_obtainable", "test_buddy_look",
 	]:
 		_test = test
 		var started := Time.get_ticks_msec()
@@ -2157,6 +2157,44 @@ func test_night_sky() -> void:
 	check(loaded.sky_log.size() == 5 and loaded.stats.wishes == 1, "the sky log and wishes are saved")
 	state.free()
 	loaded.free()
+
+
+func test_clouds() -> void:
+	for id in Clouds.SHAPES:
+		var shape: Dictionary = Clouds.SHAPES[id]
+		var wide: int = shape.art[0].length()
+		check((shape.name as String).begins_with("a ") or (shape.name as String).begins_with("an "), "%s's name" % id)
+		check(Clouds.art_size(shape.art).x <= 30 and shape.art.size() <= 14, "%s fits in the sky" % id)
+		for row in shape.art:
+			check(row.length() == wide and row.replace("#", "").replace(".", "") == "", "%s's rows" % id)
+	for seed in 50:
+		var art := Clouds.puff(seed)
+		check(art.size() >= 5 and art[0].length() >= 12 and "#" in art[art.size() - 1], "puff %d has a flat bottom" % seed)
+	check(Clouds.puff(7) == Clouds.puff(7), "the same puff for the same seed")
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 3
+	var seen := {}
+	for id in Clouds.SHAPES:
+		if id != "whale":
+			seen[id] = {}
+	var whales := 0
+	for i in 600:
+		if Clouds.pick_shape(rng, seen) == "whale":
+			whales += 1
+	check(whales > 600 * 3 / (Clouds.SHAPES.size() + 2) / 2, "unspotted shapes come up more (%d)" % whales)
+	_cleanup()
+	var state := fresh()
+	var feet: int = state.feet
+	check(state.spot_cloud("duck") > 0 and state.feet > feet, "feet for a new shape")
+	check(state.spot_cloud("duck") == 0 and state.cloud_shapes.duck.times == 2, "seen again")
+	check(state.spot_cloud("nonsense") == 0 and state.stat_value("clouds") == 1, "counted")
+	state.save_game()
+	state.free()
+	state = fresh()
+	state.load_game()
+	check(state.cloud_shapes.has("duck"), "kept after a restart")
+	state.free()
+	_cleanup()
 
 
 func test_drive_in() -> void:

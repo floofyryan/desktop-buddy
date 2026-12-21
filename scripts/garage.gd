@@ -5661,3 +5661,9 @@ class MenuBoard extends Control:
 					cell.size.x - 44.0, 12, Color(CHALK, 0.6) if tried else CHALK_DIM)
 		# A stick of chalk on the ledge.
 		draw_rect(Rect2(size.x - 70, size.y - 11, 28, 5), CHALK)
+
+
+## Loaded by path, not by class name, so they work even before Godot has
+## noticed the new scripts (an out-of-date class list broke the game).
+const Pace := preload("res://scripts/pace.gd")
+const RoadUnlocks := preload("res://scripts/road_unlocks.gd")

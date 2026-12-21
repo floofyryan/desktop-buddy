@@ -105,3 +105,8 @@ func draw_sky(layer: CanvasItem) -> void:
 	var light := Scenery.daylight(Scenery.hour()).lerp(Color.WHITE, 0.45)
 	for cloud in clouds:
 		Clouds.draw(layer, cloud.art, Vector2(snappedf(cloud.x, 0.25), cloud.y), 1.0, cloud.alpha * 0.92, light)
+
+
+## Loaded by path, not by class name, so they work even before Godot has
+## noticed the new scripts (an out-of-date class list broke the game).
+const Pace := preload("res://scripts/pace.gd")

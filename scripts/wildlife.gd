@@ -325,3 +325,8 @@ static func where(kind: Dictionary) -> String:
 
 static func legends() -> Array:
 	return KINDS.filter(func(kind): return kind.rarity == "legendary")
+
+
+## Loaded by path, not by class name, so they work even before Godot has
+## noticed the new scripts (an out-of-date class list broke the game).
+const Pace := preload("res://scripts/pace.gd")

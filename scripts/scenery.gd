@@ -1529,3 +1529,8 @@ func _draw_bolt(floor_y: float, width: float) -> void:
 		points.append(Vector2(x, minf(y, floor_y - 6.0)))
 	_canvas.draw_polyline(points, Color(LIGHTNING, 0.9 * flash), 0.5)
 
+
+## Loaded by path, not by class name, so they work even before Godot has
+## noticed the new scripts (an out-of-date class list broke the game).
+const Pace := preload("res://scripts/pace.gd")
+const RoadUnlocks := preload("res://scripts/road_unlocks.gd")

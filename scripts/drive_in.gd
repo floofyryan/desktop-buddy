@@ -451,3 +451,9 @@ static func _chase(s: _Screen, t: float) -> void:
 	var blink := int(t * 6.0) % 2 == 0
 	s.rect(cop.x + 2.5, cop.y - 2.2, 1.0, 0.7, "ff3a3a" if blink else "3a6aff")
 	s.rect(cop.x + 3.5, cop.y - 2.2, 1.0, 0.7, "3a6aff" if blink else "ff3a3a")
+
+
+## Loaded by path, not by class name, so they work even before Godot has
+## noticed the new scripts (an out-of-date class list broke the game).
+const Pace := preload("res://scripts/pace.gd")
+const RoadUnlocks := preload("res://scripts/road_unlocks.gd")

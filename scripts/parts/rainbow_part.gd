@@ -77,3 +77,8 @@ func draw_sky(layer: CanvasItem) -> void:
 	Rainbows.draw(layer, kind, buddy.floor_y(), alpha)
 	if GameState.rainbow_key != key:
 		Rainbows.draw_pot(layer, Rainbows.pot_at(buddy.floor_y()), clampf(alpha * 1.5 - 0.5, 0.0, 1.0), buddy.anim_time)
+
+
+## Loaded by path, not by class name, so they work even before Godot has
+## noticed the new scripts (an out-of-date class list broke the game).
+const RoadUnlocks := preload("res://scripts/road_unlocks.gd")

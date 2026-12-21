@@ -1819,7 +1819,7 @@ func _mishap_keys(count: int) -> void:
 	_keys_to_mishap -= count
 	if _keys_to_mishap > 0:
 		return
-	_keys_to_mishap = roundi(_mishap_rng.randi_range(Mishaps.GAP.x, Mishaps.GAP.y) * Pace.factor())
+	_keys_to_mishap = roundi(_mishap_rng.randi_range(Mishaps.GAP.x, Mishaps.GAP.y) * _pace_script().factor())
 	if not settings.get("mishaps", true) or not challenge.is_empty() or road_works > 0:
 		return
 	if _log_day(today()).get("mishaps", 0) >= Mishaps.MAX_PER_DAY:
@@ -2107,7 +2107,7 @@ func see_film(id: String) -> int:
 ## Road dust from `amount` feet of driving (CarWash). Counts each time it
 ## gets all the way to filthy.
 func _get_dirty(amount: int) -> void:
-	if dirt >= 1.0 or not settings.stands or not RoadUnlocks.open("car_washes"):  # no car washes, so no dirt
+	if dirt >= 1.0 or not settings.stands or not _unlocks_script().open("car_washes"):  # no car washes, so no dirt
 		return
 	dirt = minf(1.0, dirt + CarWash.dirt_for(amount, current_stop().region))
 	if dirt >= 1.0:
@@ -2884,7 +2884,7 @@ func load_game() -> void:
 	rainbow_key = str(data.get("rainbow_key", ""))
 	var saved_news = data.get("road_news", null)
 	if saved_news is Array:
-		road_news = saved_news.map(func(id): return str(id)).filter(func(id): return not RoadUnlocks.find(id).is_empty())
+		road_news = saved_news.map(func(id): return str(id)).filter(func(id): return not _unlocks_script().find(id).is_empty())
 		road_news_unset = false
 	var saved_shells = data.get("shell_box", {})
 	if saved_shells is Dictionary:
@@ -3026,3 +3026,13 @@ func _position_data() -> Variant:
 	if window_position == null:
 		return null
 	return [window_position.x, window_position.y]
+
+
+## Pace and RoadUnlocks, loaded when first needed: they refer back to GameState,
+## so loading them while this script is still being read would go round in circles.
+static func _pace_script() -> GDScript:
+	return load("res://scripts/pace.gd")
+
+
+static func _unlocks_script() -> GDScript:
+	return load("res://scripts/road_unlocks.gd")

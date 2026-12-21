@@ -188,3 +188,9 @@ static func draw_stand(canvas: CanvasItem, at: Vector2, tint: Color) -> void:
 	canvas.draw_rect(Rect2(at + Vector2(9.0, 4.0), Vector2(3.0, 0.5)), lit.call("a87a3a"))
 	canvas.draw_rect(Rect2(at + Vector2(12.75, 5.0), Vector2(2.0, 1.5)), lit.call("e8e8f0"))
 	canvas.draw_rect(Rect2(at + Vector2(14.75, 5.25), Vector2(0.75, 0.5)), lit.call("e8e8f0"))
+
+
+## Loaded by path, not by class name, so they work even before Godot has
+## noticed the new scripts (an out-of-date class list broke the game).
+const Pace := preload("res://scripts/pace.gd")
+const RoadUnlocks := preload("res://scripts/road_unlocks.gd")

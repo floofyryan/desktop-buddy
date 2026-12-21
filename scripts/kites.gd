@@ -263,3 +263,8 @@ static func draw_string(canvas: CanvasItem, from: Vector2, to: Vector2, alpha :=
 		var f := i / 12.0
 		points.append(from.lerp(to, f) + Vector2(0, sin(PI * f) * sag))
 	canvas.draw_polyline(points, Color(STRING, STRING.a * alpha), 0.3)
+
+
+## Loaded by path, not by class name, so they work even before Godot has
+## noticed the new scripts (an out-of-date class list broke the game).
+const Pace := preload("res://scripts/pace.gd")

@@ -246,3 +246,8 @@ static func _wrap(text: String, font: Font, size: int, width: float) -> Array:
 	if line != "":
 		lines.append(line)
 	return lines
+
+
+## Loaded by path, not by class name, so they work even before Godot has
+## noticed the new scripts (an out-of-date class list broke the game).
+const RoadUnlocks := preload("res://scripts/road_unlocks.gd")

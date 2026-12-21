@@ -1,4 +1,3 @@
-class_name RoadUnlocks
 ## New things turn up along the road as you travel, so there's always more to
 ## find: traffic, plates, animals, clouds and the weather are there from the
 ## start, and the rest open one at a time over the first 5,000 miles (by

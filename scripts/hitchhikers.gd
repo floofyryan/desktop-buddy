@@ -302,3 +302,9 @@ static func draw(canvas: CanvasItem, person: Dictionary, at: Vector2, px: float,
 
 static func sit_size() -> Vector2:
 	return Vector2(SIT[0].length(), SIT.size()) * PX
+
+
+## Loaded by path, not by class name, so they work even before Godot has
+## noticed the new scripts (an out-of-date class list broke the game).
+const Pace := preload("res://scripts/pace.gd")
+const RoadUnlocks := preload("res://scripts/road_unlocks.gd")

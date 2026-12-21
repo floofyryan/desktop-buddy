@@ -268,3 +268,9 @@ static func draw_stand(canvas: CanvasItem, at: Vector2, tint: Color, time := 0.0
 		var t := fmod(time * 0.6 + i * 0.25, 1.0)
 		var bubble := at + Vector2(4.5 + i * 3.0 + sin(t * 6.0 + i) * 0.8, 7.0 - t * 7.0)
 		canvas.draw_circle(bubble, 0.55 + i % 2 * 0.2, lit.call("ffffff", 0.75 * (1.0 - t)))
+
+
+## Loaded by path, not by class name, so they work even before Godot has
+## noticed the new scripts (an out-of-date class list broke the game).
+const Pace := preload("res://scripts/pace.gd")
+const RoadUnlocks := preload("res://scripts/road_unlocks.gd")

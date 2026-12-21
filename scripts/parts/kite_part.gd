@@ -148,3 +148,9 @@ func draw_sky(layer: CanvasItem) -> void:
 		var end := at + Vector2(6.0 + sin(stray.time * 3.0), 7.0)
 		Kites.draw_string(layer, at + Vector2(0, 2), end)
 		Kites.draw(layer, kite, at, tumble, buddy.anim_time, 1.0)
+
+
+## Loaded by path, not by class name, so they work even before Godot has
+## noticed the new scripts (an out-of-date class list broke the game).
+const Pace := preload("res://scripts/pace.gd")
+const RoadUnlocks := preload("res://scripts/road_unlocks.gd")

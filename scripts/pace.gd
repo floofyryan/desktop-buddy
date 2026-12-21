@@ -1,4 +1,3 @@
-class_name Pace
 ## How often things happen along the road: the setting (GameState.settings.pace)
 ## that stretches every "now and then" in the game, so it lasts. Calm (the
 ## default) has things about four times rarer than Lively.

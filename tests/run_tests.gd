@@ -3371,3 +3371,9 @@ func test_names() -> void:
 	check(state.pet_called(dog) == "Road Dog", "clearing a name goes back to the kind")
 	state.free()
 	loaded.free()
+
+
+## Loaded by path, not by class name, so they work even before Godot has
+## noticed the new scripts (an out-of-date class list broke the game).
+const Pace := preload("res://scripts/pace.gd")
+const RoadUnlocks := preload("res://scripts/road_unlocks.gd")

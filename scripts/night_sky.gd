@@ -212,3 +212,8 @@ static func draw_moon(canvas: CanvasItem, center: Vector2, radius: float, phase:
 		var to := half if phase < 0.5 else -edge
 		if to > from:
 			canvas.draw_rect(Rect2(center.x + from, center.y + y - px / 2.0, to - from, px), Color(light, alpha))
+
+
+## Loaded by path, not by class name, so they work even before Godot has
+## noticed the new scripts (an out-of-date class list broke the game).
+const Pace := preload("res://scripts/pace.gd")

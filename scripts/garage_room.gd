@@ -1141,8 +1141,9 @@ func _draw() -> void:
 		# Your buddy is lit by whatever lamp they're standing under.
 		var lit := light_at(Vector2(_walk_x, WALK_Y - 30))
 		var dark := Scenery.darkness(hour) * (1.0 - lit * 0.85)
+		var sun := sun_at(hour, _outside_weather(hour))
 		_walker.modulate = Color.WHITE.lerp(Color(0.32, 0.32, 0.55), dark) * Color(1, 1, 1).lerp(Color(1.08, 0.97, 0.85),
-				lit * Scenery.darkness(hour))
+				lit * Scenery.darkness(hour)) * Color.WHITE.lerp(sun.color, 0.3 * sun.day * (0.4 + 0.6 * sun.low))
 	_pixel = _art_texture("fixtures_workshop") != null
 	if _pixel:
 		_draw_beyond()
@@ -2772,38 +2773,113 @@ func _draw_curtains(r: Rect2, dark: float) -> void:
 ## Sunbeams from the windows with dust drifting in them by day, warm pools
 ## under the lamps, and soft shadow in the corners.
 func _draw_light(hour: float) -> void:
-	var day := 1.0 - Scenery.darkness(hour)
-	# No sunbeams when it's raining or snowing outside: just a soft grey light.
-	if _outside_weather(hour) in ["rain", "storm", "snow"]:
-		day *= 0.25
+	var sun := sun_at(hour, _outside_weather(hour))
+	var day: float = sun.day
+	var lean: float = sun.lean
+	var color: Color = sun.color
 	if day > 0.05:
-		var morning := hour < 13.0
-		for window in WINDOWS:
-			var slant := 200.0 if window.position.x < DESIGN.x / 2.0 else -200.0
+		for window: Rect2 in WINDOWS:
+			# The sun's side of the room gets the stronger beam; the beams lean
+			# with the sun and reach further, fainter, as it gets low.
+			var sunny := (window.position.x < DESIGN.x / 2.0) == (lean > 0.0)
+			var strength := day * (1.0 if sunny else 0.45)
+			var reach := 300.0 + 120.0 * absf(lean)
+			var slant := lean * (140.0 + 160.0 * absf(lean))
+			var fade := 1.0 - 0.35 * absf(lean)
 			var beam: PackedVector2Array = PackedVector2Array([window.position + Vector2(0, window.size.y),
-					window.end, window.end + Vector2(slant + 40, 360), window.position + Vector2(slant - 40, 406)])
-			draw_colored_polygon(beam, Color(1, 0.9, 0.62, 0.1 * day))
+					window.end, window.end + Vector2(slant + 40, reach), window.position + Vector2(slant - 40, reach + 46)])
+			draw_colored_polygon(beam, Color(color, 0.1 * strength * fade))
 			var inner: PackedVector2Array = PackedVector2Array([window.position + Vector2(30, window.size.y),
-					window.end - Vector2(30, 0), window.end + Vector2(slant, 330), window.position + Vector2(slant, 380)])
-			draw_colored_polygon(inner, Color(1, 0.94, 0.72, 0.08 * day))
+					window.end - Vector2(30, 0), window.end + Vector2(slant, reach - 30), window.position + Vector2(slant, reach + 20)])
+			draw_colored_polygon(inner, Color(color.lightened(0.2), 0.08 * strength * fade))
 			for k in 10:
 				# Dust hanging in the light, wandering a little, never falling.
 				var t := _h(k, int(window.position.x))
-				var at: Vector2 = window.position + Vector2(window.size.x * _h(k, 3), window.size.y) + Vector2(slant * t, 360 * t)
+				var at: Vector2 = window.position + Vector2(window.size.x * _h(k, 3), window.size.y) + Vector2(slant * t, reach * t)
 				at += Vector2(sin(_now() * 0.4 + k) * 5.0, cos(_now() * 0.33 + k * 2.0) * 4.0)
-				draw_rect(Rect2(at, Vector2(2, 2)), Color(1, 0.97, 0.85, 0.35 * day * (1.0 - t)))
-	if day > 0.05:
+				draw_rect(Rect2(at, Vector2(2, 2)), Color(color.lightened(0.5), 0.35 * strength * (1.0 - t)))
 		_draw_sun_patch(hour, day)
+		_draw_shadows(sun)
 	for lamp in LAMPS.slice(0, 1) if GameState.decor.lamps == "bare" else LAMPS:
 		for k in 5:
 			draw_circle(lamp + Vector2(0, 26 + k * 10), 30.0 + k * 22.0, Color(1, 0.82, 0.5, 0.025))
-	# Everything a little warmer, like the reference of a cosy workshop.
+	# The whole room takes the light's colour: gold when the sun's low, a
+	# cooler blue at dawn and dusk, just warm at night under the lamps.
 	draw_rect(Rect2(Vector2.ZERO, DESIGN), Color(1, 0.62, 0.3, 0.07))
+	if day > 0.05:
+		draw_rect(Rect2(Vector2.ZERO, DESIGN), Color(color, (0.03 + 0.09 * sun.low) * day))
+		# The side away from the sun a little in shade.
+		for k in 8:
+			var w := DESIGN.x * (0.5 - k * 0.05)
+			var x := 0.0 if lean < 0.0 else DESIGN.x - w
+			draw_rect(Rect2(x, 0, w, DESIGN.y), Color(0.1, 0.06, 0.12, 0.018 * absf(lean) * day))
+	if sun.twilight > 0.0:
+		draw_rect(Rect2(Vector2.ZERO, DESIGN), Color(0.45, 0.42, 0.8, 0.08 * sun.twilight))
 	# Corners in soft shadow.
 	for k in 6:
 		var inset := k * 14.0
 		draw_rect(Rect2(inset, inset, DESIGN.x - inset * 2, DESIGN.y - inset * 2), Color(0.08, 0.04, 0.06, 0.05), false,
 				14.0)
+
+
+## The sun through the day: how much of it there is (day, 0..1, less when
+## it's grey outside), which way it leans (+1 just after sunrise, light
+## falling to the right; -1 at sunset), how low it is (0 at noon, 1 at
+## sunrise and sunset), its colour, and how much of the blue of twilight.
+static func sun_at(hour: float, weather := "clear") -> Dictionary:
+	var dark := Scenery.darkness(hour)
+	var day := 1.0 - dark
+	var grey := weather in ["rain", "storm", "snow"]
+	if grey:
+		day *= 0.25
+	var t := clampf((hour - 6.0) / 12.0, 0.0, 1.0)
+	var lean := (0.5 - t) * 2.0
+	var low := absf(lean)
+	# Dawn rosy, then white-gold to noon, gold through the afternoon, and
+	# deep orange at sunset.
+	var stops := [[5.0, Color(1.0, 0.55, 0.5)], [7.0, Color(1.0, 0.74, 0.55)], [9.5, Color(1.0, 0.9, 0.7)],
+			[12.5, Color(1.0, 0.96, 0.84)], [15.5, Color(1.0, 0.88, 0.6)], [17.5, Color(1.0, 0.68, 0.36)],
+			[19.0, Color(1.0, 0.45, 0.3)], [21.0, Color(0.85, 0.4, 0.45)]]
+	var color: Color = stops[0][1]
+	for i in stops.size() - 1:
+		if hour >= stops[i][0] and hour < stops[i + 1][0]:
+			color = (stops[i][1] as Color).lerp(stops[i + 1][1], (hour - stops[i][0]) / (stops[i + 1][0] - stops[i][0]))
+	if hour >= stops[-1][0]:
+		color = stops[-1][1]
+	if grey:
+		color = color.lerp(Color(0.85, 0.88, 0.95), 0.7)
+	# Twilight: the in-between light, neither day nor night.
+	var twilight := clampf(1.0 - absf(dark - 0.5) * 2.0, 0.0, 1.0) if dark > 0.02 and dark < 0.98 else 0.0
+	return {day = day, lean = lean, low = low, color = color, twilight = twilight}
+
+
+## Shadows on the floor, cast away from the sun and longer as it gets low:
+## your buddy, the mailbox, the companion's bowl and the bench.
+func _draw_shadows(sun: Dictionary) -> void:
+	var day: float = sun.day
+	var strength := 0.22 * day
+	var things := [[MAILBOX.get_center().x, MAILBOX.end.y, MAILBOX.size.x * 0.7, MAILBOX.size.y],
+			[BOWL.get_center().x, BOWL.end.y, BOWL.size.x * 0.9, BOWL.size.y * 0.6],
+			[BENCH.get_center().x, FLOOR_Y + 2.0, BENCH.size.x * 0.96, FLOOR_Y - BENCH.position.y]]
+	if _walker and _walker.visible:
+		things.append([_walk_x, WALK_Y, 26.0, 88.0])
+	for thing in things:
+		shadow(self, Vector2(thing[0], thing[1]), thing[2], thing[3], sun.lean, Color(0.08, 0.04, 0.1, strength))
+
+
+## A shadow on the floor from something `tall` high standing `wide` across
+## at `foot`, with the sun leaning `lean`: straight towards the front at
+## noon, slanting off and stretching out towards sunrise and sunset.
+static func shadow(canvas: CanvasItem, foot: Vector2, wide: float, tall: float, lean: float, color: Color) -> void:
+	var reach := tall * (0.25 + 0.55 * absf(lean))
+	var tip := foot + Vector2(lean * tall * (0.4 + 0.9 * absf(lean)), reach * 0.45)
+	var half := wide / 2.0
+	var tip_half := half * 0.85
+	canvas.draw_colored_polygon(PackedVector2Array([foot + Vector2(-half, 0), foot + Vector2(half, 0),
+			tip + Vector2(tip_half, 0), tip + Vector2(-tip_half, 0)]), color)
+	# A darker contact shadow right under it.
+	canvas.draw_colored_polygon(PackedVector2Array([foot + Vector2(-half, -1), foot + Vector2(half, -1),
+			foot + Vector2(half * 0.9, 4), foot + Vector2(-half * 0.9, 4)]), Color(color, color.a * 1.4))
 
 
 ## The sun coming in through the window it's in (the left one in the
@@ -2817,7 +2893,7 @@ func _draw_sun_patch(hour: float, day: float) -> void:
 	var depth := 90.0 - 40.0 * absf(lean)
 	var x0 := window.position.x + lean * 380.0 + (60.0 if hour < 13.0 else -60.0)
 	var skew := lean * 70.0
-	var warm := Color(1, 0.9, 0.62, 0.13 * day)
+	var warm := Color(sun_at(hour, _outside_weather(hour)).color, 0.13 * day)
 	var pane := (window.size.x - 12.0) / 2.0
 	for k in 2:
 		var x := x0 + k * (pane + 12.0)

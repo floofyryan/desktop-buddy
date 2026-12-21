@@ -2162,12 +2162,23 @@ func test_night_sky() -> void:
 func test_one_copy() -> void:
 	var at := "user://one_copy_test.txt"
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(at))
-	check(not OneCopy.taken_over(at, "100"), "nobody has claimed it yet")
-	OneCopy.claim(at, "100")
-	check(not OneCopy.taken_over(at, "100"), "the copy that claimed it carries on")
-	OneCopy.claim(at, "200")
-	check(OneCopy.taken_over(at, "100"), "an older copy sees a newer one has started")
-	check(not OneCopy.taken_over(at, "200"), "and the newer one carries on")
+	var old := {started = 1000, pid = 100}
+	var new := {started = 5000, pid = 200}
+	check(OneCopy.read(at).is_empty(), "nobody has claimed it yet")
+	check(not OneCopy.newer(OneCopy.read(at), old), "and nobody closes for that")
+	OneCopy.claim(at, old)
+	check(OneCopy.read(at) == old, "a claim reads back the same")
+	check(not OneCopy.newer(OneCopy.read(at), old), "the copy that claimed it carries on")
+	check(not OneCopy.newer(OneCopy.read(at), new), "a newer copy never closes for an older claim")
+	OneCopy.claim(at, new)
+	check(OneCopy.newer(OneCopy.read(at), old), "an older copy closes once a newer one has claimed it")
+	check(not OneCopy.newer(OneCopy.read(at), new), "and the newer one carries on")
+	check(OneCopy.newer({started = 5000, pid = 300}, new) != OneCopy.newer(new, {started = 5000, pid = 300}),
+			"two started the same millisecond: just one closes")
+	var file := FileAccess.open(at, FileAccess.WRITE)
+	file.store_string("12345")
+	file = null
+	check(OneCopy.read(at).is_empty(), "an old-style or broken file counts as no claim")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(at))
 
 

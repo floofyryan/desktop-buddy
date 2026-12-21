@@ -164,6 +164,8 @@ var _trick := {}
 var _companion_clicks: Array = []  # when it was last clicked (seconds), for a trick
 ## How a big stop's place makes your companion feel, to show a moment after you get there.
 const COMPANION_REACTS_AFTER := 2.2
+## Loaded by path, so it works before Godot has registered its class name.
+const ONE_COPY := preload("res://scripts/one_copy.gd")
 ## If the key counter hasn't connected this long after starting, the buddy
 ## says so (KeyCounter starts it after 3 s, then may try two more Pythons).
 const KEYS_MISSING_AFTER := 22.0
@@ -191,7 +193,7 @@ var _tray: StatusIndicator
 
 func _ready() -> void:
 	if get_tree().get_script() == null:
-		add_child(OneCopy.new())  # an older copy still running closes (not for tests and previews)
+		add_child(ONE_COPY.new())  # an older copy still running closes (not for tests and previews)
 	Look.load_all()
 	get_viewport().transparent_bg = true
 	material = ShaderMaterial.new()

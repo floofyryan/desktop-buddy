@@ -396,10 +396,8 @@ func _process(delta: float) -> void:
 	_caught_time = maxf(_caught_time - delta, 0.0)
 	_update_fishing(delta)
 	_update_sky(delta)
-	_update_clouds(delta)
-	_update_rainbow(delta)
-	_update_jar(delta)
-	_update_kite(delta)
+	for part in _parts:
+		part.update(delta)
 	_since_remark += delta
 	_update_plates()
 	_update_critters()
@@ -567,7 +565,7 @@ func _release() -> void:
 ## Whether nothing's going on that needs every frame: see CALM_FPS.
 func _calm() -> bool:
 	return _idle_time > CALM_AFTER and heat <= 0.05 and not vehicle.is_moving() and _particles.is_empty() \
-			and _flash <= 0.0 and _kite_loop <= 0.0 and _roast.is_empty()
+			and _flash <= 0.0 and _roast.is_empty() and _parts.all(func(part): return part.calm())
 
 
 # --- Sleep ------------------------------------------------------------------
@@ -664,239 +662,18 @@ func _draw_camp() -> void:
 	_draw_roast(camp, side)
 
 
-# --- Firefly jar ---------------------------------------------------------------
+# --- Parts --------------------------------------------------------------------
 
-## Fireflies in the jar (FireflyJar), and seconds till a full one's let go.
-var _jar := 0
-var _jar_release := 0.0
-
-
-func _firefly_targets() -> Array:
-	if state == State.DRAG or _jar >= FireflyJar.FULL:
-		return []
-	return _scenery.fireflies
-
-
-func _catch_firefly(firefly: Dictionary) -> void:
-	_scenery.caught_fireflies[firefly.slot] = true
-	_jar += 1
-	GameState.catch_firefly()
-	for i in 6:
-		_particles.append({pos = firefly.at, vel = Vector2.from_angle(TAU * i / 6.0) * 5.0, age = 0.0, life = 0.35,
-				color = FireflyJar.GLOW, size = 0.5, grow = -0.5, gravity = 0.0, front = true, glow = true})
-	Sfx.play("pick")
-	if _jar >= FireflyJar.FULL:
-		_jar_release = 1.5
-		say("The jar's full! Look how it glows...", 2.0)
-	elif _jar == 1 or _jar % 4 == 0:
-		say("%s (%d in the jar)" % [FireflyJar.SAY_CATCH.pick_random(), _jar], 2.0)
-
-
-func _update_jar(delta: float) -> void:
-	if _jar <= 0:
-		return
-	var out_now := Scenery.darkness(Scenery.hour()) > 0.5 and FireflyJar.out(GameState.current_stop().region,
-			Scenery.date_now().month)
-	if _jar_release > 0.0:
-		_jar_release -= delta
-		if _jar_release <= 0.0:
-			_let_fireflies_go(true)
-	elif not out_now:
-		_let_fireflies_go(false)
-
-
-## Opens the jar: a swirl of lights rising up and away.
-func _let_fireflies_go(full: bool) -> void:
-	var from := _jar_spot() + Vector2(0, -6)
-	for i in _jar * 3:
-		_particles.append({pos = from, vel = Vector2.from_angle(randf_range(PI * 1.1, PI * 1.9)) * randf_range(6, 16),
-				age = 0.0, life = randf_range(1.2, 2.2), color = FireflyJar.GLOW, size = 0.5, grow = 0.0, gravity = -2.0,
-				front = true, glow = true})
-	_jar = 0
-	if full:
-		GameState.release_jar()
-		say(FireflyJar.SAY_RELEASE.pick_random(), 3.0)
-		Sfx.play("wish")
-	else:
-		say("Time to let the fireflies go home.", 2.5)
-
-
-## Where the jar's held: up by the buddy's head, or by the fire at camp.
-func _jar_spot() -> Vector2:
-	if _can_roast():
-		var camp := _camp_layout()
-		var pilot: Rect2 = camp.pilot
-		var side := 1.0 if facing >= 0.0 else -1.0
-		return pilot.position + Vector2(pilot.size.x / 2.0 + 5.5 * side, 16.0)
-	return _head_position() + Vector2(-7.0 * facing, 4.0)
-
-
-func _draw_jar() -> void:
-	if _jar <= 0 or _taking_photo:
-		return
-	FireflyJar.draw(self, _jar_spot(), _jar, anim_time)
-
-
-# --- Kites --------------------------------------------------------------------
-
-## The kite up on a breezy day (Kites): how far out it is (0 in the hand, 1
-## all the way up), seconds left of a loop, and whether the buddy said so.
-var _kite_out := 0.0
-var _kite_loop := 0.0
-var _kite_said := false
-## Kites blowing loose: {id, x, y, time, caught}.
-var _strays: Array = []
-var _stray_gap := Kites.FIRST_STRAY
-var _kite_rng := RandomNumberGenerator.new()
-
-
-func _breezy() -> bool:
-	return GameState.settings.kites and Kites.breezy(GameState.current_stop().region, Scenery.hour(), Scenery.date_now(), _scenery.weather_now())
-
-
-## Whether the buddy can be flying the kite now: up and about, not camping
-## or at the movies.
-func _can_fly_kite() -> bool:
-	return state != State.ASLEEP and not is_camping() and _movie.is_empty()
-
-
-func _update_kite(delta: float) -> void:
-	var breezy := _breezy()
-	var up := breezy and _can_fly_kite()
-	_kite_out = move_toward(_kite_out, 1.0 if up else 0.0, delta * (0.5 if up else 0.8))
-	_kite_loop = maxf(_kite_loop - delta, 0.0)
-	if up and not _kite_said and _kite_out > 0.3:
-		_kite_said = true
-		remark(Kites.SAY_UP.pick_random(), 2.5)
-	elif not breezy and _kite_said and _kite_out < 0.9:
-		_kite_said = false
-		if _kite_out > 0.0:
-			remark(Kites.SAY_DOWN.pick_random(), 2.5)
-	# Kites blowing loose, right to left on the wind.
-	for stray in _strays:
-		stray.time += delta
-		stray.x -= Kites.STRAY_SPEED * delta
-		stray.y += sin(stray.time * 1.7) * 2.0 * delta + 0.25 * delta
-	_strays = _strays.filter(func(stray): return stray.x > -12.0 and not stray.caught)
-	if not breezy or state == State.ASLEEP:
-		return
-	_stray_gap -= delta
-	if _stray_gap <= 0.0:
-		_stray_gap = _kite_rng.randf_range(Kites.STRAY_GAP.x, Kites.STRAY_GAP.y)
-		_strays.append({id = Kites.strays(GameState.kites).pick_random(), x = ART_SIZE.x + 8.0,
-				y = _kite_rng.randf_range(6.0, 13.0), time = 0.0, caught = false})
-		remark(Kites.SAY_STRAY.pick_random(), 2.5)
-
-
-## The hand holding the string, in window art px.
-func _kite_hand() -> Vector2:
-	return _head_position() + Vector2(-6.0 * facing, 7.0)
-
-
-## Where the kite is, in window art px: up and behind the ride, bobbing on
-## the wind, or looping the loop.
-func _kite_at() -> Vector2:
-	var hand := _kite_hand()
-	var sky := Vector2(clampf(hand.x - 30.0 * facing, 8.0, ART_SIZE.x - 8.0), 9.0)
-	sky += Vector2(sin(anim_time * 0.9) * 2.0, sin(anim_time * 1.6) * 1.5)
-	if _kite_loop > 0.0:
-		var turn := (1.0 - _kite_loop / Kites.LOOP_TIME) * TAU
-		sky += Vector2(sin(turn) * 5.0 * facing, (1.0 - cos(turn)) * -3.5)
-	return hand.lerp(sky, _kite_out)
-
-
-func _kite_angle() -> float:
-	var tilt := sin(anim_time * 1.3) * 0.15 - 0.2 * facing
-	if _kite_loop > 0.0:
-		tilt += (1.0 - _kite_loop / Kites.LOOP_TIME) * TAU * facing
-	return tilt
-
-
-func _kite_flying() -> bool:
-	return _kite_out > 0.95 and state != State.DRAG
-
-
-func _kite_trick() -> void:
-	if _kite_loop > 0.0:
-		return
-	_kite_loop = Kites.LOOP_TIME
-	GameState.kite_trick()
-	Sfx.play("pick")
-	if _speech_time <= 0.0 and randf() < 0.6:
-		say(Kites.SAY_LOOP.pick_random(), 1.5)
-
-
-func _catch_stray(stray: Dictionary) -> void:
-	stray.caught = true
-	var kite := Kites.find(stray.id)
-	var new := not GameState.kites.has(stray.id)
-	GameState.catch_stray(stray.id)
-	if new:
-		say("Got it! A %s! Finders keepers... it's in the kite shed now." % kite.name, 3.5)
-		Sfx.play("coin")
-	else:
-		say("Caught it! Another %s for the shed." % kite.name, 2.5)
-		Sfx.play("pick")
-	for i in 12:
-		_particles.append({pos = Vector2(stray.x, stray.y), vel = Vector2.from_angle(TAU * i / 12.0) * 7.0, age = 0.0,
-				life = 0.6, color = Color(kite.colors[i % 2]), size = 0.5, grow = -0.3, gravity = 0.0, front = true})
-
-
-func _draw_kite() -> void:
-	if _kite_out <= 0.0:
-		return
-	var kite := Kites.find(GameState.kite)
-	if kite.is_empty():
-		return
-	var at := _kite_at()
-	var size := lerpf(0.5, 1.0, _kite_out)
-	Kites.draw_string(self, _kite_hand(), at + Vector2(0, 2.0 * size))
-	Kites.draw(self, kite, at, _kite_angle(), anim_time, -facing, size)
-
-
-## The strays, in the sky behind the scenery: a broken string trailing.
-func _draw_strays() -> void:
-	for stray in _strays:
-		var kite := Kites.find(stray.id)
-		var at := Vector2(stray.x, stray.y)
-		var tumble := sin(stray.time * 2.3) * 0.5
-		var end := at + Vector2(6.0 + sin(stray.time * 3.0), 7.0)
-		Kites.draw_string(_scenery_layer, at + Vector2(0, 2), end)
-		Kites.draw(_scenery_layer, kite, at, tumble, anim_time, 1.0)
-
-
-# --- Seashells -----------------------------------------------------------------
-
-## The shells by the road to pick up (Seashells): not ones hidden behind
-## the ride, where a click is for the buddy.
-func _shell_targets() -> Array:
-	if state == State.DRAG:
-		return []
-	var body := art_transform(vehicle.rotation, vehicle.offset, false) * vehicle.body
-	var out := []
-	for shell in _scenery.shells:
-		if not body.has_point(shell.at + Vector2(0, -1.5)):
-			out.append(shell)
-	return out
-
-
-func _pick_shell(shell: Dictionary) -> void:
-	_scenery.picked_shells[shell.slot] = true
-	var id: String = shell.id
-	var new := not GameState.shell_box.has(id)
-	var info: Dictionary = Seashells.SHELLS[id]
-	GameState.pick_shell(id)
-	if id == "junonia" and new:
-		_celebrate("A JUNONIA! On Sanibel they'd put my picture in the paper for this!", "coin")
-	elif new:
-		say("%s It's %s! New for the shell box." % [Seashells.SAY_FIND.pick_random(), info.name], 3.0)
-		Sfx.play("coin")
-	else:
-		say("Another %s." % info.name.trim_prefix("a ").trim_prefix("an "), 2.0)
-		Sfx.play("pick")
-	for i in 8:
-		_particles.append({pos = shell.at + Vector2(0, -1.5), vel = Vector2.from_angle(TAU * i / 8.0) * 5.0, age = 0.0,
-				life = 0.45, color = Color("fff3d0"), size = 0.5, grow = -0.4, gravity = 0.0, front = true, glow = true})
+## The little things the buddy does on the road that live in files of their
+## own (scripts/parts): each updates, has things to click and draws itself.
+var _rainbow_part := RainbowPart.new(self)
+var _clouds_part := CloudsPart.new(self)
+var _kite_part := KitePart.new(self)
+var _shells_part := ShellsPart.new(self)
+var _firefly_part := FireflyPart.new(self)
+## In the order they're drawn, back to front; a click goes to the front-most
+## thing under the pointer, so they're asked the other way round.
+@onready var _parts: Array[BuddyPart] = [_rainbow_part, _clouds_part, _kite_part, _firefly_part, _shells_part]
 
 
 # --- Roasting marshmallows ----------------------------------------------------
@@ -1226,18 +1003,9 @@ func _sky_boxes() -> Array:
 		out.append(NightSky.star_box(star))
 	if _can_roast():
 		out.append(Marshmallows.fire_box(_camp_layout().fire))
-	for firefly in _firefly_targets():
-		out.append(FireflyJar.box(firefly.at))
-	if _kite_flying():
-		out.append(Kites.box(_kite_at()))
-	for shell in _shell_targets():
-		out.append(Seashells.box(shell.at))
-	for stray in _strays:
-		out.append(Kites.box(Vector2(stray.x, stray.y)))
-	for cloud in _shape_clouds():
-		out.append(Clouds.box(cloud))
-	if _pot_showing():
-		out.append(Rainbows.pot_box(floor_y()))
+	for part in _parts:
+		for target in part.targets():
+			out.append(target.box)
 	for car in _plate_cars():
 		out.append(Traffic.car_box(car))
 	for critter in _new_critters():
@@ -1275,32 +1043,14 @@ func _sky_box_under_mouse() -> Rect2:
 ## or the bobber (to hook a fish). True if the click went to one of those.
 func _click_sky() -> bool:
 	var mouse := Vector2(DisplayServer.mouse_get_position() - _window.position) / SCALE
-	for firefly in _firefly_targets():
-		if FireflyJar.box(firefly.at).has_point(mouse):
-			_catch_firefly(firefly)
-			return true
-	for shell in _shell_targets():
-		if Seashells.box(shell.at).has_point(mouse):
-			_pick_shell(shell)
-			return true
-	if state != State.DRAG:
-		for stray in _strays:
-			if Kites.box(Vector2(stray.x, stray.y)).has_point(mouse):
-				_catch_stray(stray)
+	for n in range(_parts.size() - 1, -1, -1):
+		for target in _parts[n].targets():
+			if target.box.has_point(mouse):
+				target.click.call()
 				return true
-	if _kite_flying() and Kites.box(_kite_at()).has_point(mouse):
-		_kite_trick()
-		return true
 	if _can_roast() and Marshmallows.fire_box(_camp_layout().fire).has_point(mouse):
 		_roast_click()
 		return true
-	if _pot_showing() and Rainbows.pot_box(floor_y()).has_point(mouse):
-		_find_pot()
-		return true
-	for cloud in _shape_clouds():
-		if Clouds.box(cloud).has_point(mouse):
-			_spot_cloud(cloud)
-			return true
 	for star in _stars:
 		if NightSky.star_box(star).has_point(mouse):
 			_wish_on(star)
@@ -1506,174 +1256,6 @@ func _sales() -> Array:
 	if state == State.DRAG or not _quiz.is_empty():
 		return []
 	return _scenery.sales.filter(func(sale): return sale.alpha > 0.3)
-
-
-# --- Rainbows --------------------------------------------------------------------
-
-## The bow up now ("" for none, or Rainbows.now's kind), which one it is,
-## and how far it's faded in.
-var _rainbow := ""
-var _rainbow_key := ""
-var _rainbow_alpha := 0.0
-var _rainbow_check := 0.0
-var _rainbow_up := false
-var _rainbow_said := ""
-
-
-func _update_rainbow(delta: float) -> void:
-	# Look at the sky every few seconds; the bow fades in and out.
-	_rainbow_check -= delta
-	if _rainbow_check <= 0.0:
-		_rainbow_check = 5.0
-		var kind := ""
-		if GameState.settings.get("weather", true) and GameState.settings.sky_show and not vehicle.afloat:
-			kind = Rainbows.now(GameState.current_stop().region, Scenery.hour(), Scenery.date_now(),
-					NightSky.moon_phase(NightSky.unix_now()))
-		_rainbow_up = kind != ""
-		if _rainbow_up:
-			_rainbow = kind
-			_rainbow_key = Rainbows.key(Scenery.hour(), Scenery.date_now())
-	_rainbow_alpha = move_toward(_rainbow_alpha, 1.0 if _rainbow_up else 0.0, delta * 0.25)
-	if not _rainbow_up and _rainbow_alpha <= 0.0:
-		_rainbow = ""
-	# A word when one comes out.
-	if _rainbow != "" and _rainbow_alpha > 0.5 and _rainbow_said != _rainbow_key and state == State.ACTIVE \
-			and _speech_time <= 0.0 and _quiz.is_empty() and _movie.is_empty():
-		_rainbow_said = _rainbow_key
-		match _rainbow:
-			"double":
-				say("Whoa! A DOUBLE rainbow! All the way across the sky!", 4.0)
-			"moonbow":
-				say("Is that... a rainbow at night? A moonbow!", 4.0)
-			_:
-				say("Look, a rainbow! I bet there's a pot of gold at the end...", 4.0)
-
-
-## Whether the pot of gold's there to click: the rainbow's well out, and
-## its pot not found yet.
-func _pot_showing() -> bool:
-	return _rainbow != "" and _rainbow_alpha > 0.6 and GameState.rainbow_key != _rainbow_key and state != State.DRAG
-
-
-func _find_pot() -> void:
-	var cash := GameState.find_pot(_rainbow, _rainbow_key)
-	if cash <= 0:
-		return
-	var at := Rainbows.pot_at(floor_y()) + Vector2(0, -5)
-	for i in 24:
-		_particles.append({pos = at, vel = Vector2(randf_range(-14, 14), randf_range(-28, -12)), age = 0.0,
-				life = randf_range(0.7, 1.2), color = Color("f2c838") if i % 3 else Color("fff3a0"), size = 0.75,
-				grow = 0.0, gravity = 50.0, front = true, glow = i % 3 == 0})
-	var text: String = {
-		double = "A double pot of gold, for a double rainbow! +%d Road Cash.",
-		moonbow = "A pot of silver-gold at the end of the moonbow! +%d Road Cash.",
-	}.get(_rainbow, "A pot of gold at the end of the rainbow! +%d Road Cash.")
-	say(text % cash, 4.0)
-	Sfx.play("coin")
-
-
-func _draw_rainbow() -> void:
-	if _rainbow == "" or _rainbow_alpha <= 0.0:
-		return
-	Rainbows.draw(_scenery_layer, _rainbow, floor_y(), _rainbow_alpha)
-	if GameState.rainbow_key != _rainbow_key:
-		Rainbows.draw_pot(_scenery_layer, Rainbows.pot_at(floor_y()), clampf(_rainbow_alpha * 1.5 - 0.5, 0.0, 1.0),
-				anim_time)
-
-
-# --- Clouds ----------------------------------------------------------------------
-
-## The clouds in the sky (Clouds): {x, y (art px, top-left), art, shape (""
-## for a plain puff), speed, alpha, spotted, hinted}.
-var _clouds: Array = []
-var _cloud_gap := Clouds.FIRST_GAP
-var _clouds_started := false
-var _cloud_rng := RandomNumberGenerator.new()
-
-
-func _fair_for_clouds() -> bool:
-	return GameState.settings.sky_show and Scenery.darkness(Scenery.hour()) < Clouds.DARK and _scenery.weather_now() in Clouds.WEATHER
-
-
-func _update_clouds(delta: float) -> void:
-	var fair := _fair_for_clouds()
-	for cloud in _clouds:
-		cloud.x -= Clouds.SPEED * cloud.speed * delta
-		cloud.alpha = move_toward(cloud.alpha, 1.0 if fair else 0.0, delta * 0.5)
-	_clouds = _clouds.filter(func(cloud): return cloud.x + cloud.art[0].length() > -2.0 and cloud.alpha > 0.0)
-	if not fair:
-		return
-	if not _clouds_started:
-		# Some sky to start with: a puff or two already up there.
-		_clouds_started = true
-		for i in _cloud_rng.randi_range(1, 2):
-			_add_cloud(_cloud_rng.randf_range(10.0, ART_SIZE.x - 20.0), false)
-	_cloud_gap -= delta
-	if _cloud_gap <= 0.0:
-		_cloud_gap = _cloud_rng.randf_range(Clouds.GAP.x, Clouds.GAP.y)
-		if _clouds.size() < Clouds.MOST:
-			_add_cloud(ART_SIZE.x + 1.0, _cloud_rng.randf() < Clouds.SHAPE_CHANCE)
-	# A word when a shape comes over, now and then.
-	for cloud in _shape_clouds():
-		var middle: float = cloud.x + cloud.art[0].length() / 2.0
-		if cloud.hinted or middle > ART_SIZE.x - 25.0:
-			continue
-		cloud.hinted = true
-		if _cloud_rng.randf() < 0.5:
-			remark(["Ooh, look at that cloud up there...", "Does that cloud look like something to you?",
-					"Hmm, that cloud's a funny shape."].pick_random(), 3.0)
-
-
-func _add_cloud(x: float, shaped: bool) -> void:
-	var shape := Clouds.pick_shape(_cloud_rng, GameState.cloud_shapes) if shaped else ""
-	var art: Array = Clouds.SHAPES[shape].art if shaped else Clouds.puff(_cloud_rng.randi())
-	# A height that isn't right on top of another cloud.
-	var y := 1.0
-	for attempt in 6:
-		y = snappedf(_cloud_rng.randf_range(0.5, 13.0 - art.size() * 0.5), 0.5)
-		var clear := true
-		for other in _clouds:
-			if absf(other.y - y) < 4.0 and absf(other.x - x) < 30.0:
-				clear = false
-		if clear:
-			break
-	_clouds.append({x = x, y = y, art = art, shape = shape, speed = _cloud_rng.randf_range(0.8, 1.3), alpha = 1.0,
-			spotted = false, hinted = false})
-
-
-## The shaped clouds still to spot, well in view.
-func _shape_clouds() -> Array:
-	if state == State.DRAG:
-		return []
-	var out := []
-	for cloud in _clouds:
-		if cloud.shape != "" and not cloud.spotted and cloud.alpha > 0.5 and cloud.x < ART_SIZE.x - 8.0:
-			out.append(cloud)
-	return out
-
-
-func _spot_cloud(cloud: Dictionary) -> void:
-	cloud.spotted = true
-	var shape: Dictionary = Clouds.SHAPES[cloud.shape]
-	var feet := GameState.spot_cloud(cloud.shape)
-	var text := "That cloud looks like %s!" % shape.name
-	if feet > 0:
-		text += " That's a new one for the cloud log."
-	say(text, 3.5)
-	Sfx.play("coin" if feet > 0 else "pick")
-	var size := Clouds.art_size(cloud.art)
-	for i in 14:
-		var at := Vector2(cloud.x, cloud.y) + Vector2(randf() * size.x, randf() * size.y)
-		_particles.append({pos = at, vel = Vector2(randf_range(-4, 4), randf_range(-4, 4)), age = 0.0, life = 0.8,
-				color = Color("fff3b0"), size = 0.5, grow = -0.3, gravity = 0.0, front = true, glow = true})
-
-
-func _draw_clouds() -> void:
-	if _clouds.is_empty():
-		return
-	var light := Scenery.daylight(Scenery.hour()).lerp(Color.WHITE, 0.45)
-	for cloud in _clouds:
-		Clouds.draw(_scenery_layer, cloud.art, Vector2(snappedf(cloud.x, 0.25), cloud.y), 1.0, cloud.alpha * 0.92, light)
 
 
 # --- Drive-in movies -------------------------------------------------------------
@@ -3504,14 +3086,16 @@ func _draw() -> void:
 		vehicle.draw_lights((dark - 0.25) / 0.75)
 
 	draw_set_transform_matrix(to_window)
-	_draw_kite()
+	for part in _parts:
+		part.draw_ride(self)
 	if not is_camping():
 		_draw_rider()  # on the back of the ride, in front of it
 	if not _taking_photo:
 		_draw_fishing()
 		_draw_mishap()
 	_draw_particles(true)
-	_draw_jar()
+	for part in _parts:
+		part.draw_front(self)
 	_scenery.draw_front(self, self)
 	draw_set_transform_matrix(Transform2D.IDENTITY)
 	if _taking_photo:
@@ -3536,9 +3120,8 @@ func _draw() -> void:
 func _draw_scenery() -> void:
 	_scenery.set_region(GameState.current_stop().region)
 	_scenery_layer.draw_set_transform_matrix(Transform2D(0.0, Vector2(SCALE, SCALE), 0.0, Vector2.ZERO))
-	_draw_rainbow()
-	_draw_clouds()
-	_draw_strays()
+	for part in _parts:
+		part.draw_sky(_scenery_layer)
 	_scenery.draw(_scenery_layer, self, GameState.current_stop().region, floor_y(), GameState.trip().sign,
 			vehicle.afloat, vehicle.on_rails)
 	if not _taking_photo:

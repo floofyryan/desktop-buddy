@@ -678,6 +678,7 @@ You can also run the counter yourself (`python tools\key_counter.py`). It keeps 
 | Path | What it is |
 | --- | --- |
 | `scripts/buddy.gd` | The buddy window: dragging, sleep, speech bubbles, particles, menu, tray |
+| `scripts/parts/` | The little things the buddy does on the road, each in its own file (a `BuddyPart`: it updates, says what can be clicked, and draws itself): rainbows, clouds, kites, seashells and the firefly jar. New ones go here, not in `buddy.gd` |
 | `scripts/vehicles/` | One script per vehicle. `vehicle.gd` is the base class with ground movement |
 | `scripts/catalog.gd` | **All unlockables and achievements.** Add new items here |
 | `scripts/route.gd` | **The road trip:** every stop, its miles, map position and rewards |

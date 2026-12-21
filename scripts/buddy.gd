@@ -392,6 +392,7 @@ func _process(delta: float) -> void:
 	_update_sky(delta)
 	_update_clouds(delta)
 	_update_rainbow(delta)
+	_update_jar(delta)
 	_update_plates()
 	_update_critters()
 	_update_bingo(delta)
@@ -647,6 +648,79 @@ func _draw_camp() -> void:
 	_drawing_camp = false
 	draw_set_transform_matrix(Transform2D(0.0, Vector2(SCALE, SCALE), 0.0, Vector2.ZERO))
 	_draw_roast(camp, side)
+
+
+# --- Firefly jar ---------------------------------------------------------------
+
+## Fireflies in the jar (FireflyJar), and seconds till a full one's let go.
+var _jar := 0
+var _jar_release := 0.0
+
+
+func _firefly_targets() -> Array:
+	if state == State.DRAG or _jar >= FireflyJar.FULL:
+		return []
+	return _scenery.fireflies
+
+
+func _catch_firefly(firefly: Dictionary) -> void:
+	_scenery.caught_fireflies[firefly.slot] = true
+	_jar += 1
+	GameState.catch_firefly()
+	for i in 6:
+		_particles.append({pos = firefly.at, vel = Vector2.from_angle(TAU * i / 6.0) * 5.0, age = 0.0, life = 0.35,
+				color = FireflyJar.GLOW, size = 0.5, grow = -0.5, gravity = 0.0, front = true, glow = true})
+	Sfx.play("pick")
+	if _jar >= FireflyJar.FULL:
+		_jar_release = 1.5
+		say("The jar's full! Look how it glows...", 2.0)
+	elif _jar == 1 or _jar % 4 == 0:
+		say("%s (%d in the jar)" % [FireflyJar.SAY_CATCH.pick_random(), _jar], 2.0)
+
+
+func _update_jar(delta: float) -> void:
+	if _jar <= 0:
+		return
+	var out_now := Scenery.darkness(Scenery.hour()) > 0.5 and FireflyJar.out(GameState.current_stop().region,
+			Scenery.date_now().month)
+	if _jar_release > 0.0:
+		_jar_release -= delta
+		if _jar_release <= 0.0:
+			_let_fireflies_go(true)
+	elif not out_now:
+		_let_fireflies_go(false)
+
+
+## Opens the jar: a swirl of lights rising up and away.
+func _let_fireflies_go(full: bool) -> void:
+	var from := _jar_spot() + Vector2(0, -6)
+	for i in _jar * 3:
+		_particles.append({pos = from, vel = Vector2.from_angle(randf_range(PI * 1.1, PI * 1.9)) * randf_range(6, 16),
+				age = 0.0, life = randf_range(1.2, 2.2), color = FireflyJar.GLOW, size = 0.5, grow = 0.0, gravity = -2.0,
+				front = true, glow = true})
+	_jar = 0
+	if full:
+		GameState.release_jar()
+		say(FireflyJar.SAY_RELEASE.pick_random(), 3.0)
+		Sfx.play("wish")
+	else:
+		say("Time to let the fireflies go home.", 2.5)
+
+
+## Where the jar's held: up by the buddy's head, or by the fire at camp.
+func _jar_spot() -> Vector2:
+	if _can_roast():
+		var camp := _camp_layout()
+		var pilot: Rect2 = camp.pilot
+		var side := 1.0 if facing >= 0.0 else -1.0
+		return pilot.position + Vector2(pilot.size.x / 2.0 + 5.5 * side, 16.0)
+	return _head_position() + Vector2(-7.0 * facing, 4.0)
+
+
+func _draw_jar() -> void:
+	if _jar <= 0 or _taking_photo:
+		return
+	FireflyJar.draw(self, _jar_spot(), _jar, anim_time)
 
 
 # --- Roasting marshmallows ----------------------------------------------------
@@ -976,6 +1050,8 @@ func _sky_boxes() -> Array:
 		out.append(NightSky.star_box(star))
 	if _can_roast():
 		out.append(Marshmallows.fire_box(_camp_layout().fire))
+	for firefly in _firefly_targets():
+		out.append(FireflyJar.box(firefly.at))
 	for cloud in _shape_clouds():
 		out.append(Clouds.box(cloud))
 	if _pot_showing():
@@ -1017,6 +1093,10 @@ func _sky_box_under_mouse() -> Rect2:
 ## or the bobber (to hook a fish). True if the click went to one of those.
 func _click_sky() -> bool:
 	var mouse := Vector2(DisplayServer.mouse_get_position() - _window.position) / SCALE
+	for firefly in _firefly_targets():
+		if FireflyJar.box(firefly.at).has_point(mouse):
+			_catch_firefly(firefly)
+			return true
 	if _can_roast() and Marshmallows.fire_box(_camp_layout().fire).has_point(mouse):
 		_roast_click()
 		return true
@@ -3218,6 +3298,7 @@ func _draw() -> void:
 		_draw_fishing()
 		_draw_mishap()
 	_draw_particles(true)
+	_draw_jar()
 	_scenery.draw_front(self, self)
 	draw_set_transform_matrix(Transform2D.IDENTITY)
 	if _taking_photo:

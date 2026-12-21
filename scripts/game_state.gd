@@ -166,7 +166,7 @@ var decor := Decor.DEFAULT.duplicate(true)
 var engine_level := 0
 var history := {}  # "YYYY-MM-DD" -> keys typed that day
 var achievements := {}  # achievement id -> true
-var stats := {throws = 0, max_combo = 0, pets = 0, roadside = 0, challenges = 0, wishes = 0, bingos = 0, blackouts = 0, packages = 0, ispy = 0, quiz_right = 0, quiz_streak = 0, quiz_best = 0, washes = 0, filthy = 0, rainbows = 0, doubles = 0, moonbows = 0, marshmallows = 0, smores = 0, burnt = 0, roast_streak = 0, roast_best = 0}
+var stats := {throws = 0, max_combo = 0, pets = 0, roadside = 0, challenges = 0, wishes = 0, bingos = 0, blackouts = 0, packages = 0, ispy = 0, quiz_right = 0, quiz_streak = 0, quiz_best = 0, washes = 0, filthy = 0, rainbows = 0, doubles = 0, moonbows = 0, marshmallows = 0, smores = 0, burnt = 0, roast_streak = 0, roast_best = 0, fireflies = 0, jars = 0}
 ## ui_scale 0 means "match the screen" (see UiTheme.ui_scale).
 var settings := _DEFAULT_SETTINGS.duplicate()
 const _DEFAULT_SETTINGS := {muted = false, paused = false, autostart = false, daily_goal = 2500, engine_sounds = true,
@@ -1894,6 +1894,23 @@ func win_ispy() -> int:
 	return amount
 
 
+## A firefly caught in the jar (FireflyJar).
+func catch_firefly() -> void:
+	stats.fireflies += 1
+	_dirty = true
+	_check_achievements()
+
+
+## A full jar of fireflies let go: feet for it. Returns the feet.
+func release_jar() -> int:
+	stats.jars += 1
+	var amount := int(FireflyJar.RELEASE_KEYS * stride())
+	add_feet(amount)
+	_dirty = true
+	_check_achievements()
+	return amount
+
+
 ## A marshmallow roasted at camp (Marshmallows), at `stage`: "raw",
 ## "golden", "toasty" or "burnt". A golden one makes a s'more and some feet,
 ## and keeps a streak going. Returns the feet.
@@ -2217,6 +2234,10 @@ func stat_value(stat: String) -> int:
 			return stats.rainbows
 		"smores":
 			return stats.smores
+		"fireflies":
+			return stats.fireflies
+		"jars":
+			return stats.jars
 		"burnt":
 			return stats.burnt
 		"roast_best":

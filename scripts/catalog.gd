@@ -346,6 +346,7 @@ const PAINTS := [
 	{id = "paint_cumulus", name = "Cumulus", color = "e4ecf6"},
 	{id = "paint_leprechaun", name = "Pot o' Gold", color = "flake:e8b830"},
 	{id = "paint_toasted", name = "Toasted Marshmallow", color = "e8b860"},
+	{id = "paint_mason", name = "Mason Jar", color = "glow:9ad8c8"},
 	{id = "paint_towtruck", name = "Tow Truck Orange", color = "e8761e"},
 	# The gift shops' paints, with their special finishes (GiftShop.SHOPS).
 	{id = "paint_neonmotel", name = "Neon Motel", color = "shift:ff4a8a:3ad8e0"},
@@ -679,6 +680,9 @@ const ACHIEVEMENTS := [
 	{id = "critters_15", name = "Park Ranger", desc = "Log 15 different animals in the field guide", stat = "critters", goal = 15, item = "paint_ranger"},
 	{id = "critters_all", name = "Field Guide Complete", desc = "Log every animal in the field guide, legends and all", stat = "critters", goal = -1, feet = 100000},
 	{id = "legends", name = "Believer", desc = "See both of the road's legends with your own eyes", stat = "legends", goal = -1, feet = 25000},
+	{id = "fireflies_1", name = "Lightning Bug", desc = "Catch a firefly on a summer night", stat = "fireflies", goal = 1, feet = 500},
+	{id = "jars_1", name = "Jar of Stars", desc = "Fill a jar with fireflies and let them go", stat = "jars", goal = 1, feet = 2000},
+	{id = "jars_10", name = "Summer Nights", desc = "Fill and let go 10 jars of fireflies", stat = "jars", goal = 10, item = "paint_mason"},
 	{id = "smores_1", name = "Happy Camper", desc = "Roast a marshmallow golden at camp and make a s'more", stat = "smores", goal = 1, feet = 1000},
 	{id = "smores_25", name = "S'more Please", desc = "Make 25 s'mores by the campfire", stat = "smores", goal = 25, item = "paint_toasted"},
 	{id = "roast_5", name = "Master Roaster", desc = "Roast 5 golden marshmallows in a row", stat = "roast_best", goal = 5, feet = 5000},

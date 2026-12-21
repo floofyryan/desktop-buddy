@@ -422,6 +422,10 @@ var prop_boxes: Array = []
 ## The hitchhikers by the road at the last draw (Hitchhikers.in_view), when
 ## you've no one riding with you.
 var hitchers: Array = []
+## The lit fireflies at the last draw, to catch (FireflyJar): {slot, at}.
+var fireflies: Array = []
+## The fireflies caught (by slot), gone from the fields.
+var caught_fireflies := {}
 ## The yard sales by the road at the last draw (YardSale.in_view), by day.
 var sales: Array = []
 ## The car washes by the road at the last draw (CarWash.in_view), by day.
@@ -805,7 +809,8 @@ func draw(canvas: CanvasItem, buddy: Buddy, region: String, floor_y: float, sign
 		_draw_snow_cover(floor_y, width)
 	elif _weather == "heat" and _dark < 0.5:
 		_draw_shimmer(floor_y, left, width, region)
-	if _dark > 0.5 and _weather == "clear" and region in ["plains", "prairie", "forest", "northwoods", "delta", "newengland", "blueridge", "trace", "everglades"]:
+	fireflies = []
+	if _dark > 0.5 and _weather == "clear" and FireflyJar.out(region, _month):
 		_draw_fireflies(buddy, floor_y, left, width)
 	if _dark > 0.6 and region in COYOTE_COUNTRY:
 		_draw_eyes(floor_y, left, width)
@@ -1174,7 +1179,7 @@ func _draw_fireflies(_buddy: Buddy, floor_y: float, left: float, width: float) -
 	var t := _time
 	for slot in range(floori(left / 7.0), floori((left + width) / 7.0) + 1):
 		var roll := _hash(slot, "firefly")
-		if roll % 3:
+		if roll % 3 or caught_fireflies.has(slot):
 			continue
 		var x := slot * 7.0 + (roll / 3) % 7 - left + sin(t * 0.7 + slot) * 1.5
 		var y := floor_y - 5.0 - (roll / 21) % 12 + sin(t * 1.1 + slot * 2.0) * 1.0
@@ -1182,6 +1187,8 @@ func _draw_fireflies(_buddy: Buddy, floor_y: float, left: float, width: float) -
 		if glow > 0.0:
 			_canvas.draw_rect(Rect2(snappedf(x, 0.5), snappedf(y, 0.5), 0.5, 0.5), Color(FIREFLY, glow))
 			_canvas.draw_circle(Vector2(x + 0.25, y + 0.25), 1.2, Color(FIREFLY, glow * 0.25))
+			if glow > FireflyJar.LIT:
+				fireflies.append({slot = slot, at = Vector2(x + 0.25, y + 0.25)})
 
 
 ## Now and then, a pair of eyes in the dark at the roadside: they look out

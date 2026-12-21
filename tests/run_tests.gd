@@ -25,7 +25,7 @@ func _initialize() -> void:
 		"test_choose_next_trip", "test_long_jump_over_trips", "test_migrate_old_save", "test_remap_after_miles_change", "test_save_round_trip",
 		"test_backup_recovery", "test_rewards_from_earlier_stops", "test_daily_goal_once_a_day",
 		"test_roadside_event", "test_every_trip_is_sound", "test_weather", "test_holidays", "test_year_review",
-		"test_see_the_usa_needs_every_trip", "test_garage_filter", "test_travel_map", "test_states", "test_passport", "test_camp", "test_road_signs", "test_stop_card", "test_change_trip", "test_journal", "test_key_calendar", "test_roads_and_towns", "test_town_signs", "test_award_order", "test_souvenirs", "test_terrain", "test_catalog_unique", "test_held_extras", "test_trip_runs", "test_export_import", "test_versions", "test_typing_speed", "test_palette", "test_own_trip", "test_backwards", "test_award_badges", "test_card_maps", "test_garage_room", "test_saved_postcard", "test_trip_page", "test_settings_checkup", "test_autostart_files", "test_volume_setting", "test_photos", "test_scrapbook", "test_weekly", "test_decor", "test_odometer", "test_companions", "test_radio", "test_fishing", "test_night_sky", "test_names", "test_gift_shop", "test_plates", "test_mishaps", "test_birthday", "test_letters", "test_wildlife", "test_bingo", "test_hitchhikers", "test_banner_planes", "test_i_spy", "test_state_quiz", "test_yard_sales", "test_car_wash", "test_drive_in", "test_clouds", "test_rainbows", "test_marshmallows", "test_firefly_jar", "test_kites", "test_seashells", "test_collection_sections", "test_little_things_settings", "test_one_copy", "test_pace", "test_road_unlocks", "test_every_item_obtainable", "test_buddy_look",
+		"test_see_the_usa_needs_every_trip", "test_garage_filter", "test_travel_map", "test_states", "test_passport", "test_camp", "test_road_signs", "test_stop_card", "test_change_trip", "test_journal", "test_key_calendar", "test_roads_and_towns", "test_town_signs", "test_award_order", "test_souvenirs", "test_terrain", "test_catalog_unique", "test_held_extras", "test_trip_runs", "test_export_import", "test_versions", "test_typing_speed", "test_palette", "test_own_trip", "test_backwards", "test_award_badges", "test_card_maps", "test_garage_room", "test_saved_postcard", "test_trip_page", "test_settings_checkup", "test_autostart_files", "test_volume_setting", "test_photos", "test_scrapbook", "test_weekly", "test_decor", "test_odometer", "test_companions", "test_radio", "test_fishing", "test_night_sky", "test_names", "test_gift_shop", "test_plates", "test_mishaps", "test_birthday", "test_letters", "test_wildlife", "test_bingo", "test_hitchhikers", "test_banner_planes", "test_i_spy", "test_state_quiz", "test_yard_sales", "test_car_wash", "test_drive_in", "test_clouds", "test_rainbows", "test_marshmallows", "test_firefly_jar", "test_kites", "test_seashells", "test_collection_sections", "test_little_things_settings", "test_one_copy", "test_pace", "test_road_unlocks", "test_feet_shown", "test_every_item_obtainable", "test_buddy_look",
 	]:
 		_test = test
 		# The rates below are checked at the Lively pace (see test_pace).
@@ -2252,6 +2252,28 @@ func test_road_unlocks() -> void:
 	var back := fresh()
 	back.load_game()
 	check(back.road_news == ["hitchhikers"] and not back.road_news_unset, "what's been told is saved")
+
+
+func test_feet_shown() -> void:
+	var state := fresh()
+	var shown := [0]
+	state.feet_shown.connect(func(): shown[0] += 1)
+	var changed := [0]
+	state.feet_changed.connect(func(): changed[0] += 1)
+	for i in 40:  # two seconds of fast typing, 20 key batches a second
+		state.add_keys(5)
+		state._process(0.05)
+	check(changed[0] >= 40, "the game hears every key")
+	check(shown[0] >= 3 and shown[0] <= 5, "the screen's told about twice a second (%d)" % shown[0])
+	var before: int = shown[0]
+	for i in 20:
+		state._process(0.05)
+	check(shown[0] <= before + 1, "once more after you stop, with where you got to")
+	before = shown[0]
+	for i in 20:
+		state._process(0.05)
+	check(shown[0] == before, "and then not at all while you're not typing")
+	state.free()
 
 
 func test_one_copy() -> void:

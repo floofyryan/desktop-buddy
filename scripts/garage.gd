@@ -1760,7 +1760,7 @@ func _add_companions(list: Container) -> void:
 	refresh.call()
 	GameState.companion_befriended.connect(func(_p, _l): refresh.call())
 	list.visibility_changed.connect(func(): if list.is_visible_in_tree(): refresh.call())
-	GameState.feet_changed.connect(func(): if list.is_visible_in_tree(): refresh.call())
+	GameState.feet_shown.connect(func(): if list.is_visible_in_tree(): refresh.call())
 	GameState.loadout_changed.connect(refresh)
 	GameState.item_unlocked.connect(func(_i): refresh.call())
 
@@ -2715,7 +2715,7 @@ func _build_shop_page(page: VBoxContainer) -> void:
 			_shop_rows.append({item = item, swatch = swatch, button = button, note = status})
 	page.visibility_changed.connect(_update_shop)
 	GameState.gift_bought.connect(func(_item): _update_shop())
-	GameState.feet_changed.connect(func():
+	GameState.feet_shown.connect(func():
 		if page.is_visible_in_tree():
 			_update_shop())
 	_update_shop()
@@ -3860,7 +3860,8 @@ func _pace_row(list: VBoxContainer) -> void:
 	list.add_child(coming)
 	var tell := func(): coming.text = road_news_text()
 	tell.call()
-	GameState.feet_changed.connect(func(_feet = 0, _extra = 0): tell.call())
+	GameState.feet_shown.connect(func(): if coming.is_visible_in_tree(): tell.call())
+	coming.visibility_changed.connect(func(): if coming.is_visible_in_tree(): tell.call())
 
 
 ## When the next new thing turns up on the road (RoadUnlocks), not saying what.
@@ -5093,7 +5094,7 @@ class YearCard extends Control:
 		_pilot.position = Vector2(CARD_SIZE.x - 92, 14)
 		_pilot.size = Vector2(76, 98)
 		add_child(_pilot)
-		GameState.feet_changed.connect(queue_redraw)
+		GameState.feet_shown.connect(queue_redraw)
 
 	func _draw() -> void:
 		var font := get_theme_default_font()
@@ -5374,7 +5375,7 @@ class TravelMap extends Control:
 	func _ready() -> void:
 		custom_minimum_size = CARD_SIZE
 		size = CARD_SIZE
-		GameState.feet_changed.connect(queue_redraw)
+		GameState.feet_shown.connect(queue_redraw)
 
 	static func _at(lon: float, lat: float) -> Vector2:
 		return UsMap.at(MAP, VIEW, lon, lat)

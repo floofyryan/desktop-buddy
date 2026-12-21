@@ -168,6 +168,7 @@ const ROLL_MS := 1200
 
 func _init() -> void:
 	radio.station = GameState.settings.radio
+	radio.name = "Radio"  # the buddy looks for it before freeing the Garage
 	add_child(radio)
 
 
@@ -180,7 +181,7 @@ func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	clip_contents = true
-	for changed in [GameState.feet_changed, GameState.loadout_changed, GameState.settings_changed,
+	for changed in [GameState.feet_shown, GameState.loadout_changed, GameState.settings_changed,
 			GameState.look_changed]:
 		changed.connect(_redraw)
 	GameState.achievement_unlocked.connect(func(_a): _redraw())

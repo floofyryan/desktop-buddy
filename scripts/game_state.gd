@@ -8,6 +8,10 @@ extends Node
 ## to the backup, and a damaged file is kept aside rather than saved over.
 
 signal feet_changed
+## feet_changed for things on screen: at most every FEET_SHOWN_EVERY seconds
+## however fast you type, so the Garage and maps don't redraw with every key.
+signal feet_shown
+const FEET_SHOWN_EVERY := 0.5
 signal loadout_changed
 ## The character's skin, hair or face changed (see scripts/look.gd).
 signal look_changed
@@ -369,7 +373,16 @@ func _ready() -> void:
 	_check_achievements()
 
 
+var _feet_to_show := false
+var _feet_shown_wait := 0.0
+
+
 func _process(delta: float) -> void:
+	_feet_shown_wait -= delta
+	if _feet_to_show and _feet_shown_wait <= 0.0:
+		_feet_to_show = false
+		_feet_shown_wait = FEET_SHOWN_EVERY
+		feet_shown.emit()
 	_update_combo(delta)
 	if settings.paused and not challenge.is_empty():
 		# The clock stops with the trip: paused, a challenge just waits.
@@ -677,6 +690,7 @@ func choose_next_trip(id: String) -> void:
 	next_trip_id = "" if id == Route.after(trip_id).id else id
 	_dirty = true
 	feet_changed.emit()
+	_feet_to_show = true
 
 
 ## Where the drive you're on starts and ends, in feet into its trip.
@@ -778,6 +792,7 @@ func plan_trip(id: String, from: String, to: String, back := false) -> void:
 	next_back = back
 	_dirty = true
 	feet_changed.emit()
+	_feet_to_show = true
 
 
 ## Whether the place `at` feet into the trip you're on has been driven past
@@ -887,6 +902,7 @@ func add_feet(amount: int) -> void:
 	trip_log[day].to_at = trip_at
 	trip_log[day].to_trip = trip_id
 	feet_changed.emit()
+	_feet_to_show = true
 	if passed_town >= 0:
 		town_reached.emit(Route.town_info(passed_town))
 	var souvenirs := souvenirs_found()
@@ -1207,6 +1223,7 @@ func _set_off(trip: Dictionary, from: String, to: String, back: bool) -> void:
 	_dirty = true
 	trip_started.emit(trip)
 	feet_changed.emit()
+	_feet_to_show = true
 
 
 ## How a trip went, for the card at its end: its miles, the days it took

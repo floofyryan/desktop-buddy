@@ -3124,6 +3124,10 @@ func _check_garage_idle() -> void:
 	for window in _garage.find_children("*", "Window", true, false):
 		in_use = in_use or window.visible
 	_garage_idle = 0 if in_use else _garage_idle + 1
+	# Not while its radio's writing a song: freeing it would wait for that.
+	var radio: Node = _garage.find_child("Radio", true, false)
+	if radio and radio.has_method("busy") and radio.busy():
+		return
 	if _garage_idle >= GARAGE_FREE_AFTER_MINUTES:
 		_garage.queue_free()
 		_garage = null

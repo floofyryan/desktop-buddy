@@ -45,6 +45,12 @@ func _exit_tree() -> void:
 	_next = null
 
 
+## Whether a song's being written on a worker thread right now (freeing the
+## radio then would have to wait for it, holding everything up).
+func busy() -> bool:
+	return _task != -1
+
+
 ## The station playing now ({} when off).
 func playing() -> Dictionary:
 	if station == "":

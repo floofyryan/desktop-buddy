@@ -166,7 +166,7 @@ var decor := Decor.DEFAULT.duplicate(true)
 var engine_level := 0
 var history := {}  # "YYYY-MM-DD" -> keys typed that day
 var achievements := {}  # achievement id -> true
-var stats := {throws = 0, max_combo = 0, pets = 0, roadside = 0, challenges = 0, wishes = 0, bingos = 0, blackouts = 0, packages = 0, ispy = 0, quiz_right = 0, quiz_streak = 0, quiz_best = 0, washes = 0, filthy = 0, rainbows = 0, doubles = 0, moonbows = 0}
+var stats := {throws = 0, max_combo = 0, pets = 0, roadside = 0, challenges = 0, wishes = 0, bingos = 0, blackouts = 0, packages = 0, ispy = 0, quiz_right = 0, quiz_streak = 0, quiz_best = 0, washes = 0, filthy = 0, rainbows = 0, doubles = 0, moonbows = 0, marshmallows = 0, smores = 0, burnt = 0, roast_streak = 0, roast_best = 0}
 ## ui_scale 0 means "match the screen" (see UiTheme.ui_scale).
 var settings := _DEFAULT_SETTINGS.duplicate()
 const _DEFAULT_SETTINGS := {muted = false, paused = false, autostart = false, daily_goal = 2500, engine_sounds = true,
@@ -1894,6 +1894,29 @@ func win_ispy() -> int:
 	return amount
 
 
+## A marshmallow roasted at camp (Marshmallows), at `stage`: "raw",
+## "golden", "toasty" or "burnt". A golden one makes a s'more and some feet,
+## and keeps a streak going. Returns the feet.
+func roast_marshmallow(stage: String) -> int:
+	if stage not in Marshmallows.SAY:
+		return 0
+	stats.marshmallows += 1
+	var amount := 0
+	if stage == "golden":
+		stats.smores += 1
+		stats.roast_streak += 1
+		stats.roast_best = maxi(stats.roast_best, stats.roast_streak)
+		amount = int(Marshmallows.SMORE_KEYS * stride())
+		add_feet(amount)
+	else:
+		stats.roast_streak = 0
+		if stage == "burnt":
+			stats.burnt += 1
+	_dirty = true
+	_check_achievements()
+	return amount
+
+
 ## The pot of gold at the end of a rainbow (Rainbows): `kind` is "rainbow",
 ## "double" or "moonbow", `key` which rainbow it is. Returns the Road Cash,
 ## or 0 if this one's pot has been found already.
@@ -2192,6 +2215,12 @@ func stat_value(stat: String) -> int:
 			return stats.washes
 		"rainbows":
 			return stats.rainbows
+		"smores":
+			return stats.smores
+		"burnt":
+			return stats.burnt
+		"roast_best":
+			return stats.roast_best
 		"doubles":
 			return stats.doubles
 		"moonbows":

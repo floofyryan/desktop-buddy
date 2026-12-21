@@ -371,7 +371,7 @@ func _process(delta: float) -> void:
 				say(Camp.SETTLE.pick_random())
 			_was_camping = camping
 			_zzz_timer -= delta
-			if _zzz_timer <= 0.0:
+			if _zzz_timer <= 0.0 and _roast.is_empty() and _smore_time <= 0.0:
 				_zzz_timer = 1.2
 				var zzz_at := _head_position() + Vector2(4, -2)
 				if camping:
@@ -381,6 +381,7 @@ func _process(delta: float) -> void:
 				spawn_text("z", zzz_at, Vector2(4, -6), 2.0)
 			if camping:
 				_update_campfire(delta)
+			_update_roast(delta)
 
 	_pet_rub = maxf(_pet_rub - PET_DECAY * delta, 0.0)
 	_companion_hop = maxf(_companion_hop - delta * 2.5, 0.0)
@@ -571,6 +572,8 @@ func _wake_up() -> void:
 	Engine.max_fps = ACTIVE_FPS
 	_idle_time = 0.0
 	_was_camping = false
+	_roast = {}
+	_smore_time = 0.0
 	say(Camp.PACK_UP.pick_random() if camped
 			else GameState.to_you(["I'm awake!", "Huh? What did I miss?", "Five more minutes..."].pick_random()))
 
@@ -643,6 +646,81 @@ func _draw_camp() -> void:
 	draw_pilot(pilot.position)
 	_drawing_camp = false
 	draw_set_transform_matrix(Transform2D(0.0, Vector2(SCALE, SCALE), 0.0, Vector2.ZERO))
+	_draw_roast(camp, side)
+
+
+# --- Roasting marshmallows ----------------------------------------------------
+
+## The marshmallow on the stick (Marshmallows), {} for none: {toasted, rate}.
+var _roast := {}
+## Seconds left showing off the s'more just made.
+var _smore_time := 0.0
+
+
+## Sitting up by the campfire, so a marshmallow can go on.
+func _can_roast() -> bool:
+	return is_camping() and not in_tent()
+
+
+## Click the fire: a marshmallow on, or (with one on) off and eaten.
+func _roast_click() -> void:
+	if _roast.is_empty():
+		_roast = {toasted = 0.0, rate = randf_range(Marshmallows.RATE.x, Marshmallows.RATE.y)}
+		_smore_time = 0.0
+		Engine.max_fps = ACTIVE_FPS  # smooth toasting, though it's bedtime
+		say(["Marshmallow time!", "Ooh, one marshmallow, coming up.", "Golden. I want golden."].pick_random(), 1.8)
+		Sfx.play("click")
+	else:
+		_finish_roast()
+
+
+func _update_roast(delta: float) -> void:
+	_smore_time = maxf(_smore_time - delta, 0.0)
+	if _roast.is_empty():
+		return
+	if not _can_roast():
+		_roast = {}
+		if state == State.ASLEEP:
+			Engine.max_fps = ASLEEP_FPS
+		return
+	_roast.toasted += _roast.rate * delta
+	# Roasting keeps your buddy up.
+	_asleep_time = minf(_asleep_time, Camp.TURN_IN_AFTER - 5.0)
+	var at := Marshmallows.held_at(_camp_layout().fire, 1.0 if facing >= 0.0 else -1.0, anim_time)
+	if _roast.toasted >= Marshmallows.ALIGHT and randf() < delta * 14.0:
+		_particles.append({pos = at + Vector2(randf_range(-1, 1), -1.0), vel = Vector2(randf_range(-2, 2), randf_range(-8, -4)),
+				age = 0.0, life = 0.5, color = Camp.FLAME[randi_range(0, 2)], size = 0.6, grow = -0.4, gravity = 0.0,
+				front = true, glow = true})
+	if _roast.toasted >= Marshmallows.GONE:
+		_finish_roast()
+
+
+func _finish_roast() -> void:
+	var stage := Marshmallows.stage(_roast.toasted)
+	_roast = {}
+	if state == State.ASLEEP:
+		Engine.max_fps = ASLEEP_FPS
+	var feet := GameState.roast_marshmallow(stage)
+	var text: String = Marshmallows.SAY[stage].pick_random()
+	if stage == "golden" and GameState.stats.roast_streak > 1:
+		text += " That's %d in a row!" % GameState.stats.roast_streak
+	if feet > 0:
+		_smore_time = 4.0
+	say(text, 3.5)
+	Sfx.play("coin" if stage == "golden" else "munch")
+	_asleep_time = minf(_asleep_time, Camp.TURN_IN_AFTER - Marshmallows.STAY_UP)
+
+
+## The stick and marshmallow from the buddy's hand over the fire, or the
+## s'more just made, held up.
+func _draw_roast(camp: Dictionary, side: float) -> void:
+	var pilot: Rect2 = camp.pilot
+	var hand := pilot.position + Vector2(11.5 if side > 0.0 else pilot.size.x - 11.5, 14.5)
+	if not _roast.is_empty():
+		Marshmallows.draw(self, hand, Marshmallows.held_at(camp.fire, side, anim_time), _roast.toasted)
+	elif _smore_time > 0.0:
+		# Held out towards the fire, to admire.
+		Marshmallows.draw_smore(self, hand + Vector2(3.0 * side, -1.5 - minf(1.0, 4.0 - _smore_time)))
 
 
 # --- Fishing --------------------------------------------------------------------
@@ -896,6 +974,8 @@ func _sky_boxes() -> Array:
 	var out := []
 	for star in _stars:
 		out.append(NightSky.star_box(star))
+	if _can_roast():
+		out.append(Marshmallows.fire_box(_camp_layout().fire))
 	for cloud in _shape_clouds():
 		out.append(Clouds.box(cloud))
 	if _pot_showing():
@@ -937,6 +1017,9 @@ func _sky_box_under_mouse() -> Rect2:
 ## or the bobber (to hook a fish). True if the click went to one of those.
 func _click_sky() -> bool:
 	var mouse := Vector2(DisplayServer.mouse_get_position() - _window.position) / SCALE
+	if _can_roast() and Marshmallows.fire_box(_camp_layout().fire).has_point(mouse):
+		_roast_click()
+		return true
 	if _pot_showing() and Rainbows.pot_box(floor_y()).has_point(mouse):
 		_find_pot()
 		return true
@@ -3202,7 +3285,7 @@ func draw_pilot(at: Vector2, body: Texture2D = null) -> void:
 	var breathe := body == null and state != State.DRAG and fmod(anim_time, breath_time) > breath_time * 0.5
 	var worn := at + Vector2(0, 1.0 / ART_RES) if breathe else at
 	var frame: Texture2D = body if body else (PILOT_BREATHE if breathe else PILOT_IDLE)
-	Look.draw_pilot(draw_art, GameState.look, frame, at, worn, _blink > 0.0 or state != State.ACTIVE,
+	Look.draw_pilot(draw_art, GameState.look, frame, at, worn, _blink > 0.0 or (state != State.ACTIVE and _roast.is_empty() and _smore_time <= 0.0),
 			_outfit, vehicle.hold_up if vehicle and not _drawing_camp else Vector2.ZERO)
 
 

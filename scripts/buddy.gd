@@ -377,6 +377,7 @@ func _process(delta: float) -> void:
 		_flash = maxf(_flash - delta * 2.5, 0.0)
 		queue_redraw()
 	heat = maxf(heat - HEAT_DECAY * delta, 0.0)
+	_check_garage_fps(delta)
 	typing_rate *= exp(-delta / TYPING_EASE)
 	since_key += delta
 	paint = GameState.paint_color(anim_time)
@@ -390,7 +391,7 @@ func _process(delta: float) -> void:
 	match state:
 		State.ACTIVE:
 			_idle_time += delta
-			Engine.max_fps = CALM_FPS if _calm() else ACTIVE_FPS
+			_set_fps(CALM_FPS if _calm() else ACTIVE_FPS)
 			if _idle_time > SLEEP_AFTER:
 				vehicle.rest()
 				if vehicle.is_resting():
@@ -617,7 +618,7 @@ func _fall_asleep() -> void:
 	state = State.ASLEEP
 	_asleep_time = 0.0
 	_was_camping = false
-	Engine.max_fps = ASLEEP_FPS
+	_set_fps(ASLEEP_FPS)
 	Sfx.play("yawn")
 	_speech_time = 0.0
 
@@ -625,7 +626,7 @@ func _fall_asleep() -> void:
 func _wake_up() -> void:
 	var camped := is_camping()
 	state = State.ACTIVE
-	Engine.max_fps = ACTIVE_FPS
+	_set_fps(ACTIVE_FPS)
 	_idle_time = 0.0
 	_was_camping = false
 	_roast = {}
@@ -737,7 +738,7 @@ func _roast_click() -> void:
 	if _roast.is_empty():
 		_roast = {toasted = 0.0, rate = randf_range(Marshmallows.RATE.x, Marshmallows.RATE.y)}
 		_smore_time = 0.0
-		Engine.max_fps = ACTIVE_FPS  # smooth toasting, though it's bedtime
+		_set_fps(ACTIVE_FPS)  # smooth toasting, though it's bedtime
 		say(["Marshmallow time!", "Ooh, one marshmallow, coming up.", "Golden. I want golden."].pick_random(), 1.8)
 		Sfx.play("click")
 	else:
@@ -751,7 +752,7 @@ func _update_roast(delta: float) -> void:
 	if not _can_roast():
 		_roast = {}
 		if state == State.ASLEEP:
-			Engine.max_fps = ASLEEP_FPS
+			_set_fps(ASLEEP_FPS)
 		return
 	_roast.toasted += _roast.rate * delta
 	# Roasting keeps your buddy up.
@@ -769,7 +770,7 @@ func _finish_roast() -> void:
 	var stage := Marshmallows.stage(_roast.toasted)
 	_roast = {}
 	if state == State.ASLEEP:
-		Engine.max_fps = ASLEEP_FPS
+		_set_fps(ASLEEP_FPS)
 	var feet := GameState.roast_marshmallow(stage)
 	var text: String = Marshmallows.SAY[stage].pick_random()
 	if stage == "golden" and GameState.stats.roast_streak > 1:
@@ -3567,6 +3568,43 @@ static func _wrap(text: String, font: Font, font_size: int, max_width: float) ->
 			line = word
 	lines.append(line)
 	return lines
+
+
+## Sets the frame rate, but never below ACTIVE_FPS while the Garage (or
+## one of its windows) is open: the frame rate is the whole game's, and a
+## sleepy 10 a second made the Garage slow to answer.
+func _set_fps(fps: int) -> void:
+	_wanted_fps = fps
+	Engine.max_fps = maxi(fps, ACTIVE_FPS) if _garage_shown else fps
+
+
+var _wanted_fps := ACTIVE_FPS
+## Whether the Garage was showing at the last look (twice a second).
+var _garage_shown := false
+var _garage_look := 0.0
+
+
+## Twice a second: the Garage opened or closed changes the frame rate.
+func _check_garage_fps(delta: float) -> void:
+	_garage_look -= delta
+	if _garage_look > 0.0:
+		return
+	_garage_look = 0.5
+	var shown := _garage_showing()
+	if shown != _garage_shown:
+		_garage_shown = shown
+		_set_fps(_wanted_fps)
+
+
+func _garage_showing() -> bool:
+	if _garage == null or not is_instance_valid(_garage):
+		return false
+	if _garage.visible:
+		return true
+	for window in _garage.find_children("*", "Window", true, false):
+		if window.visible:
+			return true
+	return false
 
 
 ## Loaded by path, not by class name, so they work even before Godot has

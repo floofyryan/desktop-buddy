@@ -260,8 +260,6 @@ func open() -> void:
 	if _stale:
 		_refresh()
 	if not visible:
-		if _header:
-			_header.custom_minimum_size.y = 0  # fits what it says now (see _hold_header_height)
 		UiTheme.fit_window(self, BASE_SIZE, BASE_MIN_SIZE)
 	_keep_wide_enough()
 	show()
@@ -272,27 +270,6 @@ func open() -> void:
 		start_tour()
 
 
-## Keeps the lines above the tabs at the tallest they've been since the
-## Garage opened, so the tabs and buttons below don't jump up and down.
-## A height held at one width says nothing about another (wrapped lines
-## change), so a new width starts afresh; and while the header is squeezed
-## narrow (laid out mid-resize) nothing is held, or one word a line would
-## stretch it tall and empty for good.
-func _hold_header_height() -> void:
-	if _header == null or not is_instance_valid(_header):
-		return
-	var width := _header.size.x
-	if width < 400.0:
-		_header.custom_minimum_size.y = 0
-		return
-	if absf(width - _header_held_width) > 0.5:
-		_header_held_width = width
-		_header.custom_minimum_size.y = 0
-	var natural := _header.get_combined_minimum_size().y
-	_header.custom_minimum_size.y = maxf(_header.custom_minimum_size.y, natural)
-
-
-var _header_held_width := 0.0
 
 
 ## Moves the Garage up off the buddy's road along the bottom of the screen
@@ -603,7 +580,6 @@ func _build_ui() -> void:
 	_header = VBoxContainer.new()
 	_header.add_theme_constant_override("separation", 6)
 	sign.add_child(_header)
-	_header.resized.connect(func(): _hold_header_height.call_deferred())
 	var header := _header
 
 	# One row: the odometer, then three gauges, so it reads at a glance (the
@@ -2379,6 +2355,9 @@ func _build_postcards_tab(tab: VBoxContainer) -> void:
 			"Gift shop", "Plates", "Letters", "Field guide", "Road bingo", "Guestbook", "Knick-knacks", "Ticket stubs", "Cloud spotting", "Kites", "Shell box"], [_build_road_signs,
 			_build_souvenirs, _build_photos, _build_menu_page, _build_fish_page, _build_sky_page, _build_shop_page,
 			_build_plates_page, _build_letters_page, _build_field_guide_page, _build_bingo_page, _build_guestbook_page, _build_trinkets_page, _build_stubs_page, _build_clouds_page, _build_kites_page, _build_shells_page], COLLECTION_SECTIONS)
+	for i in GameState.RESTARTABLE:
+		pages[i].set_meta("restart", i)
+	(func(): _add_restart_button(pages[0])).call_deferred()  # page 0 is built here, below
 	var list: VBoxContainer = pages[0]
 	var top := HBoxContainer.new()
 	top.add_theme_constant_override("separation", 10)
@@ -4003,10 +3982,42 @@ func _build_page(page: Control) -> void:
 	var builder: Callable = page.get_meta("build")
 	page.remove_meta("build")
 	builder.call(page)
+	_add_restart_button(page)
 	_refresh()
 	_refresh_look()
 	if visible:
 		_keep_wide_enough()
+
+
+## A "Start over" button at the foot of a collection's page, asking first.
+func _add_restart_button(page: Control) -> void:
+	if not page.has_meta("restart") or not is_instance_valid(page):
+		return
+	var which: Array = GameState.RESTARTABLE[page.get_meta("restart")]
+	page.remove_meta("restart")
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_END
+	page.add_child(row)
+	var button := Button.new()
+	button.text = "Start the %s over" % which[1]
+	button.tooltip_text = "Empty the %s, to find it all again on the road" % which[1]
+	row.add_child(button)
+	var ask := ConfirmationDialog.new()
+	ask.title = "Start over?"
+	ask.dialog_text = "Empty the %s and find it all again?\nAwards you've won stay won. This can't be undone." % which[1]
+	if which[0] == "gifts":
+		ask.dialog_text += "\n(No money back for the gifts.)"
+	elif which[0] == "photos":
+		ask.dialog_text += "\n(The picture files stay in your photos folder.)"
+	ask.ok_button_text = "Start over"
+	ask.theme = theme
+	button.add_child(ask)
+	button.pressed.connect(func(): ask.popup_centered())
+	ask.confirmed.connect(func():
+		GameState.restart_collection(which[0])
+		Sfx.play("pick")
+		if get_parent() and get_parent().has_method("rebuild_garage"):
+			get_parent().rebuild_garage.call_deferred())
 
 
 ## Fills the pages that a search or "Show" picker in `scope` looks through.
@@ -4315,8 +4326,9 @@ func _refresh() -> void:
 		extras.append("%s!" % GameState.COMBO_NAMES[GameState.combo_tier])
 	if GameState.boost_keys > 0:
 		extras.append("Double distance: %s keys left" % Fmt.with_commas(GameState.boost_keys))
-	_summary_label.text = "  ·  ".join(extras)
-	_summary_label.visible = not extras.is_empty()
+	# Always there, blank or not, so the header doesn't jump up and down as
+	# a combo comes and goes.
+	_summary_label.text = "  ·  ".join(extras) if not extras.is_empty() else " "
 	var best := GameState.best_vehicle()
 	var how := "on foot" if best.id == "feet" else "with the %s" % best.name.to_lower()
 	_how_far_label.text = "Every key you type, anywhere, moves you %s ft along %s (%s). Unlock faster rides to go farther per key." % [
@@ -4326,7 +4338,6 @@ func _refresh() -> void:
 		_status_label.text = "The trip is paused (right-click the buddy to set off again)."
 	elif not KeyCounter.connected:
 		_status_label.text = "Key counter isn't connected, so typing won't move you along. See README.md."
-	_hold_header_height.call_deferred()
 
 	_refresh_trip_cards()
 

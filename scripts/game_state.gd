@@ -86,6 +86,8 @@ signal kite_caught(id: String, new: bool)
 ## A shell picked up on the beach (Seashells), new or not.
 signal shell_found(id: String, new: bool)
 signal kite_chosen(id: String)
+## A collection emptied to find again (restart_collection).
+signal collection_restarted(id: String)
 signal rider_dropped(person: Dictionary, stop: Dictionary, feet: int)
 ## A square marked on today's road bingo card (Bingo).
 signal bingo_marked(id: String)
@@ -2467,6 +2469,46 @@ func default_settings(keys: Array = []) -> Dictionary:
 	for key in keys:
 		some[key] = fresh[key]
 	return some
+
+
+## The collections that can be started over (Collection tab page index ->
+## id, name). Road signs and souvenirs come with the stops passed, so they
+## start over with the trip, not on their own.
+const RESTARTABLE := {
+	0: ["postcards", "postcards"], 3: ["photos", "photo album"], 4: ["dishes", "diner menu"],
+	5: ["fish", "fish log"], 6: ["sky", "night sky log"], 7: ["gifts", "gift shop shelf"], 8: ["plates", "plates"],
+	9: ["letters", "letters"], 10: ["critters", "field guide"], 11: ["bingo", "bingo card"],
+	12: ["guests", "guestbook"], 13: ["trinkets", "knick-knacks"], 14: ["stubs", "ticket stubs"],
+	15: ["clouds", "cloud spotting log"], 16: ["kites", "kite shed"], 17: ["shells", "shell box"],
+}
+
+
+## Empties one collection, to find it all again. Awards already won stay won.
+func restart_collection(id: String) -> void:
+	match id:
+		"postcards": postcards = {}
+		"photos": photos = []  # the picture files themselves stay where they are
+		"dishes": dishes = {}
+		"fish": fish_caught = {}
+		"sky": sky_log = {}
+		"gifts": gifts = {}
+		"plates": plates = {}
+		"letters": letters = []
+		"critters": critters = {}
+		"bingo": bingo = {}
+		"guests": guests = {}
+		"trinkets": trinkets = {}
+		"stubs": stubs = {}
+		"clouds": cloud_shapes = {}
+		"kites":
+			kites = {"diamond": {day = "", place = ""}}
+			kite = "diamond"
+		"shells": shell_box = {}
+		_:
+			return
+	_dirty = true
+	save_game()
+	collection_restarted.emit(id)
 
 
 func set_setting(key: String, value) -> void:

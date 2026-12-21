@@ -44,6 +44,11 @@ const THROW_SAMPLE_WINDOW := 0.1  # seconds of drag history used to compute thro
 const SLEEP_AFTER := 300.0  # seconds without typing or clicks
 const ACTIVE_FPS := 60
 const ASLEEP_FPS := 10
+## Awake but with nothing quick going on (no typing for a few seconds, the
+## ride stopped, nothing flying about), half the frames do: the buddy's
+## mostly sitting on your screen, and the computer has other work to do.
+const CALM_FPS := 30
+const CALM_AFTER := 4.0
 
 ## Typing makes the buddy excited: it starts moving and goes faster.
 const HEAT_PER_KEY := 0.05
@@ -352,6 +357,7 @@ func _process(delta: float) -> void:
 	match state:
 		State.ACTIVE:
 			_idle_time += delta
+			Engine.max_fps = CALM_FPS if _calm() else ACTIVE_FPS
 			if _idle_time > SLEEP_AFTER:
 				vehicle.rest()
 				if vehicle.is_resting():
@@ -556,6 +562,12 @@ func _release() -> void:
 			say("Wheee!", 1.5)
 			Sfx.play("whee")
 	vehicle.on_release(throw)
+
+
+## Whether nothing's going on that needs every frame: see CALM_FPS.
+func _calm() -> bool:
+	return _idle_time > CALM_AFTER and heat <= 0.05 and not vehicle.is_moving() and _particles.is_empty() \
+			and _flash <= 0.0 and _kite_loop <= 0.0 and _roast.is_empty()
 
 
 # --- Sleep ------------------------------------------------------------------

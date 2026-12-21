@@ -190,6 +190,8 @@ var _tray: StatusIndicator
 
 
 func _ready() -> void:
+	if get_tree().get_script() == null:
+		add_child(OneCopy.new())  # an older copy still running closes (not for tests and previews)
 	Look.load_all()
 	get_viewport().transparent_bg = true
 	material = ShaderMaterial.new()

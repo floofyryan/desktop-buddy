@@ -25,7 +25,7 @@ Pushing a tag such as `v1.0` also publishes the zips as a GitHub release.
 
 The game starts the key counter automatically. The Garage shows whether it's connected.
 
-If typing doesn't move you along, your buddy tells you after about 20 seconds. From source, that usually means Python (step 2) isn't installed or isn't on PATH, so the key counter can't start.
+If typing doesn't move you along, your buddy tells you after about 20 seconds. From source, that usually means Python (step 2) isn't installed or isn't on PATH, so the key counter can't start. Only one copy of the game runs at a time: starting a new one (pressing F5 again, say) closes any copy still running, after saving it.
 
 ## Controls
 
@@ -735,6 +735,7 @@ You can also run the counter yourself (`python tools\key_counter.py`). It keeps 
 | `scripts/paint.gdshader` | Recolours vehicle paint while keeping its shading |
 | `scripts/sfx.gd` | Synthesized sound effects (autoload) |
 | `scripts/key_counter.gd` | Talks to the keystroke counter (autoload) |
+| `scripts/one_copy.gd` | Only one copy runs: a newly started copy makes an older one close |
 | `scripts/autostart.gd` | "Start with Windows" (or when you log in, on a Mac or Linux) |
 | `scripts/photo.gd` | Frames a photo of the buddy on the road (Take a photo) |
 | `tools/key_counter.py` | System-wide keystroke counter; also hides the window from the taskbar on Windows |

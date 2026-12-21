@@ -2267,6 +2267,12 @@ func _draw_souvenirs() -> void:
 
 ## The parking spot, with the ride you're on in it (empty on foot), and
 ## what stands round it.
+## The most a ride's art is blown up in the spot, and how tall (image
+## pixels) a ride is to get all of it.
+const PARK_ZOOM := 4.5
+const PARK_TALL := 36.0
+
+
 func _draw_parking() -> void:
 	var floor_at := Vector2(0, FLOOR_Y / ART)
 	if _pixel:
@@ -2287,7 +2293,10 @@ func _draw_parking() -> void:
 		var art := first.get_size()
 		# As big as fits: the spot's floor, above its name plate.
 		var room := Vector2(SPOT.size.x - 24, plate.position.y - SPOT.position.y - 10)
-		var zoom := minf(5.0, minf(room.x / art.x, room.y / art.y))
+		# Rides you stand on (a skateboard, a surfboard) are low and flat: blown
+		# up to fill the spot they'd look as big as a car, so they're shown
+		# at their size next to the others.
+		var zoom := minf(PARK_ZOOM * minf(1.0, sqrt(art.y / PARK_TALL)), minf(room.x / art.x, room.y / art.y))
 		var shown := (art * zoom).round()
 		var at := Rect2(Vector2(SPOT.get_center().x - shown.x / 2.0, plate.position.y - 6 - shown.y).floor(), shown)
 		# A warm pool of light under it, as if from a lamp overhead.

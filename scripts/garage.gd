@@ -714,6 +714,7 @@ func _build_room(holder: VBoxContainer) -> void:
 	middle.add_child(_decor_panel)
 	var reflection := PilotPreview.new()
 	reflection.follow_loadout = true
+	reflection.smooth = true
 	_room.set_reflection(reflection)
 	var walker := PilotPreview.new()
 	walker.follow_loadout = true
@@ -903,6 +904,7 @@ static func garage_picture() -> GarageRoom:
 	room.size = GarageRoom.DESIGN
 	var reflection := PilotPreview.new()
 	reflection.follow_loadout = true
+	reflection.smooth = true
 	room.set_reflection(reflection)
 	var walker := PilotPreview.new()
 	walker.follow_loadout = true
@@ -5515,6 +5517,9 @@ class PilotPreview extends Control:
 	var follow_loadout := false
 	var wearing := {}
 	var zoom := 0  # 0: as big as fits
+	## As big as fits, not just in whole steps (the mirror in the garage
+	## room, which grows and shrinks with the room).
+	var smooth := false
 	## Just the head, close up.
 	var head_only := false
 	## Just the clothes (from the smile down), close up.
@@ -5549,7 +5554,8 @@ class PilotPreview extends Control:
 			shown = view.size
 			corner = view.position
 			room = 0
-		var z := zoom if zoom > 0 else maxi(1, floori(minf(size.x / shown.x, size.y / (shown.y + room))))
+		var fit := minf(size.x / shown.x, size.y / (shown.y + room))
+		var z: float = zoom if zoom > 0 else (maxf(0.5, fit) if smooth else float(maxi(1, floori(fit))))
 		var origin := ((size - (shown + Vector2(0, room)) * z) / 2.0 + Vector2(0, room * z) - corner * z).floor()
 		var draw := func(tex: Texture2D, at: Vector2, color: Color) -> void:
 			draw_texture_rect(tex, Rect2(origin + at * Buddy.ART_RES * z, tex.get_size() * z), false, color)

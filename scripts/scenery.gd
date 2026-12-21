@@ -397,7 +397,8 @@ const BANK_EARTH := Color("7a5a3f")
 const BANK_STONE := Color("a39a8c")
 
 ## On holidays, some props by the road are swapped for one of these.
-const HOLIDAY_PROPS := {winter = "snowman", halloween = "pumpkin", fourth = "flag"}
+const HOLIDAY_PROPS := {winter = "snowman", halloween = "pumpkin", fourth = "flag", valentine = "heart_sign",
+		stpatricks = "pot_of_gold", thanksgiving = "cornshock", birthday = "balloons"}
 ## Where it's too warm in December for a snowman by the road.
 const NO_SNOWMEN := ["gulf", "everglades", "keys", "northshore", "rainforest", "hanacoast", "coast", "pacific", "desert",
 		"chihuahuan", "transpecos", "lowcountry", "deathvalley"]
@@ -407,6 +408,34 @@ const BULBS := [Color("ff4a4a"), Color("5ee05e"), Color("ffd54a"), Color("5ab4ff
 const FIREWORKS := [Color("ff5a5a"), Color("ffffff"), Color("5aa8ff"), Color("ffd54a")]
 
 var _weather := "clear"
+## The cars (Traffic.cars_now n) whose plates were spotted, so a plate stops
+## glinting once it's clicked.
+var spotted := {}
+## The animals by the road at the last draw (Wildlife.in_view, with `alpha`),
+## for the buddy's clicks.
+var critters: Array = []
+## The props in plain view at the last draw (by name; the trip's road sign is
+## "sign"), for road bingo.
+var seen_props := {}
+## And where they are: {prop, box (art px)}, for I Spy.
+var prop_boxes: Array = []
+## The hitchhikers by the road at the last draw (Hitchhikers.in_view), when
+## you've no one riding with you.
+var hitchers: Array = []
+## The lit fireflies at the last draw, to catch (FireflyJar): {slot, at}.
+var fireflies: Array = []
+## The fireflies caught (by slot), gone from the fields.
+var caught_fireflies := {}
+## The shells lying by the road at the last draw (Seashells): {slot, id, at}.
+var shells: Array = []
+## The shells picked up (by slot), gone from the beach.
+var picked_shells := {}
+## The yard sales by the road at the last draw (YardSale.in_view), by day.
+var sales: Array = []
+## The car washes by the road at the last draw (CarWash.in_view), by day.
+var washes: Array = []
+## The drive-ins by the road at the last draw (DriveIn.in_view), after dark.
+var drive_ins: Array = []
 var _season := "summer"
 var _holiday := ""  ## see holiday()
 var _new_year := false  ## see new_year_hour()
@@ -472,7 +501,49 @@ static func date_now() -> Dictionary:
 ## (snowmen, and string lights on the trees, fences and cabins), "halloween"
 ## for the last two weeks of October (pumpkins that glow after dark) and
 ## "fourth" around the Fourth of July (flags, and fireworks at night).
+## Your buddy's birthday: the first day you typed ("YYYY-MM-DD", set by
+## GameState), or "". From a year on, that day is a holiday of its own.
+static var birthday := ""
+
+
+## Whether `date` is your buddy's birthday (a year or more on).
+static func is_birthday(date: Dictionary) -> bool:
+	if birthday.length() < 10:
+		return false
+	var first := birthday.split("-")
+	return int(first[1]) == date.month and int(first[2]) == date.day and date.get("year", 0) > int(first[0])
+
+
+## How many years your buddy's been on the road with you on `date` (0 before
+## the first birthday).
+static func birthday_years(date: Dictionary) -> int:
+	if birthday.length() < 10:
+		return 0
+	var first := birthday.split("-")
+	var years: int = date.get("year", 0) - int(first[0])
+	if date.month < int(first[1]) or date.month == int(first[1]) and date.day < int(first[2]):
+		years -= 1
+	return maxi(0, years)
+
+
+## The day of Thanksgiving in `year` (the fourth Thursday of November).
+static func thanksgiving_day(year: int) -> int:
+	var first: int = Time.get_datetime_dict_from_unix_time(
+			Time.get_unix_time_from_datetime_dict({year = year, month = 11, day = 1, hour = 12})).weekday
+	return 1 + (4 - first + 7) % 7 + 21
+
+
 static func holiday(date: Dictionary) -> String:
+	if is_birthday(date):
+		return "birthday"
+	if date.month == 2 and date.day >= 10 and date.day <= 14:
+		return "valentine"
+	if date.month == 3 and date.day >= 14 and date.day <= 17:
+		return "stpatricks"
+	if date.month == 11:
+		var thursday := thanksgiving_day(date.get("year", 2026))
+		if date.day >= thursday - 3 and date.day <= thursday + 3:
+			return "thanksgiving"
 	if date.month == 12 and date.day >= 15 or date.month == 1 and date.day == 1:
 		return "winter"
 	if date.month == 10 and date.day >= 18:
@@ -484,12 +555,20 @@ static func holiday(date: Dictionary) -> String:
 
 ## What the buddy says on a holiday (the day itself first), or "".
 static func holiday_greeting(date: Dictionary) -> String:
+	if is_birthday(date):
+		var years := birthday_years(date)
+		return "It's my birthday! %s on the road together!" % ("A whole year" if years == 1 else "%d years" % years)
 	var special := {"12-24": "Merry Christmas Eve!", "12-25": "Merry Christmas!", "12-31": "Happy New Year's Eve!",
-			"1-1": "Happy New Year!", "10-31": "Happy Halloween! Boo!", "7-4": "Happy Fourth of July!"}
+			"1-1": "Happy New Year!", "10-31": "Happy Halloween! Boo!", "7-4": "Happy Fourth of July!",
+			"2-14": "Happy Valentine's Day!", "3-17": "Happy St. Patrick's Day!"}
 	var key := "%d-%d" % [date.month, date.day]
 	if special.has(key):
 		return special[key]
-	return {winter = "Happy holidays!", halloween = "Boo! Spooky season!", fourth = "Happy Fourth!"}.get(holiday(date), "")
+	if date.month == 11 and date.day == thanksgiving_day(date.get("year", 2026)):
+		return "Happy Thanksgiving!"
+	return {winter = "Happy holidays!", halloween = "Boo! Spooky season!", fourth = "Happy Fourth!",
+			valentine = "Love is in the air!", stpatricks = "Top o' the morning!", thanksgiving = "Happy Thanksgiving week!"
+			}.get(holiday(date), "")
 
 
 ## The minutes to midnight on New Year's Eve when your buddy says how long
@@ -526,6 +605,13 @@ const HOLIDAY_CHATTER := {
 	halloween = ["Boo!", "Trick or treat!", "Spooky pumpkins out tonight.", "I'm not scared. Much.",
 			"Did that pumpkin just grin at me?"],
 	fourth = ["Happy Fourth!", "Wait for the fireworks!", "Red, white and blue!", "Who brought the sparklers?"],
+	valentine = ["Roses are red, roads are long...", "Be my Valentine?", "I heart road trips.", "Who sent all these hearts?"],
+	stpatricks = ["Wear something green!", "I'm looking for the end of the rainbow.", "Feeling lucky!",
+			"Is that a pot of gold?"],
+	thanksgiving = ["I'm thankful for you!", "Save me some pie!", "Gobble gobble!", "Who's carving?",
+			"Is it time for leftovers yet?"],
+	birthday = ["It's my birthday!", "Is that cake I smell?", "Thanks for all the miles!", "Make a wish!",
+			"Another year on the road!"],
 }
 
 
@@ -549,6 +635,17 @@ static func holiday_banner(date: Dictionary) -> Array:
 			return ["Spooky season!", "Pumpkins by the road until Halloween. They glow after dark."]
 		"fourth":
 			return ["Happy Fourth!", "Flags along the road, and fireworks at night."]
+		"valentine":
+			return ["Happy Valentine's!", "Hearts by the road and along the garage beam until the 14th."]
+		"stpatricks":
+			return ["Happy St. Patrick's!", "Pots of gold at the ends of little rainbows by the road until the 17th."]
+		"thanksgiving":
+			return ["Happy Thanksgiving!", "Corn shocks and pumpkins by the road all Thanksgiving week."]
+		"birthday":
+			var years := birthday_years(date)
+			return ["Happy birthday, %s!" % GameState.buddy_called("buddy"),
+					"%s on the road together today. Balloons by the road, and a present: %s bonus feet." % [
+					"One year" if years == 1 else "%d years" % years, Fmt.with_commas(GameState.BIRTHDAY_FEET)]]
 	return []
 
 
@@ -623,6 +720,16 @@ func set_region(region: String) -> void:
 	GameState.note_weather(_weather)
 
 
+## The weather on the road now: clear, rain, storm, snow or heat.
+func weather_now() -> String:
+	return _weather
+
+
+## Whether the northern lights are out over the road now.
+func aurora_now(region: String) -> bool:
+	return region in NORTH and _month in AURORA_MONTHS and darkness(hour()) > 0.5 and _weather == "clear"
+
+
 ## Typing moves the scenery past, the opposite way to where the buddy faces.
 ## `steps` is how far to drift, in walking steps (faster vehicles count for more).
 func advance(steps: float, facing: float) -> void:
@@ -640,6 +747,13 @@ func update(delta: float) -> void:
 ## On water (`afloat`), a grassy riverbank takes the road's place.
 func draw(canvas: CanvasItem, buddy: Buddy, region: String, floor_y: float, sign := "sign66", afloat := false,
 		on_rails := false) -> void:
+	critters = []
+	seen_props = {}
+	prop_boxes = []
+	hitchers = []
+	sales = []
+	washes = []
+	drive_ins = []
 	if floor_y - 3.0 >= Buddy.ART_SIZE.y:
 		return  # The road is below the window.
 	var width := Buddy.ART_SIZE.x
@@ -665,10 +779,27 @@ func draw(canvas: CanvasItem, buddy: Buddy, region: String, floor_y: float, sign
 		_draw_fireworks(floor_y, width)
 	if region in NORTH and _month in AURORA_MONTHS and _dark > 0.5 and _weather == "clear":
 		_draw_aurora(floor_y, width, (_dark - 0.5) * 2.0)
+	var phase := NightSky.moon_phase(NightSky.unix_now())
+	if NightSky.starry(_dark, _weather) and NightSky.lit(phase) > 0.04:
+		# The moon in its real phase, high up on the right (none at new moon,
+		# and only the lit part: the rest would be a smudge on the desktop).
+		var moon := Vector2(width * 0.8, maxf(5.0, floor_y - 36.0))
+		NightSky.draw_moon(_canvas, moon, 3.5, phase, 1.0 / Buddy.ART_RES,
+				clampf((_dark - NightSky.DARK_ENOUGH) / 0.2, 0.0, 1.0), Color(0, 0, 0, 0))
 	var bridges := region == "keys" and not afloat
 	if bridges:
 		_draw_sea(floor_y, left, width)
 	_draw_props(buddy, region, floor_y, left, width)
+	if GameState.settings.get("stands", true):
+		_draw_sales(region, floor_y, left, width)
+		_draw_washes(region, floor_y, left, width)
+		_draw_drive_ins(region, floor_y, left, width)
+	_draw_critters(region, floor_y, left, width)
+	_draw_hitchers(region, floor_y, left, width)
+	shells = []
+	if not afloat and not on_rails and _dark < Seashells.DARK and _weather != "snow" \
+			and GameState.settings.get("beachcombing", true):
+		_draw_shells(region, floor_y, left, width)
 	var road := not afloat and not on_rails
 	if road and GameState.settings.get("traffic", true):
 		_traffic.draw_roadside(self, region, floor_y - 2.5, left, width)
@@ -687,7 +818,8 @@ func draw(canvas: CanvasItem, buddy: Buddy, region: String, floor_y: float, sign
 		_draw_snow_cover(floor_y, width)
 	elif _weather == "heat" and _dark < 0.5:
 		_draw_shimmer(floor_y, left, width, region)
-	if _dark > 0.5 and _weather == "clear" and region in ["plains", "prairie", "forest", "northwoods", "delta", "newengland", "blueridge", "trace", "everglades"]:
+	fireflies = []
+	if _dark > 0.5 and _weather == "clear" and FireflyJar.out(region, _month) and GameState.settings.get("fireflies", true):
 		_draw_fireflies(buddy, floor_y, left, width)
 	if _dark > 0.6 and region in COYOTE_COUNTRY:
 		_draw_eyes(floor_y, left, width)
@@ -721,10 +853,22 @@ func _lit(color: Color, alpha: float) -> Color:
 	return Color(color.r * _tint.r, color.g * _tint.g, color.b * _tint.b, alpha)
 
 
+## Whether a slot's left clear of props for a yard sale or car wash (by
+## day) or a drive-in (after dark) set up there or just before it.
+func _kept_clear(slot: int, region: String) -> bool:
+	if not GameState.settings.get("stands", true):
+		return false
+	if _dark <= 0.5:
+		return YardSale.has_sale(slot, region) or YardSale.has_sale(slot - 1, region) \
+				or CarWash.has_wash(slot, region) or CarWash.has_wash(slot - 1, region)
+	return DriveIn.has_drive_in(slot, region) or DriveIn.has_drive_in(slot - 1, region) \
+			or DriveIn.has_drive_in(slot - 2, region)
+
+
 func _draw_props(buddy: Buddy, region: String, floor_y: float, left: float, width: float) -> void:
 	for slot in range(floori((left - 30.0) / SLOT), floori((left + width) / SLOT) + 1):
 		var prop := _prop_at(slot, region)
-		if prop == "":
+		if prop == "" or _kept_clear(slot, region):
 			continue
 		var roll := _hash(slot, region)
 		var texture := _art(prop + _season_suffix(prop))
@@ -734,6 +878,9 @@ func _draw_props(buddy: Buddy, region: String, floor_y: float, left: float, widt
 		if alpha <= 0.0:
 			continue
 		var at := Vector2(snappedf(x, 0.5), floor_y - 2.5 - size.y)
+		if alpha > 0.6:
+			seen_props["sign" if prop == _sign else prop] = true
+			prop_boxes.append({prop = "sign" if prop == _sign else prop, box = Rect2(at, size)})
 		_canvas.draw_texture_rect(texture, Rect2(at, size), false, _lit(Color.WHITE, alpha))
 		if _weather == "snow":
 			_canvas.draw_texture_rect(_art(prop + _season_suffix(prop) + "_snow"), Rect2(at, size), false,
@@ -756,6 +903,91 @@ func _draw_props(buddy: Buddy, region: String, floor_y: float, left: float, widt
 				_draw_beam(buddy, at + LAMPS[prop], alpha * _dark, slot)
 			if LANTERNS.has(prop):
 				_draw_lantern(at + LANTERNS[prop], alpha, slot)
+
+
+## The animals by the road (Wildlife), drifting by with the props. One
+## that isn't in the field guide yet has a twinkle over it.
+func _draw_critters(region: String, floor_y: float, left: float, width: float) -> void:
+	var night := _dark > Wildlife.NIGHT
+	for critter in Wildlife.in_view(region, left, width, floor_y, night, SLOT):
+		var alpha := _fade(critter.at.x + critter.size.x / 2.0, width)
+		if alpha <= 0.0:
+			continue
+		var kind: Dictionary = critter.kind
+		var at: Vector2 = critter.at
+		if kind.get("hop", false) and sin(_time * 1.3 + critter.n) > 0.75:
+			at.y -= snappedf(absf(sin(_time * 9.0 + critter.n)) * 1.5, 0.5)
+		critter.alpha = alpha
+		critters.append(critter)
+		Wildlife.draw(_canvas, kind, at, Wildlife.PX, critter.facing, _lit(Color.WHITE, alpha), Color(0, 0, 0, 0),
+				clampf((_dark - 0.3) * 2.0, 0.0, 1.0))
+		if GameState.critters.has(kind.id):
+			continue
+		var twinkle := 0.5 + 0.5 * sin(_time * 7.0 + critter.n)
+		var centre: Vector2 = at + Vector2(critter.size.x / 2.0, -2.5)
+		var arm := 1.4 + twinkle * 1.2
+		_canvas.draw_circle(centre, 1.4 + twinkle, Color(1.0, 0.95, 0.6, alpha * 0.25))
+		var gold := Color(1.0, 0.93, 0.5, alpha * (0.7 + 0.3 * twinkle))
+		_canvas.draw_line(centre - Vector2(arm, 0), centre + Vector2(arm, 0), gold, 0.5)
+		_canvas.draw_line(centre - Vector2(0, arm), centre + Vector2(0, arm), gold, 0.5)
+		_canvas.draw_circle(centre, 0.5, Color(1, 1, 0.9, alpha))
+
+
+## A yard sale by the road (YardSale), by day.
+func _draw_sales(region: String, floor_y: float, left: float, width: float) -> void:
+	if _dark > 0.5:
+		return
+	for sale in YardSale.in_view(region, left, width, floor_y, SLOT):
+		var alpha := _fade(sale.at.x + sale.size.x / 2.0, width)
+		if alpha <= 0.0:
+			continue
+		sale.alpha = alpha
+		sales.append(sale)
+		YardSale.draw_stand(_canvas, sale.at, _lit(Color.WHITE, alpha))
+
+
+## A drive-in by the road (DriveIn), after dark.
+func _draw_drive_ins(region: String, floor_y: float, left: float, width: float) -> void:
+	if _dark <= 0.5:
+		return
+	for drive_in in DriveIn.in_view(region, left, width, floor_y, SLOT):
+		var alpha := _fade(drive_in.at.x + drive_in.size.x / 2.0, width)
+		if alpha <= 0.0:
+			continue
+		drive_in.alpha = alpha
+		drive_ins.append(drive_in)
+		DriveIn.draw_stand(_canvas, drive_in.at, alpha, Time.get_ticks_msec() / 1000.0)
+
+
+## A car wash by the road (CarWash), by day.
+func _draw_washes(region: String, floor_y: float, left: float, width: float) -> void:
+	if _dark > 0.5:
+		return
+	for wash in CarWash.in_view(region, left, width, floor_y, SLOT):
+		var alpha := _fade(wash.at.x + wash.size.x / 2.0, width)
+		if alpha <= 0.0:
+			continue
+		wash.alpha = alpha
+		washes.append(wash)
+		CarWash.draw_stand(_canvas, wash.at, _lit(Color.WHITE, alpha), Time.get_ticks_msec() / 1000.0)
+
+
+## Someone by the road with their thumb out (Hitchhikers), facing the way
+## you're coming from, when there's room for them on the back.
+func _draw_hitchers(region: String, floor_y: float, left: float, width: float) -> void:
+	if not GameState.rider.is_empty():
+		return
+	for hitcher in Hitchhikers.in_view(region, left, width, floor_y, _dark > Wildlife.NIGHT, SLOT):
+		var alpha := _fade(hitcher.at.x + hitcher.size.x / 2.0, width)
+		if alpha <= 0.0:
+			continue
+		hitcher.alpha = alpha
+		hitchers.append(hitcher)
+		var at: Vector2 = hitcher.at
+		# The thumb goes up and down a little, to get your attention.
+		Hitchhikers.draw(_canvas, hitcher.person, at, Hitchhikers.PX, false, -1.0, _lit(Color.WHITE, alpha))
+		if sin(_time * 3.0 + hitcher.n) > 0.0:
+			_canvas.draw_rect(Rect2(at + Vector2(2, 5), Vector2(1, 1)), _lit(Color(hitcher.person.colours.s), alpha))
 
 
 ## The Ferris wheel's bulbs: faint by day, and after dark a ring of lights
@@ -958,7 +1190,7 @@ func _draw_fireflies(_buddy: Buddy, floor_y: float, left: float, width: float) -
 	var t := _time
 	for slot in range(floori(left / 7.0), floori((left + width) / 7.0) + 1):
 		var roll := _hash(slot, "firefly")
-		if roll % 3:
+		if roll % 3 or caught_fireflies.has(slot):
 			continue
 		var x := slot * 7.0 + (roll / 3) % 7 - left + sin(t * 0.7 + slot) * 1.5
 		var y := floor_y - 5.0 - (roll / 21) % 12 + sin(t * 1.1 + slot * 2.0) * 1.0
@@ -966,6 +1198,32 @@ func _draw_fireflies(_buddy: Buddy, floor_y: float, left: float, width: float) -
 		if glow > 0.0:
 			_canvas.draw_rect(Rect2(snappedf(x, 0.5), snappedf(y, 0.5), 0.5, 0.5), Color(FIREFLY, glow))
 			_canvas.draw_circle(Vector2(x + 0.25, y + 0.25), 1.2, Color(FIREFLY, glow * 0.25))
+			if glow > FireflyJar.LIT:
+				fireflies.append({slot = slot, at = Vector2(x + 0.25, y + 0.25)})
+
+
+## Shells washed up along the verge on the coasts (Seashells), to pick up.
+func _draw_shells(region: String, floor_y: float, left: float, width: float) -> void:
+	var step := Seashells.SLOT
+	for slot in range(floori(left / step) - 1, floori((left + width) / step) + 2):
+		var roll := Seashells.roll(slot, region)
+		if roll % Seashells.ONE_IN or picked_shells.has(slot):
+			continue
+		var id := Seashells.pick(region, roll / Seashells.ONE_IN)
+		if id == "":
+			continue
+		var world := slot * step + (roll / 7) % int(step - 4.0) + 2.0
+		if region == "keys" and is_bridge(world):
+			continue  # nothing washes up on a bridge
+		var x := world - left
+		var alpha := _fade(x, width)
+		if alpha <= 0.05:
+			continue
+		var at := Vector2(snappedf(x, 0.5), floor_y - 2.5)
+		var w := Seashells.art_size(id).x * Seashells.PX
+		_canvas.draw_rect(Rect2(at.x - w * 0.45, at.y - 0.5, w * 0.9, 0.75), Color(0, 0, 0, 0.18 * alpha))
+		Seashells.draw(_canvas, id, at, Seashells.PX, _lit(Color.WHITE, alpha))
+		shells.append({slot = slot, id = id, at = at})
 
 
 ## Now and then, a pair of eyes in the dark at the roadside: they look out

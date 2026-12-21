@@ -138,6 +138,7 @@ func draw_layer(frames: Array, at := origin) -> void:
 	var f: Dictionary = frames[frame % frames.size()]
 	if f.paint:
 		buddy.draw_art(f.paint, at, buddy.paint)
+		buddy.draw_dirt(f.paint, at)
 	if f.lines:
 		buddy.draw_art(f.lines, at)
 

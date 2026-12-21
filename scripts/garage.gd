@@ -184,7 +184,8 @@ var _holiday_banner: PanelContainer
 var _holiday_title: Label
 var _holiday_text: Label
 ## The banner's colour for each holiday.
-const HOLIDAY_COLORS := {winter = Color("2f6b4a"), halloween = Color("8a4a1c"), fourth = Color("2c4a8a")}
+const HOLIDAY_COLORS := {winter = Color("2f6b4a"), halloween = Color("8a4a1c"), fourth = Color("2c4a8a"),
+		valentine = Color("a8344e"), stpatricks = Color("2a7a44"), thanksgiving = Color("9a5a1e"), birthday = Color("6a3a9a")}
 
 
 func _init() -> void:
@@ -249,7 +250,8 @@ func _refresh_now() -> void:
 func _process(_delta: float) -> void:
 	if visible and _stale and Time.get_ticks_msec() - _refreshed_ms >= REFRESH_EVERY_MS:
 		_refresh()
-	if visible and (GameState.equipped("paint").color == "rainbow" or _paint_try == "paint_rainbow"):
+	if visible and (Catalog.paint_moves(GameState.equipped("paint").color)
+			or _paint_try != null and Catalog.paint_moves(Catalog.find_any(_paint_try).get("color", ""))):
 		_update_paint_previews()
 
 
@@ -669,7 +671,10 @@ func _build_ui() -> void:
 	tabs.tab_changed.connect(build_tab)
 	tabs.tab_changed.connect(func(index):
 		_back_bar.visible = index != TAB_ROOM
-		_page_title.text = PAGE_TITLES[index])
+		_page_title.text = _page_title_for(index))
+	GameState.name_changed.connect(func(who):
+		if who == "buddy" and tabs.current_tab == TAB_BUDDY:
+			_page_title.text = _page_title_for(TAB_BUDDY))
 
 	var footer := HBoxContainer.new()
 	layout.add_child(footer)
@@ -761,6 +766,12 @@ func _build_room(holder: VBoxContainer) -> void:
 	_room.decorate_requested.connect(func(part: String):
 		decorate.button_pressed = true
 		_scroll_decor_to(part))
+	var gifts := Button.new()
+	gifts.text = "Gift shop"
+	gifts.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	gifts.tooltip_text = "Spend Road Cash ($1 a mile) on pennants for the beam and special paints from the trips you've driven"
+	gifts.pressed.connect(go_to_place.bind("shop"))
+	row.add_child(gifts)
 	var share := Button.new()
 	share.text = "Share my garage"
 	share.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -908,11 +919,18 @@ static func garage_picture() -> GarageRoom:
 	return room
 
 
+## A page's title: the mirror's says whose look it is once your buddy has a name.
+func _page_title_for(index: int) -> String:
+	if index == TAB_BUDDY and GameState.buddy_name:
+		return "%s's look" % GameState.buddy_name
+	return PAGE_TITLES[index]
+
+
 ## Shows one of the Garage's pages by name (the garage room's hotspots).
 func go_to_place(place: String) -> void:
 	var to := {trip = [TAB_TRIP, 0], plan = [TAB_TRIP, 2], buddy = [TAB_BUDDY, 0], outfits = [TAB_OUTFITS, 0],
 			vehicles = [TAB_VEHICLES, 0], paint = [TAB_VEHICLES, 1], collection = [TAB_COLLECTION, 0],
-			photos = [TAB_COLLECTION, 3], awards = [TAB_AWARDS, 0], stats = [TAB_STATS, 0],
+			photos = [TAB_COLLECTION, 3], shop = [TAB_COLLECTION, SHOP_PAGE], letters = [TAB_COLLECTION, LETTERS_PAGE], wildlife = [TAB_COLLECTION, GUIDE_PAGE], bingo = [TAB_COLLECTION, BINGO_PAGE], guestbook = [TAB_COLLECTION, GUESTBOOK_PAGE], trinkets = [TAB_COLLECTION, TRINKETS_PAGE], stubs = [TAB_COLLECTION, STUBS_PAGE], clouds = [TAB_COLLECTION, CLOUDS_PAGE], kites = [TAB_COLLECTION, KITES_PAGE], shells = [TAB_COLLECTION, SHELLS_PAGE], awards = [TAB_AWARDS, 0], stats = [TAB_STATS, 0],
 			settings = [TAB_SETTINGS, 0]}
 	if place == "review":
 		# The year just gone, to look back on.
@@ -1473,6 +1491,12 @@ func _build_buddy_tab(tabs: Container) -> void:
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	note.custom_minimum_size.x = 32 * 4 + 16
 	left.add_child(note)
+	left.add_child(_dim_label("Name"))
+	left.add_child(_name_box("Your buddy", "What your buddy's called: on the postcards, the tray and in what they say",
+			func(): return GameState.buddy_name, GameState.set_buddy_name))
+	left.add_child(_dim_label("They call you"))
+	left.add_child(_name_box("You", "What your buddy calls you when they say hello",
+			func(): return GameState.your_name, GameState.set_your_name))
 	var shuffle := Button.new()
 	shuffle.text = "Surprise me"
 	shuffle.tooltip_text = "A random skin, hair and face (your outfit stays)"
@@ -1512,6 +1536,30 @@ func _build_buddy_tab(tabs: Container) -> void:
 		for id in Look.PARTS[part]:
 			flow.add_child(_look_tile(part, id, Look.PARTS[part][id]))
 	pages[6].add_child(_dim_label("Beards are the hair colour."))
+
+
+## A box to type a name in: shows `current`'s answer, and passes what's
+## typed to `apply` on Enter or on clicking away. Esc puts it back.
+func _name_box(placeholder: String, tip: String, current: Callable, apply: Callable) -> LineEdit:
+	var box := LineEdit.new()
+	box.placeholder_text = placeholder
+	box.tooltip_text = tip
+	box.max_length = GameState.NAME_LENGTH
+	box.custom_minimum_size.x = 144
+	box.text = current.call()
+	box.text_submitted.connect(func(text: String):
+		apply.call(text)
+		box.release_focus())
+	box.focus_exited.connect(func(): apply.call(box.text))
+	box.gui_input.connect(func(event: InputEvent):
+		if event.is_action_pressed("ui_cancel"):
+			box.text = current.call()
+			box.release_focus()
+			box.accept_event())
+	GameState.name_changed.connect(func(_who):
+		if not box.has_focus():
+			box.text = current.call())
+	return box
 
 
 func _look_flow(page: VBoxContainer) -> HFlowContainer:
@@ -1655,10 +1703,18 @@ func _add_companions(list: Container) -> void:
 		words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		words.alignment = BoxContainer.ALIGNMENT_CENTER
 		row.add_child(words)
+		var title := HBoxContainer.new()
+		title.add_theme_constant_override("separation", 10)
+		words.add_child(title)
 		var name := Label.new()
 		name.text = item.name
 		name.add_theme_font_override("font", UiTheme.FONT_BOLD)
-		words.add_child(name)
+		title.add_child(name)
+		var naming: LineEdit = null
+		if item.kind != "":
+			naming = _name_box("Name it", "Give your %s a name" % item.name.to_lower(),
+					func(): return GameState.pet_names.get(item.id, ""), func(text: String): GameState.set_pet_name(item.id, text))
+			title.add_child(naming)
 		var about := _dim_label(item.get("desc", "Ride on your own."))
 		about.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		words.add_child(about)
@@ -1675,7 +1731,8 @@ func _add_companions(list: Container) -> void:
 		button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		button.pressed.connect(GameState.equip.bind("pet", item.id))
 		row.add_child(button)
-		rows.append({item = item, button = button, about = about, picture = picture, friends = friends, meter = meter})
+		rows.append({item = item, button = button, about = about, picture = picture, friends = friends, meter = meter,
+				naming = naming})
 	var refresh := func():
 		for row in rows:
 			var owned := GameState.owns(row.item.id)
@@ -1691,6 +1748,8 @@ func _add_companions(list: Container) -> void:
 			row.picture.level = level
 			row.picture.queue_redraw()
 			row.friends.visible = owned and row.item.kind != ""
+			if row.naming:
+				row.naming.visible = owned
 			row.meter.visible = row.friends.visible
 			row.meter.value = Companion.level_progress(together)
 			var miles := together / Route.FEET_PER_MILE
@@ -1709,14 +1768,17 @@ func _add_companions(list: Container) -> void:
 
 
 ## Items grouped by where they come from: [title, items], first what you
-## start with and achievement rewards, then each trip's, in trip order.
-## Groups with nothing in them are left out.
+## start with and achievement rewards, then each trip's, in trip order, then
+## the gift shops'. Groups with nothing in them are left out.
 static func _groups(items: Array) -> Array:
 	var groups := [["To start with, and awards", []]]
 	for trip in Route.TRIPS:
 		groups.append([trip.name, []])
+	groups.append([GIFT_SHOPS, []])
 	for item in items:
 		var index := 0
+		if not GiftShop.for_paint(item.id).is_empty():
+			index = groups.size() - 1
 		var stop := Route.stop_for(item.id)
 		if not stop.is_empty():
 			var trip_id: String = Route.trip_of(stop).id
@@ -2126,7 +2188,11 @@ static func filter_options() -> Array:
 	var options := ["Everything", "Unlocked", "Still locked", "To start with, and awards"]
 	for trip in Route.TRIPS:
 		options.append(trip.name)
+	options.append(GIFT_SHOPS)
 	return options
+
+
+const GIFT_SHOPS := "Gift shops"
 
 
 ## Whether `item` passes a filter: `text` (lower case) found in its name,
@@ -2134,6 +2200,9 @@ static func filter_options() -> Array:
 static func filter_match(item: Dictionary, text: String, show_index: int) -> bool:
 	var stop := Route.stop_for(item.id)
 	var trip_name: String = "" if stop.is_empty() else Route.trip_of(stop).name
+	var sold := GiftShop.for_paint(item.id)
+	if not sold.is_empty():
+		trip_name = Route.find_trip(sold.trip).name
 	match show_index:
 		1:
 			if not GameState.owns(item.id):
@@ -2142,10 +2211,13 @@ static func filter_match(item: Dictionary, text: String, show_index: int) -> boo
 			if GameState.owns(item.id):
 				return false
 		3:
-			if not stop.is_empty():
+			if not stop.is_empty() or not sold.is_empty():
 				return false
 		_:
-			if show_index >= 4 and trip_name != Route.TRIPS[show_index - 4].name:
+			if show_index == 4 + Route.TRIPS.size():
+				if sold.is_empty():
+					return false
+			elif show_index >= 4 and (trip_name != Route.TRIPS[show_index - 4].name or not sold.is_empty()):
 				return false
 	if text.is_empty():
 		return true
@@ -2257,7 +2329,7 @@ func _refresh_choices(hovered_slot := "", hovered := {}) -> void:
 		choice.button.modulate.a = 1.0 if owned else 0.4
 		choice.button.tooltip_text = "%s · %s" % [item.name, _status_text(item)]
 		if choice.slot == "paint":
-			var color := UiTheme.BACKGROUND if item.color == "rainbow" else Color(item.color)
+			var color := UiTheme.BACKGROUND if item.color == "rainbow" else Catalog.paint_swatch(item.color)
 			var box := UiTheme._box(color, 4 if equipped else 2, 8)
 			box.border_color = UiTheme.GOLD if equipped else UiTheme.OUTLINE
 			choice.button.begin_bulk_theme_override()
@@ -2277,10 +2349,21 @@ func _refresh_choices(hovered_slot := "", hovered := {}) -> void:
 		_choice_label.text = "%s · %s" % [hovered.name, "Equipped" if on else _status_text(hovered)]
 
 
+## The Collection tab's pages, in sections (indices into its pages).
+const COLLECTION_SECTIONS := [
+	["Road trip", [0, 1, 8, 12, 9]],
+	["Nature", [10, 5, 15, 17, 6]],
+	["Keepsakes", [3, 2, 13, 14, 16]],
+	["Shops & games", [7, 4, 11]],
+]
+
+
 ## An album of the postcards from the trip's big stops.
 func _build_postcards_tab(tab: VBoxContainer) -> void:
-	var pages := _sub_pages(tab, ["Postcards", "Road signs", "Souvenirs", "Photos", "Diner menu"],
-			[_build_road_signs, _build_souvenirs, _build_photos, _build_menu_page])
+	var pages := _sub_pages(tab, ["Postcards", "Road signs", "Souvenirs", "Photos", "Diner menu", "Fish log", "Night sky",
+			"Gift shop", "Plates", "Letters", "Field guide", "Road bingo", "Guestbook", "Knick-knacks", "Ticket stubs", "Cloud spotting", "Kites", "Shell box"], [_build_road_signs,
+			_build_souvenirs, _build_photos, _build_menu_page, _build_fish_page, _build_sky_page, _build_shop_page,
+			_build_plates_page, _build_letters_page, _build_field_guide_page, _build_bingo_page, _build_guestbook_page, _build_trinkets_page, _build_stubs_page, _build_clouds_page, _build_kites_page, _build_shells_page], COLLECTION_SECTIONS)
 	var list: VBoxContainer = pages[0]
 	var top := HBoxContainer.new()
 	top.add_theme_constant_override("separation", 10)
@@ -2343,6 +2426,325 @@ func _build_menu_page(page: VBoxContainer) -> void:
 	page.add_child(board)
 	page.visibility_changed.connect(board.queue_redraw)
 	GameState.dish_eaten.connect(func(_d, _f): board.queue_redraw())
+
+
+## The Fish log page of the Collection tab: every kind of fish there is to catch.
+func _build_fish_page(page: VBoxContainer) -> void:
+	var note := _dim_label("Right-click your buddy and pick Go fishing to cast a line into the water by the road. "
+			+ "When the bobber goes under, click your buddy quickly to hook the fish. Each place has its own fish, "
+			+ "and the rare ones (starred) don't bite often. Hover over one to read about it.")
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	page.add_child(note)
+	var board := FishLog.new()
+	board.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	page.add_child(board)
+
+
+## The Night sky page of the Collection tab: meteor showers, full moons and
+## the northern lights seen, and the wishes made on shooting stars.
+func _build_sky_page(page: VBoxContainer) -> void:
+	var note := _dim_label(("On clear nights a shooting star crosses the sky over your buddy now and then: click it to "
+			+ "make a wish, and your next %d keys go twice as far. During a meteor shower there are many more, and "
+			+ "a wish then logs the shower. Full moons and the northern lights are logged when you're out on a clear night.")
+			% NightSky.WISH_KEYS)
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	page.add_child(note)
+	var chart := SkyLog.new()
+	chart.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	page.add_child(chart)
+
+
+## The Letters page of the Collection tab: the letters your buddy wrote
+## while you were away, newest first. Opening it reads them (the mailbox
+## flag goes down).
+const LETTERS_PAGE := 9
+var _letters_list: VBoxContainer
+
+
+func _build_letters_page(page: VBoxContainer) -> void:
+	var note := _dim_label(("When you've been away a while (%d hours or more), %s writes you a letter about what "
+			+ "they got up to at the stop they're at, and leaves it in the mailbox in the garage (its flag goes up). "
+			+ "Every letter is kept here, newest first.") % [Letters.AWAY_HOURS, GameState.buddy_called("your buddy")])
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	page.add_child(note)
+	_letters_list = VBoxContainer.new()
+	_letters_list.add_theme_constant_override("separation", 14)
+	page.add_child(_letters_list)
+	page.visibility_changed.connect(func():
+		if page.is_visible_in_tree():
+			_fill_letters()
+			GameState.read_letters())
+	GameState.letter_arrived.connect(func(_letter): if page.is_visible_in_tree(): _fill_letters())
+	_fill_letters()
+
+
+func _fill_letters() -> void:
+	for child in _letters_list.get_children():
+		child.queue_free()
+	if GameState.letters.is_empty():
+		_letters_list.add_child(_dim_label("No letters yet. Come back after a break and there'll be one waiting."))
+		return
+	for i in range(GameState.letters.size() - 1, -1, -1):
+		var letter: Dictionary = GameState.letters[i]
+		var paper := PanelContainer.new()
+		var style := StyleBoxFlat.new()
+		style.bg_color = Color("f6efdc")
+		style.border_color = Color("c9b48a")
+		style.set_border_width_all(1)
+		style.set_content_margin_all(18)
+		style.shadow_color = Color(0, 0, 0, 0.35)
+		style.shadow_size = 4
+		style.shadow_offset = Vector2(2, 3)
+		paper.add_theme_stylebox_override("panel", style)
+		paper.custom_minimum_size.x = 560
+		paper.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		_letters_list.add_child(paper)
+		var words := VBoxContainer.new()
+		words.add_theme_constant_override("separation", 8)
+		paper.add_child(words)
+		var head := Label.new()
+		head.text = "%s · %s%s" % [Fmt.date_text(letter.day), letter.place, "  · NEW" if not letter.read else ""]
+		head.add_theme_color_override("font_color", Color("8a3328"))
+		head.add_theme_font_override("font", UiTheme.FONT_BOLD)
+		head.add_theme_font_size_override("font_size", 14)
+		words.add_child(head)
+		var text := Label.new()
+		text.text = letter.text
+		text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		text.custom_minimum_size.x = 520
+		text.add_theme_color_override("font_color", Color("3a2a20"))
+		text.add_theme_font_size_override("font_size", 16)
+		words.add_child(text)
+
+
+## The Field guide page of the Collection tab: the animals seen by the road.
+const GUIDE_PAGE := 10
+
+
+func _build_field_guide_page(page: VBoxContainer) -> void:
+	var note := _dim_label("Keep an eye on the roadside: now and then an animal turns up, different ones in different "
+			+ "places, and a few only come out after dark. One you haven't seen yet has a twinkle over it: click it "
+			+ "before it's gone by to put it in the field guide. The starred ones are rare, and there are two legends "
+			+ "of the road that hardly anybody sees. Hover over one to read about it.")
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	page.add_child(note)
+	var guide := FieldGuide.new()
+	guide.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	page.add_child(guide)
+
+
+## The Guestbook page of the Collection tab: the hitchhikers you've given a lift.
+const GUESTBOOK_PAGE := 12
+
+
+func _build_guestbook_page(page: VBoxContainer) -> void:
+	var note := _dim_label("Now and then someone stands by the road with their thumb out. Click them to give them a "
+			+ "lift: they ride on the back to the next stop, chatting on the way, and leave you bonus feet and a line "
+			+ "in the Guestbook. Different people hitch in different places, and one only comes out after dark.")
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	page.add_child(note)
+	var book := Guestbook.new()
+	book.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	page.add_child(book)
+
+
+## The Shell box page of the Collection tab: the shells found beachcombing.
+const SHELLS_PAGE := 17
+
+
+func _build_shells_page(page: VBoxContainer) -> void:
+	var note := _dim_label("On the coasts and the Great Lakes, shells wash up along the road by day. Click one to pick it "
+			+ "up: every kind you find goes in this box. Each coast has its own, and some are rare.")
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	page.add_child(note)
+	var box := ShellBox.new()
+	box.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	page.add_child(box)
+
+
+## The Kites page of the Collection tab: the kites you have, to pick one to fly.
+const KITES_PAGE := 16
+
+
+func _build_kites_page(page: VBoxContainer) -> void:
+	var note := _dim_label("When the wind's up by day, your buddy flies a kite behind the ride: click it to loop the loop. "
+			+ "Now and then a kite comes loose and blows by on a broken string: click it to catch it, and it's yours. "
+			+ "Click a kite here to fly it.")
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	page.add_child(note)
+	var shed := KiteShed.new()
+	shed.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	page.add_child(shed)
+
+
+## The Cloud spotting page of the Collection tab: shapes seen in the clouds.
+const CLOUDS_PAGE := 15
+
+
+func _build_clouds_page(page: VBoxContainer) -> void:
+	var note := _dim_label("On fair days clouds drift over the road, and now and then one looks like something. Click "
+			+ "it before it drifts away to spot it: every shape you find goes in this log.")
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	page.add_child(note)
+	var log_page := CloudLog.new()
+	log_page.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	page.add_child(log_page)
+
+
+## The Ticket stubs page of the Collection tab: the films seen at drive-ins.
+const STUBS_PAGE := 14
+
+
+func _build_stubs_page(page: VBoxContainer) -> void:
+	var note := _dim_label("After dark you'll sometimes pass a drive-in by the road, its marquee lit up. Click it to buy a "
+			+ "ticket for %d Road Cash and watch the film on a screen in the sky; your buddy brings the popcorn and gives "
+			% DriveIn.TICKET_CASH + "it a review after. Every film you see leaves a ticket stub here.")
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	page.add_child(note)
+	var board := TicketStubs.new()
+	board.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	board.mouse_filter = Control.MOUSE_FILTER_STOP
+	board.tooltip_text = " "
+	page.add_child(board)
+
+
+## The Knick-knacks page of the Collection tab: what you've bought at yard sales.
+const TRINKETS_PAGE := 13
+
+
+func _build_trinkets_page(page: VBoxContainer) -> void:
+	var note := _dim_label("By day you'll sometimes pass a yard sale by the road. Click the table to have a rummage: "
+			+ "there's always one knick-knack you haven't got, for a few Road Cash. Everything you buy goes in this cabinet.")
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	page.add_child(note)
+	var cabinet := KnickKnacks.new()
+	cabinet.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	cabinet.mouse_filter = Control.MOUSE_FILTER_STOP
+	cabinet.tooltip_text = " "
+	page.add_child(cabinet)
+
+
+## The Road bingo page of the Collection tab: today's card.
+const BINGO_PAGE := 11
+
+
+func _build_bingo_page(page: VBoxContainer) -> void:
+	var note := _dim_label(("Every day there's a new bingo card of things to spot on the road ahead and things to do. "
+			+ "Squares mark themselves as you go: a windmill going by, a red car, a plate, an animal, a stop reached. "
+			+ "Get five in a row (across, down or corner to corner) for a BINGO, worth %s keys' worth of feet, and "
+			+ "mark the whole card for a blackout, worth %s more. Cars and plates are only on the card with Traffic on.")
+			% [Fmt.with_commas(Bingo.LINE_KEYS), Fmt.with_commas(Bingo.BLACKOUT_KEYS)])
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	page.add_child(note)
+	var card := BingoCard.new()
+	card.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	page.add_child(card)
+
+
+## The Plates page of the Collection tab: the licence plates you've spotted.
+func _build_plates_page(page: VBoxContainer) -> void:
+	var note := _dim_label("Now and then a car coming the other way has a plate you can make out. If it's one you "
+			+ "haven't got, it glints: click the car before it's gone to spot it, and it goes up on the board. Most are "
+			+ "from where you're driving or along the trip; Alaska and Hawaii plates are rare a long way from home. "
+			+ "Hover over a plate to read about it. (Turn on Traffic in Settings to see the cars.)")
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	page.add_child(note)
+	var board := PlateBoard.new()
+	board.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	page.add_child(board)
+
+
+## The Gift shop page of the Collection tab: each trip's shop, open once you've
+## driven that trip, selling a pennant for the garage's beam and a paint with
+## a special finish, for Road Cash.
+const SHOP_PAGE := 7
+var _shop_cash: Label
+var _shop_rows := []  # {item, swatch, button, note}
+
+
+func _build_shop_page(page: VBoxContainer) -> void:
+	var note := _dim_label("Every mile your buddy drives earns $1 of Road Cash. Each trip has a gift shop, open once "
+			+ "you've driven that trip: buy its felt pennant to hang along the garage's beam, and a paint job with a "
+			+ "special finish you can't get anywhere else. Spending Road Cash never takes away miles.")
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	page.add_child(note)
+	_shop_cash = Label.new()
+	_shop_cash.add_theme_font_override("font", UiTheme.FONT_BOLD)
+	_shop_cash.add_theme_font_size_override("font_size", 20)
+	_shop_cash.add_theme_color_override("font_color", UiTheme.GOLD)
+	page.add_child(_shop_cash)
+	_shop_rows.clear()
+	var items := GiftShop.items()
+	for shop in GiftShop.SHOPS:
+		var trip := Route.find_trip(shop[0])
+		var heading := Label.new()
+		heading.text = "%s gift shop" % trip.name
+		heading.add_theme_font_override("font", UiTheme.FONT_BOLD)
+		page.add_child(heading)
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 10)
+		page.add_child(row)
+		for item in items.filter(func(it): return it.trip == shop[0]):
+			var cell := HBoxContainer.new()
+			cell.add_theme_constant_override("separation", 6)
+			cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			cell.tooltip_text = item.about
+			row.add_child(cell)
+			var swatch := ShopSwatch.new()
+			swatch.item = item
+			swatch.tooltip_text = item.about
+			cell.add_child(swatch)
+			var words := VBoxContainer.new()
+			words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			words.add_theme_constant_override("separation", 2)
+			cell.add_child(words)
+			var name := Label.new()
+			name.text = "Pennant" if item.kind == "pennant" else "%s paint" % item.name
+			words.add_child(name)
+			var line := HBoxContainer.new()
+			line.add_theme_constant_override("separation", 6)
+			words.add_child(line)
+			var button := Button.new()
+			button.text = "Buy $%d" % item.price
+			button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			button.pressed.connect(func():
+				if GameState.buy_gift(item.id):
+					Sfx.play("coin"))
+			line.add_child(button)
+			var status := _dim_label("")
+			status.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			line.add_child(status)
+			_shop_rows.append({item = item, swatch = swatch, button = button, note = status})
+	page.visibility_changed.connect(_update_shop)
+	GameState.gift_bought.connect(func(_item): _update_shop())
+	GameState.feet_changed.connect(func():
+		if page.is_visible_in_tree():
+			_update_shop())
+	_update_shop()
+
+
+func _update_shop() -> void:
+	if _shop_cash == null:
+		return
+	var cash := "Road Cash: $%d" % GameState.road_cash
+	if _shop_cash.text != cash:
+		_shop_cash.text = cash
+	for row in _shop_rows:
+		var why := GameState.cant_buy(row.item.id)
+		var bought: bool = GameState.gifts.has(row.item.id)
+		var open := GameState.shop_open(row.item.trip)
+		row.button.visible = not bought and open
+		row.button.disabled = why != ""
+		var said := ""
+		if bought:
+			said = "Bought ✓" if row.item.kind == "paint" else "Hanging in the garage ✓"
+		elif not open or why != "":
+			said = why
+		if row.note.text != said:
+			row.note.text = said
+		if row.swatch.dim == open:
+			row.swatch.dim = not open
+			row.swatch.queue_redraw()
 
 
 ## The photos you've taken on the road, taped into a scrapbook by trip.
@@ -2688,10 +3090,16 @@ func _open_postcard(stop: Dictionary) -> void:
 func _postcard_message(stop: Dictionary) -> String:
 	var trip := Route.trip_of(stop)
 	if Route.feet_at(stop) == 0:
-		return "Dear you, we're off! %s starts right here. %s." % [trip.name, stop.get("sight", "What a view")]
+		return "Dear %s, we're off! %s starts right here. %s." % [_dear(), trip.name, stop.get("sight", "What a view")]
 	if Route.is_trip_end(stop):
-		return "Dear you, we made it all the way along %s! %s. Love, your buddy" % [trip.name, stop.get("sight", "")]
-	return "Dear you, greetings from %s! %s. Wish you were here. Love, your buddy" % [stop.name, stop.get("sight", "")]
+		return "Dear %s, we made it all the way along %s! %s. Love, %s" % [_dear(), trip.name, stop.get("sight", ""),
+				GameState.buddy_called()]
+	return "Dear %s, greetings from %s! %s. Wish you were here. Love, %s" % [_dear(), stop.name, stop.get("sight", ""),
+			GameState.buddy_called()]
+
+
+static func _dear() -> String:
+	return GameState.your_name if GameState.your_name else "you"
 
 
 ## The years there's anything to look back on, newest first (always this one).
@@ -3402,6 +3810,15 @@ const SETTING_GROUPS := [
 		["challenges", "Typing challenges now and then (win one and your next keys count double)"],
 		["traffic", "Traffic, hitchhikers and farm stands along the road"],
 		["weather", "Weather on the road (rain, snow in winter, desert heat)"],
+		["mishaps", "Mishaps now and then (a flat tire, an empty tank) that your typing fixes, with a bonus"],
+	]],
+	["Little things along the way", [
+		["sky_show", "Clouds to spot, rainbows and banner planes in the sky"],
+		["kites", "Kites on breezy days, and stray kites to catch"],
+		["beachcombing", "Shells to pick up along the coasts"],
+		["fireflies", "Fireflies to catch on summer nights"],
+		["stands", "Yard sales and car washes by day, drive-in movies at night (and road dirt)"],
+		["road_games", "Road games: I Spy, and a quiz at state lines"],
 	]],
 	["Cards, signs and maps", [
 		["stop_card", "Show a card by the buddy at each stop (postcard, unlocks, the road ahead)"],
@@ -3409,14 +3826,15 @@ const SETTING_GROUPS := [
 		["terrain_map", "Terrain map: the land from above, with its forests, deserts, mountains and water"],
 	]],
 	["Your buddy", [
-		["chatty", "Chat now and then (it still talks about stops and rewards)"],
+		["chatty", "Chat now and then, and point things out (it still talks about stops and rewards)"],
 		["garage_at_start", "Open the Garage when Desktop Buddy starts"],
 		["autostart", ""],
 	]],
 ]
 ## What "Put these back" resets: everything on the first Settings page.
 const SETTINGS_RESET := ["muted", "engine_sounds", "volume", "paused", "roadside", "challenges", "traffic", "weather",
-		"stop_card", "town_signs", "terrain_map", "chatty", "garage_at_start"]
+		"stop_card", "town_signs", "terrain_map", "chatty", "garage_at_start", "mishaps", "sky_show", "kites",
+		"beachcombing", "fireflies", "stands", "road_games"]
 
 
 func _setting_box(list: VBoxContainer, key: String, text: String) -> void:
@@ -3555,7 +3973,12 @@ func _add_tab(tabs: TabContainer, tab_name: String) -> VBoxContainer:
 ## the first is shown. Each page's button is in its "button" meta.
 ## `builders` fill pages after the first (builders[0] for page 1, and so on)
 ## the first time they're shown, so a tab opens without waiting for them.
-func _sub_pages(list: VBoxContainer, names: Array, builders := []) -> Array:
+func _sub_pages(list: VBoxContainer, names: Array, builders := [], sections := []) -> Array:
+	var section_bar: HFlowContainer = null
+	if not sections.is_empty():
+		section_bar = HFlowContainer.new()
+		section_bar.add_theme_constant_override("h_separation", 6)
+		list.add_child(section_bar)
 	var bar := HFlowContainer.new()
 	bar.add_theme_constant_override("h_separation", 6)
 	bar.add_theme_constant_override("v_separation", 6)
@@ -3590,7 +4013,50 @@ func _sub_pages(list: VBoxContainer, names: Array, builders := []) -> Array:
 					scroll.scroll_vertical = 0)
 	pages[0].get_meta("button").set_pressed_no_signal(true)
 	_page_sets_all.append(pages)
+	if section_bar:
+		_add_sections(section_bar, bar, pages, sections)
 	return pages
+
+
+## Groups a row of pages into sections (`sections`: [name, [page indices]]):
+## a row of section buttons over the pages' buttons, which shows only the
+## open section's. Opening a page any other way opens its section too.
+func _add_sections(section_bar: HFlowContainer, bar: HFlowContainer, pages: Array, sections: Array) -> void:
+	var group := ButtonGroup.new()
+	var section_buttons := []
+	# The pages' buttons in section order.
+	var order := 0
+	for section in sections:
+		for i in section[1]:
+			bar.move_child(pages[i].get_meta("button"), order)
+			order += 1
+	var show_section := func(s: int) -> void:
+		for i in pages.size():
+			pages[i].get_meta("button").visible = i in sections[s][1]
+		for n in section_buttons.size():
+			section_buttons[n].set_pressed_no_signal(n == s)
+	for s in sections.size():
+		var button := Button.new()
+		button.text = sections[s][0]
+		button.toggle_mode = true
+		button.button_group = group
+		button.theme_type_variation = "PageButton"
+		button.add_theme_font_override("font", UiTheme.FONT_BOLD)
+		button.add_theme_font_size_override("font_size", 16)
+		button.custom_minimum_size.x = 130
+		section_bar.add_child(button)
+		section_buttons.append(button)
+		button.pressed.connect(func():
+			show_section.call(s)
+			var first: Button = pages[sections[s][1][0]].get_meta("button")
+			if not first.button_pressed:
+				first.button_pressed = true)
+	for s in sections.size():
+		for i in sections[s][1]:
+			pages[i].get_meta("button").toggled.connect(func(on: bool):
+				if on:
+					show_section.call(s))
+	show_section.call(0)
 
 
 static func _palette_key() -> String:
@@ -3751,7 +4217,7 @@ func _update_paint_previews() -> void:
 	var color := GameState.paint_color(time)
 	if _paint_try != null:
 		var hex: String = Catalog.find_any(_paint_try).color
-		color = Color.from_hsv(fmod(time * 0.15, 1.0), 0.65, 0.95) if hex == "rainbow" else Color(hex)
+		color = Catalog.paint_now(hex, time, Scenery.darkness(Scenery.hour()))
 	for paint in _paint_previews:
 		paint.set_shader_parameter("tint", color)
 

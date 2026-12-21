@@ -37,6 +37,8 @@ const TROPHIES := Rect2(110, 78, 138, 92)
 const MIRROR := Rect2(714, 76, 66, 98)
 const HOOKS := Rect2(788, 78, 52, 92)
 const PHOTOS := Rect2(848, 78, 100, 92)
+## The mailbox on its post on the floor, left of the spot (letters from your buddy).
+const MAILBOX := Rect2(96, 476, 46, 78)
 const FRAME := Rect2(256, 72, 448, 300)
 const MAP := Rect2(268, 108, 424, 236)
 ## The workbench under the map, and what's on it.
@@ -184,6 +186,8 @@ func _ready() -> void:
 	GameState.achievement_unlocked.connect(func(_a): _redraw())
 	GameState.photo_taken.connect(func(_p): _redraw())
 	GameState.decor_changed.connect(_redraw)
+	GameState.letter_arrived.connect(func(_letter): _redraw())
+	GameState.letters_read.connect(_redraw)
 	resized.connect(_place_reflection)
 	resized.connect(_place_walker)
 	# The windows and lamps follow the clock.
@@ -638,7 +642,20 @@ static func hotspots() -> Array:
 		["paint", PAINT, "paint", "Paint cans: paint colours, decals and engine upgrades"],
 		["picture", PICTURE, "picture", "A picture frame: put a postcard or a photo in it with Decorate"],
 		["radio", RADIO, "radio", "Radio: tunes for the road while you're in the Garage"],
+		["mailbox", MAILBOX, "letters", mailbox_tip()],
 	]
+
+
+## The mailbox's tooltip: whether there's a letter in it.
+static func mailbox_tip() -> String:
+	var unread := GameState.unread_letters()
+	if unread > 0:
+		return "Mailbox: %s from %s! Click to read it." % ["a letter" if unread == 1 else "%d letters" % unread,
+				GameState.buddy_called("your buddy")]
+	if GameState.letters.is_empty():
+		return "Mailbox: your buddy writes you a letter when you've been away a while (%d hours or more)" % Letters.AWAY_HOURS
+	return "Mailbox: the letters from %s (%d). Click to read them again." % [GameState.buddy_called("your buddy"),
+			GameState.letters.size()]
 
 
 # --- Mouse --------------------------------------------------------------------
@@ -663,6 +680,11 @@ func hit(at: Vector2) -> Dictionary:
 			if place[1].grow(2).has_point(at):
 				return {kind = "postcard", stop = place[0]}
 		return {}
+	for place in pennant_places():
+		if place[1].has_point(at):
+			var trip := Route.find_trip(place[0])
+			return {kind = "pennant", place = "shop", trip = trip, tip = "A %s pennant from its gift shop.\n" % trip.name
+					+ "Click for the Gift shop (Road Cash: $%d)." % GameState.road_cash}
 	for spot in hotspots():
 		if spot[1].has_point(at):
 			return {kind = spot[0], place = spot[2], tip = spot[3]}
@@ -858,6 +880,8 @@ static func _same(a: Dictionary, b: Dictionary) -> bool:
 			return a.souvenir.id == b.souvenir.id
 		"postcard":
 			return a.stop.id == b.stop.id
+		"pennant":
+			return a.trip.id == b.trip.id
 		"choice":
 			return a.item.id == b.item.id
 		"turn":
@@ -1126,6 +1150,7 @@ func _draw() -> void:
 	_draw_top()
 	if _pixel:
 		_blit("front", Vector2.ZERO)
+	_draw_pennants()
 	_draw_life()
 	_draw_light(hour)
 	_draw_night(hour)
@@ -1714,6 +1739,7 @@ func _draw_hotspots() -> void:
 	_draw_paint()
 	_draw_picture()
 	_draw_radio()
+	_draw_mailbox()
 	for spot in hotspots():
 		var rect: Rect2 = spot[1]
 		if _hover.get("kind") == spot[0]:
@@ -1728,12 +1754,54 @@ func _draw_labels() -> void:
 	if _hover.get("kind") == "decor":
 		draw_rect(_snap(_hover.rect), UiTheme.GOLD, false, 2.5)
 	for each in [[CALENDAR, "Stats"], [TROPHIES, "Awards"], [MIRROR, "Look"], [HOOKS, "Outfits"],
-			[PHOTOS, "Photos"]]:
+			[PHOTOS, "Photos"], [MAILBOX, "Mail"]]:
 		_text(Vector2(each[0].get_center().x, each[0].end.y + 13), each[1], 12, LABEL)
 	_text(Vector2(TOOLBOX.get_center().x, BENCH.end.y + 14), "Settings", 11, LABEL)
 	_text(Vector2(CLIPBOARD.get_center().x + 6, BENCH.end.y + 14), "Plan", 11, LABEL)
 	_text(Vector2(PAINT.get_center().x, BENCH.end.y + 14), "Paint", 11, LABEL)
 	_text(Vector2(RADIO.get_center().x, BENCH.end.y + 14), "Radio", 11, LABEL)
+
+
+## A rural mailbox on a post, its red flag up while there's a letter in it.
+func _draw_mailbox() -> void:
+	var r := MAILBOX
+	var ink := Color("2a1d36")
+	var post := Rect2(r.get_center().x - 4, r.position.y + 26, 8, r.size.y - 26)
+	draw_rect(post.grow(1.5), ink)
+	draw_rect(post, Color("8a5a36"))
+	draw_rect(Rect2(post.position, Vector2(3, post.size.y)), Color("a8754a"))
+	draw_rect(Rect2(r.get_center().x - 10, r.end.y - 3, 20, 3), Color(0, 0, 0, 0.25))  # its shadow
+	# The box: a long body with a rounded top, seen from the side, door on the left.
+	var box := Rect2(r.position.x + 2, r.position.y + 10, r.size.x - 4, 18)
+	draw_rect(box.grow(1.5), ink)
+	draw_circle(Vector2(box.get_center().x, box.position.y + 2), box.size.x / 2.0 + 1.5, ink, true, -1.0, true)
+	draw_rect(Rect2(box.position.x - 1.5, box.position.y + 2, box.size.x + 3, box.size.y), ink)
+	var metal := Color("9aa0ac")
+	draw_rect(box, metal)
+	draw_circle(Vector2(box.get_center().x, box.position.y + 2), box.size.x / 2.0, metal, true, -1.0, true)
+	draw_rect(Rect2(box.position.x, box.position.y + 2, box.size.x, box.size.y - 2), metal)
+	draw_rect(Rect2(box.position.x, box.position.y + 4, box.size.x, 2), Color("c4c9d2"))
+	draw_rect(Rect2(box.position.x, box.end.y - 3, box.size.x, 3), Color("7a808c"))
+	draw_line(Vector2(box.position.x + 3, box.position.y - 4), Vector2(box.position.x + 3, box.end.y), ink, 1.0)
+	var unread := GameState.unread_letters() > 0
+	if unread:
+		# A letter sticking out of the door.
+		draw_rect(Rect2(box.position.x - 7, box.position.y + 6, 9, 6), ink)
+		draw_rect(Rect2(box.position.x - 6, box.position.y + 7, 8, 4), Color("f4ecd8"))
+		draw_line(Vector2(box.position.x - 6, box.position.y + 7), Vector2(box.position.x - 2, box.position.y + 9.5),
+				Color("c89a6a"), 1.0)
+	# The flag on the far side: up with mail in, down without.
+	var pivot := Vector2(box.end.x - 4, box.get_center().y + 2)
+	var arm := Vector2(0, -16) if unread else Vector2(9, 0)
+	var wave := sin(_now() * 3.0) * 0.8 if unread else 0.0
+	draw_line(pivot, pivot + arm, ink, 4.0)
+	draw_line(pivot, pivot + arm, Color("d8382e"), 2.0)
+	var tip := pivot + arm
+	var flag := Rect2(tip + (Vector2(0, 0) if unread else Vector2(-2, -1)), Vector2(7, 5) if unread else Vector2(5, 6))
+	flag.position.x += wave
+	draw_rect(flag.grow(1.0), ink)
+	draw_rect(flag, Color("e84a3a"))
+	draw_circle(pivot, 1.5, ink)
 
 
 ## A little tabletop radio: speaker, dial and knobs, lit when it's on.
@@ -2055,6 +2123,10 @@ func _draw_pet_bed() -> void:
 			Companion.draw_gear(self, kind, "sleep", Companion.level_for(GameState.feet_with(GameState.loadout.pet)), 2.0)
 			draw_set_transform(_offset(), 0.0, Vector2.ONE * _zoom())
 	_blit("petbed_%s_front" % look.id, BED_AT)
+	# A named companion has its name painted on a little sign by the bed.
+	var pet := GameState.equipped("pet")
+	if kind != "" and GameState.pet_names.has(pet.id):
+		_text((BED_AT + Vector2(18, 23)) * ART, GameState.pet_called(pet), 11, LABEL)
 	_draw_food()
 
 
@@ -2406,6 +2478,52 @@ func _draw_top() -> void:
 			draw_rect(rect.grow(4), UiTheme.GOLD, false, 2.0)
 
 
+## The pennants hanging from the beam (bought in the gift shops), spread
+## evenly along it in trip order: [trip id, rect]. They're taken down for the
+## Fourth of July, when the bunting goes up.
+const PENNANT_SIZE := Vector2(22, 34)
+
+
+static func pennant_places() -> Array:
+	if Scenery.holiday(Scenery.date_now()) == "fourth":
+		return []
+	var hung := GameState.pennants_hung()
+	var out := []
+	for i in hung.size():
+		var x := DESIGN.x * (i + 1) / (hung.size() + 1)
+		out.append([hung[i], Rect2(x - PENNANT_SIZE.x / 2.0, TOP + 2.0, PENNANT_SIZE.x, PENNANT_SIZE.y)])
+	return out
+
+
+func _draw_pennants() -> void:
+	var places := pennant_places()
+	if places.is_empty():
+		return
+	# The string they hang from, looping down between them.
+	var pins := [Vector2(6, TOP + 2.0)]
+	for place in places:
+		pins.append(Vector2(place[1].get_center().x, TOP + 2.0))
+	pins.append(Vector2(DESIGN.x - 6, TOP + 2.0))
+	var string := PackedVector2Array()
+	for i in range(1, pins.size()):
+		var from: Vector2 = pins[i - 1]
+		var to: Vector2 = pins[i]
+		var sag := minf(8.0, (to.x - from.x) * 0.06)
+		for k in 9:
+			var f := k / 8.0
+			string.append(from.lerp(to, f) + Vector2(0, sag * sin(PI * f)))
+	draw_polyline(string, Color("d9cfbd"), 1.2)
+	var k := 0
+	for place in places:
+		var rect: Rect2 = place[1]
+		var sway := sin(_now() * 1.1 + k * 1.9) * 1.2
+		GiftShop.draw_hanging(self, place[0], Vector2(rect.get_center().x, rect.position.y), rect.size.x, rect.size.y, sway)
+		draw_circle(Vector2(rect.get_center().x, rect.position.y), 1.6, Color("c9a06a"))
+		if _hover.get("kind") == "pennant" and _hover.trip.id == place[0]:
+			draw_rect(rect.grow(3), UiTheme.GOLD, false, 1.5)
+		k += 1
+
+
 func _postcard_texture(id: String) -> Texture2D:
 	if not _postcard_textures.has(id):
 		var path := "res://art/postcards/%s.png" % id
@@ -2437,9 +2555,9 @@ func _draw_window(r: Rect2, hour: float, holiday: String) -> void:
 		draw_circle(sun, 9.0, Color(1, 0.95, 0.6, 0.3 * (1.0 - dark)))
 		draw_circle(sun, 6.0, Color("fff1a8").lerp(Color("f6a96b"), dark))
 	elif dark >= 0.7 and not first:
-		var moon := r.position + Vector2(r.size.x * 0.3, 14)
-		draw_circle(moon, 6.0, Color("f4efd8"))
-		draw_circle(moon + Vector2(3, -2), 5.0, sky[0])
+		# The moon in its real phase (NightSky).
+		NightSky.draw_moon(self, r.position + Vector2(r.size.x * 0.3, 14), 6.0, NightSky.moon_phase(NightSky.unix_now()),
+				1.0, 1.0, Color(sky[0].lightened(0.12), 0.9))
 	var hills := PackedVector2Array([Vector2(r.position.x, r.end.y)])
 	var x := r.position.x
 	while x <= r.end.x:
@@ -2967,6 +3085,56 @@ func _draw_holiday(holiday: String, hour: float) -> void:
 				draw_colored_polygon(PackedVector2Array([at + Vector2(-9, -2), at + Vector2(9, -2), at + Vector2(0, 14)]),
 						colours[k % colours.size()])
 				k += 1
+		"valentine":
+			var k := 0
+			for at in _garland(TOP + 2.0, 24.0):
+				var c: Color = [Color("e0364e"), Color("f08aa8"), Color("f4f0f0")][k % 3]
+				_draw_heart(at + Vector2(0, 4), 5.0 + (k % 2), c.lerp(Color(0.2, 0.15, 0.3), dark * 0.4))
+				k += 1
+		"stpatricks":
+			var k := 0
+			for at in _garland(TOP + 2.0, 24.0):
+				var c: Color = [Color("2e9a4a"), Color("7ad06a"), Color("e5b030")][k % 3]
+				if k % 3 == 2:
+					draw_circle(at + Vector2(0, 5), 3.5, c)  # a gold coin
+					draw_circle(at + Vector2(0, 5), 2.2, c.lightened(0.3))
+				else:
+					for leaf in 3:
+						var a := -PI / 2.0 + leaf * TAU / 3.0
+						draw_circle(at + Vector2(0, 6) + Vector2(cos(a), sin(a)) * 3.0, 2.8, c.lerp(Color(0.1, 0.2, 0.15), dark * 0.4))
+					draw_line(at + Vector2(0, 7), at + Vector2(1.5, 12), c.darkened(0.3), 1.2)
+				k += 1
+		"thanksgiving":
+			var colours := [Color("c8602a"), Color("8a4a24"), Color("e5a830"), Color("a8342a")]
+			var k := 0
+			for at in _garland(TOP + 2.0, 20.0):
+				draw_colored_polygon(PackedVector2Array([at + Vector2(-8, -2), at + Vector2(8, -2), at + Vector2(0, 13)]),
+						(colours[k % colours.size()] as Color).lerp(Color(0.18, 0.2, 0.32), dark * 0.5))
+				k += 1
+		"birthday":
+			var colours := [Color("e8455a"), Color("f2c230"), Color("4aa8e0"), Color("6ac060"), Color("b06ad8")]
+			var k := 0
+			for at in _garland(TOP + 2.0, 20.0):
+				draw_colored_polygon(PackedVector2Array([at + Vector2(-8, -2), at + Vector2(8, -2), at + Vector2(0, 13)]),
+						colours[k % colours.size()])
+				k += 1
+			# Balloons tied up in both corners, bobbing a little.
+			for corner in [Vector2(14, TOP + 70), Vector2(DESIGN.x - 14, TOP + 70)]:
+				for b in 3:
+					var c: Color = colours[(b + int(corner.x)) % colours.size()]
+					var at: Vector2 = corner + Vector2((b - 1) * 8.0, -26.0 - (b % 2) * 8.0 + sin(_now() * 1.4 + b) * 1.5)
+					draw_line(at + Vector2(0, 7), corner + Vector2(0, 14), Color(0.9, 0.9, 0.95, 0.7), 1.0)
+					draw_circle(at, 6.5, c.darkened(0.25))
+					draw_circle(at, 5.8, c)
+					draw_circle(at + Vector2(-2, -2.5), 1.6, c.lightened(0.45))
+
+
+## A heart with its point at the bottom, `size` across from its middle.
+func _draw_heart(centre: Vector2, size: float, colour: Color) -> void:
+	draw_circle(centre + Vector2(-size * 0.45, -size * 0.2), size * 0.52, colour)
+	draw_circle(centre + Vector2(size * 0.45, -size * 0.2), size * 0.52, colour)
+	draw_colored_polygon(PackedVector2Array([centre + Vector2(-size * 0.95, 0), centre + Vector2(size * 0.95, 0),
+			centre + Vector2(0, size * 1.0)]), colour)
 
 
 ## Where the little Christmas tree stands on the floor by the bench (the

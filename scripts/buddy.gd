@@ -14,7 +14,7 @@ extends Node2D
 ##   Right-click    menu (also on the tray icon)
 
 enum State { ACTIVE, DRAG, ASLEEP }
-enum MenuItem { GARAGE, PAUSE, MUTE, ENGINE, AUTOSTART, QUIT, PHOTO, PRACTICE }
+enum MenuItem { GARAGE, PAUSE, MUTE, ENGINE, AUTOSTART, QUIT, PHOTO, PRACTICE, FISH, BINGO }
 
 ## 1 art pixel = SCALE screen pixels. The window is ART_SIZE art pixels.
 ## Vehicles are laid out on a 48x48 grid; DESIGN_OFFSET centres that grid in
@@ -44,6 +44,11 @@ const THROW_SAMPLE_WINDOW := 0.1  # seconds of drag history used to compute thro
 const SLEEP_AFTER := 300.0  # seconds without typing or clicks
 const ACTIVE_FPS := 60
 const ASLEEP_FPS := 10
+## Awake but with nothing quick going on (no typing for a few seconds, the
+## ride stopped, nothing flying about), half the frames do: the buddy's
+## mostly sitting on your screen, and the computer has other work to do.
+const CALM_FPS := 30
+const CALM_AFTER := 4.0
 
 ## Typing makes the buddy excited: it starts moving and goes faster.
 const HEAT_PER_KEY := 0.05
@@ -270,6 +275,24 @@ func _ready() -> void:
 			Sfx.play("horn")
 		elif GameState.settings.chatty:
 			say("Past the road works. Open road again!", 3.0))
+	GameState.name_changed.connect(_on_name_changed)
+	GameState.mishap_started.connect(_on_mishap_started)
+	GameState.letter_arrived.connect(func(_letter):
+		get_tree().create_timer(2.5).timeout.connect(func():
+			say("You've got mail! I wrote you a letter while you were away. It's in the mailbox in the garage.", 5.0)
+			Sfx.play("postcard")))
+	var birthday_check := Timer.new()
+	birthday_check.wait_time = 20.0
+	birthday_check.autostart = true
+	birthday_check.timeout.connect(_check_birthday)
+	add_child(birthday_check)
+	GameState.mishap_fixed.connect(_on_mishap_fixed)
+	GameState.bingo_marked.connect(_on_bingo_marked)
+	GameState.rider_picked.connect(_on_rider_picked)
+	GameState.stop_reached.connect(_on_stop_for_quiz)
+	_quiz_place = GameState.current_stop().get("state", "")
+	GameState.rider_dropped.connect(_on_rider_dropped)
+	GameState.bingo_won.connect(_on_bingo_won)
 	GameState.dish_eaten.connect(func(dish: Dictionary, first: bool):
 		get_tree().create_timer(DINER_AFTER).timeout.connect(_on_dish_eaten.bind(dish, first)))
 	# At the turn of the year, once: your year in review is ready.
@@ -295,7 +318,7 @@ func _ready() -> void:
 	var bounds := bounds()
 	pos = pos.clamp(bounds.position, bounds.end)
 	apply_position()
-	say(_greeting())
+	say(GameState.to_you(_greeting()))
 	Updates.found.connect(func(version, _page):
 		if GameState.update_told != version:
 			GameState.update_told = version
@@ -334,6 +357,7 @@ func _process(delta: float) -> void:
 	match state:
 		State.ACTIVE:
 			_idle_time += delta
+			Engine.max_fps = CALM_FPS if _calm() else ACTIVE_FPS
 			if _idle_time > SLEEP_AFTER:
 				vehicle.rest()
 				if vehicle.is_resting():
@@ -342,8 +366,8 @@ func _process(delta: float) -> void:
 			_chatter_timer -= delta
 			if _chatter_timer <= 0.0:
 				_chatter_timer = randf_range(CHATTER_INTERVAL.x, CHATTER_INTERVAL.y)
-				if GameState.settings.chatty:
-					say((CHATTER + vehicle.chatter() + _trip_chatter() + _holiday_chatter()).pick_random())
+				remark((CHATTER + vehicle.chatter() + _trip_chatter() + _holiday_chatter() + _name_chatter()).pick_random(),
+						3.5)
 		State.DRAG:
 			_process_drag()
 		State.ASLEEP:
@@ -353,7 +377,7 @@ func _process(delta: float) -> void:
 				say(Camp.SETTLE.pick_random())
 			_was_camping = camping
 			_zzz_timer -= delta
-			if _zzz_timer <= 0.0:
+			if _zzz_timer <= 0.0 and _roast.is_empty() and _smore_time <= 0.0:
 				_zzz_timer = 1.2
 				var zzz_at := _head_position() + Vector2(4, -2)
 				if camping:
@@ -363,11 +387,27 @@ func _process(delta: float) -> void:
 				spawn_text("z", zzz_at, Vector2(4, -6), 2.0)
 			if camping:
 				_update_campfire(delta)
+			_update_roast(delta)
 
 	_pet_rub = maxf(_pet_rub - PET_DECAY * delta, 0.0)
 	_companion_hop = maxf(_companion_hop - delta * 2.5, 0.0)
 	_update_trick(delta)
 	_dish_time = maxf(_dish_time - delta, 0.0)
+	_caught_time = maxf(_caught_time - delta, 0.0)
+	_update_fishing(delta)
+	_update_sky(delta)
+	for part in _parts:
+		part.update(delta)
+	_since_remark += delta
+	_update_plates()
+	_update_critters()
+	_update_bingo(delta)
+	_update_rider(delta)
+	_update_planes(delta)
+	_update_ispy(delta)
+	_update_quiz(delta)
+	_update_wash(delta)
+	_update_movie(delta)
 	_pet_cooldown -= delta
 	GameState.window_position = pos
 
@@ -386,9 +426,12 @@ func _input(event: InputEvent) -> void:
 				"" if not _clips_to_hitbox or _mouse_on_body() else ", not on the buddy: ignored"])
 	# On Windows the whole window takes the mouse (see _update_passthrough):
 	# only what's on the buddy counts.
-	if _clips_to_hitbox and event is InputEventMouse and state != State.DRAG and not _mouse_on_body():
+	if _clips_to_hitbox and event is InputEventMouse and state != State.DRAG and not _mouse_on_body() \
+			and _sky_box_under_mouse().size == Vector2.ZERO:
 		return
 	var motion := event as InputEventMouseMotion
+	if motion and state != State.DRAG and not _mouse_on_body():
+		return
 	if motion and state != State.DRAG:
 		_pet_rub += motion.relative.length()
 		if _pet_rub > PET_DISTANCE and _pet_cooldown <= 0.0:
@@ -400,6 +443,12 @@ func _input(event: InputEvent) -> void:
 		return
 	_idle_time = 0.0
 
+	if mb.button_index == MOUSE_BUTTON_LEFT and mb.pressed and state != State.DRAG and _click_sky():
+		return
+	if mb.button_index == MOUSE_BUTTON_LEFT and mb.pressed and not mb.double_click and state != State.DRAG \
+			and not GameState.mishap.is_empty() and _mouse_on_body():
+		_fixing(Mishaps.CLICK_KEYS)
+		GameState.work_on_mishap(Mishaps.CLICK_KEYS)
 	if mb.button_index == MOUSE_BUTTON_LEFT:
 		if mb.pressed and state != State.DRAG and _mouse_on_companion() and not _mouse_on_vehicle():
 			_on_companion_clicked()
@@ -411,6 +460,8 @@ func _input(event: InputEvent) -> void:
 			_drag_offset = Vector2(DisplayServer.mouse_get_position()) - pos
 			_drag_history.clear()
 			state = State.DRAG
+			if _line:
+				_stop_fishing("Hey, I was fishing!")
 		elif state == State.DRAG:
 			_release()
 	elif mb.button_index == MOUSE_BUTTON_RIGHT:
@@ -511,6 +562,12 @@ func _release() -> void:
 	vehicle.on_release(throw)
 
 
+## Whether nothing's going on that needs every frame: see CALM_FPS.
+func _calm() -> bool:
+	return _idle_time > CALM_AFTER and heat <= 0.05 and not vehicle.is_moving() and _particles.is_empty() \
+			and _flash <= 0.0 and _roast.is_empty() and _parts.all(func(part): return part.calm())
+
+
 # --- Sleep ------------------------------------------------------------------
 
 func _fall_asleep() -> void:
@@ -528,7 +585,10 @@ func _wake_up() -> void:
 	Engine.max_fps = ACTIVE_FPS
 	_idle_time = 0.0
 	_was_camping = false
-	say(Camp.PACK_UP.pick_random() if camped else ["I'm awake!", "Huh? What did I miss?", "Five more minutes..."].pick_random())
+	_roast = {}
+	_smore_time = 0.0
+	say(Camp.PACK_UP.pick_random() if camped
+			else GameState.to_you(["I'm awake!", "Huh? What did I miss?", "Five more minutes..."].pick_random()))
 
 
 # --- Camping ------------------------------------------------------------------
@@ -599,14 +659,1426 @@ func _draw_camp() -> void:
 	draw_pilot(pilot.position)
 	_drawing_camp = false
 	draw_set_transform_matrix(Transform2D(0.0, Vector2(SCALE, SCALE), 0.0, Vector2.ZERO))
+	_draw_roast(camp, side)
+
+
+# --- Parts --------------------------------------------------------------------
+
+## The little things the buddy does on the road that live in files of their
+## own (scripts/parts): each updates, has things to click and draws itself.
+var _rainbow_part := RainbowPart.new(self)
+var _clouds_part := CloudsPart.new(self)
+var _kite_part := KitePart.new(self)
+var _shells_part := ShellsPart.new(self)
+var _firefly_part := FireflyPart.new(self)
+## In the order they're drawn, back to front; a click goes to the front-most
+## thing under the pointer, so they're asked the other way round.
+@onready var _parts: Array[BuddyPart] = [_rainbow_part, _clouds_part, _kite_part, _firefly_part, _shells_part]
+
+
+# --- Roasting marshmallows ----------------------------------------------------
+
+## The marshmallow on the stick (Marshmallows), {} for none: {toasted, rate}.
+var _roast := {}
+## Seconds left showing off the s'more just made.
+var _smore_time := 0.0
+
+
+## Sitting up by the campfire, so a marshmallow can go on.
+func _can_roast() -> bool:
+	return is_camping() and not in_tent()
+
+
+## Click the fire: a marshmallow on, or (with one on) off and eaten.
+func _roast_click() -> void:
+	if _roast.is_empty():
+		_roast = {toasted = 0.0, rate = randf_range(Marshmallows.RATE.x, Marshmallows.RATE.y)}
+		_smore_time = 0.0
+		Engine.max_fps = ACTIVE_FPS  # smooth toasting, though it's bedtime
+		say(["Marshmallow time!", "Ooh, one marshmallow, coming up.", "Golden. I want golden."].pick_random(), 1.8)
+		Sfx.play("click")
+	else:
+		_finish_roast()
+
+
+func _update_roast(delta: float) -> void:
+	_smore_time = maxf(_smore_time - delta, 0.0)
+	if _roast.is_empty():
+		return
+	if not _can_roast():
+		_roast = {}
+		if state == State.ASLEEP:
+			Engine.max_fps = ASLEEP_FPS
+		return
+	_roast.toasted += _roast.rate * delta
+	# Roasting keeps your buddy up.
+	_asleep_time = minf(_asleep_time, Camp.TURN_IN_AFTER - 5.0)
+	var at := Marshmallows.held_at(_camp_layout().fire, 1.0 if facing >= 0.0 else -1.0, anim_time)
+	if _roast.toasted >= Marshmallows.ALIGHT and randf() < delta * 14.0:
+		_particles.append({pos = at + Vector2(randf_range(-1, 1), -1.0), vel = Vector2(randf_range(-2, 2), randf_range(-8, -4)),
+				age = 0.0, life = 0.5, color = Camp.FLAME[randi_range(0, 2)], size = 0.6, grow = -0.4, gravity = 0.0,
+				front = true, glow = true})
+	if _roast.toasted >= Marshmallows.GONE:
+		_finish_roast()
+
+
+func _finish_roast() -> void:
+	var stage := Marshmallows.stage(_roast.toasted)
+	_roast = {}
+	if state == State.ASLEEP:
+		Engine.max_fps = ASLEEP_FPS
+	var feet := GameState.roast_marshmallow(stage)
+	var text: String = Marshmallows.SAY[stage].pick_random()
+	if stage == "golden" and GameState.stats.roast_streak > 1:
+		text += " That's %d in a row!" % GameState.stats.roast_streak
+	if feet > 0:
+		_smore_time = 4.0
+	say(text, 3.5)
+	Sfx.play("coin" if stage == "golden" else "munch")
+	_asleep_time = minf(_asleep_time, Camp.TURN_IN_AFTER - Marshmallows.STAY_UP)
+
+
+## The stick and marshmallow from the buddy's hand over the fire, or the
+## s'more just made, held up.
+func _draw_roast(camp: Dictionary, side: float) -> void:
+	var pilot: Rect2 = camp.pilot
+	var hand := pilot.position + Vector2(11.5 if side > 0.0 else pilot.size.x - 11.5, 14.5)
+	if not _roast.is_empty():
+		Marshmallows.draw(self, hand, Marshmallows.held_at(camp.fire, side, anim_time), _roast.toasted)
+	elif _smore_time > 0.0:
+		# Held out towards the fire, to admire.
+		Marshmallows.draw_smore(self, hand + Vector2(3.0 * side, -1.5 - minf(1.0, 4.0 - _smore_time)))
+
+
+# --- Fishing --------------------------------------------------------------------
+
+## The line in the water (Fishing.Line), or null when not fishing.
+var _line: Fishing.Line
+## Keys typed since the line went in: after FISHING_KEYS, you're back at
+## work, so your buddy reels in.
+var _line_keys := 0
+const FISHING_KEYS := 30
+## The fish just caught, shown by your buddy's head for a few seconds.
+var _caught := {}
+var _caught_time := 0.0
+const CAUGHT_SHOWN := 6.0
+const FISH_PX := 0.5  ## art px for each of a fish's pixels
+
+
+## Casts a line into the water by the road here, if there is any.
+func go_fishing() -> void:
+	if state == State.ASLEEP:
+		_wake_up()
+	if not GameState.mishap.is_empty():
+		say("Let's fix this %s first!" % Mishaps.find(GameState.mishap.id).name.to_lower(), 3.0)
+		Sfx.play("nope")
+		return
+	var region: String = GameState.current_stop().region
+	var water := Fishing.water(region)
+	if water == "":
+		say(Fishing.DRY_LINES.pick_random(), 3.0)
+		Sfx.play("nope")
+		return
+	if not on_floor() or state == State.DRAG:
+		say("Let me get down on the ground first!", 2.5)
+		return
+	_line = Fishing.Line.new(region)
+	_line_keys = 0
+	_idle_time = 0.0
+	say("%s Into %s it goes." % [Fishing.CAST_LINES.pick_random(), water], 3.0)
+	Sfx.play("cast")
+
+
+func _stop_fishing(text := "") -> void:
+	_line = null
+	if text:
+		say(text, 2.5)
+
+
+func is_fishing() -> bool:
+	return _line != null
+
+
+func _update_fishing(delta: float) -> void:
+	if _line == null:
+		return
+	_idle_time = 0.0  # no dozing off with a line in the water
+	match _line.update(delta):
+		"landed":
+			Sfx.play("plop")
+			_splash(_bobber_at(), 6)
+		"bite":
+			Sfx.play("bite")
+			spawn_text("!", _head_position() + Vector2(0, -6), Vector2(0, -6), 0.9)
+		"missed":
+			say(Fishing.MISS_LINES.pick_random(), 2.5)
+		"gone":
+			_stop_fishing(Fishing.GONE_LINES.pick_random())
+		"caught":
+			_land(_line.catch)
+			_line = null
+
+
+## A fish on the bank: into the Fish log, and shown off by your buddy's head.
+func _land(catch: Dictionary) -> void:
+	if catch.is_empty():
+		return
+	var fish: Dictionary = catch.fish
+	var inches: int = catch.inches
+	var how := GameState.land_fish(fish.id, inches)
+	_caught = fish
+	_caught_time = CAUGHT_SHOWN
+	var rare := "Wow, a rare one! " if fish.rarity == 3 else ""
+	if how.first:
+		say("%sA %s, %d inches! New in the Fish log. +%s ft" % [rare, fish.name, inches,
+				Fmt.with_commas(Fishing.FIRST_CATCH_FEET)], CAUGHT_SHOWN)
+		Sfx.play("coin")
+	elif how.record:
+		say("%sA %d-inch %s: the biggest yet!" % [rare, inches, fish.name], CAUGHT_SHOWN)
+		Sfx.play("coin")
+	else:
+		say("%sA %s, %d inches. Back you go, little one!" % [rare, fish.name, inches], CAUGHT_SHOWN - 1.0)
+		Sfx.play("splash")
+	for i in 8:
+		_particles.append({pos = _head_position() + Vector2(randf_range(-6, 6), -8), vel = Vector2(randf_range(-10, 10),
+				randf_range(-18, -6)), age = 0.0, life = 0.9, color = Color("bfe6ff"), size = 0.75, grow = -0.5,
+				gravity = 30.0, front = true})
+
+
+## A click while fishing: hooks a biting fish. True if the click was for that.
+func _hook() -> bool:
+	if _line == null:
+		return false
+	match _line.hook():
+		"hooked":
+			Sfx.play("reel")
+			say("Got one! Reeling it in...", 1.5)
+			_splash(_bobber_at(), 8)
+			return true
+		"early":
+			if not _line.warned:
+				_line.warned = true
+				say(Fishing.EARLY_LINE, 3.0)
+			return true
+	return false
+
+
+## The tip of the rod, held out in front of your buddy.
+func _rod_tip() -> Vector2:
+	return _head_position() + Vector2(facing * 9.0, -6.0)
+
+
+## Where the bobber floats: a little way out in front.
+func _bobber_at() -> Vector2:
+	var t := art_transform(vehicle.rotation, vehicle.offset, false)
+	var front := t * Vector2(vehicle.body.end.x, vehicle.body.end.y)
+	var x := clampf(front.x + facing * 16.0, 6.0, ART_SIZE.x - 6.0)
+	return Vector2(x, floor_y() - 1.5)
+
+
+func _splash(at: Vector2, count: int) -> void:
+	for i in count:
+		_particles.append({pos = at, vel = Vector2(randf_range(-12, 12), randf_range(-16, -6)), age = 0.0,
+				life = 0.5, color = Color("cfeaff"), size = 0.5, grow = 0.0, gravity = 60.0, front = true})
+
+
+## The rod, the line and the bobber, in window art px.
+func _draw_fishing() -> void:
+	if _line == null:
+		return
+	var tip := _rod_tip()
+	var hand := _head_position() + Vector2(facing * 2.0, 3.0)
+	draw_line(hand, tip, Color("6a4428"), 0.75)
+	draw_rect(Rect2(hand - Vector2(0.75, 0.75), Vector2(1.5, 1.5)), Color("3a3a44"))  # the reel
+	var target := _bobber_at()
+	var bob := target
+	if _line.phase == "cast":
+		var t := clampf(_line.time / Fishing.CAST_TIME, 0.0, 1.0)
+		bob = tip.lerp(target, t) + Vector2(0, -10.0 * sin(t * PI))
+	elif _line.phase == "reel":
+		var t := clampf(_line.time / Fishing.REEL_TIME, 0.0, 1.0)
+		bob = target.lerp(tip, t) + Vector2(sin(t * 30.0) * 1.5, -4.0 * sin(t * PI))
+	else:
+		bob.y += sin(anim_time * 2.5) * 0.25 + _line.dip() * 2.0
+	# The line, sagging a little between the rod and the water.
+	var points := PackedVector2Array()
+	for i in 9:
+		var t := i / 8.0
+		points.append(tip.lerp(bob, t) + Vector2(0, sin(t * PI) * (3.0 if _line.phase == "wait" else 1.0)))
+	draw_polyline(points, Color(0.95, 0.95, 0.95, 0.7), 0.25)
+	if _line.phase == "reel" and not _line.catch.is_empty():
+		var fish: Dictionary = _line.catch.fish
+		var size := Fishing.art_size(fish) * FISH_PX
+		Fishing.draw_fish(self, fish, bob - Vector2(size.x / 2.0, 0), FISH_PX, -facing)
+		return
+	# The bobber: red on top, white below, half under as it dips.
+	var dip := _line.dip() if _line.phase != "cast" else 0.0
+	draw_rect(Rect2(bob + Vector2(-1.0, -2.0), Vector2(2.0, 1.0)), Color("e0402e"))
+	if dip < 0.6:
+		draw_rect(Rect2(bob + Vector2(-1.0, -1.0), Vector2(2.0, 1.0)), Color("f4f2ea"))
+	if _line.phase == "bite":
+		var ring := fmod(_line.time * 1.6, 1.0)
+		draw_arc(target, 2.0 + ring * 5.0, PI * 1.05, PI * 1.95, 10, Color(0.8, 0.92, 1.0, 0.7 * (1.0 - ring)), 0.35)
+
+
+## A pool of water by the road for the line to go in (on a boat, the
+## water's already there).
+func _draw_fishing_hole() -> void:
+	if _line == null or vehicle.afloat:
+		return
+	var at := _bobber_at()
+	var dark := Scenery.darkness(Scenery.hour())
+	var water := Color("3d7fae").lerp(Color("1c2c48"), dark)
+	_scenery_layer.draw_set_transform_matrix(Transform2D(0.0, Vector2(SCALE, SCALE), 0.0, Vector2.ZERO))
+	for i in 4:
+		var half := 10.0 - i * 2.0
+		_scenery_layer.draw_rect(Rect2(at.x - half, at.y - 1.0 + i * 0.5, half * 2.0, 2.0 - i * 0.5),
+				water.lightened(i * 0.05))
+	var glint := fmod(anim_time * 0.5, 1.0)
+	_scenery_layer.draw_rect(Rect2(at.x - 6.0 + glint * 12.0, at.y - 0.5, 1.5, 0.5), Color(1, 1, 1, 0.5))
+
+
+## The fish just caught, held up by your buddy's head.
+func _draw_caught() -> void:
+	if _caught.is_empty() or _caught_time <= 0.0:
+		return
+	var px := FISH_PX * SCALE
+	var size := Fishing.art_size(_caught) * px
+	var head := _head_position() * SCALE
+	var at := Vector2(head.x + (6.0 * SCALE if facing >= 0.0 else -6.0 * SCALE - size.x),
+			head.y - size.y - 2.0 * SCALE + sin(anim_time * 6.0) * 2.0)
+	at.x = clampf(at.x, 0.0, ART_SIZE.x * SCALE - size.x)
+	at.y = maxf(at.y, 0.0)
+	Fishing.draw_fish(self, _caught, at, px, 1.0 if fmod(anim_time, 1.2) < 0.6 else -1.0)
+
+
+# --- The night sky -----------------------------------------------------------------
+
+## Shooting stars crossing the sky now (NightSky.new_star).
+var _stars: Array = []
+var _sky_rng := RandomNumberGenerator.new()
+var _sky_check := 0.0
+## The day your buddy last told of a meteor shower.
+var _shower_told := ""
+const SKY_CHECK_EVERY := 10.0
+
+
+func _update_sky(delta: float) -> void:
+	for star in _stars:
+		star.age += delta
+	_stars = _stars.filter(func(star): return star.age < NightSky.STAR_LIFE + NightSky.STAR_LINGER)
+	var dark := Scenery.darkness(Scenery.hour())
+	var starry := NightSky.starry(dark, _scenery.weather_now()) and floor_y() < ART_SIZE.y + 4.0
+	if starry and _stars.is_empty() and state != State.DRAG:
+		var shower := not NightSky.shower_on(Scenery.date_now()).is_empty()
+		if _sky_rng.randf() < NightSky.star_chance(delta, shower, is_camping()):
+			_stars.append(NightSky.new_star(ART_SIZE.x, floor_y(), _sky_rng))
+			Sfx.play("shoot")
+			if GameState.stats.wishes == 0 and state == State.ACTIVE:
+				say("A shooting star! Quick, click it and make a wish!", 3.0)
+	_sky_check -= delta
+	if _sky_check > 0.0:
+		return
+	_sky_check = SKY_CHECK_EVERY
+	if not starry:
+		return
+	var date := Scenery.date_now()
+	var region: String = GameState.current_stop().region
+	if _scenery.aurora_now(region) and GameState.see_sky("aurora"):
+		say("Look up! The northern lights!", 5.0)
+	if NightSky.is_full(NightSky.moon_phase(NightSky.unix_now())) \
+			and GameState.see_sky("moon:%d" % date.month):
+		say("Full moon tonight: the %s!" % NightSky.MOON_NAMES[date.month], 4.0)
+	var shower := NightSky.shower_on(date)
+	if not shower.is_empty() and _shower_told != GameState.today() and state == State.ACTIVE:
+		_shower_told = GameState.today()
+		say("It's the %s tonight! Watch for shooting stars." % shower.name, 4.5)
+
+
+## The boxes (art px) besides the buddy that take a click: shooting stars,
+## cars with a new licence plate, and the bobber while fishing.
+func _sky_boxes() -> Array:
+	var out := []
+	for star in _stars:
+		out.append(NightSky.star_box(star))
+	if _can_roast():
+		out.append(Marshmallows.fire_box(_camp_layout().fire))
+	for part in _parts:
+		for target in part.targets():
+			out.append(target.box)
+	for car in _plate_cars():
+		out.append(Traffic.car_box(car))
+	for critter in _new_critters():
+		out.append(Wildlife.box(critter))
+	for hitcher in _hitchers():
+		out.append(Hitchhikers.box(hitcher))
+	for sale in _sales():
+		out.append(YardSale.box(sale))
+	for wash in _washes():
+		out.append(CarWash.box(wash))
+	for drive_in in _drive_ins():
+		out.append(DriveIn.box(drive_in))
+	if not _package.is_empty():
+		out.append(BannerPlanes.package_box(_package.pos, _package_sway()))
+	if not _ispy.is_empty():
+		for thing in _spy_things():
+			out.append(thing.box)
+	if not _quiz.is_empty():
+		for chip in _quiz_layout().chips:
+			out.append(Rect2(chip.rect.position / SCALE, chip.rect.size / SCALE))
+	if _line:
+		out.append(Rect2(_bobber_at() - Vector2(4, 5), Vector2(8, 7)))
+	return out
+
+
+func _sky_box_under_mouse() -> Rect2:
+	var mouse := Vector2(DisplayServer.mouse_get_position() - _window.position) / SCALE
+	for box in _sky_boxes():
+		if box.has_point(mouse):
+			return box
+	return Rect2()
+
+
+## A left click on a shooting star (a wish) or, while fishing, on the buddy
+## or the bobber (to hook a fish). True if the click went to one of those.
+func _click_sky() -> bool:
+	var mouse := Vector2(DisplayServer.mouse_get_position() - _window.position) / SCALE
+	for n in range(_parts.size() - 1, -1, -1):
+		for target in _parts[n].targets():
+			if target.box.has_point(mouse):
+				target.click.call()
+				return true
+	if _can_roast() and Marshmallows.fire_box(_camp_layout().fire).has_point(mouse):
+		_roast_click()
+		return true
+	for star in _stars:
+		if NightSky.star_box(star).has_point(mouse):
+			_wish_on(star)
+			return true
+	for car in _plate_cars():
+		if Traffic.car_box(car).has_point(mouse):
+			_spot_plate(car)
+			return true
+	for critter in _new_critters():
+		if Wildlife.box(critter).has_point(mouse):
+			_spot_critter(critter)
+			return true
+	for hitcher in _hitchers():
+		if Hitchhikers.box(hitcher).has_point(mouse):
+			GameState.pick_up(hitcher.person.id)
+			return true
+	for sale in _sales():
+		if YardSale.box(sale).has_point(mouse):
+			_browse_sale(sale)
+			return true
+	for wash in _washes():
+		if CarWash.box(wash).has_point(mouse):
+			_go_wash()
+			return true
+	for drive_in in _drive_ins():
+		if DriveIn.box(drive_in).has_point(mouse):
+			_go_to_movies(drive_in)
+			return true
+	if not _package.is_empty() and BannerPlanes.package_box(_package.pos, _package_sway()).has_point(mouse):
+		_catch_package()
+		return true
+	if not _quiz.is_empty():
+		var chips: Array = _quiz_layout().chips
+		for i in chips.size():
+			if Rect2(chips[i].rect.position / SCALE, chips[i].rect.size / SCALE).has_point(mouse):
+				_answer_quiz(i)
+				return true
+	if not _ispy.is_empty():
+		# The smallest thing under the pointer: a fence in front of a mesa.
+		var picked := {}
+		for thing in _spy_things():
+			if thing.box.has_point(mouse) and (picked.is_empty() or thing.box.get_area() < picked.box.get_area()):
+				picked = thing
+		if not picked.is_empty():
+			_guess(picked)
+			return true
+	if _line and (_mouse_on_vehicle() or Rect2(_bobber_at() - Vector2(4, 5), Vector2(8, 7)).has_point(mouse)):
+		return _hook()
+	return false
+
+
+## The cars going by with a plate you haven't got yet (Traffic.cars_now),
+## in view on the road.
+func _plate_cars() -> Array:
+	if not GameState.settings.get("traffic", true) or vehicle.afloat or vehicle.on_rails \
+			or floor_y() - 3.0 >= ART_SIZE.y or state == State.DRAG:
+		return []
+	var cars := Traffic.cars_now(anim_time, GameState.current_stop().region, floor_y() - 3.0, ART_SIZE.x,
+			Scenery.darkness(Scenery.hour()))
+	return cars.filter(_new_plate_in_view)
+
+
+func _new_plate_in_view(car: Dictionary) -> bool:
+	return car.plate != "" and not GameState.plates.has(car.plate) and not _scenery.spotted.has(car.n) \
+			and car.at.x < ART_SIZE.x - 2.0 and car.at.x + car.length > 2.0
+
+
+var _plate_hinted := false
+
+
+## The animals by the road that aren't in the field guide yet, in view
+## (Scenery.critters, from the last draw).
+func _new_critters() -> Array:
+	if state == State.DRAG:
+		return []
+	return _scenery.critters.filter(_new_critter_in_view)
+
+
+func _new_critter_in_view(critter: Dictionary) -> bool:
+	return not GameState.critters.has(critter.kind.id) and critter.alpha > 0.3
+
+
+var _critter_hinted := false
+var _bingo_check := 0.0
+
+
+# --- State line quiz -------------------------------------------------------------
+
+## The question card up at the top ({} for none), with answers to click:
+## {kind ("quiz", or "sale" for a yard sale), text, answers, left and time
+## (seconds), and the kind's own: q (StateQuiz.question) or trinket}. And
+## the state you were last in, to see a line crossed.
+var _quiz := {}
+var _quiz_place := ""
+const QUIZ_FONT := 12
+const CHIP_FONT := 11
+
+
+func _on_stop_for_quiz(stop: Dictionary, _drive: int, _rewards: Array) -> void:
+	var code: String = stop.get("state", "")
+	if code == "" or code == _quiz_place:
+		return
+	var from := _quiz_place
+	_quiz_place = code
+	if from == "":
+		return
+	# After the stop's own news has been said.
+	get_tree().create_timer(6.0).timeout.connect(_ask_quiz.bind(code))
+
+
+func _ask_quiz(code: String) -> void:
+	if not GameState.settings.road_games or not _quiz.is_empty() or not _ispy.is_empty() or state in [State.DRAG, State.ASLEEP] or _taking_photo:
+		return
+	var q := StateQuiz.question(code, _sky_rng, GameState.current_stop().get("name", ""))
+	if q.is_empty():
+		return
+	_quiz = {kind = "quiz", q = q, text = "Welcome to %s! %s" % [Plates.find(code).name, q.text], answers = q.answers,
+			left = StateQuiz.TIME, time = StateQuiz.TIME}
+	Sfx.play("pick")
+
+
+func _update_quiz(delta: float) -> void:
+	if _quiz.is_empty():
+		return
+	_quiz.left -= delta
+	if _quiz.left <= 0.0:
+		var card := _quiz
+		_quiz = {}
+		if card.kind == "sale":
+			say("Maybe next time.", 2.0)
+		else:
+			say("Time's up! It's %s." % card.q.answer, 3.0)
+
+
+func _answer_quiz(index: int) -> void:
+	if _quiz.kind == "sale":
+		_answer_sale(index)
+		return
+	var q: Dictionary = _quiz.q
+	_quiz = {}
+	if index == q.right:
+		var feet := GameState.answer_quiz(true)
+		var streak: int = GameState.stats.quiz_streak
+		_celebrate("Right! %s.%s +%s ft" % [q.answer, " (%d in a row!)" % streak if streak > 1 else "",
+				Fmt.with_commas(feet)], "coin")
+	else:
+		GameState.answer_quiz(false)
+		say("Not quite: it's %s." % q.answer, 3.5)
+		Sfx.play("nope")
+
+
+## Where the quiz card and its answers go (screen px): {panel, lines, chips:
+## [{text, rect}]}. The answers flow in rows under the question.
+func _quiz_layout() -> Dictionary:
+	var font: Font = FONT
+	var width := ART_SIZE.x * SCALE - 16.0
+	var lines := _wrap(_quiz.text, font, QUIZ_FONT, width - 14.0)
+	var top := 8.0 + 4.0 + lines.size() * 14.0 + 6.0
+	var chips := []
+	var x := 15.0
+	var y := top
+	for text in _quiz.answers:
+		var chip_w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, CHIP_FONT).x + 16.0
+		if x + chip_w > width + 2.0 and x > 15.0:
+			x = 15.0
+			y += 24.0
+		chips.append({text = text, rect = Rect2(x, y, chip_w, 19.0)})
+		x += chip_w + 6.0
+	return {panel = Rect2(8, 8, width, y + 19.0 + 8.0 - 8.0), lines = lines, chips = chips}
+
+
+func _draw_quiz() -> void:
+	if _quiz.is_empty() or _taking_photo:
+		return
+	var font: Font = FONT
+	var layout := _quiz_layout()
+	var panel: Rect2 = layout.panel
+	_bubble_style.bg_color.a = 1.0
+	_bubble_style.border_color.a = 1.0
+	draw_style_box(_bubble_style, panel)
+	for i in layout.lines.size():
+		draw_string(font, panel.position + Vector2(7.0, 4.0 + QUIZ_FONT + i * 14.0), layout.lines[i],
+				HORIZONTAL_ALIGNMENT_LEFT, -1, QUIZ_FONT, OUTLINE)
+	var mouse := Vector2(DisplayServer.mouse_get_position() - _window.position)
+	for chip in layout.chips:
+		var rect: Rect2 = chip.rect
+		var hover := rect.has_point(mouse)
+		draw_rect(rect, Color("2e6fb0") if hover else Color("4f8fd0"))
+		draw_rect(Rect2(rect.position, Vector2(rect.size.x, 2)), Color(1, 1, 1, 0.3))
+		draw_string(font, rect.position + Vector2(8, 14), chip.text, HORIZONTAL_ALIGNMENT_LEFT, -1, CHIP_FONT, Color.WHITE)
+	var share: float = clampf(_quiz.left / _quiz.time, 0.0, 1.0)
+	draw_rect(Rect2(panel.position + Vector2(4, panel.size.y - 4.0), Vector2((panel.size.x - 8.0) * share, 2.0)),
+			Color("e8763a"))
+
+
+# --- Yard sales -----------------------------------------------------------------
+
+const SALE_TIME := 20.0
+
+
+## The yard sales in view (Scenery.sales), when there's no card up already.
+func _sales() -> Array:
+	if state == State.DRAG or not _quiz.is_empty():
+		return []
+	return _scenery.sales.filter(func(sale): return sale.alpha > 0.3)
+
+
+# --- Drive-in movies -------------------------------------------------------------
+
+## The film on (DriveIn), {} for none: {film, time (seconds since it started)}.
+var _movie := {}
+var _popcorn := 0.0
+
+
+## The drive-ins in view (Scenery.drive_ins), when there's nothing on already.
+func _drive_ins() -> Array:
+	if state == State.DRAG or not _movie.is_empty() or not _quiz.is_empty():
+		return []
+	return _scenery.drive_ins.filter(func(drive_in): return drive_in.alpha > 0.3)
+
+
+func _go_to_movies(drive_in: Dictionary) -> void:
+	var film := DriveIn.showing(drive_in.n, GameState.current_stop().region, GameState.stubs)
+	var cash := GameState.road_cash
+	if not GameState.buy_ticket():
+		say("A ticket's %d Road Cash, and we've only got %d. Next time!" % [DriveIn.TICKET_CASH, cash], 3.0)
+		Sfx.play("nope")
+		return
+	_movie = {film = film, time = 0.0}
+	_popcorn = 1.0
+	_speech_time = 0.0
+	Sfx.play("click")
+
+
+func _update_movie(delta: float) -> void:
+	if _movie.is_empty():
+		return
+	_movie.time += delta
+	# Popcorn, a handful at a time.
+	_popcorn -= delta
+	if _popcorn <= 0.0 and DriveIn.part(_movie.time) == "scene":
+		_popcorn = randf_range(1.2, 2.6)
+		var from := _head_position() + Vector2(2.0 * facing, 1.0)
+		for i in randi_range(1, 3):
+			_particles.append({pos = from, vel = Vector2(randf_range(-5, 5), randf_range(-14, -8)), age = 0.0,
+					life = 0.7, color = Color("fff6d8") if i % 2 == 0 else Color("f8e08a"), size = 0.75, grow = 0.0,
+					gravity = 40.0, front = true})
+		if randf() < 0.3:
+			Sfx.play("munch")
+	if _movie.time < DriveIn.RUN:
+		return
+	var film: Dictionary = _movie.film
+	_movie = {}
+	var feet := GameState.see_film(film.id)
+	var text := "%s %s" % [DriveIn.stars_text(film), film.review]
+	if feet > 0:
+		text += " (New ticket stub!)"
+	say(text, 5.0)
+	Sfx.play("coin" if feet > 0 else "click")
+
+
+## The screen in the sky: fades in, plays, fades out.
+func _draw_movie_screen() -> void:
+	if _movie.is_empty() or _taking_photo:
+		return
+	var fade := clampf(minf(_movie.time / 0.6, (DriveIn.RUN - _movie.time) / 0.6), 0.0, 1.0)
+	DriveIn.draw_screen(self, _movie.film, _movie.time, fade)
+
+
+## The title card and THE END, in words on the screen.
+func _draw_movie_words() -> void:
+	if _movie.is_empty() or _taking_photo:
+		return
+	var screen := Rect2(DriveIn.SCREEN.position * SCALE, DriveIn.SCREEN.size * SCALE)
+	var font: Font = FONT
+	var time: float = _movie.time
+	match DriveIn.part(time):
+		"title":
+			var a := clampf(minf((time - 0.4) / 0.5, (DriveIn.TITLE_TIME - time) / 0.4), 0.0, 1.0)
+			draw_string(font, Vector2(screen.position.x, screen.position.y + 20), "NOW SHOWING", HORIZONTAL_ALIGNMENT_CENTER,
+					screen.size.x, 9, Color(0.9, 0.85, 0.7, a * 0.7))
+			var lines := _movie_title_lines(_movie.film.title, font, screen.size.x - 12.0)
+			for i in lines.size():
+				draw_string(font, Vector2(screen.position.x, screen.position.y + 44 + i * 17 - (lines.size() - 1) * 6),
+						lines[i], HORIZONTAL_ALIGNMENT_CENTER, screen.size.x, 14, Color(1.0, 0.95, 0.8, a))
+		"end":
+			var a := clampf(minf((time - DriveIn.TITLE_TIME - DriveIn.SCENE_TIME) / 0.4, (DriveIn.RUN - time) / 0.6),
+					0.0, 1.0)
+			draw_string(font, Vector2(screen.position.x, screen.get_center().y + 6), "THE END", HORIZONTAL_ALIGNMENT_CENTER,
+					screen.size.x, 18, Color(1.0, 0.95, 0.8, a))
+
+
+## A film's title in one line, or two if it won't fit.
+func _movie_title_lines(title: String, font: Font, width: float) -> Array:
+	if font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x <= width:
+		return [title]
+	var words := title.split(" ")
+	var half := ceili(words.size() / 2.0)
+	return [" ".join(words.slice(0, half)), " ".join(words.slice(half))]
+
+
+# --- Road dirt and car washes ----------------------------------------------------
+
+## Seconds left going through the car wash, and how dirty you went in.
+var _washing := 0.0
+var _wash_from := 0.0
+var _wash_keys := 0
+## Seconds left of the shine after a wash.
+var _shine := 0.0
+## How far the dirt remarks have got: 0 none, 1 dusty, 2 WASH ME.
+var _dirt_said := 0
+
+
+## The car washes in view (Scenery.washes), when you're not in one.
+func _washes() -> Array:
+	if state == State.DRAG or _washing > 0.0:
+		return []
+	return _scenery.washes.filter(func(wash): return wash.alpha > 0.3)
+
+
+## How dirty your ride looks: through the wash, it comes off bit by bit.
+func shown_dirt() -> float:
+	if _washing > 0.0:
+		return _wash_from * clampf((_washing - CarWash.WASH_TIME * 0.3) / (CarWash.WASH_TIME * 0.7), 0.0, 1.0)
+	return GameState.dirt
+
+
+func _go_wash() -> void:
+	if GameState.dirt < 0.1:
+		say("We're already sparkling! Maybe after a few more dusty miles.", 3.0)
+		return
+	var cash := GameState.road_cash
+	var dirt := GameState.dirt
+	var keys := GameState.wash()
+	if keys < 0:
+		say("A wash is %d Road Cash, and we've only got %d." % [CarWash.WASH_CASH, cash], 3.0)
+		Sfx.play("nope")
+		return
+	_wash_from = dirt
+	_wash_keys = keys
+	_washing = CarWash.WASH_TIME
+	_dirt_said = 0
+	say("Into the car wash! Scrub-a-dub-dub.", 2.5)
+	Sfx.play("splash")
+
+
+func _update_wash(delta: float) -> void:
+	if vehicle.afloat:
+		GameState.rinse(CarWash.WATER_RATE * delta)
+	elif vehicle.is_moving() and _scenery.weather_now() in ["rain", "storm"]:
+		GameState.rinse(CarWash.RAIN_RATE * delta, CarWash.RAIN_FLOOR)
+	var t := art_transform(vehicle.rotation, vehicle.offset, false)
+	var body := vehicle.body
+	if _washing > 0.0:
+		_washing -= delta
+		# Suds all over, and water spraying down from above.
+		if randf() < delta * 30.0:
+			var at: Vector2 = t * (body.position + Vector2(randf() * body.size.x, randf_range(0.3, 1.0) * body.size.y))
+			_particles.append({pos = at, vel = Vector2(randf_range(-3, 3), randf_range(-6, -2)), age = 0.0,
+					life = randf_range(0.6, 1.2), color = Color(1, 1, 1, 0.9), size = randf_range(0.6, 1.2), grow = 0.4,
+					gravity = 0.0, front = true})
+		if randf() < delta * 40.0:
+			var at: Vector2 = t * Vector2(body.position.x + randf() * body.size.x, body.position.y - 4.0)
+			_particles.append({pos = at, vel = Vector2(randf_range(-2, 2), randf_range(20, 30)), age = 0.0, life = 0.5,
+					color = Color("8ac8f0"), size = 0.5, grow = 0.0, gravity = 40.0, front = true})
+		if _washing <= 0.0:
+			_washing = 0.0
+			_shine = 20.0
+			_celebrate("Squeaky clean! Double distance for %d keys." % _wash_keys if _wash_keys > 0
+					else "Squeaky clean!", "coin")
+		return
+	if _shine > 0.0:
+		_shine -= delta
+		# A glint now and then on the fresh paint.
+		if randf() < delta * 1.5:
+			var at: Vector2 = t * (body.position + Vector2(randf() * body.size.x, randf_range(0.2, 0.7) * body.size.y))
+			for i in 4:
+				_particles.append({pos = at, vel = Vector2.from_angle(TAU * i / 4.0 + PI / 4.0) * 6.0, age = 0.0,
+						life = 0.35, color = Color("ffffff"), size = 0.5, grow = -0.5, gravity = 0.0, front = true,
+						glow = true})
+	# A word when it gets dusty, and when someone writes in it.
+	var dirt := GameState.dirt
+	if dirt < 0.3:
+		_dirt_said = 0
+	if state != State.ACTIVE or _speech_time > 0.0 or vehicle.afloat:
+		return
+	if dirt >= CarWash.WASH_ME and _dirt_said < 2:
+		_dirt_said = 2
+		say("Hey! Someone wrote WASH in the dust on our ride. Rude. (But fair.)", 4.0)
+	elif dirt >= 0.5 and _dirt_said < 1:
+		_dirt_said = 1
+		say("We're getting pretty dusty. Keep an eye out for a car wash!", 3.5)
+
+
+## The dust on one paint layer of your ride (from Vehicle.draw_layer), and
+## WASH ME written in it when it's filthy.
+func draw_dirt(layer: Texture2D, at: Vector2) -> void:
+	var dirt := shown_dirt()
+	if dirt < 0.02:
+		return
+	for level in range(1, CarWash.LEVELS + 1):
+		var amount := clampf(dirt * CarWash.LEVELS - (level - 1), 0.0, 1.0)
+		if amount <= 0.0:
+			break
+		var specks := CarWash.specks(layer, level)
+		if specks:
+			draw_art(specks, at, Color(1, 1, 1, amount))
+	if dirt >= CarWash.WASH_ME and _washing <= 0.0:
+		var ink: Color = paint_colour_for_writing()
+		ink.a = clampf((dirt - CarWash.WASH_ME) / 0.05, 0.0, 1.0)
+		CarWash.write_wash_me(self, layer, at, 1.0 / ART_RES, ink)
+
+
+## Clean paint, where a finger wiped the dust off.
+func paint_colour_for_writing() -> Color:
+	return paint.lightened(0.15) if paint != Color.WHITE else Color("e8e4dc")
+
+
+## A rummage at a yard sale: one knick-knack you haven't got, to buy or not.
+func _browse_sale(sale: Dictionary) -> void:
+	var trinket := YardSale.offer(sale.n, GameState.current_stop().region, GameState.trinkets)
+	if trinket.is_empty():
+		say("Just old magazines and a lamp with no shade. You've got all the good stuff already!", 3.5)
+		return
+	var text := "Yard sale! %s %s, for %d Road Cash. (You've got %d.)" % ["An" if trinket.name[0] in "AEIOU" else "A",
+			trinket.name.to_lower() if trinket.name != "Jackalope mount" else "jackalope mount", trinket.price,
+			GameState.road_cash]
+	_quiz = {kind = "sale", trinket = trinket, text = text, answers = ["Buy it", "No thanks"], left = SALE_TIME,
+			time = SALE_TIME}
+	Sfx.play("pick")
+
+
+func _answer_sale(index: int) -> void:
+	var trinket: Dictionary = _quiz.trinket
+	_quiz = {}
+	if index != 0:
+		say("Not today, thanks!", 2.0)
+		return
+	if GameState.road_cash < trinket.price:
+		say("We're %d Road Cash short. Next time!" % (trinket.price - GameState.road_cash), 3.0)
+		Sfx.play("nope")
+		return
+	if GameState.buy_trinket(trinket.id):
+		say("Sold! %s It's going in the Knick-knacks cabinet." % trinket.about, 4.5)
+		Sfx.play("coin")
+
+
+# --- I Spy ----------------------------------------------------------------------
+
+## The game on ({} for none): {clue, target (the name of what your buddy
+## spied), left (seconds), tries}.
+var _ispy := {}
+var _ispy_gap := ISpy.FIRST_GAP
+
+
+## Everything in view to spy (ISpy): the props, the animals and the cars.
+func _spy_things() -> Array:
+	var out := []
+	for prop in _scenery.prop_boxes:
+		out.append(ISpy.prop_thing(prop.prop, prop.box))
+	for critter in _scenery.critters:
+		if critter.alpha > 0.5:
+			out.append(ISpy.critter_thing(critter.kind, Wildlife.box(critter)))
+	if GameState.settings.get("traffic", true) and not vehicle.afloat and not vehicle.on_rails \
+			and floor_y() - 3.0 < ART_SIZE.y:
+		for car in Traffic.cars_now(anim_time, GameState.current_stop().region, floor_y() - 3.0, ART_SIZE.x,
+				Scenery.darkness(Scenery.hour())):
+			if car.at.x > 0.0 and car.at.x + car.length < ART_SIZE.x:
+				out.append(ISpy.car_thing(car.kind, Traffic.body_index(car.roll), Traffic.car_box(car)))
+	return out
+
+
+func _update_ispy(delta: float) -> void:
+	if _ispy.is_empty():
+		if state != State.ACTIVE or not GameState.settings.road_games:
+			return
+		_ispy_gap -= delta
+		if _ispy_gap > 0.0 or _speech_time > 0.0:
+			return
+		_ispy_gap = _sky_rng.randf_range(ISpy.GAP.x, ISpy.GAP.y)
+		_start_ispy()
+		return
+	_ispy.left -= delta
+	if _ispy.left <= 0.0:
+		_end_ispy(false)
+
+
+## Picks something ahead (a prop or an animal still well in view, so it
+## won't go by at once) and gives the clue.
+func _start_ispy() -> void:
+	if floor_y() - 3.0 >= ART_SIZE.y or _taking_photo or not _quiz.is_empty():
+		return
+	var things := _spy_things()
+	var ahead := []
+	for prop in _scenery.prop_boxes:
+		var middle: float = prop.box.get_center().x
+		if middle > ART_SIZE.x * (0.35 if facing > 0.0 else 0.1) and middle < ART_SIZE.x * (0.9 if facing > 0.0 else 0.65):
+			ahead.append(ISpy.prop_thing(prop.prop, prop.box))
+	if things.size() < ISpy.ENOUGH or ahead.is_empty():
+		_ispy_gap = 30.0  # try again soon
+		return
+	var target: Dictionary = ahead[_sky_rng.randi() % ahead.size()]
+	var clue := ISpy.clue_for(target, _sky_rng)
+	_ispy = {clue = clue, target = target.name, left = ISpy.TIME, tries = 0}
+	var line := "I spy with my little eye... %s!" % ISpy.clue_text(clue)
+	if GameState.stats.ispy == 0:
+		line += " Click it, by the road."
+	say(line, 5.0)
+	Sfx.play("pick")
+
+
+func _guess(thing: Dictionary) -> void:
+	if ISpy.fits(_ispy.clue, thing):
+		_end_ispy(true, thing.name)
+		return
+	_ispy.tries += 1
+	var nope: String = ["Nope", "Not that", "Close, but no", "Uh-uh"][_ispy.tries % 4]
+	say("%s, that's %s! Still %s." % [nope, ISpy.a(thing.name), ISpy.clue_text(_ispy.clue)], 3.0)
+	Sfx.play("nope")
+
+
+func _end_ispy(won: bool, found := "") -> void:
+	var target: String = _ispy.target
+	_ispy = {}
+	if won:
+		var feet := GameState.win_ispy()
+		var also := "" if found == target else " (I was thinking of %s, but that counts!)" % ISpy.a(target)
+		var named := ISpy.a(found)
+		_celebrate("Yes! %s!%s +%s ft" % [named[0].to_upper() + named.substr(1), also, Fmt.with_commas(feet)], "coin")
+		return
+	var still := _spy_things().any(func(thing): return thing.name == target)
+	if still:
+		say("Time's up! I spied %s, right there." % ISpy.a(target), 3.5)
+	else:
+		say("Aw, it went by! It was %s." % ISpy.a(target), 3.5)
+
+
+## While a game's on: a little tag in the corner with the clue, and a bar
+## for the time left.
+func _draw_ispy_tag() -> void:
+	if _ispy.is_empty() or _taking_photo:
+		return
+	var font: Font = FONT
+	var text := ISpy.tag_text(_ispy.clue)
+	var width := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
+	var box := Rect2(Vector2(6, 6), Vector2(width + 14.0, 22.0))
+	draw_rect(box.grow(1.0), Color(0.15, 0.1, 0.2, 0.85))
+	draw_rect(box, Color("fff3d0"))
+	draw_string(font, box.position + Vector2(7, 15), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color("3a2030"))
+	var share: float = clampf(_ispy.left / ISpy.TIME, 0.0, 1.0)
+	draw_rect(Rect2(box.position + Vector2(0, box.size.y - 3.0), Vector2(box.size.x * share, 3.0)), Color("e8763a"))
+
+
+# --- Banner planes ---------------------------------------------------------------
+
+## The banner plane in the sky ({} for none): {x, y (art px, its top-left),
+## dir, text, banner (its width, art px), drop (if it'll drop a package),
+## drop_at, dropped}. And the package falling (or landed): {pos (its bottom
+## centre), kind, age, landed}.
+var _plane := {}
+var _package := {}
+var _plane_gap := BannerPlanes.FIRST_GAP
+
+
+func _update_planes(delta: float) -> void:
+	if not _plane.is_empty():
+		_plane.x += _plane.dir * BannerPlanes.SPEED * delta
+		var wide := BannerPlanes.plane_size().x
+		if _plane.drop and not _plane.dropped and (_plane.x - _plane.drop_at) * _plane.dir >= 0.0:
+			_plane.dropped = true
+			_package = {pos = Vector2(_plane.x + wide / 2.0, _plane.y + 11.0), kind = BannerPlanes.package_kind(_sky_rng),
+					age = 0.0, landed = 0.0}
+			if GameState.stats.packages == 0 and state == State.ACTIVE:
+				say("The plane dropped something! Click the parachute before it lands!", 3.5)
+		var gone: bool = _plane.x - _plane.banner - 8.0 > ART_SIZE.x if _plane.dir > 0.0 \
+				else _plane.x + wide + _plane.banner + 8.0 < 0.0
+		if gone:
+			_plane = {}
+	if not _package.is_empty():
+		_package.age += delta
+		var ground := floor_y() - 2.0
+		if _package.pos.y < ground:
+			_package.pos.y = minf(_package.pos.y + BannerPlanes.FALL * delta, ground)
+		else:
+			_package.landed += delta
+			if _package.landed > BannerPlanes.LANDED_FOR:
+				_package = {}
+	if _plane.is_empty() and state == State.ACTIVE and GameState.settings.sky_show:
+		_plane_gap -= delta
+		if _plane_gap <= 0.0:
+			_plane_gap = _sky_rng.randf_range(BannerPlanes.GAP.x, BannerPlanes.GAP.y)
+			_launch_plane()
+
+
+func _package_sway() -> float:
+	return sin(_package.age * 1.6) * 1.2 if _package.landed <= 0.0 else 0.0
+
+
+## Sends a plane over, by day, unless there's a storm or the sky's out of view.
+func _launch_plane() -> void:
+	if Scenery.darkness(Scenery.hour()) > 0.5 or _scenery.weather_now() == "storm" or floor_y() > ART_SIZE.y + 4.0 \
+			or not _package.is_empty():
+		return
+	var text := BannerPlanes.pick(_banner_context(), _sky_rng)
+	var width := UiTheme.FONT_BOLD.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, BannerPlanes.FONT_SIZE).x
+	var dir := 1.0 if _sky_rng.randf() < 0.5 else -1.0
+	var wide := BannerPlanes.plane_size().x
+	_plane = {x = -wide if dir > 0.0 else ART_SIZE.x, y = _sky_rng.randf_range(0.0, 1.0), dir = dir, text = text,
+			banner = ceilf(width / SCALE) + 4.0, drop = _sky_rng.randf() < BannerPlanes.DROP_CHANCE,
+			drop_at = _sky_rng.randf_range(24.0, ART_SIZE.x - 30.0), dropped = false}
+	Sfx.play("zoom_out")
+
+
+## What the banner might say about your trip (BannerPlanes.messages).
+func _banner_context() -> Dictionary:
+	var next := GameState.next_stop()
+	var miles := absi(Route.feet_at(next) - GameState.trip_at) / Route.FEET_PER_MILE
+	var greeting := Scenery.holiday_greeting(Scenery.date_now())
+	var card := GameState.bingo_card()
+	var rider := Hitchhikers.find(GameState.rider.get("id", ""))
+	return {you = GameState.your_name, buddy = GameState.buddy_name, next = next.get("name", ""), miles = miles,
+			goal_left = maxi(0, GameState.settings.daily_goal - GameState.history.get(GameState.today(), 0)),
+			bingo_left = 1 if Bingo.one_away(card.marked) else 0, rider = rider.get("name", ""),
+			holiday = greeting if greeting.length() <= 26 else ""}
+
+
+func _catch_package() -> void:
+	var kind: String = _package.kind
+	var at: Vector2 = _package.pos
+	_package = {}
+	var amount := GameState.open_package(kind)
+	match kind:
+		"feet":
+			say("A care package! Inside: a map with a shortcut on it. +%s ft" % Fmt.with_commas(amount), 4.0)
+		"cash":
+			say("A care package! Inside: %d Road Cash for the gift shops." % amount, 4.0)
+		"boost":
+			say("A care package! Inside: a tailwind. The next %d keys go twice as far!" % amount, 4.0)
+	Sfx.play("coin")
+	for i in 12:
+		_particles.append({pos = at + Vector2(0, -2), vel = Vector2.from_angle(TAU * i / 12.0) * randf_range(6, 12),
+				age = 0.0, life = 0.7, color = Color("fff3b0"), size = 0.6, grow = -0.5, gravity = 0.0, front = true,
+				glow = true})
+
+
+## The plane and its banner, and the package on its parachute.
+func _draw_plane() -> void:
+	var light := Scenery.daylight(Scenery.hour()).lerp(Color.WHITE, 0.3)
+	if not _package.is_empty():
+		var alpha := clampf((BannerPlanes.LANDED_FOR - _package.landed) / 1.5, 0.0, 1.0)
+		BannerPlanes.draw_package(_scenery_layer, _package.pos, _package_sway(), alpha)
+	if _plane.is_empty():
+		return
+	var wide := BannerPlanes.plane_size().x
+	var at := Vector2(snappedf(_plane.x, 0.25), snappedf(_plane.y, 0.25))
+	BannerPlanes.draw_plane(_scenery_layer, at, _plane.dir, anim_time, light)
+	var banner := Rect2(at + Vector2(-3.0 - _plane.banner, 0.5), Vector2(_plane.banner, 4.5)) if _plane.dir > 0.0 \
+			else Rect2(at + Vector2(wide + 3.0, 0.5), Vector2(_plane.banner, 4.5))
+	var tow := at + Vector2(0.0 if _plane.dir > 0.0 else wide, 2.5)
+	var end := Vector2(banner.end.x if _plane.dir > 0.0 else banner.position.x, banner.position.y + 2.25)
+	_scenery_layer.draw_line(tow, end, Color(0.2, 0.2, 0.2, 0.6), 0.25)
+	# The banner ripples a little in the wind.
+	var cloth := Color(Color("fbf6e6") * light, 1.0)
+	var edge := Color(Color("c8382a") * light, 1.0)
+	var segments := int(banner.size.x / 2.0)
+	for k in segments:
+		var x := banner.position.x + k * banner.size.x / segments
+		var dy := sin(anim_time * 6.0 + k * 0.7) * 0.35
+		_scenery_layer.draw_rect(Rect2(Vector2(x, banner.position.y + dy), Vector2(banner.size.x / segments + 0.05,
+				banner.size.y)), cloth)
+		_scenery_layer.draw_rect(Rect2(Vector2(x, banner.position.y + dy), Vector2(banner.size.x / segments + 0.05, 0.4)),
+				edge)
+		_scenery_layer.draw_rect(Rect2(Vector2(x, banner.end.y + dy - 0.4), Vector2(banner.size.x / segments + 0.05, 0.4)),
+				edge)
+	_scenery_layer.draw_set_transform_matrix(Transform2D.IDENTITY)
+	_scenery_layer.draw_string(UiTheme.FONT_BOLD, Vector2(banner.position.x * SCALE, (banner.position.y + 3.4) * SCALE),
+			_plane.text, HORIZONTAL_ALIGNMENT_CENTER, banner.size.x * SCALE, BannerPlanes.FONT_SIZE, Color(Color("3a1a20") * light, 1.0))
+	_scenery_layer.draw_set_transform_matrix(Transform2D(0.0, Vector2(SCALE, SCALE), 0.0, Vector2.ZERO))
+
+
+# --- Hitchhikers -----------------------------------------------------------------
+
+var _rider_chat := 40.0
+var _rider_line := 0
+var _hitch_hinted := false
+
+
+## The hitchhikers in view who'd take a lift (Scenery.hitchers, from the
+## last draw).
+func _hitchers() -> Array:
+	if state == State.DRAG or not GameState.rider.is_empty():
+		return []
+	return _scenery.hitchers.filter(func(hitcher): return hitcher.alpha > 0.3)
+
+
+## Now and then your rider says something; and the first hitchhiker you
+## see, your buddy points out.
+func _update_rider(delta: float) -> void:
+	if not _hitch_hinted and GameState.guests.is_empty() and state == State.ACTIVE and _speech_time <= 0.0:
+		var hitchers := _hitchers()
+		if not hitchers.is_empty():
+			_hitch_hinted = true
+			say("Someone's hitching a ride! Click them to give them a lift to the next stop.", 4.0)
+	if GameState.rider.is_empty():
+		return
+	_rider_chat -= delta
+	if _rider_chat > 0.0 or _speech_time > 0.0 or state != State.ACTIVE:
+		return
+	_rider_chat = randf_range(Hitchhikers.CHAT_GAP.x, Hitchhikers.CHAT_GAP.y)
+	var person := Hitchhikers.find(GameState.rider.id)
+	if person.is_empty():
+		return
+	say("%s: \"%s\"" % [person.name, person.chat[_rider_line % person.chat.size()]], 4.5)
+	_rider_line += 1
+
+
+func _on_rider_picked(person: Dictionary) -> void:
+	_rider_chat = randf_range(Hitchhikers.CHAT_GAP.x, Hitchhikers.CHAT_GAP.y) * 0.5
+	_rider_line = randi() % person.chat.size()
+	say("%s: \"%s\"" % [person.name, person.hello % GameState.next_stop().get("name", "the next stop")], 4.5)
+	Sfx.play("honk")
+
+
+func _on_rider_dropped(person: Dictionary, stop: Dictionary, feet: int) -> void:
+	get_tree().create_timer(5.0).timeout.connect(func():
+		say("%s: \"%s\" +%s ft. (They signed your Guestbook.)" % [person.name, person.thanks, Fmt.with_commas(feet)], 5.0)
+		Sfx.play("coin"))
+
+
+## Your hitchhiker, sitting on the back of your ride.
+func _draw_rider() -> void:
+	if GameState.rider.is_empty() or state == State.DRAG or (_taking_photo and _photo_cameo):
+		return
+	var person := Hitchhikers.find(GameState.rider.id)
+	if person.is_empty():
+		return
+	var size := Hitchhikers.sit_size()
+	# Just behind your buddy (the pilot's 16x22 canvas), sitting at the same height.
+	var seat: Vector2 = art_transform(vehicle.rotation, vehicle.offset, false) * (vehicle.pilot_at + Vector2(-3.0, 19.0))
+	var bob := -absf(sin(anim_time * 6.0)) * 0.5 if vehicle.is_moving() else 0.0
+	var at := Vector2(snappedf(clampf(seat.x - size.x / 2.0, 0.0, ART_SIZE.x - size.x), 0.5),
+			snappedf(seat.y - size.y + bob, 0.5))
+	Hitchhikers.draw(self, person, at, Hitchhikers.PX, true, facing)
+
+
+## Looks at the road twice a second for anything on today's bingo card: the
+## props in view, the animals, and the cars going by (their kind, colour and
+## plate).
+func _update_bingo(delta: float) -> void:
+	_bingo_check -= delta
+	if _bingo_check > 0.0 or state == State.DRAG:
+		return
+	_bingo_check = 0.5
+	var card: Array = GameState.bingo_card().card
+	var sights := []
+	for prop in _scenery.seen_props:
+		sights.append("prop:" + prop)
+	for critter in _scenery.critters:
+		if critter.alpha > 0.6:
+			sights.append("critter:" + critter.kind.id)
+	if GameState.settings.get("traffic", true) and not vehicle.afloat and not vehicle.on_rails \
+			and floor_y() - 3.0 < ART_SIZE.y:
+		for car in Traffic.cars_now(anim_time, GameState.current_stop().region, floor_y() - 3.0, ART_SIZE.x,
+				Scenery.darkness(Scenery.hour())):
+			if car.at.x < 4.0 or car.at.x + car.length > ART_SIZE.x - 4.0:
+				continue
+			sights.append("car:" + car.kind)
+			sights.append("colour:%d" % Traffic.body_index(car.roll))
+			if car.plate != "":
+				sights.append("plate:" + car.plate)
+	for id in sights:
+		if id in card:
+			GameState.mark_bingo(id)
+
+
+func _on_bingo_marked(id: String) -> void:
+	if _speech_time > 0.0 or id.begins_with("do:"):
+		return
+	var card := GameState.bingo_card()
+	var left: int = card.marked.count(false)
+	var line := "%s! That's on the bingo card." % Bingo.label(id)
+	if left > 0 and Bingo.one_away(card.marked):
+		line += " One away from a line!"
+	say(line, 2.5)
+	Sfx.play("click")
+
+
+func _on_bingo_won(lines: int, feet: int, blackout: bool) -> void:
+	var text := "BINGO! +%s ft" % Fmt.with_commas(feet)
+	if lines > 1:
+		text = "Double BINGO! +%s ft" % Fmt.with_commas(feet) if lines == 2 else "%d BINGOs! +%s ft" % [lines, Fmt.with_commas(feet)]
+	if blackout:
+		text = "BLACKOUT! The whole card! +%s ft" % Fmt.with_commas(feet)
+	_celebrate(text, "achievement")
+
+
+## Tells you about the field guide the first time a glinting animal turns up.
+func _update_critters() -> void:
+	if _critter_hinted or not GameState.critters.is_empty() or state != State.ACTIVE:
+		return
+	var new := _new_critters()
+	if not new.is_empty():
+		_critter_hinted = true
+		say("Look, a %s by the road! Click it to put it in your field guide." % new[0].kind.name.to_lower(), 4.0)
+
+
+func _spot_critter(critter: Dictionary) -> void:
+	var kind: Dictionary = critter.kind
+	if not GameState.see_critter(kind.id):
+		return
+	var called: String = kind.name if kind.id == "nene" else kind.name.to_lower()
+	var line := "A %s! %s" % [called, kind.about]
+	if kind.rarity == "rare":
+		line = "A %s! That's a rare one. %s" % [called, kind.about]
+	elif kind.rarity == "legendary":
+		line = "Was that... %s?! %s" % ["BIGFOOT" if kind.id == "bigfoot" else "a " + called, kind.about]
+	line += " (%d of %d in the field guide)" % [GameState.critters.size(), Wildlife.KINDS.size()]
+	if kind.rarity == "legendary":
+		_celebrate(line, "achievement")
+	else:
+		Sfx.play("coin")
+	say(line, 5.5)
+	var at: Vector2 = critter.at + Vector2(critter.size.x / 2.0, 0.0)
+	for i in 10:
+		_particles.append({pos = at, vel = Vector2.from_angle(TAU * i / 10.0) * randf_range(6, 12), age = 0.0,
+				life = 0.7, color = Color("fff3b0"), size = 0.6, grow = -0.5, gravity = 0.0, front = true, glow = true})
+
+
+## Tells you about the plate game the first time a glinting plate comes by.
+func _update_plates() -> void:
+	if _plate_hinted or not GameState.plates.is_empty() or state != State.ACTIVE:
+		return
+	if not _plate_cars().is_empty():
+		_plate_hinted = true
+		say("See that glint on the car? Click it to spot its licence plate!", 3.5)
+
+
+func _spot_plate(car: Dictionary) -> void:
+	_scenery.spotted[car.n] = true
+	if _scenery.spotted.size() > 50:
+		_scenery.spotted.clear()
+		_scenery.spotted[car.n] = true
+	GameState.spot_plate(car.plate)
+	var plate := Plates.find(car.plate)
+	say("%s plate! %s. (%d of %d on the board)" % [plate.name, plate.nickname, GameState.plates.size(),
+			Plates.PLATES.size()], 4.0)
+	Sfx.play("coin")
+	var at: Vector2 = car.at + Vector2(car.length, -2.0)
+	for i in 10:
+		_particles.append({pos = at, vel = Vector2.from_angle(TAU * i / 10.0) * randf_range(6, 12), age = 0.0,
+				life = 0.7, color = Color("fff3b0"), size = 0.6, grow = -0.5, gravity = 0.0, front = true, glow = true})
+
+
+func _wish_on(star: Dictionary) -> void:
+	_stars.erase(star)
+	var head := NightSky.star_head(star)
+	var text := GameState.make_wish()
+	say("%s The next %d keys go twice as far." % [text, NightSky.WISH_KEYS], 4.5)
+	Sfx.play("wish")
+	for i in 14:
+		_particles.append({pos = head, vel = Vector2.from_angle(TAU * i / 14.0) * randf_range(8, 16), age = 0.0,
+				life = 0.9, color = Color("fff3b0"), size = 0.75, grow = -0.6, gravity = 0.0, front = true, glow = true})
+
+
+# --- Birthday ------------------------------------------------------------------
+
+## On your buddy's birthday, the first time they're awake: a present of
+## bonus feet, and a party.
+func _check_birthday() -> void:
+	if state != State.ACTIVE or not Scenery.is_birthday(Scenery.date_now()):
+		return
+	var feet := GameState.birthday_present()
+	if feet == 0:
+		return
+	_celebrate("%s Here's to the road ahead: +%s ft" % [Scenery.holiday_greeting(Scenery.date_now()),
+			Fmt.with_commas(feet)], "achievement")
+	_speech_time = 6.0
+	for i in 3:
+		get_tree().create_timer(0.4 + i * 0.5).timeout.connect(_firework)
+
+
+# --- Mishaps -------------------------------------------------------------------
+
+func _on_mishap_started(kind: Dictionary) -> void:
+	heat = 0.0
+	vehicle.rest()
+	if _line:
+		_stop_fishing("")
+	say(kind.start + " Keep typing to fix it, or click me to help.", 5.0)
+	Sfx.play(kind.sound)
+	if kind.prop == "steam":
+		_puff(16)
+
+
+func _on_mishap_fixed(kind: Dictionary, feet: int) -> void:
+	_celebrate("%s +%s ft" % [kind.fix, Fmt.with_commas(feet)], "unlock")
+	_speech_time = 4.0
+	Sfx.play("coin")
+
+
+## A bit of work on the repair: a clink and a spark or two (or a puff of
+## steam, a splash...).
+func _fixing(keys: int) -> void:
+	if GameState.mishap.is_empty():
+		return
+	_fix_clinks += keys
+	if _fix_clinks < 6:
+		return
+	_fix_clinks = 0
+	var kind := Mishaps.find(GameState.mishap.id)
+	var at := _mishap_spot()
+	match kind.prop:
+		"steam":
+			_puff(3)
+		"weeds", "patch":
+			_splash(Vector2(at.x, floor_y() - 1.0), 3)
+		_:
+			Sfx.play("click")
+			for i in 3:
+				_particles.append({pos = at + Vector2(0, -2), vel = Vector2(randf_range(-10, 10), randf_range(-14, -6)),
+						age = 0.0, life = 0.35, color = Color("ffe08a"), size = 0.5, grow = -0.8, gravity = 40.0,
+						front = true, glow = true})
+
+
+var _fix_clinks := 0
+
+
+## Steam rising from the front of the ride.
+func _puff(count: int) -> void:
+	var at := _mishap_spot(true) + Vector2(0, -6)
+	for i in count:
+		_particles.append({pos = at + Vector2(randf_range(-2, 2), 0), vel = Vector2(randf_range(-3, 3), randf_range(-12, -6)),
+				age = 0.0, life = randf_range(0.8, 1.4), color = Color(0.95, 0.95, 0.97, 0.7), size = 1.2, grow = 1.6,
+				gravity = -4.0, front = true, glow = false})
+
+
+## Where the work is going on: by the back of the ride on the ground, or
+## (`front`) by its front.
+func _mishap_spot(front := false) -> Vector2:
+	var t := art_transform(vehicle.rotation, vehicle.offset, false)
+	var x: float = vehicle.body.end.x if front else vehicle.body.position.x
+	var spot := t * Vector2(x, vehicle.body.end.y)
+	return Vector2(clampf(spot.x, 4.0, ART_SIZE.x - 4.0), floor_y() - 0.5)
+
+
+## The prop by the ride while a mishap's being fixed, and how far along the
+## repair is: a little bar over your buddy's head.
+func _draw_mishap() -> void:
+	if GameState.mishap.is_empty():
+		return
+	var kind := Mishaps.find(GameState.mishap.id)
+	var back := _mishap_spot()
+	var front := _mishap_spot(true)
+	var ground := floor_y()
+	var away := -facing  # the back of the ride is behind the way it faces
+	var ink := Color("2e2a40")
+	match kind.prop:
+		"jack":
+			# A spare tire leaning by the back, and the jack under it.
+			var tire := back + Vector2(away * 5.0, -3.0)
+			draw_circle(tire, 3.0, ink)
+			draw_circle(tire, 2.4, Color("26222e"))
+			draw_circle(tire, 1.1, Color("8a8698"))
+			draw_rect(Rect2(back + Vector2(-1.5, -2.5), Vector2(3, 2.5)), ink)
+			draw_rect(Rect2(back + Vector2(-1.0, -2.0), Vector2(2, 2)), Color("c84a3a"))
+		"gascan":
+			var can := front + Vector2(facing * 5.0, 0)
+			draw_rect(Rect2(can + Vector2(-2.5, -5.5), Vector2(5, 5.5)), ink)
+			draw_rect(Rect2(can + Vector2(-2.0, -5.0), Vector2(4, 5)), Color("d8382e"))
+			draw_rect(Rect2(can + Vector2(-1.0, -4.0), Vector2(2, 1)), Color("f0d040"))
+			draw_line(can + Vector2(1.5, -5.5), can + Vector2(3.0, -7.0), ink, 0.75)
+		"wrench", "horseshoe", "pebble":
+			var on_ground := back + Vector2(away * 4.0, 0)
+			if kind.prop == "horseshoe":
+				draw_arc(on_ground + Vector2(0, -1.5), 1.6, PI * 0.1, PI * 1.9, 10, Color("9a9aa6"), 0.9)
+			elif kind.prop == "pebble":
+				draw_circle(on_ground + Vector2(0, -0.7), 0.9, Color("8a8070"))
+			else:
+				draw_line(on_ground + Vector2(-2.5, -0.5), on_ground + Vector2(2.0, -0.5), Color("9a9aa6"), 0.9)
+				draw_circle(on_ground + Vector2(2.5, -0.6), 0.9, Color("9a9aa6"))
+		"weeds":
+			for k in 5:
+				var x := back.x + away * (1.0 + k * 1.6)
+				var sway := sin(anim_time * 2.0 + k) * 0.8
+				draw_line(Vector2(x, ground), Vector2(x + sway, ground - 2.5 - (k % 3)), Color("3a7a3a"), 0.75)
+		"patch":
+			var patch := (back + front) / 2.0 + Vector2(0, -2.0)
+			draw_rect(Rect2(patch - Vector2(1.5, 1.0), Vector2(3, 2)), Color("e8d8b0"))
+			draw_line(patch - Vector2(1.5, 1.0), patch + Vector2(1.5, 1.0), ink, 0.4)
+			draw_line(patch + Vector2(-1.5, 1.0), patch + Vector2(1.5, -1.0), ink, 0.4)
+		"cow":
+			var cow := front + Vector2(facing * 11.0, 0)
+			var dir := -facing  # looking back at the train
+			draw_rect(Rect2(cow + Vector2(-4.5, -6.5), Vector2(9, 4.5)), ink)
+			draw_rect(Rect2(cow + Vector2(-4.0, -6.0), Vector2(8, 3.5)), Color("f4f0e8"))
+			draw_rect(Rect2(cow + Vector2(-2.0, -6.0), Vector2(2.5, 2)), Color("2a2628"))
+			for leg in [-3.5, -1.5, 1.5, 3.0]:
+				draw_rect(Rect2(cow + Vector2(leg, -2.5), Vector2(1, 2.5)), ink)
+			var head := cow + Vector2(dir * 5.0, -6.5)
+			draw_rect(Rect2(head - Vector2(1.5, 1.0), Vector2(3, 3)), Color("f4f0e8"))
+			draw_rect(Rect2(head + Vector2(-1.5, 1.2), Vector2(3, 1)), Color("e8a0a0"))
+		"bird":
+			var perch := _head_position() + Vector2(away * 6.0, -3.0 + sin(anim_time * 6.0) * 0.2)
+			draw_circle(perch, 1.4, Color("6a5a4a"))
+			draw_circle(perch + Vector2(facing * 1.2, -1.0), 0.9, Color("6a5a4a"))
+			draw_rect(Rect2(perch + Vector2(facing * 2.0 - 0.3, -1.2), Vector2(0.8, 0.4)), Color("f0b030"))
+	# How far along the fix is.
+	var at := Vector2(clampf(back.x + away * 12.0, 9.0, ART_SIZE.x - 9.0), ground - 11.0)
+	var bar := Rect2(at - Vector2(7, 0), Vector2(14, 2))
+	draw_rect(bar.grow(0.5), ink)
+	draw_rect(bar, Color("4a4658"))
+	draw_rect(Rect2(bar.position, Vector2(bar.size.x * GameState.mishap_progress(), bar.size.y)), Color("f0c040"))
 
 
 # --- Typing & celebrations -----------------------------------------------------
 
 func _on_keys_counted(keys: int) -> void:
 	_idle_time = 0.0
+	if _line and _line.phase != "reel":
+		_line_keys += keys
+		if _line_keys > FISHING_KEYS:
+			_stop_fishing("Reeling in. Back on the road!")
 	if state == State.ASLEEP:
 		_wake_up()
+	if not GameState.mishap.is_empty():
+		_fixing(keys)  # stopped by the road until it's fixed
+		_cheer_new_year()
+		return
 	heat = minf(heat + keys * HEAT_PER_KEY, MAX_HEAT)
 	_odometer_time = ODOMETER_SHOW
 	_odometer_bump = 1.0
@@ -800,6 +2272,24 @@ func say(text: String, seconds := 3.5) -> void:
 	_speech_time = seconds
 
 
+## Seconds since the buddy last pointed something out unprompted.
+var _since_remark := REMARK_GAP
+## At least this long between unprompted remarks, so the little things
+## along the way don't keep popping up bubbles.
+const REMARK_GAP := 45.0
+
+
+## Points something out, unprompted: only if the buddy's chatty, nothing
+## else is being said or asked, and it's been a while. True if it was said.
+func remark(text: String, seconds := 3.0) -> bool:
+	if not GameState.settings.chatty or _speech_time > 0.0 or not _quiz.is_empty() or not _movie.is_empty() \
+			or _since_remark < REMARK_GAP or state == State.ASLEEP:
+		return false
+	_since_remark = 0.0
+	say(text, seconds)
+	return true
+
+
 func _greeting() -> String:
 	var holiday := Scenery.holiday_greeting(Scenery.date_now())
 	if holiday:
@@ -812,6 +2302,41 @@ func _greeting() -> String:
 	if hour < 18:
 		return "Good afternoon!"
 	return "Good evening!"
+
+
+## Lines with names in, once your buddy has one, knows yours, or your
+## companion has one.
+func _name_chatter() -> Array:
+	var lines := []
+	if GameState.your_name:
+		lines += ["Hey %s, look at that view!" % GameState.your_name, "Thanks for the drive, %s!" % GameState.your_name,
+				"%s, you're the best co-pilot." % GameState.your_name]
+	if GameState.buddy_name:
+		lines.append("%s's on the road again!" % GameState.buddy_name)
+	var pet := GameState.equipped("pet")
+	if pet.get("kind", "") != "" and GameState.pet_names.has(pet.id):
+		lines.append("%s's having the best time back there." % GameState.pet_called(pet))
+	return lines
+
+
+## Your buddy answers to a new name, or says hello to yours.
+func _on_name_changed(who: String) -> void:
+	match who:
+		"buddy":
+			if GameState.buddy_name:
+				say(["%s? I love it!", "%s it is! That's me!", "Call me %s from now on!"].pick_random() % GameState.buddy_name, 3.5)
+			else:
+				say("Just plain buddy again? Okay!", 3.0)
+		"you":
+			if GameState.your_name:
+				say("Nice to meet you, %s!" % GameState.your_name, 3.5)
+		_:
+			var pet := Catalog.find("pet", who)
+			if GameState.pet_names.has(who):
+				if GameState.loadout.pet == who:
+					companion_does(Companion.trick(pet.kind).move)
+				say("Say hello to %s!" % GameState.pet_called(pet), 3.0)
+	Sfx.play("giggle")
 
 
 ## A holiday's chatter, said twice as often as anything else.
@@ -1232,7 +2757,9 @@ func _tell_review() -> void:
 ## You and your companion are better friends: it says so, and wears what it's earned.
 func _on_companion_befriended(pet: Dictionary, level: int) -> void:
 	var it: Dictionary = Companion.LEVELS[level]
-	_celebrate("Your %s is now your %s! It earned %s." % [pet.name, it.name.to_lower(), it.earned], "achievement")
+	var who := GameState.pet_called(pet)
+	_celebrate("%s is now your %s! It earned %s." % [who if GameState.pet_names.has(pet.id) else "Your " + who,
+			it.name.to_lower(), it.earned], "achievement")
 	if GameState.loadout.pet == pet.id:
 		companion_does(Companion.trick(pet.kind).move)
 
@@ -1259,6 +2786,14 @@ func _update_passthrough() -> void:
 		for corner in [box.position, Vector2(box.end.x, box.position.y), box.end, Vector2(box.position.x, box.end.y)]:
 			points.append(corner.round())
 		polygon = Geometry2D.convex_hull(points)
+	var boxes := _sky_boxes()
+	if not boxes.is_empty():
+		var points := PackedVector2Array(polygon)
+		for each in boxes:
+			var box := Rect2(each.position * SCALE, each.size * SCALE)
+			for corner in [box.position, Vector2(box.end.x, box.position.y), box.end, Vector2(box.position.x, box.end.y)]:
+				points.append(corner.round())
+		polygon = Geometry2D.convex_hull(points)
 	# On Windows the click-through shape also clips what's drawn: only the
 	# body would show, without the road, the scenery or the speech bubbles.
 	# So there the whole window shows and takes the clicks (those off the
@@ -1278,6 +2813,8 @@ func _build_menu() -> void:
 	_menu.add_item("Garage…", MenuItem.GARAGE)
 	_menu.add_item("Take a photo", MenuItem.PHOTO)
 	_menu.add_item("Practice a typing challenge", MenuItem.PRACTICE)
+	_menu.add_item("Go fishing", MenuItem.FISH)
+	_menu.add_item("Road bingo…", MenuItem.BINGO)
 	_menu.add_separator()
 	_menu.add_check_item("Pause the trip", MenuItem.PAUSE)
 	_menu.add_check_item("Mute sounds", MenuItem.MUTE)
@@ -1294,6 +2831,10 @@ func _build_menu() -> void:
 
 func _refresh_menu() -> void:
 	_menu.set_item_disabled(_menu.get_item_index(MenuItem.PRACTICE), not GameState.challenge.is_empty())
+	var water := Fishing.water(GameState.current_stop().region)
+	var fish_item := _menu.get_item_index(MenuItem.FISH)
+	_menu.set_item_text(fish_item, "Reel in" if _line else ("Go fishing" if water else "Go fishing (no water here)"))
+	_menu.set_item_disabled(fish_item, water == "" and _line == null)
 	_menu.set_item_checked(_menu.get_item_index(MenuItem.PAUSE), GameState.settings.paused)
 	_menu.set_item_checked(_menu.get_item_index(MenuItem.MUTE), GameState.settings.muted)
 	_menu.set_item_checked(_menu.get_item_index(MenuItem.ENGINE), GameState.settings.engine_sounds)
@@ -1329,7 +2870,7 @@ func take_photo() -> Dictionary:
 	frame.at_hour = Scenery.hour()
 	if _photo_cameo:
 		frame.cameo_kind = pet.kind
-		frame.cameo_name = pet.name
+		frame.cameo_name = GameState.pet_called(pet)
 		frame.cameo_level = Companion.level_for(GameState.feet_with(pet.id))
 	_photo_cameo = false
 	var viewport := SubViewport.new()
@@ -1491,9 +3032,17 @@ func _on_menu_item(id: int) -> void:
 				say("Couldn't change that, sorry.")
 		MenuItem.PHOTO:
 			take_photo()
+		MenuItem.BINGO:
+			open_garage()
+			_garage.go_to_place("bingo")
 		MenuItem.PRACTICE:
 			if GameState.start_practice():
 				say("Practice run! Just for fun.", 2.5)
+		MenuItem.FISH:
+			if _line:
+				_stop_fishing("Reeling in. Maybe next time!")
+			else:
+				go_fishing()
 		MenuItem.QUIT:
 			GameState.save_game()
 			get_tree().quit()
@@ -1511,7 +3060,8 @@ func _update_tray(delta: float) -> void:
 	if _tray and _tray_timer <= 0.0:
 		_tray_timer = 2.0
 		var next := GameState.next_stop()
-		_tray.tooltip = "Desktop Buddy: %s ft travelled on %s. Next stop: %s" % [Fmt.with_commas(GameState.feet),
+		_tray.tooltip = "%s: %s ft travelled on %s. Next stop: %s" % [GameState.buddy_called("Desktop Buddy"),
+				Fmt.with_commas(GameState.feet),
 				GameState.trip().name, Route.label(next)]
 
 
@@ -1520,6 +3070,7 @@ func _update_tray(delta: float) -> void:
 func _draw() -> void:
 	var to_window := Transform2D(0.0, Vector2(SCALE, SCALE), 0.0, Vector2.ZERO)
 	draw_set_transform_matrix(to_window)
+	_draw_movie_screen()
 	_draw_shadow()
 	_draw_particles(false)
 
@@ -1535,7 +3086,16 @@ func _draw() -> void:
 		vehicle.draw_lights((dark - 0.25) / 0.75)
 
 	draw_set_transform_matrix(to_window)
+	for part in _parts:
+		part.draw_ride(self)
+	if not is_camping():
+		_draw_rider()  # on the back of the ride, in front of it
+	if not _taking_photo:
+		_draw_fishing()
+		_draw_mishap()
 	_draw_particles(true)
+	for part in _parts:
+		part.draw_front(self)
 	_scenery.draw_front(self, self)
 	draw_set_transform_matrix(Transform2D.IDENTITY)
 	if _taking_photo:
@@ -1544,20 +3104,31 @@ func _draw() -> void:
 		draw_rect(Rect2(Vector2.ZERO, ART_SIZE * SCALE), Color(1, 1, 1, 0.55 * _flash))
 	_draw_text_particles()
 	_draw_dish()
+	_draw_caught()
 	if not GameState.challenge.is_empty():
 		_draw_challenge()  # in the odometer's place
 	elif _town_sign_time > 0.0:
 		_draw_town_sign()  # in the odometer's place
 	else:
 		_draw_odometer()
+	_draw_ispy_tag()
+	_draw_movie_words()
 	_draw_speech()
+	_draw_quiz()
 
 
 func _draw_scenery() -> void:
 	_scenery.set_region(GameState.current_stop().region)
 	_scenery_layer.draw_set_transform_matrix(Transform2D(0.0, Vector2(SCALE, SCALE), 0.0, Vector2.ZERO))
+	for part in _parts:
+		part.draw_sky(_scenery_layer)
 	_scenery.draw(_scenery_layer, self, GameState.current_stop().region, floor_y(), GameState.trip().sign,
 			vehicle.afloat, vehicle.on_rails)
+	if not _taking_photo:
+		for star in _stars:
+			NightSky.draw_star(_scenery_layer, star, 1.0 / ART_RES)
+		_draw_plane()
+	_draw_fishing_hole()
 	_draw_headlight()
 
 
@@ -1592,7 +3163,7 @@ func draw_pilot(at: Vector2, body: Texture2D = null) -> void:
 	var breathe := body == null and state != State.DRAG and fmod(anim_time, breath_time) > breath_time * 0.5
 	var worn := at + Vector2(0, 1.0 / ART_RES) if breathe else at
 	var frame: Texture2D = body if body else (PILOT_BREATHE if breathe else PILOT_IDLE)
-	Look.draw_pilot(draw_art, GameState.look, frame, at, worn, _blink > 0.0 or state != State.ACTIVE,
+	Look.draw_pilot(draw_art, GameState.look, frame, at, worn, _blink > 0.0 or (state != State.ACTIVE and _roast.is_empty() and _smore_time <= 0.0),
 			_outfit, vehicle.hold_up if vehicle and not _drawing_camp else Vector2.ZERO)
 
 
@@ -1810,7 +3381,7 @@ func _draw_odometer() -> void:
 
 
 func _draw_speech() -> void:
-	if _speech_time <= 0.0 or _speech.is_empty():
+	if _speech_time <= 0.0 or _speech.is_empty() or not _quiz.is_empty() or not _movie.is_empty():
 		return
 	var font: Font = FONT
 	var font_size := 12

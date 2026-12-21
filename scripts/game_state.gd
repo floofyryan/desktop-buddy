@@ -50,6 +50,50 @@ signal photo_taken(photo: Dictionary)
 signal companion_befriended(pet: Dictionary, level: int)
 ## Your buddy stopped for a bite at a diner (Diners); `first` the first time.
 signal dish_eaten(dish: Dictionary, first: bool)
+## A fish caught (Fishing): `first` the first of its kind, `record` the
+## biggest of its kind yet.
+signal fish_landed(fish: Dictionary, inches: int, first: bool, record: bool)
+## A name changed: "buddy", "you" or a companion's id.
+signal name_changed(who: String)
+## A wish on a shooting star (NightSky).
+signal wish_made(text: String)
+## Something new in the night sky log (NightSky.sky_entries()).
+signal sky_seen(entry: String)
+## Something was bought from a trip's gift shop (GiftShop.items() entry).
+signal gift_bought(item: Dictionary)
+## A licence plate was spotted (Plates.find() entry); `first` if it's new to the board.
+signal plate_spotted(plate: Dictionary, first: bool)
+## An animal by the road logged in the field guide (Wildlife).
+signal critter_seen(kind: Dictionary)
+## A hitchhiker picked up (Hitchhikers), and dropped off at `stop` with
+## thanks of `feet`.
+signal rider_picked(person: Dictionary)
+## A knick-knack bought at a yard sale (YardSale).
+signal trinket_bought(trinket: Dictionary)
+## A film watched to the end at a drive-in (DriveIn).
+signal film_seen(film: Dictionary)
+## A shape spotted in the clouds (Clouds).
+signal cloud_spotted(id: String)
+## A kite caught blowing loose (Kites), new or not.
+signal kite_caught(id: String, new: bool)
+## The kite to fly picked (Kites).
+## A shell picked up on the beach (Seashells), new or not.
+signal shell_found(id: String, new: bool)
+signal kite_chosen(id: String)
+signal rider_dropped(person: Dictionary, stop: Dictionary, feet: int)
+## A square marked on today's road bingo card (Bingo).
+signal bingo_marked(id: String)
+## New lines on the bingo card (`lines` of them, or the whole card: `blackout`),
+## worth `feet`.
+signal bingo_won(lines: int, feet: int, blackout: bool)
+## Something went wrong on the road (Mishaps.KINDS entry), or got fixed
+## (`feet` given back with the bonus).
+signal mishap_started(kind: Dictionary)
+## A letter from your buddy came (see Letters): {day, place, text, read}.
+signal letter_arrived(letter: Dictionary)
+## Letters were read (the mailbox flag goes down).
+signal letters_read
+signal mishap_fixed(kind: Dictionary, feet: int)
 ## A typing challenge (Challenges) started, and how it ended (see
 ## last_practice for whether it was a practice run).
 signal challenge_started(id: String)
@@ -128,13 +172,14 @@ var decor := Decor.DEFAULT.duplicate(true)
 var engine_level := 0
 var history := {}  # "YYYY-MM-DD" -> keys typed that day
 var achievements := {}  # achievement id -> true
-var stats := {throws = 0, max_combo = 0, pets = 0, roadside = 0, challenges = 0}
+var stats := {throws = 0, max_combo = 0, pets = 0, roadside = 0, challenges = 0, wishes = 0, bingos = 0, blackouts = 0, packages = 0, ispy = 0, quiz_right = 0, quiz_streak = 0, quiz_best = 0, washes = 0, filthy = 0, rainbows = 0, doubles = 0, moonbows = 0, marshmallows = 0, smores = 0, burnt = 0, roast_streak = 0, roast_best = 0, fireflies = 0, jars = 0, strays = 0, kite_tricks = 0, shells = 0}
 ## ui_scale 0 means "match the screen" (see UiTheme.ui_scale).
 var settings := _DEFAULT_SETTINGS.duplicate()
 const _DEFAULT_SETTINGS := {muted = false, paused = false, autostart = false, daily_goal = 2500, engine_sounds = true,
 		chatty = true, roadside = true, challenges = true, traffic = true, weather = true, stop_card = true, town_signs = true, terrain_map = false,
 		ui_scale = 0.0, volume = 1.0, check_updates = true, high_contrast = false, colour_blind = false, tour_done = false,
-		radio = "", garage_at_start = true}
+		radio = "", garage_at_start = true, mishaps = true,
+		sky_show = true, kites = true, beachcombing = true, fireflies = true, stands = true, road_games = true}
 var last_bonus_day := ""
 ## Postcards from the big stops: stop id -> the day it was collected ("" if unknown).
 var postcards := {}
@@ -161,6 +206,55 @@ var review_told := 0
 var new_year_cheered := 0
 ## The diner dishes you've had (Diners): dish id -> {day, times}.
 var dishes := {}
+## Names: your buddy's, what your buddy calls you, and your companions'
+## (pet id -> name). Empty: not named, so "your buddy", "you" and the
+## companion's kind are used.
+var buddy_name := ""
+var your_name := ""
+var pet_names := {}
+const NAME_LENGTH := 20
+## The fish you've caught (Fishing): fish id -> {day, times, best (inches)}.
+var fish_caught := {}
+## The night sky log (NightSky.sky_entries()): entry -> the day first seen.
+var sky_log := {}
+## Road Cash, for the gift shops: $1 for every mile driven. cash_feet is the
+## part of a mile not yet paid.
+var road_cash := 0
+## How dirty your ride is (CarWash), 0 clean to 1 filthy.
+var dirt := 0.0
+## The licence plates spotted (Plates): code -> {day, times}.
+var plates := {}
+## The animals in the field guide (Wildlife.KINDS): id -> the day first seen.
+var critters := {}
+## The hitchhiker riding with you ({} for none): {id, from (the stop's name), day}.
+var rider := {}
+## The Guestbook: everyone you've given a ride, id -> {day (first), times,
+## from, to (the last ride's)}.
+var guests := {}
+## The knick-knacks from yard sales (YardSale): id -> {day, place, price}.
+var trinkets := {}
+## The films seen at drive-ins (DriveIn): id -> {day, place, times}.
+var stubs := {}
+## The shapes spotted in the clouds (Clouds): id -> {day, place, times}.
+var cloud_shapes := {}
+## The kites you have (Kites): id -> {day, place} (the first kite has no day).
+## (Spelled out, not Kites.FIRST: a script used up here would be compiled
+## before this one, and Kites uses Scenery, which uses this.)
+var kites := {"diamond": {day = "", place = ""}}
+## The kite your buddy flies on breezy days.
+var kite := "diamond"
+## The kinds of shell found beachcombing (Seashells): id -> {day, place, times}.
+var shell_box := {}
+## The last rainbow whose pot of gold you found (Rainbows.key), so each
+## rainbow's pot can only be found once.
+var rainbow_key := ""
+## Today's road bingo card (Bingo): {day, card (25 square ids), marked (bools)}.
+var bingo := {}
+var cash_feet := 0
+## What you've bought from the gift shops: GiftShop item id -> the day.
+var gifts := {}
+## Road Cash to start an old save with, from the miles it had already driven.
+const WELCOME_CASH := 150
 ## The typing challenge on now (Challenges): {id, ends, done, last_key}, or empty.
 var challenge := {}
 ## Whether the challenge that ended last was a practice run (start_practice).
@@ -174,6 +268,22 @@ const WORKS_PACE := 0.6
 ## Keys left through the road works on now (0 when the road's clear).
 var road_works := 0
 var _keys_to_works := randi_range(WORKS_GAP.x, WORKS_GAP.y)
+## The mishap being fixed (Mishaps): {id, left (keys to go), held (feet the
+## keys typed while fixing it would have gone), day}, or empty.
+var mishap := {}
+## The first day you typed: your buddy's birthday (see Scenery.birthday).
+var first_day := ""
+## Letters from your buddy, oldest first: {day, place, text, read}.
+var letters := []
+## When you last typed (Unix seconds), to tell how long you've been away.
+var last_active := 0.0
+## The last year your buddy had their birthday present.
+var birthday_year := 0
+const BIRTHDAY_FEET := 2000
+## Mishaps fixed: kind id -> how many times.
+var fixes := {}
+var _keys_to_mishap := randi_range(Mishaps.GAP.x, Mishaps.GAP.y)
+var _mishap_rng := RandomNumberGenerator.new()
 const RUNS_KEPT := 300
 ## How close a town has to be for a photo to be taken "near" it.
 const PLACE_NEAR_MILES := 15
@@ -224,6 +334,18 @@ var _minute: Array = []
 var _record_to_beat := 0
 
 
+func _init() -> void:
+	# Things to do on the bingo card.
+	stop_reached.connect(func(_stop, _drive, _rewards): mark_bingo("do:stop"))
+	town_reached.connect(func(_town): mark_bingo("do:town"))
+	daily_goal_reached.connect(func(_bonus, _streak): mark_bingo("do:goal"))
+	fish_landed.connect(func(_fish, _inches, _first, _record): mark_bingo("do:fish"))
+	roadside_event.connect(func(_event, _feet): mark_bingo("do:roadside"))
+	photo_taken.connect(func(_photo): mark_bingo("do:photo"))
+	mishap_fixed.connect(func(_kind, _feet): mark_bingo("do:fix"))
+	stop_reached.connect(func(stop, _drive, _rewards): drop_rider(stop))
+
+
 func _ready() -> void:
 	if get_tree().get_script() != null:
 		# Started by a script such as tests/run_tests.gd, not as the game:
@@ -263,11 +385,18 @@ func _notification(what: int) -> void:
 func add_keys(count: int) -> void:
 	if settings.paused or count <= 0:
 		return
+	_check_away(Time.get_unix_time_from_system())
 	# Achievements are checked once, at the end, rather than after each step.
 	_checks_held = true
 	total_keys += count
 	var day := today()
+	if first_day == "":
+		first_day = day
+		Scenery.birthday = day
 	history[day] = history.get(day, 0) + count
+	for goal in [1000, 5000]:
+		if history[day] >= goal and history[day] - count < goal:
+			mark_bingo("do:keys%d" % goal)
 	var month := _month(day)
 	month.keys += count
 	if history[day] > month.best_keys:
@@ -285,7 +414,12 @@ func add_keys(count: int) -> void:
 	_works_keys(count)
 	var gained := int(_feet_fraction)
 	_feet_fraction -= gained
-	add_feet(gained)
+	if mishap.is_empty():
+		add_feet(gained)
+		_mishap_keys(count)
+	else:
+		mishap.held += gained
+		work_on_mishap(count)
 
 	_challenge_keys(count, _now())
 
@@ -679,6 +813,11 @@ func add_feet(amount: int) -> void:
 		feet_today_day = day
 		feet_today = 0
 	feet_today += amount
+	cash_feet += amount
+	_get_dirty(amount)
+	if cash_feet >= Route.FEET_PER_MILE:
+		road_cash += cash_feet / Route.FEET_PER_MILE
+		cash_feet %= Route.FEET_PER_MILE
 	_dirty = true
 	var entry := _log_day(day, feet - amount)
 	_with_companion(amount)
@@ -1335,6 +1474,9 @@ func unlock_hint(id: String) -> String:
 	var ach := Catalog.achievement_for(id)
 	if not ach.is_empty():
 		return "Achievement: %s" % ach.name
+	var shop := GiftShop.for_paint(id)
+	if not shop.is_empty():
+		return "From the gift shop on %s ($%d)" % [Route.find_trip(shop.trip).name, shop.price]
 	return ""
 
 
@@ -1398,10 +1540,7 @@ func speed_multiplier() -> float:
 
 ## The equipped paint colour; the rainbow paint shifts over time.
 func paint_color(time: float) -> Color:
-	var color: String = equipped("paint").color
-	if color == "rainbow":
-		return Color.from_hsv(fmod(time * 0.15, 1.0), 0.65, 0.95)
-	return Color(color)
+	return Catalog.paint_now(equipped("paint").color, time, Scenery.darkness(Scenery.hour()))
 
 
 func _unlock(id: String, announce := true) -> void:
@@ -1423,8 +1562,686 @@ func _unlock(id: String, announce := true) -> void:
 
 func record_pet() -> void:
 	stats.pets += 1
+	mark_bingo("do:pet")
 	_dirty = true
 	_check_achievements()
+
+
+## A name as typed, tidied: no line breaks or control characters, single
+## spaces, at most NAME_LENGTH letters. Anything that isn't text is "".
+static func clean_name(text) -> String:
+	if not text is String:
+		return ""
+	var typed: String = text
+	var out := ""
+	for i in typed.length():
+		var code := typed.unicode_at(i)
+		out += " " if code < 32 or code == 127 else typed[i]
+	while "  " in out:
+		out = out.replace("  ", " ")
+	return out.strip_edges().left(NAME_LENGTH).strip_edges()
+
+
+func set_buddy_name(text: String) -> void:
+	var named := clean_name(text)
+	if named != buddy_name:
+		buddy_name = named
+		_dirty = true
+		name_changed.emit("buddy")
+
+
+func set_your_name(text: String) -> void:
+	var named := clean_name(text)
+	if named != your_name:
+		your_name = named
+		_dirty = true
+		name_changed.emit("you")
+
+
+## Names a companion (Catalog.PETS id); "" goes back to its kind's name.
+func set_pet_name(pet_id: String, text: String) -> void:
+	if Catalog.find("pet", pet_id).get("kind", "") == "":
+		return
+	var named := clean_name(text)
+	if named == pet_names.get(pet_id, ""):
+		return
+	if named:
+		pet_names[pet_id] = named
+	else:
+		pet_names.erase(pet_id)
+	_dirty = true
+	name_changed.emit(pet_id)
+
+
+## What to call your buddy: their name, or `unnamed` ("your buddy").
+func buddy_called(unnamed := "your buddy") -> String:
+	return buddy_name if buddy_name else unnamed
+
+
+## What to call a companion (one of Catalog.PETS): its name, or its kind's
+## ("Road Dog").
+func pet_called(pet: Dictionary) -> String:
+	return pet_names.get(pet.get("id", ""), pet.get("name", ""))
+
+
+## A line said to you, with your name in it if your buddy knows it:
+## "Good morning!" -> "Good morning, Sam!".
+func to_you(line: String) -> String:
+	if your_name == "" or line == "":
+		return line
+	var end := line.length()
+	while end > 0 and line[end - 1] in "!?.":
+		end -= 1
+	if end == 0:
+		return line
+	return "%s, %s%s" % [line.left(end), your_name, line.substr(end)]
+
+
+## A fish landed: logs it (the first of a kind gives bonus feet) and says
+## whether it's the first of its kind and the biggest yet: {first, record}.
+func land_fish(fish_id: String, inches: int) -> Dictionary:
+	var fish := Fishing.find(fish_id)
+	if fish.is_empty():
+		return {first = false, record = false}
+	var first := not fish_caught.has(fish_id)
+	var had: Dictionary = fish_caught.get(fish_id, {day = today(), times = 0, best = 0})
+	var record: bool = not first and inches > had.best
+	had.times += 1
+	had.best = maxi(had.best, inches)
+	fish_caught[fish_id] = had
+	_dirty = true
+	if first:
+		add_feet(Fishing.FIRST_CATCH_FEET)
+	fish_landed.emit(fish, inches, first, record)
+	_check_achievements()
+	return {first = first, record = record}
+
+
+## Whether a trip's gift shop is open to you: on the trip you're driving, and
+## on any trip you've driven before.
+func shop_open(trip: String) -> bool:
+	return trip == trip_id or trips_done.get(trip, 0) > 0 or trip_runs.any(func(run): return run.trip == trip)
+
+
+## Why a gift can't be bought, or "" if it can.
+func cant_buy(id: String) -> String:
+	var item := GiftShop.find(id)
+	if item.is_empty():
+		return "Not for sale"
+	if gifts.has(id):
+		return "Bought"
+	if not shop_open(item.trip):
+		return "Drive %s to visit this shop" % Route.find_trip(item.trip).name
+	if road_cash < item.price:
+		return "$%d more Road Cash" % (item.price - road_cash)
+	return ""
+
+
+## Buys something from a gift shop: pays for it, and a paint goes in the
+## garage. Returns whether it was bought.
+func buy_gift(id: String) -> bool:
+	if cant_buy(id) != "":
+		return false
+	var item := GiftShop.find(id)
+	road_cash -= item.price
+	gifts[id] = today()
+	if item.kind == "paint":
+		_unlock(id)
+	_dirty = true
+	gift_bought.emit(item)
+	if item.kind == "pennant":
+		decor_changed.emit()
+	_check_achievements()
+	return true
+
+
+## The trips whose pennants you've bought, in trip order.
+func pennants_hung() -> Array:
+	var out := []
+	for trip in Route.TRIPS:
+		if gifts.has("pennant_" + trip.id):
+			out.append(trip.id)
+	return out
+
+
+## A wish on a shooting star: the next NightSky.WISH_KEYS keys go twice as
+## far. During a meteor shower, it goes in the night sky log.
+func make_wish() -> String:
+	stats.wishes += 1
+	boost_keys += NightSky.WISH_KEYS
+	_dirty = true
+	var shower := NightSky.shower_on(Scenery.date_now())
+	if not shower.is_empty():
+		see_sky("shower:" + shower.id)
+	var text: String = NightSky.WISHES.pick_random()
+	wish_made.emit(text)
+	_check_achievements()
+	return text
+
+
+## Back after AWAY_HOURS or more: a letter from your buddy (one a day at most).
+func _check_away(now: float) -> void:
+	var gap := now - last_active
+	var had := last_active
+	last_active = now
+	if had <= 0.0 or gap < Letters.AWAY_HOURS * 3600.0:
+		return
+	if not letters.is_empty() and letters[-1].day == today():
+		return
+	write_letter(gap / 3600.0)
+
+
+## Writes your buddy's letter about where they are, after `hours` away.
+func write_letter(hours: float) -> Dictionary:
+	var stop := current_stop()
+	var next := next_stop()
+	var date := Scenery.date_now()
+	var pet := equipped("pet")
+	var context := {you = your_name if your_name else "you", buddy = buddy_called("your buddy"),
+			place = stop.name, sight = stop.get("sight", ""), water = Fishing.water(stop.region),
+			weather = Scenery.weather(stop.region, Scenery.hour(), date), season = Scenery.season(date.month), hours = hours,
+			pet = pet_called(pet) if pet.get("kind", "") != "" else "",
+			next_place = next.name if next.id != stop.id else "", next_miles = feet_to(next) / Route.FEET_PER_MILE,
+			holiday = Scenery.holiday_greeting(date)}
+	var letter := {day = today(), place = Route.label(stop), text = Letters.write(context, hash("%s %s %d" % [today(), stop.id, letters.size()])),
+			read = false}
+	letters.append(letter)
+	if letters.size() > Letters.KEPT:
+		letters = letters.slice(letters.size() - Letters.KEPT)
+	_dirty = true
+	letter_arrived.emit(letter)
+	return letter
+
+
+func unread_letters() -> int:
+	return letters.filter(func(letter): return not letter.read).size()
+
+
+func read_letters() -> void:
+	if unread_letters() == 0:
+		return
+	for letter in letters:
+		letter.read = true
+	_dirty = true
+	letters_read.emit()
+
+
+## The days in a save's trip log and trip runs, for its first day.
+static func trip_log_days(data: Dictionary) -> Array:
+	var days := []
+	if data.get("trip_log") is Dictionary:
+		days.append_array((data.trip_log as Dictionary).keys())
+	if data.get("trip_runs") is Array:
+		for run in data.trip_runs:
+			if run is Dictionary and str(run.get("began", "")) != "":
+				days.append(str(run.began))
+	return days
+
+
+## Your buddy's birthday present, once a year on the day: bonus feet. Returns
+## the feet given (0 if it's not the day, or they've had it).
+func birthday_present() -> int:
+	var date := Scenery.date_now()
+	if not Scenery.is_birthday(date) or birthday_year == int(date.year):
+		return 0
+	birthday_year = int(date.year)
+	_dirty = true
+	add_feet(BIRTHDAY_FEET)
+	return BIRTHDAY_FEET
+
+
+## Counts keys towards the next mishap, and starts one when it's due (if
+## they're on, nothing else is going on, and there haven't been too many
+## today).
+func _mishap_keys(count: int) -> void:
+	_keys_to_mishap -= count
+	if _keys_to_mishap > 0:
+		return
+	_keys_to_mishap = _mishap_rng.randi_range(Mishaps.GAP.x, Mishaps.GAP.y)
+	if not settings.get("mishaps", true) or not challenge.is_empty() or road_works > 0:
+		return
+	if _log_day(today()).get("mishaps", 0) >= Mishaps.MAX_PER_DAY:
+		return
+	start_mishap(Mishaps.pick(loadout.vehicle, _mishap_rng).get("id", ""))
+
+
+## Something goes wrong with the ride (a Mishaps id). True if it did.
+func start_mishap(id: String) -> bool:
+	var kind := Mishaps.find(id)
+	if kind.is_empty() or not mishap.is_empty():
+		return false
+	mishap = {id = id, left = Mishaps.FIX_KEYS, held = 0, day = today()}
+	var entry := _log_day(today())
+	entry.mishaps = entry.get("mishaps", 0) + 1
+	_dirty = true
+	mishap_started.emit(kind)
+	return true
+
+
+## Work on the mishap: `keys` typed (or their worth in clicks). Fixes it
+## when there's no work left.
+func work_on_mishap(keys: int) -> void:
+	if mishap.is_empty() or keys <= 0:
+		return
+	mishap.left = maxi(0, int(mishap.left) - keys)
+	_dirty = true
+	if mishap.left == 0:
+		_fix_mishap()
+
+
+## How far along the repair is, 0 to 1.
+func mishap_progress() -> float:
+	if mishap.is_empty():
+		return 0.0
+	return 1.0 - float(mishap.left) / Mishaps.FIX_KEYS
+
+
+func _fix_mishap() -> void:
+	var kind := Mishaps.find(mishap.id)
+	var feet_back: int = int(mishap.held) + Mishaps.BONUS_FEET
+	fixes[mishap.id] = fixes.get(mishap.id, 0) + 1
+	mishap = {}
+	_dirty = true
+	add_feet(feet_back)
+	mishap_fixed.emit(kind, feet_back)
+	_check_achievements()
+
+
+## A licence plate spotted on a passing car: the first of a place goes on the
+## board, with bonus feet. Returns whether it was new.
+func spot_plate(code: String) -> bool:
+	var plate := Plates.find(code)
+	if plate.is_empty():
+		return false
+	var first := not plates.has(code)
+	var had: Dictionary = plates.get(code, {day = today(), times = 0})
+	had.times += 1
+	plates[code] = had
+	_dirty = true
+	if first:
+		add_feet(Plates.FIRST_PLATE_FEET)
+	plate_spotted.emit(plate, first)
+	_check_achievements()
+	return first
+
+
+## An answer to the state line quiz (StateQuiz): a right one wins feet (more
+## on a streak) and returns them; a wrong one ends the streak.
+func answer_quiz(right: bool) -> int:
+	_dirty = true
+	if not right:
+		stats.quiz_streak = 0
+		return 0
+	var amount := int(StateQuiz.reward_keys(stats.quiz_streak) * stride())
+	stats.quiz_right += 1
+	stats.quiz_streak += 1
+	stats.quiz_best = maxi(stats.quiz_best, stats.quiz_streak)
+	add_feet(amount)
+	mark_bingo("do:quiz")
+	_check_achievements()
+	return amount
+
+
+## Buys a knick-knack at a yard sale, at the stop you're near. False if you
+## have it already, it's not a real one, or you're short of Road Cash.
+func buy_trinket(id: String) -> bool:
+	var trinket := YardSale.find(id)
+	if trinket.is_empty() or trinkets.has(id) or road_cash < trinket.price:
+		return false
+	road_cash -= trinket.price
+	var stop := current_stop()
+	trinkets[id] = {day = today(), place = "%s, %s" % [stop.name, stop.state], price = trinket.price}
+	_dirty = true
+	trinket_bought.emit(trinket)
+	mark_bingo("do:sale")
+	_check_achievements()
+	return true
+
+
+## A game of I Spy won (ISpy): bonus feet. Returns them.
+func win_ispy() -> int:
+	var amount := int(ISpy.WIN_KEYS * stride())
+	stats.ispy += 1
+	_dirty = true
+	add_feet(amount)
+	mark_bingo("do:ispy")
+	_check_achievements()
+	return amount
+
+
+## A firefly caught in the jar (FireflyJar).
+func catch_firefly() -> void:
+	stats.fireflies += 1
+	_dirty = true
+	_check_achievements()
+
+
+## A stray kite caught blowing by: yours if it's new, and feet either way.
+## Returns the feet.
+func catch_stray(id: String) -> int:
+	if Kites.find(id).is_empty():
+		return 0
+	var new := not kites.has(id)
+	stats.strays += 1
+	if new:
+		var stop := current_stop()
+		kites[id] = {day = today(), place = "%s, %s" % [stop.name, stop.state]}
+	var amount := int((Kites.STRAY_KEYS if new else Kites.SPARE_KEYS) * stride())
+	add_feet(amount)
+	_dirty = true
+	kite_caught.emit(id, new)
+	_check_achievements()
+	return amount
+
+
+## A shell picked up on the beach: in the shell box, and feet (more for a
+## kind you haven't found before). Returns the feet.
+func pick_shell(id: String) -> int:
+	if not Seashells.SHELLS.has(id):
+		return 0
+	var new := not shell_box.has(id)
+	stats.shells += 1
+	if new:
+		var stop := current_stop()
+		shell_box[id] = {day = today(), place = "%s, %s" % [stop.name, stop.state], times = 1}
+	else:
+		shell_box[id].times += 1
+	var amount := int((Seashells.NEW_KEYS if new else Seashells.SPARE_KEYS) * stride())
+	add_feet(amount)
+	_dirty = true
+	shell_found.emit(id, new)
+	mark_bingo("do:shell")
+	_check_achievements()
+	return amount
+
+
+## A loop-the-loop with the kite.
+func kite_trick() -> void:
+	stats.kite_tricks += 1
+	_dirty = true
+	mark_bingo("do:kite")
+	_check_achievements()
+
+
+## Picks the kite to fly. False if you don't have it.
+func choose_kite(id: String) -> bool:
+	if not kites.has(id):
+		return false
+	kite = id
+	_dirty = true
+	kite_chosen.emit(id)
+	return true
+
+
+## A full jar of fireflies let go: feet for it. Returns the feet.
+func release_jar() -> int:
+	stats.jars += 1
+	var amount := int(FireflyJar.RELEASE_KEYS * stride())
+	add_feet(amount)
+	_dirty = true
+	_check_achievements()
+	return amount
+
+
+## A marshmallow roasted at camp (Marshmallows), at `stage`: "raw",
+## "golden", "toasty" or "burnt". A golden one makes a s'more and some feet,
+## and keeps a streak going. Returns the feet.
+func roast_marshmallow(stage: String) -> int:
+	if stage not in Marshmallows.SAY:
+		return 0
+	stats.marshmallows += 1
+	var amount := 0
+	if stage == "golden":
+		stats.smores += 1
+		stats.roast_streak += 1
+		stats.roast_best = maxi(stats.roast_best, stats.roast_streak)
+		amount = int(Marshmallows.SMORE_KEYS * stride())
+		add_feet(amount)
+	else:
+		stats.roast_streak = 0
+		if stage == "burnt":
+			stats.burnt += 1
+	_dirty = true
+	_check_achievements()
+	return amount
+
+
+## The pot of gold at the end of a rainbow (Rainbows): `kind` is "rainbow",
+## "double" or "moonbow", `key` which rainbow it is. Returns the Road Cash,
+## or 0 if this one's pot has been found already.
+func find_pot(kind: String, key: String) -> int:
+	if key == rainbow_key or not Rainbows.GOLD.has(kind):
+		return 0
+	rainbow_key = key
+	var cash: int = Rainbows.GOLD[kind]
+	road_cash += cash
+	stats.rainbows += 1
+	if kind == "double":
+		stats.doubles += 1
+	elif kind == "moonbow":
+		stats.moonbows += 1
+	_dirty = true
+	_check_achievements()
+	return cash
+
+
+## A shape spotted in the clouds: in the log, and feet the first time.
+## Returns the feet.
+func spot_cloud(id: String) -> int:
+	if not Clouds.SHAPES.has(id):
+		return 0
+	var amount := 0
+	if cloud_shapes.has(id):
+		cloud_shapes[id].times += 1
+	else:
+		var stop := current_stop()
+		cloud_shapes[id] = {day = today(), place = "%s, %s" % [stop.name, stop.state], times = 1}
+		amount = int(Clouds.SPOT_KEYS * stride())
+		add_feet(amount)
+	_dirty = true
+	cloud_spotted.emit(id)
+	mark_bingo("do:cloud")
+	_check_achievements()
+	return amount
+
+
+## Pays for a drive-in ticket (DriveIn). False if you're short of Road Cash.
+func buy_ticket() -> bool:
+	if road_cash < DriveIn.TICKET_CASH:
+		return false
+	road_cash -= DriveIn.TICKET_CASH
+	_dirty = true
+	return true
+
+
+## A film watched to the end: its ticket stub, and feet the first time.
+## Returns the feet.
+func see_film(id: String) -> int:
+	var film := DriveIn.find(id)
+	if film.is_empty():
+		return 0
+	var amount := 0
+	if stubs.has(id):
+		stubs[id].times += 1
+	else:
+		var stop := current_stop()
+		stubs[id] = {day = today(), place = "%s, %s" % [stop.name, stop.state], times = 1}
+		amount = int(DriveIn.NEW_FILM_KEYS * stride())
+		add_feet(amount)
+	_dirty = true
+	film_seen.emit(film)
+	_check_achievements()
+	return amount
+
+
+## Road dust from `amount` feet of driving (CarWash). Counts each time it
+## gets all the way to filthy.
+func _get_dirty(amount: int) -> void:
+	if dirt >= 1.0 or not settings.stands:  # no car washes, so no dirt
+		return
+	dirt = minf(1.0, dirt + CarWash.dirt_for(amount, current_stop().region))
+	if dirt >= 1.0:
+		stats.filthy += 1
+		_check_achievements()
+
+
+## Rain or water rinsing the dust off, down to `floor`.
+func rinse(amount: float, floor := 0.0) -> void:
+	if dirt > floor:
+		dirt = maxf(floor, dirt - amount)
+		_dirty = true
+
+
+## A car wash (CarWash): pays WASH_CASH Road Cash and cleans you up, with
+## double distance for a bit, more the dirtier you were. Returns the boost
+## keys, or -1 if you're short of Road Cash.
+func wash() -> int:
+	if road_cash < CarWash.WASH_CASH:
+		return -1
+	road_cash -= CarWash.WASH_CASH
+	var keys := CarWash.shine_keys(dirt)
+	boost_keys += keys
+	dirt = 0.0
+	stats.washes += 1
+	_dirty = true
+	mark_bingo("do:wash")
+	_check_achievements()
+	return keys
+
+
+## A care package from a banner plane, caught (BannerPlanes): `kind` is
+## "feet", "cash" or "boost". Returns how much was in it.
+func open_package(kind: String) -> int:
+	var amount := 0
+	match kind:
+		"feet":
+			amount = int(BannerPlanes.PACKAGE_KEYS * stride())
+			add_feet(amount)
+		"cash":
+			amount = BannerPlanes.PACKAGE_CASH
+			road_cash += amount
+		"boost":
+			amount = BannerPlanes.BOOST_KEYS
+			boost_keys += amount
+		_:
+			return 0
+	stats.packages += 1
+	_dirty = true
+	mark_bingo("do:package")
+	_check_achievements()
+	return amount
+
+
+## Gives a hitchhiker a lift to the next stop. False if someone's riding
+## already, or there's no such person.
+func pick_up(id: String) -> bool:
+	var person := Hitchhikers.find(id)
+	if person.is_empty() or not rider.is_empty():
+		return false
+	rider = {id = id, from = current_stop().name, day = today()}
+	_dirty = true
+	rider_picked.emit(person)
+	mark_bingo("do:rider")
+	return true
+
+
+## Drops the hitchhiker off at a stop reached: they sign the Guestbook and
+## leave bonus feet as thanks.
+func drop_rider(stop: Dictionary) -> void:
+	if rider.is_empty():
+		return
+	var person := Hitchhikers.find(rider.id)
+	var from: String = rider.from
+	rider = {}
+	_dirty = true
+	if person.is_empty():
+		return
+	var had: Dictionary = guests.get(person.id, {day = today(), times = 0})
+	had.times += 1
+	had.from = from
+	had.to = stop.get("name", "")
+	guests[person.id] = had
+	var feet := int(Hitchhikers.THANKS_KEYS * stride())
+	add_feet(feet)
+	rider_dropped.emit(person, stop, feet)
+	_check_achievements()
+
+
+## Today's road bingo card, made the first time it's asked for each day for
+## the road ahead: the stop before this one and the next few.
+func bingo_card() -> Dictionary:
+	var day := today()
+	if bingo.get("day", "") == day and bingo.get("card", []).size() == Bingo.SIZE * Bingo.SIZE:
+		return bingo
+	var stops: Array = trip().stops
+	var here: String = current_stop().id
+	var at := 0
+	for i in stops.size():
+		if stops[i].id == here:
+			at = i
+	var regions := []
+	var states := []
+	for stop in stops.slice(maxi(0, at - 1), at + 5):
+		if stop.region not in regions:
+			regions.append(stop.region)
+		if stop.state not in states:
+			states.append(stop.state)
+	var card := Bingo.make_card(hash(day + " " + trip_id), regions, states, settings.get("traffic", true),
+			settings.get("mishaps", true))
+	bingo = {day = day, card = card, marked = card.map(func(id): return id == "free")}
+	_dirty = true
+	return bingo
+
+
+## Marks a square on today's bingo card, if it's there and not marked yet,
+## paying out any lines it finishes (and the whole card). True if marked.
+func mark_bingo(id: String) -> bool:
+	var card := bingo_card()
+	var i: int = card.card.find(id)
+	if i < 0 or card.marked[i]:
+		return false
+	var before := Bingo.lines_done(card.marked).size()
+	card.marked[i] = true
+	_dirty = true
+	bingo_marked.emit(id)
+	var lines := Bingo.lines_done(card.marked).size() - before
+	var blackout: bool = card.marked.all(func(m): return m)
+	if lines > 0:
+		var feet := lines * int(Bingo.LINE_KEYS * stride())
+		if blackout:
+			feet += int(Bingo.BLACKOUT_KEYS * stride())
+			stats.blackouts += 1
+		stats.bingos += lines
+		add_feet(feet)
+		bingo_won.emit(lines, feet, blackout)
+		_check_achievements()
+	return true
+
+
+## An animal clicked by the road: logged in the field guide, with bonus
+## feet by its rarity (Wildlife.FEET). True if it's new.
+func see_critter(id: String) -> bool:
+	var kind := Wildlife.find(id)
+	if kind.is_empty() or critters.has(id):
+		return false
+	critters[id] = today()
+	_dirty = true
+	add_feet(Wildlife.FEET[kind.rarity])
+	critter_seen.emit(kind)
+	_check_achievements()
+	return true
+
+
+## Something seen in the night sky (NightSky.sky_entries()); true if it's
+## new to the log.
+func see_sky(entry: String) -> bool:
+	if sky_log.has(entry) or entry not in NightSky.sky_entries():
+		return false
+	sky_log[entry] = today()
+	_dirty = true
+	sky_seen.emit(entry)
+	_check_achievements()
+	return true
 
 
 func record_throw() -> void:
@@ -1471,6 +2288,79 @@ func stat_value(stat: String) -> int:
 			return towns_passed()
 		"souvenirs":
 			return souvenirs_found().size()
+		"fish":
+			return fish_caught.size()
+		"gifts":
+			return gifts.size()
+		"plates":
+			return plates.size()
+		"critters":
+			return critters.size()
+		"guests":
+			return guests.size()
+		"packages":
+			return stats.packages
+		"washes":
+			return stats.washes
+		"rainbows":
+			return stats.rainbows
+		"smores":
+			return stats.smores
+		"fireflies":
+			return stats.fireflies
+		"strays":
+			return stats.strays
+		"shells":
+			return stats.shells
+		"shell_kinds":
+			return shell_box.size()
+		"junonia":
+			return 1 if shell_box.has("junonia") else 0
+		"kite_tricks":
+			return stats.kite_tricks
+		"kites":
+			return kites.size()
+		"jars":
+			return stats.jars
+		"burnt":
+			return stats.burnt
+		"roast_best":
+			return stats.roast_best
+		"doubles":
+			return stats.doubles
+		"moonbows":
+			return stats.moonbows
+		"filthy":
+			return stats.filthy
+		"ispy":
+			return stats.ispy
+		"trinkets":
+			return trinkets.size()
+		"stubs":
+			return stubs.size()
+		"clouds":
+			return cloud_shapes.size()
+		"quiz_right":
+			return stats.quiz_right
+		"quiz_best":
+			return stats.quiz_best
+		"bingos":
+			return stats.bingos
+		"blackouts":
+			return stats.blackouts
+		"legends":
+			return Wildlife.legends().filter(func(kind): return critters.has(kind.id)).size()
+		"fixes":
+			var total := 0
+			for id in fixes:
+				total += fixes[id]
+			return total
+		"fix_kinds":
+			return fixes.size()
+		"wishes":
+			return stats.wishes
+		"sky":
+			return sky_log.size()
 		"trips_seen":
 			return Route.TRIPS.filter(func(t): return trips_done.get(t.id, 0) > 0).size()
 		var other when other.begins_with("drove_"):
@@ -1534,6 +2424,8 @@ func set_setting(key: String, value) -> void:
 	settings[key] = value
 	if key == "challenges" and not value:
 		challenge = {}  # the one on now is called off, neither won nor lost
+	if key == "stands" and not value:
+		dirt = 0.0  # no car washes to get it off
 	if key in ["high_contrast", "colour_blind"]:
 		UiTheme.apply_palette(settings.high_contrast, settings.colour_blind)
 	_dirty = true
@@ -1583,6 +2475,33 @@ func save_game() -> void:
 		review_told = review_told,
 		new_year_cheered = new_year_cheered,
 		dishes = dishes,
+		fish_caught = fish_caught,
+		road_cash = road_cash,
+		dirt = dirt,
+		cash_feet = cash_feet,
+		gifts = gifts,
+		plates = plates,
+		critters = critters,
+		bingo = bingo,
+		rider = rider,
+		guests = guests,
+		trinkets = trinkets,
+		stubs = stubs,
+		cloud_shapes = cloud_shapes,
+		kites = kites,
+		shell_box = shell_box,
+		kite = kite,
+		rainbow_key = rainbow_key,
+		mishap = mishap,
+		first_day = first_day,
+		letters = letters,
+		last_active = last_active,
+		birthday_year = birthday_year,
+		fixes = fixes,
+		sky_log = sky_log,
+		buddy_name = buddy_name,
+		your_name = your_name,
+		pet_names = pet_names,
 		months = months,
 		typing = typing,
 		update_checked = update_checked,
@@ -1775,6 +2694,22 @@ func load_game() -> void:
 	for day in saved_history:
 		if day >= oldest:
 			history[day] = int(saved_history[day])
+	first_day = str(data.get("first_day", ""))
+	if first_day.length() != 10:
+		# Older saves: the earliest day there's a record of.
+		first_day = ""
+		for day in saved_history.keys() + trip_log_days(data):
+			if str(day).length() == 10 and (first_day == "" or str(day) < first_day):
+				first_day = str(day)
+	Scenery.birthday = first_day
+	last_active = float(data.get("last_active", 0.0))
+	var saved_letters = data.get("letters", [])
+	if saved_letters is Array:
+		for letter in saved_letters:
+			if letter is Dictionary and str(letter.get("text", "")) != "":
+				letters.append({day = str(letter.get("day", "")), place = str(letter.get("place", "")),
+						text = str(letter.text), read = bool(letter.get("read", true))})
+	birthday_year = int(data.get("birthday_year", 0))
 
 	var saved_typing = data.get("typing", {})
 	if saved_typing is Dictionary:
@@ -1869,6 +2804,113 @@ func load_game() -> void:
 			var had = saved_dishes[id]
 			if had is Dictionary and not Diners.find(str(id)).is_empty():
 				dishes[str(id)] = {day = str(had.get("day", "")), times = maxi(1, int(had.get("times", 1)))}
+	buddy_name = clean_name(data.get("buddy_name", ""))
+	your_name = clean_name(data.get("your_name", ""))
+	var saved_names = data.get("pet_names", {})
+	if saved_names is Dictionary:
+		for id in saved_names:
+			var named := clean_name(saved_names[id])
+			if named and Catalog.find("pet", str(id)).get("kind", "") != "":
+				pet_names[str(id)] = named
+	var saved_fish = data.get("fish_caught", {})
+	if saved_fish is Dictionary:
+		for id in saved_fish:
+			var had = saved_fish[id]
+			if had is Dictionary and not Fishing.find(str(id)).is_empty():
+				fish_caught[str(id)] = {day = str(had.get("day", "")), times = maxi(1, int(had.get("times", 1))),
+						best = maxi(1, int(had.get("best", 1)))}
+	dirt = clampf(float(data.get("dirt", 0.0)), 0.0, 1.0)
+	if data.has("road_cash"):
+		road_cash = maxi(0, int(data.road_cash))
+		cash_feet = clampi(int(data.get("cash_feet", 0)), 0, Route.FEET_PER_MILE - 1)
+	else:
+		road_cash = mini(feet / Route.FEET_PER_MILE, WELCOME_CASH)
+	var saved_mishap = data.get("mishap", {})
+	if saved_mishap is Dictionary and not Mishaps.find(str(saved_mishap.get("id", ""))).is_empty():
+		mishap = {id = str(saved_mishap.id), left = clampi(int(saved_mishap.get("left", Mishaps.FIX_KEYS)), 1, Mishaps.FIX_KEYS),
+				held = maxi(0, int(saved_mishap.get("held", 0))), day = str(saved_mishap.get("day", today()))}
+	var saved_fixes = data.get("fixes", {})
+	if saved_fixes is Dictionary:
+		for id in saved_fixes:
+			if not Mishaps.find(str(id)).is_empty():
+				fixes[str(id)] = maxi(1, int(saved_fixes[id]))
+	var saved_plates = data.get("plates", {})
+	if saved_plates is Dictionary:
+		for code in saved_plates:
+			var had = saved_plates[code]
+			if had is Dictionary and not Plates.find(str(code)).is_empty():
+				plates[str(code)] = {day = str(had.get("day", "")), times = maxi(1, int(had.get("times", 1)))}
+	var saved_rider = data.get("rider", {})
+	if saved_rider is Dictionary and not Hitchhikers.find(str(saved_rider.get("id", ""))).is_empty():
+		rider = {id = str(saved_rider.id), from = str(saved_rider.get("from", "")), day = str(saved_rider.get("day", ""))}
+	var saved_guests = data.get("guests", {})
+	if saved_guests is Dictionary:
+		for id in saved_guests:
+			var had = saved_guests[id]
+			if had is Dictionary and not Hitchhikers.find(str(id)).is_empty():
+				guests[str(id)] = {day = str(had.get("day", "")), times = maxi(1, int(had.get("times", 1))),
+						from = str(had.get("from", "")), to = str(had.get("to", ""))}
+	rainbow_key = str(data.get("rainbow_key", ""))
+	var saved_shells = data.get("shell_box", {})
+	if saved_shells is Dictionary:
+		for id in saved_shells:
+			var had = saved_shells[id]
+			if had is Dictionary and Seashells.SHELLS.has(str(id)):
+				shell_box[str(id)] = {day = str(had.get("day", "")), place = str(had.get("place", "")),
+						times = maxi(1, int(had.get("times", 1)))}
+	var saved_kites = data.get("kites", {})
+	if saved_kites is Dictionary:
+		for id in saved_kites:
+			var had = saved_kites[id]
+			if had is Dictionary and not Kites.find(str(id)).is_empty():
+				kites[str(id)] = {day = str(had.get("day", "")), place = str(had.get("place", ""))}
+	kites[Kites.FIRST] = kites.get(Kites.FIRST, {day = "", place = ""})
+	kite = str(data.get("kite", Kites.FIRST))
+	if not kites.has(kite):
+		kite = Kites.FIRST
+	var saved_clouds = data.get("cloud_shapes", {})
+	if saved_clouds is Dictionary:
+		for id in saved_clouds:
+			var had = saved_clouds[id]
+			if had is Dictionary and Clouds.SHAPES.has(str(id)):
+				cloud_shapes[str(id)] = {day = str(had.get("day", "")), place = str(had.get("place", "")),
+						times = maxi(1, int(had.get("times", 1)))}
+	var saved_stubs = data.get("stubs", {})
+	if saved_stubs is Dictionary:
+		for id in saved_stubs:
+			var had = saved_stubs[id]
+			if had is Dictionary and not DriveIn.find(str(id)).is_empty():
+				stubs[str(id)] = {day = str(had.get("day", "")), place = str(had.get("place", "")),
+						times = maxi(1, int(had.get("times", 1)))}
+	var saved_trinkets = data.get("trinkets", {})
+	if saved_trinkets is Dictionary:
+		for id in saved_trinkets:
+			var had = saved_trinkets[id]
+			if had is Dictionary and not YardSale.find(str(id)).is_empty():
+				trinkets[str(id)] = {day = str(had.get("day", "")), place = str(had.get("place", "")),
+						price = int(had.get("price", 0))}
+	var saved_bingo = data.get("bingo", {})
+	if saved_bingo is Dictionary and saved_bingo.get("card", []) is Array and saved_bingo.get("marked", []) is Array \
+			and saved_bingo.get("card", []).size() == Bingo.SIZE * Bingo.SIZE \
+			and saved_bingo.get("marked", []).size() == Bingo.SIZE * Bingo.SIZE:
+		bingo = {day = str(saved_bingo.get("day", "")), card = saved_bingo.card.map(func(id): return str(id)),
+				marked = saved_bingo.marked.map(func(m): return bool(m))}
+	var saved_critters = data.get("critters", {})
+	if saved_critters is Dictionary:
+		for id in saved_critters:
+			if not Wildlife.find(str(id)).is_empty():
+				critters[str(id)] = str(saved_critters[id])
+	var saved_gifts = data.get("gifts", {})
+	if saved_gifts is Dictionary:
+		for id in saved_gifts:
+			if not GiftShop.find(str(id)).is_empty():
+				gifts[str(id)] = str(saved_gifts[id])
+	var saved_sky = data.get("sky_log", {})
+	if saved_sky is Dictionary:
+		var entries := NightSky.sky_entries()
+		for entry in saved_sky:
+			if str(entry) in entries:
+				sky_log[str(entry)] = str(saved_sky[entry])
 	var saved_stats: Dictionary = data.get("stats", {})
 	for key in stats:
 		stats[key] = int(saved_stats.get(key, stats[key]))

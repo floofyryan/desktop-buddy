@@ -40,6 +40,41 @@ const KINDS := {
 	souvenirs = [Color("b5487a"), "pennant"],
 	towns = [Color("9a6a3e"), "house"],
 	vehicles_owned = [Color("4b6f8f"), "car"],
+	fish = [Color("2f8a8a"), "fish"],
+	gifts = [Color("c2603a"), "gift"],
+	plates = [Color("3a6a8c"), "plate"],
+	critters = [Color("5a7a3a"), "paw"],
+	bingos = [Color("8a4fb0"), "bingo"],
+	guests = [Color("2f8a9a"), "thumb"],
+	packages = [Color("c8502a"), "parachute"],
+	ispy = [Color("3a7a8a"), "eye"],
+	trinkets = [Color("9a6a8a"), "gift"],
+	washes = [Color("2a6ab8"), "drop"],
+	stubs = [Color("c83a6a"), "star"],
+	clouds = [Color("5a9ad8"), "cloud"],
+	rainbows = [Color("e8403a"), "rainbow"],
+	smores = [Color("c8945a"), "flame"],
+	fireflies = [Color("6a8a2a"), "star"],
+	kites = [Color("2a8ad8"), "kite"],
+	shells = [Color("e89a6a"), "shell"],
+	shell_kinds = [Color("3aa898"), "shell"],
+	junonia = [Color("8a4a2a"), "shell"],
+	strays = [Color("e8503a"), "kite"],
+	kite_tricks = [Color("8a4ab8"), "kite"],
+	jars = [Color("3a6a5a"), "star"],
+	roast_best = [Color("e8b860"), "flame"],
+	burnt = [Color("3a2a24"), "flame"],
+	doubles = [Color("5ab84a"), "rainbow"],
+	moonbows = [Color("3a3a6a"), "moon"],
+	filthy = [Color("8a7050"), "drop"],
+	quiz_right = [Color("2f4a3a"), "book"],
+	quiz_best = [Color("8a6a2a"), "star"],
+	blackouts = [Color("6a2a8a"), "bingo"],
+	legends = [Color("4a3a2a"), "paw"],
+	fixes = [Color("8a6a2a"), "wrench"],
+	fix_kinds = [Color("5a5a6a"), "wrench"],
+	wishes = [Color("5a4a9c"), "shooting"],
+	sky = [Color("2a3a6e"), "moon"],
 }
 ## Each trip's award gets its own colour round this wheel.
 const TRIP_COLOURS := [Color("b4473a"), Color("2e7fa8"), Color("3c7d5a"), Color("7a55a8"),
@@ -137,6 +172,15 @@ func _icon(look: Array, u: float, ink: Color) -> void:
 			for i in 8:
 				var d := Vector2.from_angle(TAU * i / 8.0)
 				draw_line(up + d * u * 0.5, up + d * u * 0.75, ink, w, true)
+		"shell":
+			draw_colored_polygon(_shape([[0, 0.6], [-0.65, -0.05], [-0.45, -0.5], [0, -0.7], [0.45, -0.5], [0.65, -0.05]],
+					u, up), ink)
+			var rib := Color(look[0]) if ink.a > 0.9 else Color(0, 0, 0, 0)
+			for x in [-0.3, 0.0, 0.3]:
+				draw_line(up + Vector2(0, 0.5) * u, up + Vector2(x * 1.4, -0.45) * u, rib, maxf(1.0, w * 0.5))
+		"kite":
+			draw_colored_polygon(_shape([[0.1, -0.85], [0.6, -0.25], [0.1, 0.4], [-0.4, -0.25]], u, up), ink)
+			draw_polyline(_shape([[0.1, 0.4], [0.0, 0.55], [-0.2, 0.5], [-0.35, 0.7], [-0.55, 0.65]], u, up), ink, w)
 		"flame":
 			draw_colored_polygon(_shape([[0, -0.85], [0.35, -0.3], [0.5, 0.15], [0.3, 0.5], [0, 0.6],
 					[-0.3, 0.5], [-0.5, 0.15], [-0.3, -0.15], [-0.15, 0.05], [-0.1, -0.4]], u, up), ink)
@@ -197,6 +241,79 @@ func _icon(look: Array, u: float, ink: Color) -> void:
 		"house":
 			draw_colored_polygon(_shape([[-0.7, -0.05], [0, -0.7], [0.7, -0.05]], u, up), ink)
 			draw_rect(Rect2(up + Vector2(-u * 0.5, -u * 0.05), Vector2(u, u * 0.65)), ink, true)
+		"fish":
+			draw_colored_polygon(_shape([[-0.45, 0], [-0.2, -0.38], [0.25, -0.38], [0.6, 0], [0.25, 0.38],
+					[-0.2, 0.38]], u, up), ink)
+			draw_colored_polygon(_shape([[-0.4, 0], [-0.8, -0.38], [-0.8, 0.38]], u, up), ink)
+			var eye := Color(look[0]) if ink.a > 0.9 else Color(0, 0, 0, 0)
+			draw_circle(up + Vector2(u * 0.32, -u * 0.08), u * 0.08, eye, true, -1.0, true)
+		"shooting":
+			draw_colored_polygon(_star(u * 0.42, u * 0.18, up + Vector2(u * 0.3, -u * 0.3)), ink)
+			for k in 3:
+				var off := Vector2(0, (k - 1) * u * 0.16)
+				draw_line(up + Vector2(u * 0.05, -u * 0.05) + off, up + Vector2(-u * 0.6, u * 0.6) + off * 0.5,
+						ink, w * (0.9 - k * 0.2), true)
+		"moon":
+			draw_circle(up, u * 0.6, ink, true, -1.0, true)
+			var cut := Color(look[0]) if ink.a > 0.9 else Color(0, 0, 0, 0)
+			draw_circle(up + Vector2(u * 0.3, -u * 0.2), u * 0.5, cut, true, -1.0, true)
+		"wrench":
+			draw_line(up + Vector2(-u * 0.5, u * 0.5), up + Vector2(u * 0.2, -u * 0.2), ink, w * 1.4, true)
+			draw_circle(up + Vector2(u * 0.32, -u * 0.32), u * 0.32, ink, true, -1.0, true)
+			var jaw := Color(look[0]) if ink.a > 0.9 else Color(0, 0, 0, 0)
+			draw_colored_polygon(_shape([[0.3, -0.35], [0.75, -0.75], [0.75, -0.3], [0.45, -0.2]], u, up), jaw)
+		"rainbow":
+			for k in 3:
+				var band: Color = [Color("f2d040"), Color("ffffff"), Color("5ab0f0")][k] if ink.a > 0.9 else ink
+				draw_arc(up + Vector2(0, u * 0.35), u * (0.75 - k * 0.17), PI, TAU, 24, band, w * 1.2, true)
+		"cloud":
+			draw_circle(up + Vector2(-u * 0.35, u * 0.12), u * 0.3, ink, true, -1.0, true)
+			draw_circle(up + Vector2(u * 0.05, -u * 0.12), u * 0.4, ink, true, -1.0, true)
+			draw_circle(up + Vector2(u * 0.42, u * 0.12), u * 0.28, ink, true, -1.0, true)
+			draw_rect(Rect2(up + Vector2(-u * 0.35, u * 0.12), Vector2(u * 0.77, u * 0.28)), ink)
+		"drop":
+			var drop := PackedVector2Array()
+			for i in 17:
+				var a := PI * i / 16.0
+				drop.append(up + Vector2(cos(a) * u * 0.5, u * 0.25 + sin(a) * u * 0.5))
+			drop.append(up + Vector2(0, -u * 0.8))
+			draw_colored_polygon(drop, ink)
+		"eye":
+			var lid := PackedVector2Array()
+			for i in 17:
+				var a := TAU * i / 16.0
+				lid.append(up + Vector2(cos(a) * u * 0.8, sin(a) * u * 0.42))
+			draw_colored_polygon(lid, ink)
+			var pupil := Color(look[0]) if ink.a > 0.9 else Color(0, 0, 0, 0)
+			draw_circle(up, u * 0.28, pupil, true, -1.0, true)
+			draw_circle(up, u * 0.12, ink, true, -1.0, true)
+		"parachute":
+			var dome := PackedVector2Array()
+			for i in 9:
+				var a := PI + PI * i / 8.0
+				dome.append(up + Vector2(cos(a) * u * 0.75, sin(a) * u * 0.5 - u * 0.2))
+			draw_colored_polygon(dome, ink)
+			draw_line(up + Vector2(-u * 0.7, -u * 0.2), up + Vector2(-u * 0.2, u * 0.4), ink, w * 0.6, true)
+			draw_line(up + Vector2(u * 0.7, -u * 0.2), up + Vector2(u * 0.2, u * 0.4), ink, w * 0.6, true)
+			draw_rect(Rect2(up + Vector2(-u * 0.25, u * 0.35), Vector2(u * 0.5, u * 0.4)), ink, true)
+		"thumb":
+			draw_rect(Rect2(up + Vector2(-u * 0.55, -u * 0.1), Vector2(u * 0.9, u * 0.75)), ink, true)
+			draw_rect(Rect2(up + Vector2(-u * 0.5, -u * 0.75), Vector2(u * 0.34, u * 0.75)), ink, true)
+			draw_circle(up + Vector2(-u * 0.33, -u * 0.75), u * 0.17, ink, true, -1.0, true)
+		"bingo":
+			draw_rect(Rect2(up - Vector2(u * 0.7, u * 0.7), Vector2(u * 1.4, u * 1.4)), ink, false, w, true)
+			for k in 3:
+				draw_circle(up + Vector2(-u * 0.42 + k * u * 0.42, -u * 0.42 + k * u * 0.42), u * 0.2, ink, true, -1.0, true)
+		"paw":
+			draw_circle(up + Vector2(0, u * 0.25), u * 0.38, ink, true, -1.0, true)
+			for toe in [[-0.48, -0.2], [-0.17, -0.5], [0.17, -0.5], [0.48, -0.2]]:
+				draw_circle(up + Vector2(toe[0], toe[1]) * u, u * 0.16, ink, true, -1.0, true)
+		"plate":
+			draw_rect(Rect2(up + Vector2(-u * 0.75, -u * 0.45), Vector2(u * 1.5, u * 0.9)), ink, true)
+			var hole := Color(look[0]) if ink.a > 0.9 else Color(0, 0, 0, 0)
+			draw_rect(Rect2(up + Vector2(-u * 0.5, -u * 0.12), Vector2(u * 1.0, u * 0.3)), hole, true)
+			draw_circle(up + Vector2(-u * 0.5, -u * 0.3), u * 0.07, hole, true, -1.0, true)
+			draw_circle(up + Vector2(u * 0.5, -u * 0.3), u * 0.07, hole, true, -1.0, true)
 		"car":
 			draw_rect(Rect2(up + Vector2(-u * 0.75, -u * 0.05), Vector2(u * 1.5, u * 0.45)), ink, true)
 			draw_colored_polygon(_shape([[-0.45, -0.05], [-0.25, -0.45], [0.3, -0.45], [0.5, -0.05]], u, up), ink)

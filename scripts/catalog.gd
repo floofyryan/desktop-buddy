@@ -204,7 +204,8 @@ const EXTRAS := [
 	{id = "extra_passport", name = "Passport", texture = "res://art/extra_passport.png", hold = "up"},
 ]
 
-## Paint applies to whichever vehicle you're using. "rainbow" cycles colours.
+## Paint applies to whichever vehicle you're using. "rainbow" cycles colours;
+## the gift shops' paints have finishes (see paint_now).
 const PAINTS := [
 	{id = "paint_red", name = "Cherry Red", free = true, color = "d8343b"},
 	{id = "paint_blue", name = "Ocean Blue", color = "3b6fd8"},
@@ -331,6 +332,46 @@ const PAINTS := [
 	{id = "paint_peach", name = "Hill Country Peach", color = "f2a27a"},
 	{id = "paint_enchanted", name = "Enchanted Pink", color = "d99a8c"},
 	{id = "paint_starparty", name = "Star Party", color = "1c2450"},
+	{id = "paint_bassboat", name = "Bass Boat Green", color = "2f8a5a"},
+	{id = "paint_plateyellow", name = "Plate Yellow", color = "f2c72e"},
+	{id = "paint_ranger", name = "Ranger Green", color = "4f6b3a"},
+	{id = "paint_dauber", name = "Dauber Purple", color = "8a4fb0"},
+	{id = "paint_thumbsup", name = "Thumbs Up Teal", color = "2f9aa8"},
+	{id = "paint_airmail", name = "Air Mail Red", color = "c8382a"},
+	{id = "paint_eagleeye", name = "Eagle Eye Gold", color = "d8a82a"},
+	{id = "paint_chalkboard", name = "Chalkboard Green", color = "2f4a3a"},
+	{id = "paint_fleamarket", name = "Flea Market Mauve", color = "9a6a8a"},
+	{id = "paint_showroom", name = "Showroom Shine", color = "flake:c8d8e8"},
+	{id = "paint_marquee", name = "Marquee Pink", color = "ff5a9a"},
+	{id = "paint_cumulus", name = "Cumulus", color = "e4ecf6"},
+	{id = "paint_leprechaun", name = "Pot o' Gold", color = "flake:e8b830"},
+	{id = "paint_toasted", name = "Toasted Marshmallow", color = "e8b860"},
+	{id = "paint_mason", name = "Mason Jar", color = "glow:9ad8c8"},
+	{id = "paint_skyhigh", name = "Kite String Sky", color = "6ab8f0"},
+	{id = "paint_seashell", name = "Seashell Pink", color = "flake:f0c0b0"},
+	{id = "paint_towtruck", name = "Tow Truck Orange", color = "e8761e"},
+	# The gift shops' paints, with their special finishes (GiftShop.SHOPS).
+	{id = "paint_neonmotel", name = "Neon Motel", color = "shift:ff4a8a:3ad8e0"},
+	{id = "paint_abalone", name = "Abalone", color = "pearl:8fc8c0"},
+	{id = "paint_brass", name = "Riverboat Brass", color = "flake:c8a040"},
+	{id = "paint_chrome", name = "Chrome Bumper", color = "flake:c4c9d2"},
+	{id = "paint_firefly", name = "Firefly", color = "glow:c8e85a"},
+	{id = "paint_nacre", name = "Mother of Pearl", color = "pearl:f0e2dc"},
+	{id = "paint_desertheat", name = "Desert Heat", color = "shift:e0582e:f0b040"},
+	{id = "paint_foliage", name = "Fall Foliage", color = "shift:d43c28:e8a030"},
+	{id = "paint_panning", name = "Pay Dirt", color = "flake:dcae2c"},
+	{id = "paint_lavaflow", name = "Lava Flow", color = "glow:e4502a"},
+	{id = "paint_bluebonnet", name = "Bluebonnet Pearl", color = "pearl:5a78d8"},
+	{id = "paint_lighthouse", name = "Lighthouse Lamp", color = "glow:f0dc48"},
+	{id = "paint_twilight", name = "Prairie Twilight", color = "shift:e8a070:6a5aa8"},
+	{id = "paint_geyserbasin", name = "Geyser Basin", color = "shift:2fb4c8:e8b440"},
+	{id = "paint_biolume", name = "Bioluminescence", color = "glow:42dccb"},
+	{id = "paint_timessquare", name = "Times Square", color = "shift:ff3a6a:ffcc33"},
+	{id = "paint_dancinglights", name = "Dancing Lights", color = "shift:36dc86:a04ae0"},
+	{id = "paint_hibiscus", name = "Hibiscus Pearl", color = "pearl:e4567a"},
+	{id = "paint_icepearl", name = "Ice Pearl", color = "pearl:bde6f2"},
+	{id = "paint_graniteflake", name = "Granite Flake", color = "flake:a6a69c"},
+	{id = "paint_stardust", name = "Stardust", color = "c9b8f0"},
 	{id = "paint_marfa", name = "Marfa Lights", color = "eed26a"},
 	{id = "paint_desertsky", name = "Desert Sky", color = "7fb6e2"},
 	{id = "paint_chisos", name = "Chisos Rhyolite", color = "9c5a48"},
@@ -633,6 +674,70 @@ const ACHIEVEMENTS := [
 	{id = "towns_100", name = "Small-Town America", desc = "Pass 100 towns along the road", stat = "towns", goal = 100, feet = 10000},
 	{id = "towns_1000", name = "Main Street", desc = "Pass 1,000 towns along the road", stat = "towns", goal = 1000, item = "paint_mainstreet"},
 	{id = "towns_5000", name = "Every Town Has a Story", desc = "Pass 5,000 towns along the road", stat = "towns", goal = 5000, feet = 100000},
+	{id = "fish_1", name = "Gone Fishin'", desc = "Catch a fish (right-click your buddy and pick Go fishing)", stat = "fish", goal = 1, feet = 1000},
+	{id = "fish_10", name = "Tackle Box", desc = "Catch 10 different kinds of fish", stat = "fish", goal = 10, item = "paint_bassboat"},
+	{id = "plates_1", name = "I Spy", desc = "Spot a licence plate: click a car with a glinting plate as it goes by", stat = "plates", goal = 1, feet = 1000},
+	{id = "plates_25", name = "Plate Spotter", desc = "Spot plates from 25 different places", stat = "plates", goal = 25, item = "paint_plateyellow"},
+	{id = "critters_1", name = "Spotted!", desc = "Log an animal in the field guide: click a glinting one by the road", stat = "critters", goal = 1, feet = 1000},
+	{id = "critters_15", name = "Park Ranger", desc = "Log 15 different animals in the field guide", stat = "critters", goal = 15, item = "paint_ranger"},
+	{id = "critters_all", name = "Field Guide Complete", desc = "Log every animal in the field guide, legends and all", stat = "critters", goal = -1, feet = 100000},
+	{id = "legends", name = "Believer", desc = "See both of the road's legends with your own eyes", stat = "legends", goal = -1, feet = 25000},
+	{id = "shells_1", name = "Beachcomber", desc = "Pick up a shell washed up by the road", stat = "shells", goal = 1, feet = 500},
+	{id = "shells_8", name = "She Sells Seashells", desc = "Find 8 different kinds of shell", stat = "shell_kinds", goal = 8, item = "paint_seashell"},
+	{id = "shells_all", name = "Shell Collector", desc = "Find every kind of shell, on every coast", stat = "shell_kinds", goal = -1, feet = 30000},
+	{id = "junonia", name = "In the Paper", desc = "Find a junonia, the rarest shell on the Gulf", stat = "junonia", goal = 1, feet = 5000},
+	{id = "strays_1", name = "Finders Keepers", desc = "Catch a stray kite blowing by on a breezy day", stat = "strays", goal = 1, feet = 1000},
+	{id = "kites_6", name = "High Flyer", desc = "Have 6 different kites", stat = "kites", goal = 6, item = "paint_skyhigh"},
+	{id = "kites_all", name = "Kite Festival", desc = "Have every kite there is", stat = "kites", goal = -1, feet = 20000},
+	{id = "tricks_1", name = "Loop the Loop", desc = "Loop the loop with your kite", stat = "kite_tricks", goal = 1, feet = 300},
+	{id = "tricks_50", name = "Stunt Pilot", desc = "Do 50 kite tricks", stat = "kite_tricks", goal = 50, feet = 5000},
+	{id = "fireflies_1", name = "Lightning Bug", desc = "Catch a firefly on a summer night", stat = "fireflies", goal = 1, feet = 500},
+	{id = "jars_1", name = "Jar of Stars", desc = "Fill a jar with fireflies and let them go", stat = "jars", goal = 1, feet = 2000},
+	{id = "jars_10", name = "Summer Nights", desc = "Fill and let go 10 jars of fireflies", stat = "jars", goal = 10, item = "paint_mason"},
+	{id = "smores_1", name = "Happy Camper", desc = "Roast a marshmallow golden at camp and make a s'more", stat = "smores", goal = 1, feet = 1000},
+	{id = "smores_25", name = "S'more Please", desc = "Make 25 s'mores by the campfire", stat = "smores", goal = 25, item = "paint_toasted"},
+	{id = "roast_5", name = "Master Roaster", desc = "Roast 5 golden marshmallows in a row", stat = "roast_best", goal = 5, feet = 5000},
+	{id = "burnt_1", name = "Flambé", desc = "Let a marshmallow catch fire", stat = "burnt", goal = 1, feet = 200},
+	{id = "rainbows_1", name = "Somewhere Over", desc = "Find the pot of gold at the end of a rainbow", stat = "rainbows", goal = 1, feet = 1000},
+	{id = "rainbows_10", name = "Rainbow Chaser", desc = "Find 10 pots of gold at the ends of rainbows", stat = "rainbows", goal = 10, item = "paint_leprechaun"},
+	{id = "doubles_1", name = "Double Rainbow", desc = "See a double rainbow, all the way across the sky", stat = "doubles", goal = 1, feet = 3000},
+	{id = "moonbows_1", name = "Moonbow", desc = "Find the pot of gold at the end of a moonbow, after rain on a moonlit night", stat = "moonbows", goal = 1, feet = 5000},
+	{id = "clouds_1", name = "Head in the Clouds", desc = "Spot a shape in the clouds", stat = "clouds", goal = 1, feet = 500},
+	{id = "clouds_10", name = "Cloud Nine", desc = "Spot 10 different shapes in the clouds", stat = "clouds", goal = 10, item = "paint_cumulus"},
+	{id = "clouds_all", name = "Cloud Atlas", desc = "Spot every shape in the clouds", stat = "clouds", goal = -1, feet = 20000},
+	{id = "stubs_1", name = "Date Night", desc = "Watch a film at a drive-in after dark", stat = "stubs", goal = 1, feet = 1000},
+	{id = "stubs_6", name = "Double Feature", desc = "See 6 different films at drive-ins", stat = "stubs", goal = 6, item = "paint_marquee"},
+	{id = "stubs_all", name = "Film Critic", desc = "See every film showing at the drive-ins", stat = "stubs", goal = -1, feet = 20000},
+	{id = "washes_1", name = "Squeaky Clean", desc = "Get your ride washed at a car wash by the road", stat = "washes", goal = 1, feet = 1000},
+	{id = "washes_20", name = "Showroom Shine", desc = "Go through 20 car washes", stat = "washes", goal = 20, item = "paint_showroom"},
+	{id = "filthy_1", name = "Dust Bowl", desc = "Let your ride get completely filthy", stat = "filthy", goal = 1, feet = 500},
+	{id = "trinkets_1", name = "Bargain Hunter", desc = "Buy a knick-knack at a yard sale by the road", stat = "trinkets", goal = 1, feet = 1000},
+	{id = "trinkets_10", name = "Collector", desc = "Fill your cabinet with 10 knick-knacks from yard sales", stat = "trinkets", goal = 10, item = "paint_fleamarket"},
+	{id = "trinkets_all", name = "One of Everything", desc = "Find every knick-knack at the yard sales", stat = "trinkets", goal = -1, feet = 50000},
+	{id = "quiz_1", name = "Pop Quiz", desc = "Answer a state line quiz right (crossing into a new state)", stat = "quiz_right", goal = 1, feet = 1000},
+	{id = "quiz_25", name = "Honor Roll", desc = "Answer 25 state line quizzes right", stat = "quiz_right", goal = 25, item = "paint_chalkboard"},
+	{id = "quiz_streak", name = "Know-It-All", desc = "Answer 10 state line quizzes right in a row", stat = "quiz_best", goal = 10, feet = 20000},
+	{id = "ispy_1", name = "Little Eye", desc = "Win a game of I Spy: click something by the road that fits your buddy's clue", stat = "ispy", goal = 1, feet = 1000},
+	{id = "ispy_20", name = "Eagle Eye", desc = "Win 20 games of I Spy", stat = "ispy", goal = 20, item = "paint_eagleeye"},
+	{id = "packages_1", name = "Special Delivery", desc = "Catch a care package dropped by a banner plane before it lands", stat = "packages", goal = 1, feet = 1000},
+	{id = "packages_15", name = "Air Mail", desc = "Catch 15 care packages from banner planes", stat = "packages", goal = 15, item = "paint_airmail"},
+	{id = "guests_1", name = "Thumbs Up", desc = "Give a hitchhiker a lift: click someone with their thumb out by the road", stat = "guests", goal = 1, feet = 1000},
+	{id = "guests_8", name = "Good Samaritan", desc = "Give 8 different hitchhikers a lift", stat = "guests", goal = 8, item = "paint_thumbsup"},
+	{id = "guests_all", name = "Full Guestbook", desc = "Give everyone who hitches a lift, even the one from very far away", stat = "guests", goal = -1, feet = 50000},
+	{id = "bingo_1", name = "BINGO!", desc = "Get a line on the road bingo card (right-click your buddy, Road bingo)", stat = "bingos", goal = 1, feet = 1000},
+	{id = "bingo_25", name = "Bingo Hall", desc = "Get 25 lines on road bingo cards", stat = "bingos", goal = 25, item = "paint_dauber"},
+	{id = "blackout", name = "Blackout", desc = "Mark every square on a day's bingo card", stat = "blackouts", goal = 1, feet = 50000},
+	{id = "plates_all", name = "The Whole Board", desc = "Spot a plate from every state, DC, and the Canadian ones on the way", stat = "plates", goal = -1, feet = 100000},
+	{id = "fixes_1", name = "Roadside Assistance", desc = "Fix a mishap on the road (just keep typing, or click your buddy to help)", stat = "fixes", goal = 1, feet = 1000},
+	{id = "fixes_10", name = "Grease Monkey", desc = "Fix 10 mishaps on the road", stat = "fixes", goal = 10, item = "paint_towtruck"},
+	{id = "fix_kinds", name = "Seen It All", desc = "Fix every kind of mishap (some only happen to some rides)", stat = "fix_kinds", goal = -1, feet = 50000},
+	{id = "fish_all", name = "Master Angler", desc = "Catch every kind of fish in the Fish log", stat = "fish", goal = -1, feet = 100000},
+	{id = "wishes_1", name = "Wish Upon a Star", desc = "Click a shooting star in the night sky to make a wish", stat = "wishes", goal = 1, feet = 1000},
+	{id = "wishes_25", name = "Starry-Eyed", desc = "Make 25 wishes on shooting stars", stat = "wishes", goal = 25, item = "paint_stardust"},
+	{id = "sky_5", name = "Stargazer", desc = "See 5 things for the Night sky log: meteor showers, full moons, the northern lights", stat = "sky", goal = 5, feet = 10000},
+	{id = "sky_all", name = "Every Night Sky", desc = "Fill the whole Night sky log", stat = "sky", goal = -1, feet = 100000},
+	{id = "gifts_1", name = "Souvenir Shopper", desc = "Buy something from a gift shop (in the Collection, or Gift shop under the garage)", stat = "gifts", goal = 1, feet = 1000},
+	{id = "gifts_all", name = "Bought the Whole Store", desc = "Buy everything from every trip's gift shop", stat = "gifts", goal = -1, feet = 100000},
 	{id = "all_vehicles", name = "Full Garage", desc = "Own every vehicle", stat = "vehicles_owned", goal = -1, item = "suit_royal"},
 ]
 
@@ -676,6 +781,42 @@ const DEFAULT_LOADOUT := {
 	"decal": "decal_none",
 	"pet": "pet_none",
 }
+
+
+## A paint's colour at `time` (seconds) with `darkness` outside (0 day, 1
+## night). Besides a plain hex colour: "rainbow" cycles through the colours,
+## "shift:a:b" slowly turns from one colour to the other and back,
+## "pearl:c" shimmers, "flake:c" glints now and then like metal flake, and
+## "glow:c" grows brighter after dark.
+static func paint_now(color: String, time: float, darkness := 0.0) -> Color:
+	if color == "rainbow":
+		return Color.from_hsv(fmod(time * 0.15, 1.0), 0.65, 0.95)
+	var parts := color.split(":")
+	if parts.size() < 2:
+		return Color(color)
+	var base := Color(parts[1])
+	match parts[0]:
+		"shift":
+			return base.lerp(Color(parts[2]) if parts.size() > 2 else base, 0.5 + 0.5 * sin(time * 0.6))
+		"pearl":
+			var shimmer := 0.5 + 0.5 * sin(time * 1.3)
+			return Color.from_hsv(fposmod(base.h + 0.04 * (shimmer - 0.5), 1.0), base.s * (0.85 + 0.15 * shimmer),
+					minf(1.0, base.v * 1.04 + 0.04 * shimmer))
+		"flake":
+			return base.lightened(0.3 * pow(maxf(0.0, sin(time * 2.7)), 14.0))
+		"glow":
+			return base.darkened(0.15 * (1.0 - darkness)).lightened(0.35 * darkness * (0.9 + 0.1 * sin(time * 3.0)))
+	return base
+
+
+## A paint's colour standing still, for its swatch.
+static func paint_swatch(color: String) -> Color:
+	return paint_now(color, PI / 2.0 / 0.6, 0.0) if color.begins_with("shift:") else paint_now(color, 0.0, 0.0)
+
+
+## Whether a paint changes as you look at it.
+static func paint_moves(color: String) -> bool:
+	return color == "rainbow" or ":" in color
 
 
 static func find(slot: String, id: String) -> Dictionary:
@@ -733,6 +874,32 @@ static func goal_of(achievement: Dictionary) -> int:
 			return Route.passport_pages().size()
 		"souvenirs":
 			return Souvenirs.reachable().size()
+		"fish":
+			return Fishing.FISH.size()
+		"gifts":
+			return GiftShop.items().size()
+		"plates":
+			return Plates.PLATES.size()
+		"critters":
+			return Wildlife.KINDS.size()
+		"guests":
+			return Hitchhikers.PEOPLE.size()
+		"trinkets":
+			return YardSale.TRINKETS.size()
+		"stubs":
+			return DriveIn.FILMS.size()
+		"clouds":
+			return Clouds.SHAPES.size()
+		"kites":
+			return Kites.KITES.size()
+		"shell_kinds":
+			return Seashells.SHELLS.size()
+		"legends":
+			return Wildlife.legends().size()
+		"fix_kinds":
+			return Mishaps.KINDS.size()
+		"sky":
+			return NightSky.sky_entries().size()
 		"roads":
 			var marks := {}
 			for trip in Route.TRIPS:

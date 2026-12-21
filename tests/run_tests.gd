@@ -25,7 +25,7 @@ func _initialize() -> void:
 		"test_choose_next_trip", "test_long_jump_over_trips", "test_migrate_old_save", "test_remap_after_miles_change", "test_save_round_trip",
 		"test_backup_recovery", "test_rewards_from_earlier_stops", "test_daily_goal_once_a_day",
 		"test_roadside_event", "test_every_trip_is_sound", "test_weather", "test_holidays", "test_year_review",
-		"test_see_the_usa_needs_every_trip", "test_garage_filter", "test_travel_map", "test_states", "test_passport", "test_camp", "test_road_signs", "test_stop_card", "test_change_trip", "test_journal", "test_key_calendar", "test_roads_and_towns", "test_town_signs", "test_award_order", "test_souvenirs", "test_terrain", "test_catalog_unique", "test_held_extras", "test_trip_runs", "test_export_import", "test_versions", "test_typing_speed", "test_palette", "test_own_trip", "test_backwards", "test_award_badges", "test_card_maps", "test_garage_room", "test_saved_postcard", "test_trip_page", "test_settings_checkup", "test_autostart_files", "test_volume_setting", "test_photos", "test_scrapbook", "test_weekly", "test_decor", "test_odometer", "test_companions", "test_radio", "test_every_item_obtainable", "test_buddy_look",
+		"test_see_the_usa_needs_every_trip", "test_garage_filter", "test_travel_map", "test_states", "test_passport", "test_camp", "test_road_signs", "test_stop_card", "test_change_trip", "test_journal", "test_key_calendar", "test_roads_and_towns", "test_town_signs", "test_award_order", "test_souvenirs", "test_terrain", "test_catalog_unique", "test_held_extras", "test_trip_runs", "test_export_import", "test_versions", "test_typing_speed", "test_palette", "test_own_trip", "test_backwards", "test_award_badges", "test_card_maps", "test_garage_room", "test_saved_postcard", "test_trip_page", "test_settings_checkup", "test_autostart_files", "test_volume_setting", "test_photos", "test_scrapbook", "test_weekly", "test_decor", "test_odometer", "test_companions", "test_radio", "test_fishing", "test_night_sky", "test_names", "test_gift_shop", "test_plates", "test_mishaps", "test_birthday", "test_letters", "test_wildlife", "test_bingo", "test_hitchhikers", "test_banner_planes", "test_i_spy", "test_state_quiz", "test_yard_sales", "test_car_wash", "test_drive_in", "test_clouds", "test_rainbows", "test_marshmallows", "test_firefly_jar", "test_kites", "test_seashells", "test_collection_sections", "test_little_things_settings", "test_every_item_obtainable", "test_buddy_look",
 	]:
 		_test = test
 		var started := Time.get_ticks_msec()
@@ -508,8 +508,11 @@ func test_every_item_obtainable() -> void:
 	for slot in Catalog.SLOTS:
 		for item in Catalog.SLOTS[slot]:
 			if not item.get("free", false):
-				check(given.has(item.id) or not Catalog.achievement_for(item.id).is_empty(),
-						"%s can be won at a stop or for an achievement" % item.id)
+				check(given.has(item.id) or not Catalog.achievement_for(item.id).is_empty()
+						or not GiftShop.for_paint(item.id).is_empty(),
+						"%s can be won at a stop or for an achievement, or bought" % item.id)
+				check(not (given.has(item.id) and not GiftShop.for_paint(item.id).is_empty()),
+						"%s isn't both won and sold" % item.id)
 
 
 func test_every_trip_is_sound() -> void:
@@ -579,6 +582,24 @@ func test_holidays() -> void:
 	check(on.call(12, 14) == "" and on.call(1, 2) == "", "not before or after")
 	check(on.call(10, 31) == "halloween" and on.call(10, 1) == "", "Halloween")
 	check(on.call(7, 4) == "fourth" and on.call(7, 6) == "", "the Fourth")
+	check(on.call(2, 14) == "valentine" and on.call(2, 10) == "valentine" and on.call(2, 15) == "", "Valentine's")
+	check(on.call(3, 17) == "stpatricks" and on.call(3, 13) == "", "St. Patrick's")
+	check(scenery.thanksgiving_day(2026) == 26 and scenery.thanksgiving_day(2025) == 27
+			and scenery.thanksgiving_day(2024) == 28, "Thanksgiving is the fourth Thursday")
+	check(on.call(11, 26) == "thanksgiving" and on.call(11, 23) == "thanksgiving" and on.call(11, 29) == "thanksgiving"
+			and on.call(11, 22) == "" and on.call(11, 30) == "", "Thanksgiving week")
+	var greet_day := func(month, day): return scenery.holiday_greeting({year = 2026, month = month, day = day})
+	check(greet_day.call(11, 26) == "Happy Thanksgiving!" and greet_day.call(2, 14) == "Happy Valentine's Day!"
+			and greet_day.call(3, 17) == "Happy St. Patrick's Day!", "the new holidays' days")
+	# Your buddy's birthday: from a year after the first day you typed.
+	scenery.birthday = "2025-06-12"
+	check(on.call(6, 12) == "birthday" and scenery.holiday({year = 2025, month = 6, day = 12}) == "", "a birthday, a year on")
+	check(scenery.birthday_years({year = 2027, month = 6, day = 12}) == 2
+			and scenery.birthday_years({year = 2027, month = 6, day = 11}) == 1, "years on the road")
+	check(greet_day.call(6, 12).begins_with("It's my birthday! A whole year"), "the birthday greeting")
+	check(scenery.holiday_banner({year = 2026, month = 6, day = 12}).size() == 2, "a birthday banner")
+	scenery.birthday = ""
+	check(on.call(6, 12) == "", "no birthday till you've typed")
 	for holiday in scenery.HOLIDAY_PROPS:
 		var prop: String = scenery.HOLIDAY_PROPS[holiday]
 		check(ResourceLoader.exists("res://art/scenery/%s.png" % prop), "%s art" % prop)
@@ -589,7 +610,10 @@ func test_holidays() -> void:
 	check(greet.call(3, 3) == "" and scenery.holiday_banner({year = 2026, month = 3, day = 3}).is_empty(), "no holiday")
 	for holiday in scenery.HOLIDAY_PROPS:
 		check(scenery.HOLIDAY_CHATTER.has(holiday), "chatter for %s" % holiday)
-		var on_day: Array = {winter = [12, 20], halloween = [10, 20], fourth = [7, 4]}[holiday]
+		if holiday == "birthday":
+			continue
+		var on_day: Array = {winter = [12, 20], halloween = [10, 20], fourth = [7, 4], valentine = [2, 12],
+				stpatricks = [3, 16], thanksgiving = [11, 26]}[holiday]
 		check(scenery.holiday_banner({year = 2026, month = on_day[0], day = on_day[1]}).size() == 2, "banner for %s" % holiday)
 	# New Year's Eve: the countdown, and the first hour of the new year.
 	var eve := {year = 2026, month = 12, day = 31}
@@ -672,6 +696,11 @@ func test_garage_filter() -> void:
 	check(garage.filter_match(feet, "walks", 0), "search by description")
 	check(garage.filter_match(airboat, "", gulf) and not garage.filter_match(feet, "", gulf), "one trip's items")
 	check(garage.filter_match(feet, "", 3) and not garage.filter_match(airboat, "", 3), "items to start with")
+	var neon := Catalog.find_any("paint_neonmotel")
+	var shops := options.size() - 1
+	check(options[shops] == "Gift shops", "a Show choice for the gift shops")
+	check(garage.filter_match(neon, "", shops) and not garage.filter_match(airboat, "", shops), "the gift shops' paints")
+	check(not garage.filter_match(neon, "", 3) and garage.filter_match(neon, "route 66", 0), "sold on a trip, not given")
 
 
 func test_travel_map() -> void:
@@ -1987,3 +2016,1240 @@ func test_radio() -> void:
 	var room_script = load("res://scripts/garage_room.gd")
 	for spot in room_script.souvenir_spots():
 		check(not spot.intersects(room_script.RADIO), "a souvenir spot is clear of the radio")
+
+
+# --- Fishing and the night sky -------------------------------------------------
+
+func test_fishing() -> void:
+	# Every fish has a shape, colours, sizes and somewhere to live, and every
+	# water has at least two kinds to catch.
+	var seen := {}
+	var regions := {}
+	for trip in Route.TRIPS:
+		for stop in trip.stops:
+			regions[stop.region] = true
+	for fish in Fishing.all():
+		check(not seen.has(fish.id), "fish %s is listed once" % fish.id)
+		seen[fish.id] = true
+		check(Fishing.FISH_SHAPES.has(fish.shape), "%s's shape" % fish.id)
+		check(fish.colours.size() == 3 and fish.rarity in [1, 2, 3], "%s's colours and rarity" % fish.id)
+		check(fish.sizes[0] > 0 and fish.sizes[0] < fish.sizes[1], "%s's sizes" % fish.id)
+		for region in fish.regions:
+			check(Fishing.water(region) != "", "%s lives in %s, which has water" % [fish.id, region])
+	for shape in Fishing.FISH_SHAPES.values():
+		for row in shape:
+			check(row.length() == shape[0].length(), "a fish shape's rows are all as wide")
+	for region in Fishing.WATERS:
+		check(regions.has(region), "%s is a region on a trip" % region)
+		check(Fishing.here(region).size() >= 2, "%s has at least two kinds of fish" % region)
+	check(Fishing.water("deathvalley") == "" and Fishing.here("deathvalley").is_empty(), "no fishing in Death Valley")
+	# Picking: only fish from there, a size in range, rare ones now and then.
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	var counts := {}
+	for i in 2000:
+		var catch := Fishing.pick("keys", rng)
+		check("keys" in catch.fish.regions, "a fish from the Keys")
+		check(catch.inches >= catch.fish.sizes[0] and catch.inches <= catch.fish.sizes[1], "a size in range")
+		counts[catch.fish.rarity] = counts.get(catch.fish.rarity, 0) + 1
+	check(counts.get(1, 0) > counts.get(3, 0) and counts.get(3, 0) > 0, "common fish bite more than rare: %s" % [counts])
+	check(Fishing.pick("deathvalley", rng).is_empty(), "nothing on the line without water")
+	# A line: cast, wait, bite, hook, reel, caught.
+	var line := Fishing.Line.new("plains", rng)
+	check(line.update(Fishing.CAST_TIME) == "landed" and line.phase == "wait", "the bobber lands")
+	check(line.hook() == "early" and line.phase == "wait", "clicking too soon puts the fish off")
+	var event := ""
+	for i in 200:
+		event = line.update(0.1)
+		if event != "":
+			break
+	check(event == "bite" and not line.catch.is_empty(), "a bite, with a fish on")
+	line.update(0.2)
+	check(line.dip() > 0.9, "the bobber goes under")
+	check(line.hook() == "hooked" and line.phase == "reel", "hooked")
+	check(line.update(Fishing.REEL_TIME) == "caught" and line.result == "caught", "landed")
+	# Missing every bite: they stop biting.
+	line = Fishing.Line.new("plains", rng)
+	var misses := 0
+	for i in 2000:
+		event = line.update(0.1)
+		if event == "missed":
+			misses += 1
+		if event == "gone":
+			break
+	check(event == "gone" and misses == Fishing.MAX_MISSES - 1, "they stop biting after %d misses" % Fishing.MAX_MISSES)
+	# The log: the first of a kind gives feet, a bigger one is a record, and
+	# it's all saved.
+	_cleanup()
+	var state := fresh()
+	for id in ["fish_1", "fish_10", "fish_all"]:
+		state.achievements.erase(id)
+	var feet: int = state.feet
+	var how: Dictionary = state.land_fish("bluegill", 6)
+	check(how.first and not how.record, "the first bluegill")
+	check(state.feet == feet + Fishing.FIRST_CATCH_FEET + 1000, "first catch and Gone Fishin' feet: %d" % (state.feet - feet))
+	check(state.achievements.has("fish_1"), "Gone Fishin'")
+	how = state.land_fish("bluegill", 9)
+	check(not how.first and how.record and state.fish_caught.bluegill.best == 9, "a bigger one is the biggest yet")
+	how = state.land_fish("bluegill", 5)
+	check(not how.record and state.fish_caught.bluegill.times == 3, "a small one isn't a record")
+	check(state.land_fish("goldfish", 3).first == false and not state.fish_caught.has("goldfish"), "no such fish")
+	for fish in Fishing.all().slice(0, 10):
+		state.land_fish(fish.id, fish.sizes[0])
+	check(state.achievements.has("fish_10") and state.owns("paint_bassboat"), "Tackle Box gives its paint")
+	state.save_game()
+	var loaded := fresh()
+	loaded.load_game()
+	check(loaded.fish_caught.size() == state.fish_caught.size() and loaded.fish_caught.bluegill.best == 9,
+			"the fish log is saved")
+	state.free()
+	loaded.free()
+
+
+func test_night_sky() -> void:
+	# The moon: full on 25 January 2024 (17:54 UTC), new on 11 January 2024.
+	var full := Time.get_unix_time_from_datetime_string("2024-01-25T17:54:00")
+	check(NightSky.is_full(NightSky.moon_phase(full)), "full moon: %s" % NightSky.moon_phase(full))
+	check(NightSky.lit(NightSky.moon_phase(full)) > 0.98, "a full moon's all lit")
+	var new_moon := Time.get_unix_time_from_datetime_string("2024-01-11T11:57:00")
+	check(NightSky.moon_phase(new_moon) < 0.01 or NightSky.moon_phase(new_moon) > 0.99, "new moon")
+	check(NightSky.days_to_full(new_moon) in [14, 15], "a fortnight from new to full")
+	check(NightSky.days_to_full(full) == 0, "full now")
+	# Meteor showers on their dates, across the turn of the year too.
+	check(NightSky.shower_on({year = 2026, month = 8, day = 12}).get("id") == "perseids", "the Perseids")
+	check(NightSky.shower_on({year = 2026, month = 8, day = 14}).get("id") == "perseids", "the Perseids go on a day or two")
+	check(NightSky.shower_on({year = 2026, month = 8, day = 20}).is_empty(), "not a week later")
+	check(NightSky.shower_on({year = 2027, month = 1, day = 2}).get("id") == "quadrantids", "the Quadrantids, at New Year")
+	check(NightSky.shower_on({year = 2026, month = 12, day = 14}).get("id") == "geminids", "the Geminids")
+	var coming := NightSky.coming_showers({year = 2026, month = 12, day = 20})
+	check(coming[0].shower.id == "quadrantids" and coming[0].year == 2027 and coming[0].days == 14,
+			"after the Geminids, the Quadrantids: %s" % [coming[0]])
+	check(NightSky.sky_entries().size() == NightSky.SHOWERS.size() + 12 + 1, "the whole sky log")
+	# Shooting stars: more in a shower, in the sky above the road, and
+	# clickable round their head.
+	check(NightSky.star_chance(1.0, true, false) > NightSky.star_chance(1.0, false, false), "more in a shower")
+	check(NightSky.star_chance(1.0, false, true) > NightSky.star_chance(1.0, false, false), "more by the campfire")
+	check(not NightSky.starry(0.9, "rain") and NightSky.starry(0.9, "clear") and not NightSky.starry(0.2, "clear"),
+			"stars on clear dark nights")
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 3
+	for i in 50:
+		var star := NightSky.new_star(112.0, 46.0, rng)
+		check(star.from.y < 46.0 and star.from.y >= 2.0, "a star in the sky")
+		check(NightSky.star_box(star).has_point(NightSky.star_head(star)), "click a star's head")
+	# Wishes and the log.
+	_cleanup()
+	var state := fresh()
+	for id in ["wishes_1", "wishes_25", "sky_5", "sky_all"]:
+		state.achievements.erase(id)
+	var boost: int = state.boost_keys
+	var wish: String = state.make_wish()
+	check(wish in NightSky.WISHES and state.boost_keys == boost + NightSky.WISH_KEYS, "a wish doubles some keys")
+	check(state.stats.wishes == 1 and state.achievements.has("wishes_1"), "Wish Upon a Star")
+	check(state.see_sky("aurora") and not state.see_sky("aurora"), "the northern lights, logged once")
+	check(not state.see_sky("comet"), "only things in the log")
+	for month in [1, 2, 3, 4]:
+		state.see_sky("moon:%d" % month)
+	check(state.achievements.has("sky_5"), "Stargazer")
+	state.save_game()
+	var loaded := fresh()
+	loaded.load_game()
+	check(loaded.sky_log.size() == 5 and loaded.stats.wishes == 1, "the sky log and wishes are saved")
+	state.free()
+	loaded.free()
+
+
+func test_little_things_settings() -> void:
+	_cleanup()
+	var state := fresh()
+	for key in ["sky_show", "kites", "beachcombing", "fireflies", "stands", "road_games"]:
+		check(state.settings.get(key) == true, "%s on to start with" % key)
+	# Bingo squares go with what's turned off (the real GameState is what Bingo reads).
+	var gs = root.get_node("GameState")
+	var had: Dictionary = gs.settings.duplicate()
+	var before: Array = Bingo.candidates(["gulf", "plains"], ["TX", "LA"], true, true).dos
+	check("do:shell" in before and "do:kite" in before and "do:ispy" in before, "all the squares on")
+	for key in Bingo.OFF_WITH:
+		gs.settings[key] = false
+	var after: Array = Bingo.candidates(["gulf", "plains"], ["TX", "LA"], true, true).dos
+	for key in Bingo.OFF_WITH:
+		for square in Bingo.OFF_WITH[key]:
+			check(square not in after, "%s goes with %s" % [square, key])
+	gs.settings = had
+	# No car washes, no dirt.
+	state.dirt = 0.5
+	state.set_setting("stands", false)
+	check(state.dirt == 0.0, "dirt washed off with the stands")
+	state._get_dirty(100000)
+	check(state.dirt == 0.0, "and none gathers")
+	state.free()
+	_cleanup()
+
+
+func test_collection_sections() -> void:
+	var garage: GDScript = load("res://scripts/garage.gd")
+	var sections: Array = garage.get_script_constant_map().COLLECTION_SECTIONS
+	var last: int = garage.get_script_constant_map().SHELLS_PAGE
+	var seen := {}
+	for section in sections:
+		check(section[1].size() >= 2 and section[1].size() <= 6, "%s is a handy size" % section[0])
+		for i in section[1]:
+			check(not seen.has(i), "page %d in one section" % i)
+			seen[i] = true
+	for i in last + 1:
+		check(seen.has(i), "page %d has a section" % i)
+
+
+func test_seashells() -> void:
+	for id in Seashells.SHELLS:
+		var shell: Dictionary = Seashells.SHELLS[id]
+		var width: int = shell.art[0].length()
+		for row in shell.art:
+			check(row.length() == width, "%s's picture is square" % id)
+			for key in row:
+				check(key == "." or shell.colors.has(key), "%s's colours: %s" % [id, key])
+		for region in shell.regions:
+			check(Scenery.REGIONS.has(region), "%s washes up in a real region: %s" % [id, region])
+		check(shell.weight > 0 and shell.fact != "" and shell.where != "", "%s is whole" % id)
+	check(Seashells.pick("desert", 12345) == "" and "desert" not in Seashells.regions(), "no shells in the desert")
+	# Every shell turns up somewhere, and the junonia is rare.
+	var seen := {}
+	var junonias := 0
+	for n in 4000:
+		for region in Seashells.regions():
+			var id := Seashells.pick(region, Seashells.roll(n, region))
+			check(id != "" and region in Seashells.SHELLS[id].regions, "a shell from %s" % region)
+			seen[id] = true
+			if region == "gulf" and id == "junonia":
+				junonias += 1
+	check(seen.size() == Seashells.SHELLS.size(), "every shell can wash up")
+	check(junonias > 20 and junonias < 200, "junonias are rare (%d in 4000)" % junonias)
+	_cleanup()
+	var state := fresh()
+	var feet: int = state.feet
+	check(state.pick_shell("scallop") > 0 and state.feet > feet, "feet for a new shell")
+	state.pick_shell("scallop")
+	check(state.shell_box.scallop.times == 2 and state.stat_value("shells") == 2 and state.stat_value("shell_kinds") == 1,
+			"counted")
+	check(state.pick_shell("nope") == 0, "only real shells")
+	state.pick_shell("junonia")
+	check(state.stat_value("junonia") == 1 and state.achievements.has("junonia"), "in the paper")
+	state.save_game()
+	state.free()
+	state = fresh()
+	state.load_game()
+	check(state.shell_box.has("junonia") and state.shell_box.scallop.times == 2, "shells saved")
+	state.free()
+	_cleanup()
+
+
+func test_kites() -> void:
+	var ids := {}
+	for kite in Kites.KITES:
+		check(not ids.has(kite.id), "one kite per id: %s" % kite.id)
+		ids[kite.id] = true
+		check(kite.colors.size() == 2 and kite.tail in ["", "bows", "ribbons", "dragon"], "a whole kite: %s" % kite.id)
+	check(not Kites.find(Kites.FIRST).is_empty(), "the first kite is real")
+	for region in Kites.WINDY:
+		check(Scenery.REGIONS.has(region), "wind in a real region: %s" % region)
+	# Breezy only by day in fair weather, and some days more than others.
+	var date := {year = 2026, month = 6, day = 1}
+	check(not Kites.breezy("plains", 13.0, date, "rain") and not Kites.breezy("plains", 1.0, date, "clear"),
+			"no kites at night or in the rain")
+	var windy := 0
+	var calm := 0
+	for day in range(1, 29):
+		for spell in [9.0, 12.0, 15.0]:
+			date.day = day
+			windy += int(Kites.breezy("prairie", spell, date, "clear"))
+			calm += int(Kites.breezy("rockies", spell, date, "clear"))
+	check(windy > calm and windy > 20 and calm > 3 and windy < 70, "windier on the prairie (%d to %d)" % [windy, calm])
+	_cleanup()
+	var state := fresh()
+	check(state.kites.has(Kites.FIRST) and state.kite == Kites.FIRST, "everyone starts with a kite")
+	check(not state.choose_kite("dragon"), "can't fly a kite you haven't got")
+	var feet: int = state.feet
+	check(state.catch_stray("dragon") > 0 and state.kites.has("dragon") and state.feet > feet, "a stray caught is yours")
+	check(state.catch_stray("dragon") > 0 and state.stat_value("strays") == 2, "and another for feet")
+	check(state.catch_stray("nope") == 0, "only real kites")
+	check(state.choose_kite("dragon") and state.kite == "dragon", "fly the dragon")
+	state.kite_trick()
+	check(state.stat_value("kite_tricks") == 1 and state.stat_value("kites") == 2, "counted")
+	check(not Kites.strays(state.kites).has("dragon") and Kites.strays(state.kites).size() == Kites.KITES.size() - 2,
+			"strays are kites you haven't got")
+	state.save_game()
+	state.free()
+	state = fresh()
+	state.load_game()
+	check(state.kites.has("dragon") and state.kite == "dragon" and state.kites.has(Kites.FIRST), "kites saved")
+	var all := {}
+	for kite in Kites.KITES:
+		all[kite.id] = true
+	check(Kites.strays(all).size() == Kites.KITES.size(), "with every kite, any can blow by")
+	state.free()
+	_cleanup()
+
+
+func test_firefly_jar() -> void:
+	for region in FireflyJar.REGIONS:
+		check(Scenery.REGIONS.has(region), "fireflies in a real region: %s" % region)
+	check(FireflyJar.out("blueridge", 7) and not FireflyJar.out("blueridge", 12) and not FireflyJar.out("desert", 7),
+			"summer, and the right places")
+	_cleanup()
+	var state := fresh()
+	for i in 3:
+		state.catch_firefly()
+	var feet: int = state.feet
+	check(state.release_jar() > 0 and state.feet > feet, "feet for a full jar")
+	check(state.stat_value("fireflies") == 3 and state.stat_value("jars") == 1, "counted")
+	state.free()
+	_cleanup()
+
+
+func test_marshmallows() -> void:
+	check(Marshmallows.stage(0.0) == "raw" and Marshmallows.stage(Marshmallows.WARM) == "raw", "raw")
+	check(Marshmallows.stage(0.6) == "golden" and Marshmallows.stage(0.8) == "toasty" and Marshmallows.stage(1.2) == "burnt",
+			"golden, toasty, burnt")
+	for stage in ["raw", "golden", "toasty", "burnt"]:
+		check(Marshmallows.SAY.has(stage) and Marshmallows.SAY[stage].size() >= 3, "something to say when %s" % stage)
+	check(Marshmallows.colour(0.0).get_luminance() > Marshmallows.colour(0.6).get_luminance()
+			and Marshmallows.colour(0.6).get_luminance() > Marshmallows.colour(1.0).get_luminance(), "darker as it toasts")
+	# The golden window: long enough to catch, at the fastest toasting.
+	var window := (Marshmallows.TOASTY - Marshmallows.GOLDEN) / Marshmallows.RATE.y
+	check(window > 1.5 and window < 4.0, "a fair golden window (%.1f s)" % window)
+	_cleanup()
+	var state := fresh()
+	var feet: int = state.feet
+	check(state.roast_marshmallow("golden") > 0 and state.feet > feet, "a s'more's worth of feet")
+	state.roast_marshmallow("golden")
+	check(state.stats.roast_streak == 2 and state.stats.roast_best == 2, "a streak")
+	check(state.roast_marshmallow("burnt") == 0 and state.stats.roast_streak == 0 and state.stats.burnt == 1, "burnt ends it")
+	state.roast_marshmallow("raw")
+	check(state.stats.marshmallows == 4 and state.stat_value("smores") == 2 and state.stat_value("roast_best") == 2, "counted")
+	check(state.roast_marshmallow("nonsense") == 0 and state.stats.marshmallows == 4, "no made-up stages")
+	state.free()
+	_cleanup()
+
+
+func test_rainbows() -> void:
+	var kinds := {}
+	var days_with := 0
+	for month in range(1, 13):
+		for day in range(1, 29, 3):
+			var date := {year = 2026, month = month, day = day}
+			var any := false
+			for quarter in 96:
+				var at := quarter / 4.0
+				var kind := Rainbows.now("cascades", at, date, 0.5)
+				if kind == "":
+					continue
+				any = true
+				kinds[kind] = true
+				var dark := Scenery.darkness(at)
+				check(dark < Rainbows.DAY if kind != "moonbow" else dark > Rainbows.NIGHT, "%s at the right time of day" % kind)
+				check(Scenery.weather("cascades", at, date) in Rainbows.DRY or kind != "moonbow", "moonbows after the rain")
+			if any:
+				days_with += 1
+	check(days_with > 6 and days_with < 100, "rainbows some days in the rainy northwest (%d of 108)" % days_with)
+	check(kinds.has("rainbow") and kinds.has("double"), "rainbows and doubles: %s" % [kinds.keys()])
+	for quarter in 96:
+		check(Rainbows.now("cascades", quarter / 4.0, {year = 2026, month = 7, day = 1}, 0.0) != "moonbow", "no moonbow without a moon")
+	check(Rainbows.key(13.5, {year = 2026, month = 3, day = 4}) == Rainbows.key(15.9, {year = 2026, month = 3, day = 4})
+			and Rainbows.key(13.5, {year = 2026, month = 3, day = 4}) != Rainbows.key(16.1, {year = 2026, month = 3, day = 4}),
+			"one rainbow a spell")
+	check(Rainbows.pot_at(44.0).x < Buddy.ART_SIZE.x - 18.0, "the pot's clear of the faded edge")
+	_cleanup()
+	var state := fresh()
+	var cash: int = state.road_cash
+	check(state.find_pot("double", "2026-03-04 3") == Rainbows.GOLD.double and state.road_cash == cash + Rainbows.GOLD.double,
+			"a pot of gold")
+	check(state.find_pot("double", "2026-03-04 3") == 0, "only once a rainbow")
+	check(state.find_pot("moonbow", "2026-03-05 1") == Rainbows.GOLD.moonbow, "and the next one")
+	check(state.stat_value("rainbows") == 2 and state.stat_value("doubles") == 1 and state.stat_value("moonbows") == 1, "counted")
+	state.save_game()
+	state.free()
+	state = fresh()
+	state.load_game()
+	check(state.rainbow_key == "2026-03-05 1", "kept after a restart")
+	state.free()
+	_cleanup()
+
+
+func test_clouds() -> void:
+	for id in Clouds.SHAPES:
+		var shape: Dictionary = Clouds.SHAPES[id]
+		var wide: int = shape.art[0].length()
+		check((shape.name as String).begins_with("a ") or (shape.name as String).begins_with("an "), "%s's name" % id)
+		check(Clouds.art_size(shape.art).x <= 30 and shape.art.size() <= 14, "%s fits in the sky" % id)
+		for row in shape.art:
+			check(row.length() == wide and row.replace("#", "").replace(".", "") == "", "%s's rows" % id)
+	for seed in 50:
+		var art := Clouds.puff(seed)
+		check(art.size() >= 5 and art[0].length() >= 12 and "#" in art[art.size() - 1], "puff %d has a flat bottom" % seed)
+	check(Clouds.puff(7) == Clouds.puff(7), "the same puff for the same seed")
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 3
+	var seen := {}
+	for id in Clouds.SHAPES:
+		if id != "whale":
+			seen[id] = {}
+	var whales := 0
+	for i in 600:
+		if Clouds.pick_shape(rng, seen) == "whale":
+			whales += 1
+	check(whales > 600 * 3 / (Clouds.SHAPES.size() + 2) / 2, "unspotted shapes come up more (%d)" % whales)
+	_cleanup()
+	var state := fresh()
+	var feet: int = state.feet
+	check(state.spot_cloud("duck") > 0 and state.feet > feet, "feet for a new shape")
+	check(state.spot_cloud("duck") == 0 and state.cloud_shapes.duck.times == 2, "seen again")
+	check(state.spot_cloud("nonsense") == 0 and state.stat_value("clouds") == 1, "counted")
+	state.save_game()
+	state.free()
+	state = fresh()
+	state.load_game()
+	check(state.cloud_shapes.has("duck"), "kept after a restart")
+	state.free()
+	_cleanup()
+
+
+func test_drive_in() -> void:
+	var ids := {}
+	var scenes := {}
+	for film in DriveIn.FILMS:
+		check(not ids.has(film.id), "%s once" % film.id)
+		ids[film.id] = true
+		scenes[film.scene] = true
+		check(film.stars >= 1 and film.stars <= 5 and film.review != "" and film.title != "", "%s has a review" % film.id)
+	check(scenes.size() == DriveIn.FILMS.size(), "a scene for every film")
+	check(DriveIn.part(0.0) == "title" and DriveIn.part(DriveIn.TITLE_TIME + 1.0) == "scene"
+			and DriveIn.part(DriveIn.RUN - 0.1) == "end", "title, picture, THE END")
+	check(DriveIn.SCREEN.end.x <= Buddy.ART_SIZE.x - 18.0 and DriveIn.SCREEN.position.x >= 18.0, "the screen's clear of the faded edges")
+	var drive_ins := 0
+	for slot in 6000:
+		if DriveIn.has_drive_in(slot, "plains"):
+			drive_ins += 1
+	check(drive_ins > 10 and drive_ins < 50, "a drive-in now and then (%d)" % drive_ins)
+	var seen := {}
+	for film in DriveIn.FILMS:
+		if film.id != "blob":
+			seen[film.id] = {}
+	check(DriveIn.showing(7, "plains", seen).id == "blob", "a film you haven't seen")
+	seen.blob = {}
+	check(not DriveIn.showing(7, "plains", seen).is_empty(), "a rerun when you've seen them all")
+	_cleanup()
+	var state := fresh()
+	state.road_cash = DriveIn.TICKET_CASH - 1
+	check(not state.buy_ticket() and state.road_cash == DriveIn.TICKET_CASH - 1, "no ticket without the Road Cash")
+	state.road_cash = DriveIn.TICKET_CASH
+	check(state.buy_ticket() and state.road_cash == 0, "a ticket")
+	var feet: int = state.feet
+	check(state.see_film("moobeam") > 0 and state.feet > feet, "feet for a new film")
+	feet = state.feet
+	check(state.see_film("moobeam") == 0 and state.feet == feet and state.stubs.moobeam.times == 2, "a rerun")
+	check(state.see_film("nonsense") == 0 and state.stat_value("stubs") == 1, "counted")
+	state.save_game()
+	state.free()
+	state = fresh()
+	state.load_game()
+	check(state.stubs.has("moobeam") and state.stubs.moobeam.times == 2, "kept after a restart")
+	state.free()
+	_cleanup()
+
+
+func test_car_wash() -> void:
+	for region in CarWash.DUSTY:
+		check(Scenery.REGIONS.has(region), "dusty %s is a real region" % region)
+	check(is_equal_approx(CarWash.dirt_for(CarWash.DIRT_FEET, "forest"), 1.0), "filthy after DIRT_FEET")
+	check(is_equal_approx(CarWash.dirt_for(CarWash.DIRT_FEET, "desert"), 2.0), "twice as fast in the desert")
+	check(CarWash.shine_keys(1.0) == CarWash.SHINE_KEYS and CarWash.shine_keys(0.0) == 0, "more shine for more dirt")
+	var washes := 0
+	for slot in 6000:
+		if CarWash.has_wash(slot, "plains"):
+			washes += 1
+			check(not YardSale.has_sale(slot, "plains") and not YardSale.has_sale(slot + 1, "plains"),
+					"not on top of a yard sale")
+	check(washes > 8 and washes < 50, "a car wash now and then (%d)" % washes)
+	for c in "WASH ME CAR":
+		check(c == " " or CarWash.GLYPHS.has(c), "the font has %s" % c)
+	check(CarWash.writing_size("WASH ME") == Vector2i(25, 5), "WASH ME's size")
+	var car: Texture2D = load("res://art/vehicles/car_front0_paint.png") if ResourceLoader.exists(
+			"res://art/vehicles/car_front0_paint.png") else null
+	if car:
+		check(CarWash.writing_for(car) != "", "something fits on the car")
+		var specks := 0
+		for level in range(1, CarWash.LEVELS + 1):
+			var image := CarWash.specks(car, level).get_image()
+			for y in image.get_height():
+				for x in image.get_width():
+					if image.get_pixel(x, y).a > 0.0:
+						specks += 1
+		check(specks > 50, "dust on the car (%d specks)" % specks)
+	_cleanup()
+	var state := fresh()
+	state.dirt = 0.0
+	state.add_feet(int(CarWash.DIRT_FEET / 4.0))
+	check(state.dirt > 0.2 and state.dirt < 0.6, "dusty after a bit (%.2f)" % state.dirt)
+	state.add_feet(int(CarWash.DIRT_FEET * 3.0))
+	check(state.dirt == 1.0 and state.stats.filthy == 1, "filthy, and counted")
+	state.rinse(0.9, CarWash.RAIN_FLOOR)
+	check(state.dirt == CarWash.RAIN_FLOOR, "rain only gets you so clean")
+	state.dirt = 1.0
+	state.road_cash = CarWash.WASH_CASH - 1
+	check(state.wash() == -1 and state.dirt == 1.0, "no wash without the Road Cash")
+	state.road_cash = CarWash.WASH_CASH + 2
+	var boost: int = state.boost_keys
+	check(state.wash() == CarWash.SHINE_KEYS and state.dirt == 0.0 and state.road_cash == 2, "washed")
+	check(state.boost_keys == boost + CarWash.SHINE_KEYS and state.stat_value("washes") == 1, "the shine bonus")
+	state.dirt = 0.4
+	state.save_game()
+	state.free()
+	state = fresh()
+	state.load_game()
+	check(is_equal_approx(state.dirt, 0.4), "dirt kept after a restart")
+	state.free()
+	_cleanup()
+
+
+func test_yard_sales() -> void:
+	var ids := {}
+	for trinket in YardSale.TRINKETS:
+		check(not ids.has(trinket.id), "%s once" % trinket.id)
+		ids[trinket.id] = true
+		check(trinket.price > 0 and trinket.price <= 60 and trinket.about != "", "%s has a price and a word" % trinket.id)
+		var wide: int = trinket.art[0].length()
+		for row in trinket.art:
+			check(row.length() == wide, "%s's rows line up" % trinket.id)
+			for c in row:
+				check(c == "." or c == "k" or trinket.colours.has(c), "%s's colour %s is known" % [trinket.id, c])
+		check(YardSale.art_size(trinket).x <= 12 and YardSale.art_size(trinket).y <= 12, "%s fits the shelf" % trinket.id)
+	var sales := 0
+	for slot in 6000:
+		if YardSale.has_sale(slot, "plains"):
+			sales += 1
+	check(sales > 6 and sales < 40, "a yard sale now and then (%d)" % sales)
+	var owned := {}
+	for trinket in YardSale.TRINKETS:
+		if trinket.id != "duck":
+			owned[trinket.id] = {}
+	check(YardSale.offer(3, "plains", owned).id == "duck", "always something you haven't got")
+	owned.duck = {}
+	check(YardSale.offer(3, "plains", owned).is_empty(), "nothing when you've got them all")
+	_cleanup()
+	var state := fresh()
+	var duck := YardSale.find("duck")
+	state.road_cash = duck.price - 1
+	check(not state.buy_trinket("duck") and state.trinkets.is_empty(), "not without the Road Cash")
+	state.road_cash = duck.price + 5
+	check(state.buy_trinket("duck") and state.road_cash == 5 and state.trinkets.has("duck"), "bought")
+	check(not state.buy_trinket("duck") and state.road_cash == 5, "not twice")
+	check(not state.buy_trinket("nonsense"), "no made-up things")
+	check(state.stat_value("trinkets") == 1, "counted")
+	state.save_game()
+	state.free()
+	state = fresh()
+	state.load_game()
+	check(state.trinkets.has("duck") and state.trinkets.duck.price == duck.price, "kept after a restart")
+	state.free()
+	_cleanup()
+
+
+func test_state_quiz() -> void:
+	for code in Plates.codes():
+		check(code == "DC" or StateQuiz.CAPITALS.has(code), "a capital for %s" % code)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 11
+	var kinds := {}
+	for code in Plates.codes():
+		for i in 12:
+			var q := StateQuiz.question(code, rng)
+			kinds[q.kind] = true
+			check(q.answers.size() == 3 and q.answers[q.right] == q.answer, "%s: the right answer is there" % code)
+			check(q.answers[0] != q.answers[1] and q.answers[1] != q.answers[2] and q.answers[0] != q.answers[2],
+					"%s: three different answers" % code)
+			match q.kind:
+				"capital":
+					check(q.answer == StateQuiz.CAPITALS[code], "%s's capital" % code)
+				"town":
+					check(q.answer in StateQuiz.towns_in(code), "%s's town" % code)
+					for other in q.answers:
+						check(other == q.answer or other not in StateQuiz.towns_in(code), "%s: only one is there" % code)
+				"slogan":
+					check(q.answer == Plates.find(code).nickname, "%s's slogan" % code)
+			check(Plates.find(code).name not in q.answers or q.kind == "slogan", "%s: the name gives nothing away" % code)
+	check(kinds.size() == 3, "three kinds of question")
+	for i in 30:
+		check(StateQuiz.question("IL", rng, "Chicago").get("answer", "") != "Chicago", "not the town you're in")
+	check(StateQuiz.question("ZZ", rng).is_empty(), "no made-up places")
+	var firsts := {}
+	for i in 60:
+		firsts[StateQuiz.question("KS", rng).right] = true
+	check(firsts.size() == 3, "the right answer isn't always in the same place")
+	check(StateQuiz.reward_keys(0) == StateQuiz.RIGHT_KEYS and StateQuiz.reward_keys(10) == StateQuiz.reward_keys(4),
+			"a bit more on a streak, up to a cap")
+	_cleanup()
+	var state := fresh()
+	var feet: int = state.feet
+	var first: int = state.answer_quiz(true)
+	var second: int = state.answer_quiz(true)
+	check(first > 0 and second > first and state.feet == feet + first + second, "right answers, on a streak")
+	check(state.answer_quiz(false) == 0 and state.stats.quiz_streak == 0 and state.stats.quiz_best == 2, "a wrong one ends it")
+	check(state.stat_value("quiz_right") == 2, "counted")
+	state.free()
+	_cleanup()
+
+
+func test_i_spy() -> void:
+	var colours := ["", "red", "blue", "yellow", "green", "white", "orange", "purple", "grey", "brown", "pink", "black"]
+	var every := {}
+	for region in Scenery.REGIONS:
+		for prop in Scenery.REGIONS[region]:
+			every[prop] = true
+	for holiday in Scenery.HOLIDAY_PROPS:
+		every[Scenery.HOLIDAY_PROPS[holiday]] = true
+	for prop in ["wildflowers", "maple", "fair"]:
+		every[prop] = true
+	for prop in every:
+		check(ISpy.PROPS.has(prop), "I Spy knows the %s" % prop)
+	for prop in ISpy.PROPS:
+		check(ISpy.PROPS[prop][0] != "" and ISpy.PROPS[prop][1] in colours, "%s has a name and a colour" % prop)
+	for colour in ISpy.CAR_COLOURS:
+		check(colour in colours, "a car colour: %s" % colour)
+	var windmill := ISpy.prop_thing("windmill", Rect2(10, 10, 5, 10))
+	var barn := ISpy.prop_thing("barn", Rect2(30, 10, 8, 8))
+	var red_car := ISpy.car_thing("sedan", 0, Rect2(50, 30, 10, 4))
+	var deer := ISpy.critter_thing(Wildlife.find("deer"), Rect2(70, 30, 7, 6))
+	check(deer.name == "deer" and red_car.name == "car" and red_car.colour == "red", "names and colours")
+	var by_w := {by = "letter", value = "W"}
+	var red := {by = "colour", value = "red"}
+	check(ISpy.fits(by_w, windmill) and not ISpy.fits(by_w, barn), "beginning with W")
+	check(ISpy.fits(red, barn) and ISpy.fits(red, red_car) and not ISpy.fits(red, windmill), "anything red counts")
+	check(ISpy.clue_text(by_w) == "something beginning with W" and ISpy.clue_text(red) == "something red", "the clues")
+	check(ISpy.a("elk") == "an elk" and ISpy.a("barn") == "a barn" and ISpy.a("RV") == "an RV" and ISpy.a("grass") == "some grass", "a and an")
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5
+	var by_colour := 0
+	for i in 200:
+		var clue := ISpy.clue_for(barn, rng)
+		check(ISpy.fits(clue, barn), "the clue fits what was spied")
+		if clue.by == "colour":
+			by_colour += 1
+	check(by_colour > 60 and by_colour < 140, "colours about half the time (%d)" % by_colour)
+	check(ISpy.clue_for(windmill, rng).by == "letter", "by its letter when it has no plain colour")
+	_cleanup()
+	var state := fresh()
+	var feet: int = state.feet
+	var won: int = state.win_ispy()
+	check(won > 0 and state.feet == feet + won and state.stat_value("ispy") == 1, "a win")
+	state.free()
+	_cleanup()
+
+
+func test_banner_planes() -> void:
+	var context := {you = "Sam", buddy = "Biscuit", next = "Amarillo", miles = 212, goal_left = 1250, bingo_left = 1,
+			rider = "Grandma Bea", holiday = "Happy holidays!"}
+	var said := BannerPlanes.messages(context)
+	for line in ["GO SAM GO!", "BISCUIT + SAM ROAD TRIP", "AMARILLO: 212 MILES", "1,250 KEYS TO TODAY'S GOAL",
+			"BINGO: ONE TO GO!", "WELCOME ABOARD, GRANDMA BEA!", "HAPPY HOLIDAYS!"]:
+		check(line in said, "the banner might say %s" % line)
+	for line in said:
+		check(line == line.to_upper(), "banners are in capitals: %s" % line)
+	var plain := BannerPlanes.messages({})
+	check(plain == BannerPlanes.ADS, "just the ads with nothing else to say")
+	check("GOAL MET TODAY. NICE!" in BannerPlanes.messages({goal_left = 0}), "the goal met")
+	check("AMARILLO: 1 MILE" in BannerPlanes.messages({next = "Amarillo", miles = 1}), "one mile")
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 3
+	var own := 0
+	var kinds := {}
+	for i in 1000:
+		if BannerPlanes.pick(context, rng) not in BannerPlanes.ADS:
+			own += 1
+		kinds[BannerPlanes.package_kind(rng)] = true
+	check(own > 700, "mostly about your trip (%d of 1000)" % own)
+	check(kinds.keys().size() == 3, "feet, cash and tailwinds in the packages")
+	check(BannerPlanes.package_box(Vector2(50, 40), 0.0).has_point(Vector2(50, 37)), "click the crate to catch it")
+	# Catching one.
+	_cleanup()
+	var state := fresh()
+	var feet: int = state.feet
+	var cash: int = state.road_cash
+	check(state.open_package("feet") > 0 and state.feet > feet, "a shortcut")
+	check(state.open_package("cash") == BannerPlanes.PACKAGE_CASH and state.road_cash == cash + BannerPlanes.PACKAGE_CASH,
+			"Road Cash")
+	var boost: int = state.boost_keys
+	check(state.open_package("boost") == BannerPlanes.BOOST_KEYS and state.boost_keys == boost + BannerPlanes.BOOST_KEYS,
+			"a tailwind")
+	check(state.open_package("socks") == 0, "nothing made up")
+	check(state.stat_value("packages") == 3, "counted")
+	state.free()
+	_cleanup()
+
+
+func test_hitchhikers() -> void:
+	var ids := {}
+	for person in Hitchhikers.PEOPLE:
+		check(not ids.has(person.id), "one %s" % person.id)
+		ids[person.id] = true
+		check(person.name != "" and person.about != "" and person.thanks != "" and person.chat.size() >= 3, "%s talks" % person.id)
+		check("%s" in person.hello, "%s says where they're going" % person.id)
+		for region in person.regions:
+			check(Scenery.REGIONS.has(region), "%s hitches in a real place: %s" % [person.id, region])
+		for gear in person.gear:
+			check(Hitchhikers.GEAR.has(gear), "%s's %s" % [person.id, gear])
+			for row in Hitchhikers.GEAR[gear]:
+				check(row.length() == Hitchhikers.STAND[0].length(), "%s fits" % gear)
+				for c in row:
+					check(c in ".hk" or person.colours.has(c), "%s has a colour for %s's %s" % [person.id, gear, c])
+		for c in "shcpb":
+			check(person.colours.has(c), "%s has %s" % [person.id, c])
+	for region in Scenery.REGIONS:
+		check(not Hitchhikers.for_region(region, false).is_empty(), "someone hitches in %s" % region)
+	check(Hitchhikers.for_region("plains", true).is_empty(), "nobody hitches after dark")
+	check(Hitchhikers.for_region("desert", true).map(func(p): return p.id) == ["zib"], "except Zib")
+	var found := 0
+	var hanks := 0
+	for slot in 200000:
+		var person := Hitchhikers.at_slot(slot, "prairie", false)
+		if not person.is_empty():
+			found += 1
+			if person.id == "hank":
+				hanks += 1
+			check(person.regions.is_empty() or "prairie" in person.regions, "only who hitches there")
+	check(found > 200000 / Hitchhikers.ONE_IN * 0.8 and found < 200000 / Hitchhikers.ONE_IN * 1.2, "now and then (%d)" % found)
+	check(hanks > found / 8, "the locals more often (%d of %d)" % [hanks, found])
+	var view := Hitchhikers.in_view("prairie", 0.0, 112.0 * 300.0, 44.0, false, 11.0)
+	check(not view.is_empty(), "someone by the road")
+	for hitcher in view:
+		check(hitcher.at.y + hitcher.size.y == 44.0 - 1.5, "standing on the verge")
+		check(Hitchhikers.box(hitcher).has_point(hitcher.at + hitcher.size / 2.0), "clicking them picks them up")
+	# Giving a lift.
+	_cleanup()
+	var state := fresh()
+	var heard := []
+	state.rider_picked.connect(func(person): heard.append(["in", person.id]))
+	state.rider_dropped.connect(func(person, stop, feet): heard.append(["out", person.id, stop.id, feet]))
+	check(not state.pick_up("nobody"), "no made-up people")
+	check(state.pick_up("jun") and state.rider.id == "jun", "Jun's riding")
+	check(not state.pick_up("bea"), "one at a time")
+	state.save_game()
+	var loaded := fresh()
+	loaded.load_game()
+	check(loaded.rider.get("id", "") == "jun", "still riding after a restart")
+	loaded.free()
+	var feet: int = state.feet
+	var stop: Dictionary = state.next_stop()
+	state.add_feet(Route.feet_at(stop) - state.trip_at + 10)
+	check(state.rider.is_empty(), "dropped off at the next stop")
+	check(state.guests.has("jun") and state.guests.jun.times == 1 and state.guests.jun.to == stop.name, "signed the Guestbook")
+	check(heard.size() == 2 and heard[1][1] == "jun" and heard[1][3] > 0, "and thanked you: %s" % [heard])
+	check(state.feet > feet + heard[1][3] - 1, "with bonus feet")
+	check(state.stat_value("guests") == 1, "counted")
+	state.drop_rider(stop)
+	check(state.guests.jun.times == 1, "no one to drop off")
+	state.save_game()
+	loaded = fresh()
+	loaded.load_game()
+	check(loaded.guests.has("jun") and loaded.rider.is_empty(), "the Guestbook is saved")
+	state.free()
+	loaded.free()
+	_cleanup()
+
+
+func test_bingo() -> void:
+	check(Bingo.LINES.size() == 12 and Bingo.LINES.all(func(line): return line.size() == 5), "12 lines of 5")
+	var traffic: GDScript = load("res://scripts/traffic.gd")  # loaded late: it needs the autoloads
+	check(Bingo.CAR_REGIONS == traffic.MORE, "the cars' regions match the traffic's")
+	var route66: Array = Route.find_trip("route66").stops
+	var regions := ["plains", "prairie"]
+	var card := Bingo.make_card(42, regions, ["IL", "MO"], true, true)
+	check(card.size() == 25 and card[Bingo.FREE] == "free", "25 squares, free in the middle")
+	check(card == Bingo.make_card(42, regions, ["IL", "MO"], true, true), "the same day, the same card")
+	check(card != Bingo.make_card(43, regions, ["IL", "MO"], true, true), "a new day, a new card")
+	var seen := {}
+	for id in card:
+		check(not seen.has(id), "no square twice (%s)" % id)
+		seen[id] = true
+		check(Bingo.label(id) != "" and Bingo.label(id) != id, "%s has words" % id)
+		var bits: PackedStringArray = id.split(":")
+		match bits[0]:
+			"prop":
+				check(regions.any(func(r): return Scenery.REGIONS[r].has(bits[1])), "%s grows by this road" % id)
+			"critter":
+				check(regions.any(func(r): return r in Wildlife.find(bits[1]).regions), "%s lives here" % id)
+			"plate":
+				check(bits[1] in ["IL", "MO"], "%s is from along the way" % id)
+	check(card.any(func(id): return id.begins_with("do:")), "things to do as well")
+	var quiet := Bingo.make_card(42, regions, ["IL"], false, false)
+	var noisy := quiet.filter(_is_traffic_or_fix)
+	check(noisy.is_empty(), "no cars without traffic, no mishaps when they're off: %s" % [noisy])
+	for trip in Route.TRIPS:
+		for stop in trip.stops:
+			var one := Bingo.make_card(stop.miles, [stop.region], [stop.state], false, false)
+			check(one.size() == 25 and Array(one).filter(func(id): return id != "free").size() == 24,
+					"a full card even at %s" % stop.id)
+	check(Bingo.label("critter:armadillo") == "An armadillo" and Bingo.label("prop:windmill") == "A windmill"
+			and Bingo.label("plate:TX") == "A Texas plate" and Bingo.label("colour:0") == "A red car", "what squares say")
+	var marked := []
+	marked.resize(25)
+	marked.fill(false)
+	check(Bingo.lines_done(marked).is_empty() and not Bingo.one_away(marked), "an empty card")
+	for i in [0, 6, 18, 24]:
+		marked[i] = true
+	marked[12] = true
+	check(Bingo.lines_done(marked) == [[0, 6, 12, 18, 24]], "corner to corner")
+	# On today's card.
+	_cleanup()
+	var state := fresh()
+	var won := []
+	state.bingo_won.connect(func(lines, feet, blackout): won.append([lines, feet, blackout]))
+	var today: Dictionary = state.bingo_card()
+	check(today.day == state.today() and today.card.size() == 25 and today.marked.count(true) == 1, "today's card, free marked")
+	check(not state.mark_bingo("prop:no_such_thing"), "only what's on the card")
+	var row: Array = today.card.slice(0, 5)
+	var feet: int = state.feet
+	for id in row.slice(0, 4):
+		check(state.mark_bingo(id), "marked %s" % id)
+	check(not state.mark_bingo(row[0]), "once")
+	check(won.is_empty(), "no line yet")
+	var before: int = state.feet
+	state.mark_bingo(row[4])
+	check(won.size() >= 1 and won[0][0] >= 1 and state.stats.bingos >= 1, "BINGO!")
+	check(state.feet > before, "worth feet")
+	for id in today.card:
+		state.mark_bingo(id)
+	check(won[-1][2] and state.stats.blackouts == 1, "blackout")
+	check(state.stats.bingos == 12, "every line once: %d" % state.stats.bingos)
+	state.save_game()
+	var loaded := fresh()
+	loaded.load_game()
+	check(loaded.bingo.card == today.card and loaded.bingo.marked.all(func(m): return m), "the card is saved")
+	check(loaded.bingo_card().card == today.card, "and kept for the day")
+	loaded.bingo.day = "2001-01-01"
+	check(loaded.bingo_card().marked.count(true) == 1, "a new card on a new day")
+	state.free()
+	loaded.free()
+	_cleanup()
+	# Keys mark their squares.
+	var typist := fresh()
+	typist.bingo = {day = typist.today(), card = Bingo.make_card(1, ["plains"], ["IL"], false, false), marked = []}
+	typist.bingo.card[0] = "do:keys1000"
+	typist.bingo.marked = typist.bingo.card.map(func(id): return id == "free")
+	typist.add_keys(999)
+	check(not typist.bingo.marked[0], "not yet")
+	typist.add_keys(5)
+	check(typist.bingo.marked[0], "1,000 keys marks it")
+	typist.record_pet()
+	typist.free()
+	_cleanup()
+
+
+func _is_traffic_or_fix(id: String) -> bool:
+	return id.begins_with("car:") or id.begins_with("colour:") or id.begins_with("plate:") or id == "do:fix"
+
+
+func test_wildlife() -> void:
+	var ids := {}
+	for kind in Wildlife.KINDS:
+		check(not ids.has(kind.id), "one %s" % kind.id)
+		ids[kind.id] = true
+		check(kind.name != "" and kind.about != "" and Wildlife.WEIGHT.has(kind.rarity), "%s is described" % kind.id)
+		for region in kind.regions:
+			check(Scenery.REGIONS.has(region), "%s lives in a real place: %s" % [kind.id, region])
+		check(Wildlife.where(kind) != "", "%s can be found on a trip" % kind.id)
+		var wide := 0
+		for row in kind.art:
+			wide = maxi(wide, row.length())
+			for c in row:
+				check(c == "." or (c == "k" and not kind.colours.has("k")) or kind.colours.has(c),
+						"%s's picture has its colours (%s)" % [kind.id, c])
+		check(Wildlife.art_size(kind) == Vector2(wide, kind.art.size()) * Wildlife.PX, "%s's size" % kind.id)
+	for region in Scenery.REGIONS:
+		check(not Wildlife.for_region(region, false).is_empty(), "something lives in %s" % region)
+	check(Wildlife.legends().size() == 2, "two legends of the road")
+	# How often they turn up, and which.
+	var counts := {}
+	var found := 0
+	for slot in 40000:
+		var kind := Wildlife.at_slot(slot, "forest", false)
+		if not kind.is_empty():
+			found += 1
+			counts[kind.id] = counts.get(kind.id, 0) + 1
+	check(found > 40000 / Wildlife.ONE_IN * 0.8 and found < 40000 / Wildlife.ONE_IN * 1.2, "now and then (%d)" % found)
+	check(counts.get("bigfoot", 0) < found * 0.05, "Bigfoot is hardly ever seen (%d of %d)" % [counts.get("bigfoot", 0), found])
+	check(not counts.has("owl"), "no owls by day")
+	check(counts.keys().all(func(id): return "forest" in Wildlife.find(id).regions), "only what lives there")
+	check(Wildlife.at_slot(123, "forest", false) == Wildlife.at_slot(123, "forest", false), "the same one in the same place")
+	var owls := 0
+	for slot in 40000:
+		if Wildlife.at_slot(slot, "forest", true).get("id", "") == "owl":
+			owls += 1
+	check(owls > 0, "owls at night")
+	var view := Wildlife.in_view("plains", 0.0, 112.0 * 40.0, 44.0, false, 11.0)
+	check(not view.is_empty(), "animals by the road")
+	for critter in view:
+		check(critter.at.y + critter.size.y == 44.0 - 2.5, "standing on the verge")
+		check(Wildlife.box(critter).has_point(critter.at + critter.size / 2.0), "clicking one spots it")
+	# Logging them.
+	_cleanup()
+	var state := fresh()
+	var heard := []
+	state.critter_seen.connect(func(kind): heard.append(kind.id))
+	var feet: int = state.feet
+	check(state.see_critter("bison"), "a new animal")
+	check(state.feet == feet + Wildlife.FEET.uncommon, "bonus feet by rarity")
+	check(not state.see_critter("bison") and state.feet == feet + Wildlife.FEET.uncommon, "only once")
+	check(not state.see_critter("unicorn") and not state.critters.has("unicorn"), "no made-up animals")
+	check(heard == ["bison"], "each new one is told")
+	state.see_critter("bigfoot")
+	check(state.stat_value("critters") == 2 and state.stat_value("legends") == 1, "counted, legends too")
+	state.save_game()
+	var loaded := fresh()
+	loaded.load_game()
+	check(loaded.critters.has("bigfoot") and loaded.critters.size() == 2, "the field guide is saved")
+	state.free()
+	loaded.free()
+	_cleanup()
+
+
+func test_letters() -> void:
+	var context := {you = "Sam", buddy = "Biscuit", place = "Springfield", sight = "", water = "Lake Springfield",
+			weather = "rain", season = "summer", hours = 30.0, pet = "Rex", next_place = "St. Louis", next_miles = 98,
+			holiday = ""}
+	var letter := Letters.write(context, 7)
+	check(letter == Letters.write(context, 7), "the same day writes the same letter")
+	check(letter.begins_with("Dear Sam,") and letter.ends_with("Biscuit"), "to you, from your buddy: %s" % letter)
+	check("Springfield" in letter and "a whole day" in letter, "where and how long")
+	check("Lake Springfield" in letter, "by the water there")
+	check("Rex" in letter and "St. Louis" in letter and "98" in letter, "the companion and the road ahead")
+	check(Letters.WEATHER.rain.any(func(line): return line in letter), "the weather")
+	var different := 0
+	for seed in 20:
+		if Letters.write(context, seed) != letter:
+			different += 1
+	check(different > 12, "letters vary (%d of 20 differ)" % different)
+	var plain := context.duplicate()
+	plain.merge({you = "you", pet = "", water = "", sight = "The Gateway Arch", next_place = "", weather = "clear"}, true)
+	var other := Letters.write(plain, 3)
+	check(other.begins_with("Dear you,") and "The Gateway Arch" in other and not "Rex" in other, "no pet, a sight: %s" % other)
+	check(Letters.away_words(3.5) == "a few hours" and Letters.away_words(80.0) == "3 days" and Letters.away_words(500.0) == "ages",
+			"how long you were away")
+	# Away a while: a letter, the first time you type.
+	_cleanup()
+	var state := fresh()
+	var came := []
+	state.letter_arrived.connect(func(l): came.append(l))
+	var now := Time.get_unix_time_from_system()
+	state.last_active = 0.0
+	state.add_keys(1)
+	check(came.is_empty(), "no letter the very first time")
+	state.last_active = now - 3600.0
+	state.add_keys(1)
+	check(came.is_empty(), "nor after an hour")
+	state.last_active = now - 5.0 * 3600.0
+	state.add_keys(1)
+	check(came.size() == 1 and state.letters.size() == 1 and state.unread_letters() == 1, "away five hours: a letter")
+	check(state.letters[0].day == state.today() and state.letters[0].text.begins_with("Dear "), "dated, and written")
+	state.last_active = now - 6.0 * 3600.0
+	state.add_keys(1)
+	check(came.size() == 1, "one a day")
+	var read := []
+	state.letters_read.connect(func(): read.append(true))
+	state.read_letters()
+	check(state.unread_letters() == 0 and read.size() == 1, "read")
+	state.save_game()
+	var loaded := fresh()
+	loaded.load_game()
+	check(loaded.letters.size() == 1 and loaded.letters[0].text == state.letters[0].text and loaded.letters[0].read,
+			"letters are saved")
+	check(absf(loaded.last_active - state.last_active) < 1.0, "and when you last typed")
+	for i in Letters.KEPT + 5:
+		loaded.letters.append({day = "2020-01-01", place = "", text = "x", read = true})
+	loaded.write_letter(10.0)
+	check(loaded.letters.size() == Letters.KEPT and not loaded.letters[-1].read, "the newest are kept")
+	state.free()
+	loaded.free()
+	_cleanup()
+
+
+func test_birthday() -> void:
+	var scenery: GDScript = load("res://scripts/scenery.gd")
+	_cleanup()
+	var state := fresh()
+	state.first_day = ""
+	state.settings.paused = false
+	state.add_keys(5)
+	check(state.first_day == state.today() and scenery.birthday == state.today(), "the first day you type is the birthday")
+	state.save_game()
+	var loaded := fresh()
+	loaded.load_game()
+	check(loaded.first_day == state.first_day, "the birthday is saved")
+	# On the day, a present once a year.
+	var now: Dictionary = scenery.date_now()
+	loaded.first_day = "%d-%02d-%02d" % [now.year - 2, now.month, now.day]
+	scenery.birthday = loaded.first_day
+	var feet: int = loaded.feet
+	check(loaded.birthday_present() == loaded.BIRTHDAY_FEET and loaded.feet == feet + loaded.BIRTHDAY_FEET, "a birthday present")
+	check(loaded.birthday_present() == 0, "once a year")
+	check(scenery.holiday(now) == "birthday", "and it's a holiday")
+	scenery.birthday = ""
+	state.free()
+	loaded.free()
+	_cleanup()
+
+
+func test_mishaps() -> void:
+	var ids := {}
+	for kind in Mishaps.KINDS:
+		check(not ids.has(kind.id), "one mishap called %s" % kind.id)
+		ids[kind.id] = true
+		check(not kind.rides.is_empty(), "%s happens to some ride" % kind.id)
+		for ride in kind.rides:
+			check(not Catalog.find("vehicle", ride).is_empty(), "%s's ride %s is a vehicle" % [kind.id, ride])
+		check(kind.start != "" and kind.fix != "", "%s has its lines" % kind.id)
+	check(Mishaps.for_ride("spaceship").size() >= 1 and Mishaps.for_ride("nothing").is_empty(), "mishaps by ride")
+	var rng := RandomNumberGenerator.new()
+	check(Mishaps.pick("feet", rng).id in ["shoelace", "pebble"], "on foot, a shoelace or a pebble")
+	# Typing fixes it, and the miles come back with a bonus.
+	_cleanup()
+	var state := fresh()
+	var twin := fresh()
+	for each in [state, twin]:
+		each.settings.roadside = false
+		each.settings.challenges = false
+		each.settings.mishaps = false  # none at random; this one's started by hand
+		each.loadout.vehicle = "car"
+	var started := []
+	var fixed := []
+	state.mishap_started.connect(func(kind): started.append(kind.id))
+	state.mishap_fixed.connect(func(kind, feet): fixed.append([kind.id, feet]))
+	check(not state.start_mishap("nope") and state.mishap.is_empty(), "no made-up mishaps")
+	check(state.start_mishap("flat") and started == ["flat"], "a flat tire")
+	check(not state.start_mishap("gas"), "one at a time")
+	var feet: int = state.feet
+	state.add_keys(100)
+	twin.add_keys(100)
+	check(state.feet == feet, "stopped while it's fixed")
+	check(is_equal_approx(state.mishap_progress(), 100.0 / Mishaps.FIX_KEYS), "the fix is two thirds done")
+	state.work_on_mishap(Mishaps.CLICK_KEYS)
+	twin.add_keys(Mishaps.CLICK_KEYS)
+	check(state.mishap.left == Mishaps.FIX_KEYS - 100 - Mishaps.CLICK_KEYS, "clicking helps")
+	var rest: int = state.mishap.left
+	state.add_keys(rest + 40)
+	twin.add_keys(rest + 40)
+	check(state.mishap.is_empty() and fixed.size() == 1 and fixed[0][0] == "flat", "fixed")
+	check(state.feet == twin.feet + Mishaps.BONUS_FEET - int(Mishaps.CLICK_KEYS * twin.stride()) or
+			absi(state.feet - (twin.feet + Mishaps.BONUS_FEET - int(Mishaps.CLICK_KEYS * twin.stride()))) <= 1,
+			"no miles lost, and a bonus: %d vs %d" % [state.feet, twin.feet])
+	check(state.stat_value("fixes") == 1 and state.stat_value("fix_kinds") == 1, "fixes counted")
+	# They come by themselves, if they're on, a couple a day at most.
+	state.settings.mishaps = true
+	for i in Mishaps.MAX_PER_DAY + 1:
+		state._keys_to_mishap = 1
+		state.add_keys(2)
+		if not state.mishap.is_empty():
+			state.work_on_mishap(Mishaps.FIX_KEYS)
+	check(started.size() == Mishaps.MAX_PER_DAY, "at most %d a day: %d" % [Mishaps.MAX_PER_DAY, started.size()])
+	state.settings.mishaps = false
+	state.trip_log[state.today()].mishaps = 0
+	state._keys_to_mishap = 1
+	state.add_keys(2)
+	check(state.mishap.is_empty(), "none when they're off")
+	state.loadout.vehicle = "nothing"
+	state.settings.mishaps = true
+	state._keys_to_mishap = 1
+	state.add_keys(2)
+	check(state.mishap.is_empty(), "none for a ride nothing can happen to")
+	# A mishap half fixed is still there tomorrow.
+	state.start_mishap("cows")
+	state.add_keys(30)
+	state.save_game()
+	var loaded := fresh()
+	loaded.load_game()
+	check(loaded.mishap.get("id", "") == "cows" and loaded.mishap.left == state.mishap.left
+			and loaded.mishap.held == state.mishap.held, "a mishap is saved")
+	check(loaded.fixes == state.fixes and loaded.fixes.get("flat", 0) >= 1, "and the fixes: %s vs %s" % [loaded.fixes, state.fixes])
+	state.free()
+	twin.free()
+	loaded.free()
+	_cleanup()
+
+
+func test_plates() -> void:
+	var codes := Plates.codes()
+	var seen := {}
+	for plate in Plates.PLATES:
+		check(not seen.has(plate[0]), "one plate for %s" % plate[0])
+		seen[plate[0]] = true
+		check(Route.STATE_NAMES.has(plate[0]), "%s is a place on the map" % plate[0])
+		var found := Plates.find(plate[0])
+		check(found.name != "" and found.nickname != "", "%s has a name and a nickname" % plate[0])
+	for trip in Route.TRIPS:
+		for stop in trip.stops:
+			check(stop.state in codes, "%s's state %s has a plate" % [stop.id, stop.state])
+	check(codes.size() == 54, "50 states, DC and 3 from Canada: %d" % codes.size())
+	check(Plates.number("VT") == Plates.number("VT") and Plates.number("VT").length() == 7, "a plate number: %s" % Plates.number("VT"))
+	# Which plates turn up where.
+	var route66: Array = Route.find_trip("route66").stops.map(func(s): return s.state)
+	var counts := {}
+	var with_plates := 0
+	for roll in range(0, 2000000, 997):
+		if Plates.has_plate(roll):
+			with_plates += 1
+		var code := Plates.for_car(roll, "IL", route66)
+		check(code in codes, "a real plate")
+		counts[code] = counts.get(code, 0) + 1
+	var total := 0
+	for code in counts:
+		total += counts[code]
+	check(with_plates > total * 0.18 and with_plates < total * 0.32, "about one car in four has a plate you can read")
+	check(counts.get("IL", 0) > total * 0.4, "most plates are from where you are (%d of %d)" % [counts.get("IL", 0), total])
+	check(counts.get("CA", 0) > counts.get("ME", 0), "more from along the trip than from far away")
+	check(counts.get("HI", 0) < total * 0.004, "Hawaii plates are rare on Route 66 (%d)" % counts.get("HI", 0))
+	check(counts.size() > 40, "but plenty of places turn up (%d)" % counts.size())
+	var hana: Array = Route.find_trip("hana").stops.map(func(s): return s.state)
+	var hi := 0
+	for roll in range(0, 200000, 997):
+		if Plates.for_car(roll, "HI", hana) == "HI":
+			hi += 1
+	check(hi > 100, "Hawaii plates in Hawaii (%d)" % hi)
+	# The cars on the road.
+	var traffic: GDScript = load("res://scripts/traffic.gd")  # loaded late: it needs the autoloads
+	var found_car := {}
+	var t := 0.0
+	while t < 600.0 and found_car.is_empty():
+		for car in traffic.cars_now(t, "plains", 40.0, 112.0, 0.0):
+			check(car.plate == "" or car.plate in codes, "a car's plate is a real one")
+			if car.plate != "":
+				found_car = car
+		t += 0.5
+	check(not found_car.is_empty(), "cars with plates come by")
+	if not found_car.is_empty():
+		var again: Array = traffic.cars_now(t - 0.5, "plains", 40.0, 112.0, 0.0).filter(func(c): return c.n == found_car.n)
+		check(again.size() == 1 and again[0].at == found_car.at and again[0].plate == found_car.plate, "the same car at the same time")
+		check(traffic.car_box(found_car).has_point(found_car.at + Vector2(found_car.length / 2.0, -found_car.height / 2.0)),
+				"clicking the middle of the car spots it")
+	# The board.
+	_cleanup()
+	var state := fresh()
+	var heard := []
+	state.plate_spotted.connect(func(plate, first): heard.append([plate.code, first]))
+	var feet: int = state.feet
+	check(state.spot_plate("VT"), "a new plate")
+	check(state.feet == feet + Plates.FIRST_PLATE_FEET, "a new plate gives bonus feet")
+	check(not state.spot_plate("VT") and state.plates.VT.times == 2, "a plate seen again is counted")
+	check(state.feet == feet + Plates.FIRST_PLATE_FEET, "but no more feet")
+	check(not state.spot_plate("ZZ") and not state.plates.has("ZZ"), "no made-up plates")
+	check(heard == [["VT", true], ["VT", false]], "each spot is told: %s" % [heard])
+	state.spot_plate("TX")
+	check(state.stat_value("plates") == 2, "plates counted")
+	state.save_game()
+	var loaded := fresh()
+	loaded.load_game()
+	check(loaded.plates.size() == 2 and loaded.plates.VT.times == 2, "the board is saved")
+	state.free()
+	loaded.free()
+	_cleanup()
+
+
+func test_gift_shop() -> void:
+	var trips := {}
+	for shop in GiftShop.SHOPS:
+		check(not Route.find_trip(shop[0]).is_empty(), "the %s shop is on a trip" % shop[0])
+		check(not trips.has(shop[0]), "one shop for %s" % shop[0])
+		trips[shop[0]] = true
+		var paint := Catalog.find("paint", shop[1])
+		check(not paint.is_empty(), "%s is a paint" % shop[1])
+		check(Catalog.paint_moves(paint.get("color", "")), "%s has a finish" % shop[1])
+	check(trips.size() == Route.TRIPS.size(), "every trip has a gift shop (%d of %d)" % [trips.size(), Route.TRIPS.size()])
+	check(GiftShop.items().size() == GiftShop.SHOPS.size() * 2, "a pennant and a paint in each")
+	# The finishes.
+	var shift_a := Catalog.paint_now("shift:ff0000:0000ff", 0.0)
+	var shift_b := Catalog.paint_now("shift:ff0000:0000ff", PI / 0.6)
+	check(shift_a.is_equal_approx(Color("ff0000").lerp(Color("0000ff"), 0.5)), "a shift starts halfway")
+	check(shift_b.is_equal_approx(Color("ff0000").lerp(Color("0000ff"), 0.5)) and Catalog.paint_now("shift:ff0000:0000ff", PI / 1.2).b > 0.99,
+			"and turns all the way")
+	check(Catalog.paint_now("glow:40a040", 0.0, 1.0).v > Catalog.paint_now("glow:40a040", 0.0, 0.0).v, "glow paint glows at night")
+	var glints := 0
+	for k in 200:
+		if Catalog.paint_now("flake:808080", k * 0.05).v > 0.6:
+			glints += 1
+	check(glints > 0 and glints < 60, "metal flake glints now and then (%d of 200)" % glints)
+	check(Catalog.paint_now("2f8a5a", 3.0) == Color("2f8a5a") and not Catalog.paint_moves("2f8a5a"), "plain paint stays put")
+	check(Catalog.paint_moves("rainbow"), "the rainbow moves")
+	# Road Cash.
+	_cleanup()
+	var state := fresh()
+	check(state.road_cash == 0, "no cash to start")
+	state.add_feet(Route.FEET_PER_MILE * 2 + Route.FEET_PER_MILE / 2)
+	check(state.road_cash == 2, "$1 a mile: %d" % state.road_cash)
+	state.add_feet(Route.FEET_PER_MILE / 2)
+	check(state.road_cash == 3, "the part miles add up")
+	var first: String = Route.TRIPS[0].id
+	var other: String = Route.TRIPS[5].id
+	check(state.shop_open(first) and not state.shop_open(other), "only the trip you're on has its shop open")
+	var pennant := "pennant_" + first
+	check(state.cant_buy(pennant) == "$%d more Road Cash" % (GiftShop.PENNANT_PRICE - 3), "not enough cash")
+	check(not state.buy_gift(pennant) and state.road_cash == 3, "and nothing bought")
+	state.road_cash = 500
+	var feet_before: int = state.feet
+	var bought := []
+	state.gift_bought.connect(func(item): bought.append(item.id))
+	check(state.buy_gift(pennant), "bought a pennant")
+	check(state.road_cash == 500 - GiftShop.PENNANT_PRICE and state.feet == feet_before, "paid in cash, not miles")
+	check(not state.buy_gift(pennant), "a pennant's bought once")
+	check(state.pennants_hung() == [first], "it hangs on the beam")
+	var paint_id: String = GiftShop.SHOPS.filter(func(s): return s[0] == first)[0][1]
+	check(not state.owns(paint_id) and state.unlock_hint(paint_id).begins_with("From the gift shop on"), "where a shop paint comes from")
+	check(state.buy_gift(paint_id) and state.owns(paint_id), "a bought paint goes in the garage")
+	var other_paint: String = GiftShop.SHOPS.filter(func(s): return s[0] == other)[0][1]
+	check(state.cant_buy(other_paint).begins_with("Drive ") and not state.buy_gift(other_paint), "closed shops sell nothing")
+	state.trips_done[other] = 1
+	check(state.buy_gift("pennant_" + other), "a trip you've driven has its shop open")
+	check(state.pennants_hung() == [first, other] or state.pennants_hung() == [other, first], "two pennants")
+	check(bought.size() == 3, "each sale is told")
+	check(state.stat_value("gifts") == 3, "gifts counted")
+	state.add_feet(Route.FEET_PER_MILE / 4)
+	var cash: int = state.road_cash
+	state.save_game()
+	var loaded := fresh()
+	loaded.load_game()
+	check(loaded.road_cash == cash and loaded.cash_feet == state.cash_feet and loaded.gifts.size() == 3, "the shop's saved")
+	_cleanup()
+
+
+func test_names() -> void:
+	var state_script: GDScript = _game_state
+	check(state_script.clean_name("  Biscuit  ") == "Biscuit", "spaces trimmed")
+	check(state_script.clean_name("Sir\nHonks\ta  Lot") == "Sir Honks a Lot", "no line breaks or tabs, single spaces")
+	check(state_script.clean_name("A".repeat(40)).length() == state_script.NAME_LENGTH, "names are kept short")
+	check(state_script.clean_name(42) == "" and state_script.clean_name(null) == "", "only text is a name")
+	_cleanup()
+	var state := fresh()
+	check(state.to_you("Good morning!") == "Good morning!", "no name, no change")
+	check(state.buddy_called() == "your buddy", "unnamed buddy")
+	var dog := Catalog.find("pet", "pet_dog")
+	check(state.pet_called(dog) == "Road Dog", "an unnamed companion goes by its kind")
+	var heard := []
+	state.name_changed.connect(func(who): heard.append(who))
+	state.set_buddy_name(" Biscuit ")
+	state.set_your_name("Sam")
+	state.set_pet_name("pet_dog", "Rex")
+	state.set_pet_name("pet_none", "Nobody")
+	state.set_buddy_name("Biscuit")
+	check(heard == ["buddy", "you", "pet_dog"], "each change is told once: %s" % [heard])
+	check(state.buddy_called() == "Biscuit" and state.pet_called(dog) == "Rex", "named")
+	check(not state.pet_names.has("pet_none"), "no companion, no name")
+	check(state.to_you("Good morning!") == "Good morning, Sam!", "a hello with your name")
+	check(state.to_you("Up late, huh?") == "Up late, huh, Sam?", "a question with your name")
+	check(state.to_you("Five more minutes...") == "Five more minutes, Sam...", "trailing dots")
+	check(state.to_you("Hi") == "Hi, Sam", "no punctuation")
+	state.save_game()
+	var loaded := fresh()
+	loaded.load_game()
+	check(loaded.buddy_name == "Biscuit" and loaded.your_name == "Sam" and loaded.pet_names == {"pet_dog": "Rex"},
+			"names are saved")
+	state.set_pet_name("pet_dog", "")
+	check(state.pet_called(dog) == "Road Dog", "clearing a name goes back to the kind")
+	state.free()
+	loaded.free()

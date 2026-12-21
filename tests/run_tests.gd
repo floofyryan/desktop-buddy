@@ -25,7 +25,7 @@ func _initialize() -> void:
 		"test_choose_next_trip", "test_long_jump_over_trips", "test_migrate_old_save", "test_remap_after_miles_change", "test_save_round_trip",
 		"test_backup_recovery", "test_rewards_from_earlier_stops", "test_daily_goal_once_a_day",
 		"test_roadside_event", "test_every_trip_is_sound", "test_weather", "test_holidays", "test_year_review",
-		"test_see_the_usa_needs_every_trip", "test_garage_filter", "test_travel_map", "test_states", "test_passport", "test_camp", "test_road_signs", "test_stop_card", "test_change_trip", "test_journal", "test_key_calendar", "test_roads_and_towns", "test_town_signs", "test_award_order", "test_souvenirs", "test_terrain", "test_catalog_unique", "test_held_extras", "test_trip_runs", "test_export_import", "test_versions", "test_typing_speed", "test_palette", "test_own_trip", "test_backwards", "test_award_badges", "test_card_maps", "test_garage_room", "test_saved_postcard", "test_trip_page", "test_settings_checkup", "test_autostart_files", "test_volume_setting", "test_photos", "test_scrapbook", "test_weekly", "test_decor", "test_odometer", "test_companions", "test_radio", "test_fishing", "test_night_sky", "test_names", "test_gift_shop", "test_plates", "test_mishaps", "test_birthday", "test_letters", "test_wildlife", "test_bingo", "test_hitchhikers", "test_banner_planes", "test_i_spy", "test_state_quiz", "test_yard_sales", "test_car_wash", "test_drive_in", "test_clouds", "test_rainbows", "test_marshmallows", "test_firefly_jar", "test_kites", "test_seashells", "test_collection_sections", "test_every_item_obtainable", "test_buddy_look",
+		"test_see_the_usa_needs_every_trip", "test_garage_filter", "test_travel_map", "test_states", "test_passport", "test_camp", "test_road_signs", "test_stop_card", "test_change_trip", "test_journal", "test_key_calendar", "test_roads_and_towns", "test_town_signs", "test_award_order", "test_souvenirs", "test_terrain", "test_catalog_unique", "test_held_extras", "test_trip_runs", "test_export_import", "test_versions", "test_typing_speed", "test_palette", "test_own_trip", "test_backwards", "test_award_badges", "test_card_maps", "test_garage_room", "test_saved_postcard", "test_trip_page", "test_settings_checkup", "test_autostart_files", "test_volume_setting", "test_photos", "test_scrapbook", "test_weekly", "test_decor", "test_odometer", "test_companions", "test_radio", "test_fishing", "test_night_sky", "test_names", "test_gift_shop", "test_plates", "test_mishaps", "test_birthday", "test_letters", "test_wildlife", "test_bingo", "test_hitchhikers", "test_banner_planes", "test_i_spy", "test_state_quiz", "test_yard_sales", "test_car_wash", "test_drive_in", "test_clouds", "test_rainbows", "test_marshmallows", "test_firefly_jar", "test_kites", "test_seashells", "test_collection_sections", "test_little_things_settings", "test_every_item_obtainable", "test_buddy_look",
 	]:
 		_test = test
 		var started := Time.get_ticks_msec()
@@ -2157,6 +2157,33 @@ func test_night_sky() -> void:
 	check(loaded.sky_log.size() == 5 and loaded.stats.wishes == 1, "the sky log and wishes are saved")
 	state.free()
 	loaded.free()
+
+
+func test_little_things_settings() -> void:
+	_cleanup()
+	var state := fresh()
+	for key in ["sky_show", "kites", "beachcombing", "fireflies", "stands", "road_games"]:
+		check(state.settings.get(key) == true, "%s on to start with" % key)
+	# Bingo squares go with what's turned off (the real GameState is what Bingo reads).
+	var gs = root.get_node("GameState")
+	var had: Dictionary = gs.settings.duplicate()
+	var before: Array = Bingo.candidates(["gulf", "plains"], ["TX", "LA"], true, true).dos
+	check("do:shell" in before and "do:kite" in before and "do:ispy" in before, "all the squares on")
+	for key in Bingo.OFF_WITH:
+		gs.settings[key] = false
+	var after: Array = Bingo.candidates(["gulf", "plains"], ["TX", "LA"], true, true).dos
+	for key in Bingo.OFF_WITH:
+		for square in Bingo.OFF_WITH[key]:
+			check(square not in after, "%s goes with %s" % [square, key])
+	gs.settings = had
+	# No car washes, no dirt.
+	state.dirt = 0.5
+	state.set_setting("stands", false)
+	check(state.dirt == 0.0, "dirt washed off with the stands")
+	state._get_dirty(100000)
+	check(state.dirt == 0.0, "and none gathers")
+	state.free()
+	_cleanup()
 
 
 func test_collection_sections() -> void:

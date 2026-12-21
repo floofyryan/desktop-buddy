@@ -360,8 +360,8 @@ func _process(delta: float) -> void:
 			_chatter_timer -= delta
 			if _chatter_timer <= 0.0:
 				_chatter_timer = randf_range(CHATTER_INTERVAL.x, CHATTER_INTERVAL.y)
-				if GameState.settings.chatty:
-					say((CHATTER + vehicle.chatter() + _trip_chatter() + _holiday_chatter() + _name_chatter()).pick_random())
+				remark((CHATTER + vehicle.chatter() + _trip_chatter() + _holiday_chatter() + _name_chatter()).pick_random(),
+						3.5)
 		State.DRAG:
 			_process_drag()
 		State.ASLEEP:
@@ -394,6 +394,7 @@ func _process(delta: float) -> void:
 	_update_rainbow(delta)
 	_update_jar(delta)
 	_update_kite(delta)
+	_since_remark += delta
 	_update_plates()
 	_update_critters()
 	_update_bingo(delta)
@@ -738,7 +739,7 @@ var _kite_rng := RandomNumberGenerator.new()
 
 
 func _breezy() -> bool:
-	return Kites.breezy(GameState.current_stop().region, Scenery.hour(), Scenery.date_now(), _scenery.weather_now())
+	return GameState.settings.kites and Kites.breezy(GameState.current_stop().region, Scenery.hour(), Scenery.date_now(), _scenery.weather_now())
 
 
 ## Whether the buddy can be flying the kite now: up and about, not camping
@@ -754,12 +755,11 @@ func _update_kite(delta: float) -> void:
 	_kite_loop = maxf(_kite_loop - delta, 0.0)
 	if up and not _kite_said and _kite_out > 0.3:
 		_kite_said = true
-		if _speech_time <= 0.0 and _quiz.is_empty():
-			say(Kites.SAY_UP.pick_random(), 2.5)
+		remark(Kites.SAY_UP.pick_random(), 2.5)
 	elif not breezy and _kite_said and _kite_out < 0.9:
 		_kite_said = false
-		if _kite_out > 0.0 and state == State.ACTIVE and _speech_time <= 0.0 and _quiz.is_empty():
-			say(Kites.SAY_DOWN.pick_random(), 2.5)
+		if _kite_out > 0.0:
+			remark(Kites.SAY_DOWN.pick_random(), 2.5)
 	# Kites blowing loose, right to left on the wind.
 	for stray in _strays:
 		stray.time += delta
@@ -773,8 +773,7 @@ func _update_kite(delta: float) -> void:
 		_stray_gap = _kite_rng.randf_range(Kites.STRAY_GAP.x, Kites.STRAY_GAP.y)
 		_strays.append({id = Kites.strays(GameState.kites).pick_random(), x = ART_SIZE.x + 8.0,
 				y = _kite_rng.randf_range(6.0, 13.0), time = 0.0, caught = false})
-		if _speech_time <= 0.0 and _quiz.is_empty():
-			say(Kites.SAY_STRAY.pick_random(), 2.5)
+		remark(Kites.SAY_STRAY.pick_random(), 2.5)
 
 
 ## The hand holding the string, in window art px.
@@ -1401,7 +1400,7 @@ func _on_stop_for_quiz(stop: Dictionary, _drive: int, _rewards: Array) -> void:
 
 
 func _ask_quiz(code: String) -> void:
-	if not _quiz.is_empty() or not _ispy.is_empty() or state in [State.DRAG, State.ASLEEP] or _taking_photo:
+	if not GameState.settings.road_games or not _quiz.is_empty() or not _ispy.is_empty() or state in [State.DRAG, State.ASLEEP] or _taking_photo:
 		return
 	var q := StateQuiz.question(code, _sky_rng, GameState.current_stop().get("name", ""))
 	if q.is_empty():
@@ -1515,7 +1514,7 @@ func _update_rainbow(delta: float) -> void:
 	if _rainbow_check <= 0.0:
 		_rainbow_check = 5.0
 		var kind := ""
-		if GameState.settings.get("weather", true) and not vehicle.afloat:
+		if GameState.settings.get("weather", true) and GameState.settings.sky_show and not vehicle.afloat:
 			kind = Rainbows.now(GameState.current_stop().region, Scenery.hour(), Scenery.date_now(),
 					NightSky.moon_phase(NightSky.unix_now()))
 		_rainbow_up = kind != ""
@@ -1581,7 +1580,7 @@ var _cloud_rng := RandomNumberGenerator.new()
 
 
 func _fair_for_clouds() -> bool:
-	return Scenery.darkness(Scenery.hour()) < Clouds.DARK and _scenery.weather_now() in Clouds.WEATHER
+	return GameState.settings.sky_show and Scenery.darkness(Scenery.hour()) < Clouds.DARK and _scenery.weather_now() in Clouds.WEATHER
 
 
 func _update_clouds(delta: float) -> void:
@@ -1608,8 +1607,8 @@ func _update_clouds(delta: float) -> void:
 		if cloud.hinted or middle > ART_SIZE.x - 25.0:
 			continue
 		cloud.hinted = true
-		if state == State.ACTIVE and _speech_time <= 0.0 and _quiz.is_empty() and _cloud_rng.randf() < 0.5:
-			say(["Ooh, look at that cloud up there...", "Does that cloud look like something to you?",
+		if _cloud_rng.randf() < 0.5:
+			remark(["Ooh, look at that cloud up there...", "Does that cloud look like something to you?",
 					"Hmm, that cloud's a funny shape."].pick_random(), 3.0)
 
 
@@ -1932,7 +1931,7 @@ func _spy_things() -> Array:
 
 func _update_ispy(delta: float) -> void:
 	if _ispy.is_empty():
-		if state != State.ACTIVE:
+		if state != State.ACTIVE or not GameState.settings.road_games:
 			return
 		_ispy_gap -= delta
 		if _ispy_gap > 0.0 or _speech_time > 0.0:
@@ -2045,7 +2044,7 @@ func _update_planes(delta: float) -> void:
 			_package.landed += delta
 			if _package.landed > BannerPlanes.LANDED_FOR:
 				_package = {}
-	if _plane.is_empty() and state == State.ACTIVE:
+	if _plane.is_empty() and state == State.ACTIVE and GameState.settings.sky_show:
 		_plane_gap -= delta
 		if _plane_gap <= 0.0:
 			_plane_gap = _sky_rng.randf_range(BannerPlanes.GAP.x, BannerPlanes.GAP.y)
@@ -2677,6 +2676,24 @@ func wave() -> void:
 func say(text: String, seconds := 3.5) -> void:
 	_speech = text
 	_speech_time = seconds
+
+
+## Seconds since the buddy last pointed something out unprompted.
+var _since_remark := REMARK_GAP
+## At least this long between unprompted remarks, so the little things
+## along the way don't keep popping up bubbles.
+const REMARK_GAP := 45.0
+
+
+## Points something out, unprompted: only if the buddy's chatty, nothing
+## else is being said or asked, and it's been a while. True if it was said.
+func remark(text: String, seconds := 3.0) -> bool:
+	if not GameState.settings.chatty or _speech_time > 0.0 or not _quiz.is_empty() or not _movie.is_empty() \
+			or _since_remark < REMARK_GAP or state == State.ASLEEP:
+		return false
+	_since_remark = 0.0
+	say(text, seconds)
+	return true
 
 
 func _greeting() -> String:

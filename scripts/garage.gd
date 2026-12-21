@@ -3812,20 +3812,29 @@ const SETTING_GROUPS := [
 		["weather", "Weather on the road (rain, snow in winter, desert heat)"],
 		["mishaps", "Mishaps now and then (a flat tire, an empty tank) that your typing fixes, with a bonus"],
 	]],
+	["Little things along the way", [
+		["sky_show", "Clouds to spot, rainbows and banner planes in the sky"],
+		["kites", "Kites on breezy days, and stray kites to catch"],
+		["beachcombing", "Shells to pick up along the coasts"],
+		["fireflies", "Fireflies to catch on summer nights"],
+		["stands", "Yard sales and car washes by day, drive-in movies at night (and road dirt)"],
+		["road_games", "Road games: I Spy, and a quiz at state lines"],
+	]],
 	["Cards, signs and maps", [
 		["stop_card", "Show a card by the buddy at each stop (postcard, unlocks, the road ahead)"],
 		["town_signs", "Show a town's sign as you pass through it"],
 		["terrain_map", "Terrain map: the land from above, with its forests, deserts, mountains and water"],
 	]],
 	["Your buddy", [
-		["chatty", "Chat now and then (it still talks about stops and rewards)"],
+		["chatty", "Chat now and then, and point things out (it still talks about stops and rewards)"],
 		["garage_at_start", "Open the Garage when Desktop Buddy starts"],
 		["autostart", ""],
 	]],
 ]
 ## What "Put these back" resets: everything on the first Settings page.
 const SETTINGS_RESET := ["muted", "engine_sounds", "volume", "paused", "roadside", "challenges", "traffic", "weather",
-		"stop_card", "town_signs", "terrain_map", "chatty", "garage_at_start", "mishaps"]
+		"stop_card", "town_signs", "terrain_map", "chatty", "garage_at_start", "mishaps", "sky_show", "kites",
+		"beachcombing", "fireflies", "stands", "road_games"]
 
 
 func _setting_box(list: VBoxContainer, key: String, text: String) -> void:

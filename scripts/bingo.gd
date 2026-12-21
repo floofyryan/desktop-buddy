@@ -52,6 +52,9 @@ const DOS := {
 	package = "Catch a care package", ispy = "Win a game of I Spy",
 	quiz = "Ace a state line quiz", sale = "Buy at a yard sale", wash = "Get a car wash", cloud = "Spot a shape in the clouds", kite = "Loop the loop with a kite", shell = "Pick up a seashell",
 }
+## The squares that go when a setting's turned off.
+const OFF_WITH := {sky_show = ["do:cloud", "do:package"], kites = ["do:kite"], beachcombing = ["do:shell"],
+	stands = ["do:sale", "do:wash"], road_games = ["do:ispy", "do:quiz"]}
 ## The lines: five across, five down, two corner to corner.
 const LINES := [[0, 1, 2, 3, 4], [5, 6, 7, 8, 9], [10, 11, 12, 13, 14], [15, 16, 17, 18, 19], [20, 21, 22, 23, 24],
 		[0, 5, 10, 15, 20], [1, 6, 11, 16, 21], [2, 7, 12, 17, 22], [3, 8, 13, 18, 23], [4, 9, 14, 19, 24],
@@ -132,6 +135,11 @@ static func candidates(regions: Array, states: Array, traffic: bool, mishaps: bo
 		dos.append("do:fix")
 	if states.size() > 1:
 		dos.append("do:quiz")  # a state line ahead
+	# Nothing you've turned off in Settings.
+	for off in OFF_WITH:
+		if not GameState.settings.get(off, true):
+			for square in OFF_WITH[off]:
+				dos.erase(square)
 	return {props = props, critters = critters, cars = cars, dos = dos}
 
 

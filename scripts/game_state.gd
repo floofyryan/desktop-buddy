@@ -178,7 +178,8 @@ var settings := _DEFAULT_SETTINGS.duplicate()
 const _DEFAULT_SETTINGS := {muted = false, paused = false, autostart = false, daily_goal = 2500, engine_sounds = true,
 		chatty = true, roadside = true, challenges = true, traffic = true, weather = true, stop_card = true, town_signs = true, terrain_map = false,
 		ui_scale = 0.0, volume = 1.0, check_updates = true, high_contrast = false, colour_blind = false, tour_done = false,
-		radio = "", garage_at_start = true, mishaps = true}
+		radio = "", garage_at_start = true, mishaps = true,
+		sky_show = true, kites = true, beachcombing = true, fireflies = true, stands = true, road_games = true}
 var last_bonus_day := ""
 ## Postcards from the big stops: stop id -> the day it was collected ("" if unknown).
 var postcards := {}
@@ -2076,7 +2077,7 @@ func see_film(id: String) -> int:
 ## Road dust from `amount` feet of driving (CarWash). Counts each time it
 ## gets all the way to filthy.
 func _get_dirty(amount: int) -> void:
-	if dirt >= 1.0:
+	if dirt >= 1.0 or not settings.stands:  # no car washes, so no dirt
 		return
 	dirt = minf(1.0, dirt + CarWash.dirt_for(amount, current_stop().region))
 	if dirt >= 1.0:
@@ -2423,6 +2424,8 @@ func set_setting(key: String, value) -> void:
 	settings[key] = value
 	if key == "challenges" and not value:
 		challenge = {}  # the one on now is called off, neither won nor lost
+	if key == "stands" and not value:
+		dirt = 0.0  # no car washes to get it off
 	if key in ["high_contrast", "colour_blind"]:
 		UiTheme.apply_palette(settings.high_contrast, settings.colour_blind)
 	_dirty = true

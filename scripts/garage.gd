@@ -274,9 +274,25 @@ func open() -> void:
 
 ## Keeps the lines above the tabs at the tallest they've been since the
 ## Garage opened, so the tabs and buttons below don't jump up and down.
+## A height held at one width says nothing about another (wrapped lines
+## change), so a new width starts afresh; and while the header is squeezed
+## narrow (laid out mid-resize) nothing is held, or one word a line would
+## stretch it tall and empty for good.
 func _hold_header_height() -> void:
-	if _header:
-		_header.custom_minimum_size.y = maxf(_header.custom_minimum_size.y, _header.get_combined_minimum_size().y)
+	if _header == null or not is_instance_valid(_header):
+		return
+	var width := _header.size.x
+	if width < 400.0:
+		_header.custom_minimum_size.y = 0
+		return
+	if absf(width - _header_held_width) > 0.5:
+		_header_held_width = width
+		_header.custom_minimum_size.y = 0
+	var natural := _header.get_combined_minimum_size().y
+	_header.custom_minimum_size.y = maxf(_header.custom_minimum_size.y, natural)
+
+
+var _header_held_width := 0.0
 
 
 ## Moves the Garage up off the buddy's road along the bottom of the screen
@@ -587,6 +603,7 @@ func _build_ui() -> void:
 	_header = VBoxContainer.new()
 	_header.add_theme_constant_override("separation", 6)
 	sign.add_child(_header)
+	_header.resized.connect(func(): _hold_header_height.call_deferred())
 	var header := _header
 
 	# One row: the odometer, then three gauges, so it reads at a glance (the
@@ -2568,6 +2585,11 @@ func _build_kites_page(page: VBoxContainer) -> void:
 	var note := _dim_label("When the wind's up by day, your buddy flies a kite behind the ride: click it to loop the loop. "
 			+ "Now and then a kite comes loose and blows by on a broken string: click it to catch it, and it's yours. "
 			+ "Click a kite here to fly it.")
+	if not RoadUnlocks.open("kites"):
+		var miles := int(ceil(RoadUnlocks.find("kites").miles - RoadUnlocks.miles()))
+		note.text += "\n\nKites haven't turned up on the road yet: about %s more miles to go." % Fmt.with_commas(maxi(miles, 1))
+	elif not GameState.settings.kites:
+		note.text += "\n\nKites are switched off in Settings."
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	page.add_child(note)
 	var shed := KiteShed.new()

@@ -75,7 +75,8 @@ func _draw() -> void:
 		if got and GameState.kite == kite.id:
 			var tag := Rect2(cell.position + Vector2(cell.size.x - 70, 8), Vector2(56, 18))
 			draw_rect(tag, Color("f8e8a8"))
-			draw_string(bold, tag.position + Vector2(0, 13), "FLYING", HORIZONTAL_ALIGNMENT_CENTER, tag.size.x, 10,
+			draw_string(bold, tag.position + Vector2(0, 13), "FLYING" if GameState.kite_up else "PICKED",
+					HORIZONTAL_ALIGNMENT_CENTER, tag.size.x, 10,
 					Color("3a2030"))
 		var name_y := cell.position.y + cell.size.y - 26.0
 		draw_string(bold, Vector2(cell.position.x, name_y), kite.name if got else "???", HORIZONTAL_ALIGNMENT_CENTER,
@@ -115,5 +116,7 @@ func _get_tooltip(at: Vector2) -> String:
 		if _cell(i).has_point(at):
 			if not GameState.kites.has(kite.id):
 				return "Catch one blowing by on a breezy day"
-			return "Flying this one" if GameState.kite == kite.id else "Click to fly the %s" % kite.name
+			if GameState.kite != kite.id:
+				return "Click to fly the %s" % kite.name
+			return "Up in the sky now" if GameState.kite_up else "Your buddy flies this one when the wind's up"
 	return ""

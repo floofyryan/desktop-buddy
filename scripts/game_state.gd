@@ -250,6 +250,8 @@ var cloud_shapes := {}
 var kites := {"diamond": {day = "", place = ""}}
 ## The kite your buddy flies on breezy days.
 var kite := "diamond"
+## Whether the buddy has the kite up in the sky right now (not saved).
+var kite_up := false
 ## The kinds of shell found beachcombing (Seashells): id -> {day, place, times}.
 var shell_box := {}
 ## The new things on the road (RoadUnlocks ids) your buddy's told you about.

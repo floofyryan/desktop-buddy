@@ -30,6 +30,7 @@ func update(delta: float) -> void:
 	var up := breezy and _can_fly()
 	out = move_toward(out, 1.0 if up else 0.0, delta * (0.5 if up else 0.8))
 	loop = maxf(loop - delta, 0.0)
+	GameState.kite_up = flying()
 	if up and not _said and out > 0.3:
 		_said = true
 		buddy.remark(Kites.SAY_UP.pick_random(), 2.5)

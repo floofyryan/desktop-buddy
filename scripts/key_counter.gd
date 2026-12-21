@@ -20,6 +20,8 @@ const HELPER_EXE := "key_counter.exe"
 const LAUNCH_DELAY := 3.0
 
 var connected := false
+## Whether another copy of the game already has the port (and so gets the keys).
+var port_taken := false
 
 var _server := TCPServer.new()
 var _peer: StreamPeerTCP
@@ -30,6 +32,7 @@ var _helper_pid := -1
 func _ready() -> void:
 	var err := _server.listen(PORT, "127.0.0.1")
 	if err != OK:
+		port_taken = true
 		push_warning("Key counter: could not listen on port %d (%s)." % [PORT, error_string(err)])
 		return
 	get_tree().create_timer(LAUNCH_DELAY).timeout.connect(_launch_helper_if_needed)

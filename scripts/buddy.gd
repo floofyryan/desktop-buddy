@@ -164,6 +164,11 @@ var _trick := {}
 var _companion_clicks: Array = []  # when it was last clicked (seconds), for a trick
 ## How a big stop's place makes your companion feel, to show a moment after you get there.
 const COMPANION_REACTS_AFTER := 2.2
+## If the key counter hasn't connected this long after starting, the buddy
+## says so (KeyCounter starts it after 3 s).
+const KEYS_MISSING_AFTER := 12.0
+const KEYS_MISSING := "I can't hear your typing, so we're not moving! The key counter isn't running. See README.md."
+const KEYS_TAKEN := "Another Desktop Buddy is already running and getting all your keys! Close it (right-click it, Quit)."
 var _last_hitbox := PackedVector2Array()
 ## Windows draws only inside the click-through shape (see _update_passthrough).
 var _clips_to_hitbox := OS.get_name() == "Windows"
@@ -338,6 +343,11 @@ func _ready() -> void:
 		_open_garage_when_loaded()
 	if GameState.recovered_from_backup:
 		get_tree().create_timer(3.0).timeout.connect(say.bind("Our save got damaged, but I had a backup. Phew!", 5.0))
+	# Without the key counter nothing you type moves you along, so say so
+	# where you'll see it, not only in the Garage.
+	get_tree().create_timer(KEYS_MISSING_AFTER).timeout.connect(func():
+		if not KeyCounter.connected:
+			say(KEYS_TAKEN if KeyCounter.port_taken else KEYS_MISSING, 9.0))
 
 
 func _process(delta: float) -> void:
@@ -2779,6 +2789,11 @@ func _companion_reacts(stop: Dictionary) -> void:
 ## the window is click-through.
 ## Rotation is rounded so we don't reshape the window on every frame.
 func _update_passthrough() -> void:
+	# Over the Garage (or another of the game's windows) only the ride and
+	# your companion catch the mouse. The shape is one convex hull, so the
+	# clouds, kites, shells and passing cars spread along the road would
+	# stretch it over most of the window and take the Garage's clicks.
+	var over_other := state != State.DRAG and _mouse_over_other_window()
 	var polygon := _body_shape()
 	if _companion_box.size != Vector2.ZERO:
 		var points := PackedVector2Array(polygon)
@@ -2786,7 +2801,7 @@ func _update_passthrough() -> void:
 		for corner in [box.position, Vector2(box.end.x, box.position.y), box.end, Vector2(box.position.x, box.end.y)]:
 			points.append(corner.round())
 		polygon = Geometry2D.convex_hull(points)
-	var boxes := _sky_boxes()
+	var boxes := [] if over_other else _sky_boxes()
 	if not boxes.is_empty():
 		var points := PackedVector2Array(polygon)
 		for each in boxes:
@@ -2800,7 +2815,7 @@ func _update_passthrough() -> void:
 	# buddy are ignored), except while the mouse is over the Garage or
 	# another of the game's windows where it overlaps: then only the body
 	# does, so the clicks get through to that window.
-	if _clips_to_hitbox and (state == State.DRAG or not _mouse_over_other_window()):
+	if _clips_to_hitbox and not over_other:
 		polygon = PackedVector2Array()
 	if polygon != _last_hitbox:
 		_last_hitbox = polygon

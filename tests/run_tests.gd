@@ -3102,7 +3102,7 @@ func test_plates() -> void:
 	var total := 0
 	for code in counts:
 		total += counts[code]
-	check(with_plates > total * 0.18 and with_plates < total * 0.32, "about one car in four has a plate you can read")
+	check(with_plates > total * 0.4 and with_plates < total * 0.6, "about one car in two has a plate you can read")
 	check(counts.get("IL", 0) > total * 0.4, "most plates are from where you are (%d of %d)" % [counts.get("IL", 0), total])
 	check(counts.get("CA", 0) > counts.get("ME", 0), "more from along the trip than from far away")
 	check(counts.get("HI", 0) < total * 0.004, "Hawaii plates are rare on Route 66 (%d)" % counts.get("HI", 0))

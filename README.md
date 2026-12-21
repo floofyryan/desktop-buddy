@@ -25,6 +25,8 @@ Pushing a tag such as `v1.0` also publishes the zips as a GitHub release.
 
 The game starts the key counter automatically. The Garage shows whether it's connected.
 
+If typing doesn't move you along, your buddy says why after a few seconds: either Python (step 2) isn't installed, so the key counter can't start, or another copy of Desktop Buddy is already running (say an older build that starts with Windows) and is getting the keys instead. Quit the other copy from its right-click menu.
+
 ## Controls
 
 | Input | Action |

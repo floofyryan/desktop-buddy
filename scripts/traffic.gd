@@ -13,9 +13,10 @@ extends RefCounted
 const PX := 0.5  ## one pixel of the art, in art px
 const BUDDY_X := Buddy.ART_SIZE.x / 2.0  ## about where the buddy is in the window
 
-## Seconds between possible cars, and the chance of one in each.
-const EVERY := 5.0
-const CHANCE := 0.65
+## Seconds between possible cars, and the chance of one in each: a car
+## every 20 seconds or so on a busy road, so the road isn't always full.
+const EVERY := 12.0
+const CHANCE := 0.55
 ## How fast they go by, in art px a second.
 const SPEED := Vector2(26.0, 40.0)
 

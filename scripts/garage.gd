@@ -2349,12 +2349,21 @@ func _refresh_choices(hovered_slot := "", hovered := {}) -> void:
 		_choice_label.text = "%s · %s" % [hovered.name, "Equipped" if on else _status_text(hovered)]
 
 
+## The Collection tab's pages, in sections (indices into its pages).
+const COLLECTION_SECTIONS := [
+	["Road trip", [0, 1, 8, 12, 9]],
+	["Nature", [10, 5, 15, 17, 6]],
+	["Keepsakes", [3, 2, 13, 14, 16]],
+	["Shops & games", [7, 4, 11]],
+]
+
+
 ## An album of the postcards from the trip's big stops.
 func _build_postcards_tab(tab: VBoxContainer) -> void:
 	var pages := _sub_pages(tab, ["Postcards", "Road signs", "Souvenirs", "Photos", "Diner menu", "Fish log", "Night sky",
 			"Gift shop", "Plates", "Letters", "Field guide", "Road bingo", "Guestbook", "Knick-knacks", "Ticket stubs", "Cloud spotting", "Kites", "Shell box"], [_build_road_signs,
 			_build_souvenirs, _build_photos, _build_menu_page, _build_fish_page, _build_sky_page, _build_shop_page,
-			_build_plates_page, _build_letters_page, _build_field_guide_page, _build_bingo_page, _build_guestbook_page, _build_trinkets_page, _build_stubs_page, _build_clouds_page, _build_kites_page, _build_shells_page])
+			_build_plates_page, _build_letters_page, _build_field_guide_page, _build_bingo_page, _build_guestbook_page, _build_trinkets_page, _build_stubs_page, _build_clouds_page, _build_kites_page, _build_shells_page], COLLECTION_SECTIONS)
 	var list: VBoxContainer = pages[0]
 	var top := HBoxContainer.new()
 	top.add_theme_constant_override("separation", 10)
@@ -3955,7 +3964,12 @@ func _add_tab(tabs: TabContainer, tab_name: String) -> VBoxContainer:
 ## the first is shown. Each page's button is in its "button" meta.
 ## `builders` fill pages after the first (builders[0] for page 1, and so on)
 ## the first time they're shown, so a tab opens without waiting for them.
-func _sub_pages(list: VBoxContainer, names: Array, builders := []) -> Array:
+func _sub_pages(list: VBoxContainer, names: Array, builders := [], sections := []) -> Array:
+	var section_bar: HFlowContainer = null
+	if not sections.is_empty():
+		section_bar = HFlowContainer.new()
+		section_bar.add_theme_constant_override("h_separation", 6)
+		list.add_child(section_bar)
 	var bar := HFlowContainer.new()
 	bar.add_theme_constant_override("h_separation", 6)
 	bar.add_theme_constant_override("v_separation", 6)
@@ -3990,7 +4004,50 @@ func _sub_pages(list: VBoxContainer, names: Array, builders := []) -> Array:
 					scroll.scroll_vertical = 0)
 	pages[0].get_meta("button").set_pressed_no_signal(true)
 	_page_sets_all.append(pages)
+	if section_bar:
+		_add_sections(section_bar, bar, pages, sections)
 	return pages
+
+
+## Groups a row of pages into sections (`sections`: [name, [page indices]]):
+## a row of section buttons over the pages' buttons, which shows only the
+## open section's. Opening a page any other way opens its section too.
+func _add_sections(section_bar: HFlowContainer, bar: HFlowContainer, pages: Array, sections: Array) -> void:
+	var group := ButtonGroup.new()
+	var section_buttons := []
+	# The pages' buttons in section order.
+	var order := 0
+	for section in sections:
+		for i in section[1]:
+			bar.move_child(pages[i].get_meta("button"), order)
+			order += 1
+	var show_section := func(s: int) -> void:
+		for i in pages.size():
+			pages[i].get_meta("button").visible = i in sections[s][1]
+		for n in section_buttons.size():
+			section_buttons[n].set_pressed_no_signal(n == s)
+	for s in sections.size():
+		var button := Button.new()
+		button.text = sections[s][0]
+		button.toggle_mode = true
+		button.button_group = group
+		button.theme_type_variation = "PageButton"
+		button.add_theme_font_override("font", UiTheme.FONT_BOLD)
+		button.add_theme_font_size_override("font_size", 16)
+		button.custom_minimum_size.x = 130
+		section_bar.add_child(button)
+		section_buttons.append(button)
+		button.pressed.connect(func():
+			show_section.call(s)
+			var first: Button = pages[sections[s][1][0]].get_meta("button")
+			if not first.button_pressed:
+				first.button_pressed = true)
+	for s in sections.size():
+		for i in sections[s][1]:
+			pages[i].get_meta("button").toggled.connect(func(on: bool):
+				if on:
+					show_section.call(s))
+	show_section.call(0)
 
 
 static func _palette_key() -> String:

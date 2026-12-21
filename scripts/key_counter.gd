@@ -22,8 +22,8 @@ const LAUNCH_DELAY := 3.0
 const PYTHON_GRACE := 8.0
 
 var connected := false
-## Whether another copy of the game already has the port (and so gets the keys).
-var port_taken := false
+## The port the helper reports to: PORT, or another if that isn't free.
+var port := PORT
 
 var _server := TCPServer.new()
 var _peer: StreamPeerTCP
@@ -34,9 +34,16 @@ var _helper_pid := -1
 func _ready() -> void:
 	var err := _server.listen(PORT, "127.0.0.1")
 	if err != OK:
-		port_taken = true
-		push_warning("Key counter: could not listen on port %d (%s)." % [PORT, error_string(err)])
-		return
+		# Something else has it: Windows often reserves blocks of ports for
+		# Hyper-V, WSL or Docker. Take any free port instead and tell the
+		# helper we start which one (a helper you start yourself only knows
+		# PORT, so it won't find us then).
+		push_warning("Key counter: port %d isn't free (%s), using another." % [PORT, error_string(err)])
+		err = _server.listen(0, "127.0.0.1")
+		if err != OK:
+			push_warning("Key counter: could not listen on any port (%s)." % error_string(err))
+			return
+	port = _server.get_local_port()
 	get_tree().create_timer(LAUNCH_DELAY).timeout.connect(_launch_helper_if_needed)
 
 
@@ -94,7 +101,7 @@ func helper_exe_path() -> String:
 func _launch_helper_if_needed() -> void:
 	if connected:
 		return
-	var helper_args := ["--port", str(PORT), "--exit-with-game"]
+	var helper_args := ["--port", str(port), "--exit-with-game"]
 	if not OS.has_feature("editor") and FileAccess.file_exists(helper_exe_path()):
 		_helper_pid = OS.create_process(helper_exe_path(), helper_args)
 		if _helper_pid > 0:

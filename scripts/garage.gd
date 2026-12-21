@@ -4266,8 +4266,7 @@ func _refresh() -> void:
 	if GameState.settings.paused:
 		_status_label.text = "The trip is paused (right-click the buddy to set off again)."
 	elif not KeyCounter.connected:
-		_status_label.text = ("Another Desktop Buddy is running and getting your keys. Quit it, then restart this one."
-				if KeyCounter.port_taken else "Key counter isn't connected, so typing won't move you along. See README.md.")
+		_status_label.text = "Key counter isn't connected, so typing won't move you along. See README.md."
 	_hold_header_height.call_deferred()
 
 	_refresh_trip_cards()

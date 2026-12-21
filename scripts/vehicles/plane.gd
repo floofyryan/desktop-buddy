@@ -93,7 +93,7 @@ func process(delta: float) -> void:
 			if not buddy.on_floor():
 				air_speed = cruise * 0.5
 				_set_phase(Phase.CRUISE)
-			elif buddy.heat > 0.4:  # only takes off when typed at
+			elif buddy.typing_rate > GO_RATE:  # only takes off when typed at
 				_set_phase(Phase.TAKEOFF)
 
 		Phase.TAKEOFF:
@@ -117,7 +117,7 @@ func process(delta: float) -> void:
 				_target_y = _random_altitude(bounds)
 			if randf() < delta * LOOP_CHANCE_PER_SECOND * (1.0 + buddy.heat):
 				_set_phase(Phase.LOOP)
-			elif _flight_time > _flight_duration and buddy.heat < 0.2:
+			elif _flight_time > _flight_duration and buddy.typing_rate < STOP_RATE:
 				_set_phase(Phase.LANDING)
 
 		Phase.LOOP:

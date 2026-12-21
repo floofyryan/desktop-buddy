@@ -45,6 +45,11 @@ const BLINK := -2
 const FLICKER := -3
 const WINDOW_LIGHT := Color(1.0, 0.86, 0.45)
 var speed := 60.0  ## base speed in screen pixels per second
+## How fast you type (keys a second, buddy.typing_rate) before the ride
+## gets going, and how slow before it stops again: ordinary typing keeps it
+## going, a pause stops it.
+const GO_RATE := 1.5
+const STOP_RATE := 0.6
 
 var motion := Motion.FALL
 var motion_time := 0.0
@@ -81,7 +86,7 @@ func process(delta: float) -> void:
 		Motion.IDLE:
 			if not buddy.on_floor():
 				set_motion(Motion.FALL)
-			elif buddy.heat > 0.4:
+			elif buddy.typing_rate > GO_RATE:
 				set_motion(Motion.MOVE)  # only ever moves when typed at
 		Motion.MOVE:
 			drive(delta)
@@ -165,7 +170,7 @@ func drive(_delta: float) -> void:
 		return
 	buddy.facing = FORWARD
 	# Keep going while being typed at, and stop soon after.
-	if motion_time > 0.5 and buddy.heat < 0.2:
+	if motion_time > 0.5 and buddy.typing_rate < STOP_RATE:
 		set_motion(Motion.IDLE)
 
 

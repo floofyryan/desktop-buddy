@@ -54,6 +54,7 @@ const CALM_AFTER := 4.0
 const HEAT_PER_KEY := 0.05
 const MAX_HEAT := 1.5
 const HEAT_DECAY := 0.6
+const TYPING_EASE := 1.2  ## seconds typing_rate takes to ease off (to about a third)
 
 ## Rubbing the mouse back and forth over the buddy pets it.
 const PET_DISTANCE := 500.0  # screen px of rubbing needed
@@ -109,6 +110,9 @@ var pos := Vector2.ZERO  ## sub-pixel window position; the real window position 
 var velocity := Vector2.ZERO
 var facing := 1.0
 var heat := 0.0
+## About how many keys a second you've been typing lately (it eases off
+## over a second or so once you stop): what gets the ride going.
+var typing_rate := 0.0
 var anim_time := 0.0
 var paint := Color.WHITE
 var vehicle: Vehicle
@@ -371,6 +375,7 @@ func _process(delta: float) -> void:
 		_flash = maxf(_flash - delta * 2.5, 0.0)
 		queue_redraw()
 	heat = maxf(heat - HEAT_DECAY * delta, 0.0)
+	typing_rate *= exp(-delta / TYPING_EASE)
 	paint = GameState.paint_color(anim_time)
 	_update_blink(delta)
 	_update_squash(delta)
@@ -2025,6 +2030,7 @@ func _check_birthday() -> void:
 
 func _on_mishap_started(kind: Dictionary) -> void:
 	heat = 0.0
+	typing_rate = 0.0
 	vehicle.rest()
 	if _line:
 		_stop_fishing("")
@@ -2169,6 +2175,7 @@ func _on_keys_counted(keys: int) -> void:
 		_cheer_new_year()
 		return
 	heat = minf(heat + keys * HEAT_PER_KEY, MAX_HEAT)
+	typing_rate += keys / TYPING_EASE
 	_odometer_time = ODOMETER_SHOW
 	_odometer_bump = 1.0
 	_scenery.advance(keys * sqrt(GameState.stride() / 2.5), 1.0)  # the road always goes the same way

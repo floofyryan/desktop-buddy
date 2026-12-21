@@ -103,7 +103,7 @@ func process(delta: float) -> void:
 				_set_phase(Phase.LANDED)
 
 		Phase.LANDED:
-			if motion_time > 3.0 or buddy.heat > 0.3:
+			if motion_time > 3.0 or buddy.typing_rate > GO_RATE:
 				_set_phase(Phase.HOVER)
 
 	buddy.pos = buddy.pos.clamp(bounds.position, bounds.end)

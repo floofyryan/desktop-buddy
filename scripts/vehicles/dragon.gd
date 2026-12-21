@@ -69,7 +69,7 @@ func process(delta: float) -> void:
 		Phase.PERCHED:
 			if not buddy.on_floor():
 				_set_phase(Phase.FLYING)
-			elif buddy.heat > 0.4:  # only takes off when typed at
+			elif buddy.typing_rate > GO_RATE:  # only takes off when typed at
 				buddy.facing = [-1.0, 1.0].pick_random()
 				_set_phase(Phase.FLYING)
 				_target_y = bounds.end.y - 150.0
@@ -81,7 +81,7 @@ func process(delta: float) -> void:
 			buddy.pos.y += clampf((want_y - buddy.pos.y) * 2.0, -150.0, 150.0) * delta
 			if randf() < delta / 5.0:
 				_target_y = randf_range(bounds.position.y + 40.0, maxf(bounds.position.y + 41.0, bounds.end.y - 120.0))
-			if _flight_time > _flight_duration and buddy.heat < 0.2:
+			if _flight_time > _flight_duration and buddy.typing_rate < STOP_RATE:
 				_set_phase(Phase.LANDING)
 
 		Phase.LANDING:

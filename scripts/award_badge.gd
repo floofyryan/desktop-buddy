@@ -50,6 +50,7 @@ const KINDS := {
 	ispy = [Color("3a7a8a"), "eye"],
 	trinkets = [Color("9a6a8a"), "gift"],
 	washes = [Color("2a6ab8"), "drop"],
+	stubs = [Color("c83a6a"), "star"],
 	filthy = [Color("8a7050"), "drop"],
 	quiz_right = [Color("2f4a3a"), "book"],
 	quiz_best = [Color("8a6a2a"), "star"],

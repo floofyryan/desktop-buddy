@@ -397,6 +397,7 @@ func _process(delta: float) -> void:
 	_update_ispy(delta)
 	_update_quiz(delta)
 	_update_wash(delta)
+	_update_movie(delta)
 	_pet_cooldown -= delta
 	GameState.window_position = pos
 
@@ -903,6 +904,8 @@ func _sky_boxes() -> Array:
 		out.append(YardSale.box(sale))
 	for wash in _washes():
 		out.append(CarWash.box(wash))
+	for drive_in in _drive_ins():
+		out.append(DriveIn.box(drive_in))
 	if not _package.is_empty():
 		out.append(BannerPlanes.package_box(_package.pos, _package_sway()))
 	if not _ispy.is_empty():
@@ -951,6 +954,10 @@ func _click_sky() -> bool:
 	for wash in _washes():
 		if CarWash.box(wash).has_point(mouse):
 			_go_wash()
+			return true
+	for drive_in in _drive_ins():
+		if DriveIn.box(drive_in).has_point(mouse):
+			_go_to_movies(drive_in)
 			return true
 	if not _package.is_empty() and BannerPlanes.package_box(_package.pos, _package_sway()).has_point(mouse):
 		_catch_package()
@@ -1129,6 +1136,100 @@ func _sales() -> Array:
 	if state == State.DRAG or not _quiz.is_empty():
 		return []
 	return _scenery.sales.filter(func(sale): return sale.alpha > 0.3)
+
+
+# --- Drive-in movies -------------------------------------------------------------
+
+## The film on (DriveIn), {} for none: {film, time (seconds since it started)}.
+var _movie := {}
+var _popcorn := 0.0
+
+
+## The drive-ins in view (Scenery.drive_ins), when there's nothing on already.
+func _drive_ins() -> Array:
+	if state == State.DRAG or not _movie.is_empty() or not _quiz.is_empty():
+		return []
+	return _scenery.drive_ins.filter(func(drive_in): return drive_in.alpha > 0.3)
+
+
+func _go_to_movies(drive_in: Dictionary) -> void:
+	var film := DriveIn.showing(drive_in.n, GameState.current_stop().region, GameState.stubs)
+	var cash := GameState.road_cash
+	if not GameState.buy_ticket():
+		say("A ticket's %d Road Cash, and we've only got %d. Next time!" % [DriveIn.TICKET_CASH, cash], 3.0)
+		Sfx.play("nope")
+		return
+	_movie = {film = film, time = 0.0}
+	_popcorn = 1.0
+	_speech_time = 0.0
+	Sfx.play("click")
+
+
+func _update_movie(delta: float) -> void:
+	if _movie.is_empty():
+		return
+	_movie.time += delta
+	# Popcorn, a handful at a time.
+	_popcorn -= delta
+	if _popcorn <= 0.0 and DriveIn.part(_movie.time) == "scene":
+		_popcorn = randf_range(1.2, 2.6)
+		var from := _head_position() + Vector2(2.0 * facing, 1.0)
+		for i in randi_range(1, 3):
+			_particles.append({pos = from, vel = Vector2(randf_range(-5, 5), randf_range(-14, -8)), age = 0.0,
+					life = 0.7, color = Color("fff6d8") if i % 2 == 0 else Color("f8e08a"), size = 0.75, grow = 0.0,
+					gravity = 40.0, front = true})
+		if randf() < 0.3:
+			Sfx.play("munch")
+	if _movie.time < DriveIn.RUN:
+		return
+	var film: Dictionary = _movie.film
+	_movie = {}
+	var feet := GameState.see_film(film.id)
+	var text := "%s %s" % [DriveIn.stars_text(film), film.review]
+	if feet > 0:
+		text += " (New ticket stub!)"
+	say(text, 5.0)
+	Sfx.play("coin" if feet > 0 else "click")
+
+
+## The screen in the sky: fades in, plays, fades out.
+func _draw_movie_screen() -> void:
+	if _movie.is_empty() or _taking_photo:
+		return
+	var fade := clampf(minf(_movie.time / 0.6, (DriveIn.RUN - _movie.time) / 0.6), 0.0, 1.0)
+	DriveIn.draw_screen(self, _movie.film, _movie.time, fade)
+
+
+## The title card and THE END, in words on the screen.
+func _draw_movie_words() -> void:
+	if _movie.is_empty() or _taking_photo:
+		return
+	var screen := Rect2(DriveIn.SCREEN.position * SCALE, DriveIn.SCREEN.size * SCALE)
+	var font: Font = FONT
+	var time: float = _movie.time
+	match DriveIn.part(time):
+		"title":
+			var a := clampf(minf((time - 0.4) / 0.5, (DriveIn.TITLE_TIME - time) / 0.4), 0.0, 1.0)
+			draw_string(font, Vector2(screen.position.x, screen.position.y + 20), "NOW SHOWING", HORIZONTAL_ALIGNMENT_CENTER,
+					screen.size.x, 9, Color(0.9, 0.85, 0.7, a * 0.7))
+			var lines := _movie_title_lines(_movie.film.title, font, screen.size.x - 12.0)
+			for i in lines.size():
+				draw_string(font, Vector2(screen.position.x, screen.position.y + 44 + i * 17 - (lines.size() - 1) * 6),
+						lines[i], HORIZONTAL_ALIGNMENT_CENTER, screen.size.x, 14, Color(1.0, 0.95, 0.8, a))
+		"end":
+			var a := clampf(minf((time - DriveIn.TITLE_TIME - DriveIn.SCENE_TIME) / 0.4, (DriveIn.RUN - time) / 0.6),
+					0.0, 1.0)
+			draw_string(font, Vector2(screen.position.x, screen.get_center().y + 6), "THE END", HORIZONTAL_ALIGNMENT_CENTER,
+					screen.size.x, 18, Color(1.0, 0.95, 0.8, a))
+
+
+## A film's title in one line, or two if it won't fit.
+func _movie_title_lines(title: String, font: Font, width: float) -> Array:
+	if font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x <= width:
+		return [title]
+	var words := title.split(" ")
+	var half := ceili(words.size() / 2.0)
+	return [" ".join(words.slice(0, half)), " ".join(words.slice(half))]
 
 
 # --- Road dirt and car washes ----------------------------------------------------
@@ -2831,6 +2932,7 @@ func _update_tray(delta: float) -> void:
 func _draw() -> void:
 	var to_window := Transform2D(0.0, Vector2(SCALE, SCALE), 0.0, Vector2.ZERO)
 	draw_set_transform_matrix(to_window)
+	_draw_movie_screen()
 	_draw_shadow()
 	_draw_particles(false)
 
@@ -2868,6 +2970,7 @@ func _draw() -> void:
 	else:
 		_draw_odometer()
 	_draw_ispy_tag()
+	_draw_movie_words()
 	_draw_speech()
 	_draw_quiz()
 
@@ -3134,7 +3237,7 @@ func _draw_odometer() -> void:
 
 
 func _draw_speech() -> void:
-	if _speech_time <= 0.0 or _speech.is_empty() or not _quiz.is_empty():
+	if _speech_time <= 0.0 or _speech.is_empty() or not _quiz.is_empty() or not _movie.is_empty():
 		return
 	var font: Font = FONT
 	var font_size := 12

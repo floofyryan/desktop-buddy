@@ -70,6 +70,8 @@ signal critter_seen(kind: Dictionary)
 signal rider_picked(person: Dictionary)
 ## A knick-knack bought at a yard sale (YardSale).
 signal trinket_bought(trinket: Dictionary)
+## A film watched to the end at a drive-in (DriveIn).
+signal film_seen(film: Dictionary)
 signal rider_dropped(person: Dictionary, stop: Dictionary, feet: int)
 ## A square marked on today's road bingo card (Bingo).
 signal bingo_marked(id: String)
@@ -222,6 +224,8 @@ var rider := {}
 var guests := {}
 ## The knick-knacks from yard sales (YardSale): id -> {day, place, price}.
 var trinkets := {}
+## The films seen at drive-ins (DriveIn): id -> {day, place, times}.
+var stubs := {}
 ## Today's road bingo card (Bingo): {day, card (25 square ids), marked (bools)}.
 var bingo := {}
 var cash_feet := 0
@@ -1883,6 +1887,35 @@ func win_ispy() -> int:
 	return amount
 
 
+## Pays for a drive-in ticket (DriveIn). False if you're short of Road Cash.
+func buy_ticket() -> bool:
+	if road_cash < DriveIn.TICKET_CASH:
+		return false
+	road_cash -= DriveIn.TICKET_CASH
+	_dirty = true
+	return true
+
+
+## A film watched to the end: its ticket stub, and feet the first time.
+## Returns the feet.
+func see_film(id: String) -> int:
+	var film := DriveIn.find(id)
+	if film.is_empty():
+		return 0
+	var amount := 0
+	if stubs.has(id):
+		stubs[id].times += 1
+	else:
+		var stop := current_stop()
+		stubs[id] = {day = today(), place = "%s, %s" % [stop.name, stop.state], times = 1}
+		amount = int(DriveIn.NEW_FILM_KEYS * stride())
+		add_feet(amount)
+	_dirty = true
+	film_seen.emit(film)
+	_check_achievements()
+	return amount
+
+
 ## Road dust from `amount` feet of driving (CarWash). Counts each time it
 ## gets all the way to filthy.
 func _get_dirty(amount: int) -> void:
@@ -2117,6 +2150,8 @@ func stat_value(stat: String) -> int:
 			return stats.ispy
 		"trinkets":
 			return trinkets.size()
+		"stubs":
+			return stubs.size()
 		"quiz_right":
 			return stats.quiz_right
 		"quiz_best":
@@ -2261,6 +2296,7 @@ func save_game() -> void:
 		rider = rider,
 		guests = guests,
 		trinkets = trinkets,
+		stubs = stubs,
 		mishap = mishap,
 		first_day = first_day,
 		letters = letters,
@@ -2619,6 +2655,13 @@ func load_game() -> void:
 			if had is Dictionary and not Hitchhikers.find(str(id)).is_empty():
 				guests[str(id)] = {day = str(had.get("day", "")), times = maxi(1, int(had.get("times", 1))),
 						from = str(had.get("from", "")), to = str(had.get("to", ""))}
+	var saved_stubs = data.get("stubs", {})
+	if saved_stubs is Dictionary:
+		for id in saved_stubs:
+			var had = saved_stubs[id]
+			if had is Dictionary and not DriveIn.find(str(id)).is_empty():
+				stubs[str(id)] = {day = str(had.get("day", "")), place = str(had.get("place", "")),
+						times = maxi(1, int(had.get("times", 1)))}
 	var saved_trinkets = data.get("trinkets", {})
 	if saved_trinkets is Dictionary:
 		for id in saved_trinkets:

@@ -342,6 +342,7 @@ const PAINTS := [
 	{id = "paint_chalkboard", name = "Chalkboard Green", color = "2f4a3a"},
 	{id = "paint_fleamarket", name = "Flea Market Mauve", color = "9a6a8a"},
 	{id = "paint_showroom", name = "Showroom Shine", color = "flake:c8d8e8"},
+	{id = "paint_marquee", name = "Marquee Pink", color = "ff5a9a"},
 	{id = "paint_towtruck", name = "Tow Truck Orange", color = "e8761e"},
 	# The gift shops' paints, with their special finishes (GiftShop.SHOPS).
 	{id = "paint_neonmotel", name = "Neon Motel", color = "shift:ff4a8a:3ad8e0"},
@@ -675,6 +676,9 @@ const ACHIEVEMENTS := [
 	{id = "critters_15", name = "Park Ranger", desc = "Log 15 different animals in the field guide", stat = "critters", goal = 15, item = "paint_ranger"},
 	{id = "critters_all", name = "Field Guide Complete", desc = "Log every animal in the field guide, legends and all", stat = "critters", goal = -1, feet = 100000},
 	{id = "legends", name = "Believer", desc = "See both of the road's legends with your own eyes", stat = "legends", goal = -1, feet = 25000},
+	{id = "stubs_1", name = "Date Night", desc = "Watch a film at a drive-in after dark", stat = "stubs", goal = 1, feet = 1000},
+	{id = "stubs_6", name = "Double Feature", desc = "See 6 different films at drive-ins", stat = "stubs", goal = 6, item = "paint_marquee"},
+	{id = "stubs_all", name = "Film Critic", desc = "See every film showing at the drive-ins", stat = "stubs", goal = -1, feet = 20000},
 	{id = "washes_1", name = "Squeaky Clean", desc = "Get your ride washed at a car wash by the road", stat = "washes", goal = 1, feet = 1000},
 	{id = "washes_20", name = "Showroom Shine", desc = "Go through 20 car washes", stat = "washes", goal = 20, item = "paint_showroom"},
 	{id = "filthy_1", name = "Dust Bowl", desc = "Let your ride get completely filthy", stat = "filthy", goal = 1, feet = 500},
@@ -853,6 +857,8 @@ static func goal_of(achievement: Dictionary) -> int:
 			return Hitchhikers.PEOPLE.size()
 		"trinkets":
 			return YardSale.TRINKETS.size()
+		"stubs":
+			return DriveIn.FILMS.size()
 		"legends":
 			return Wildlife.legends().size()
 		"fix_kinds":

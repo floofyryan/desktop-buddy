@@ -25,7 +25,7 @@ func _initialize() -> void:
 		"test_choose_next_trip", "test_long_jump_over_trips", "test_migrate_old_save", "test_remap_after_miles_change", "test_save_round_trip",
 		"test_backup_recovery", "test_rewards_from_earlier_stops", "test_daily_goal_once_a_day",
 		"test_roadside_event", "test_every_trip_is_sound", "test_weather", "test_holidays", "test_year_review",
-		"test_see_the_usa_needs_every_trip", "test_garage_filter", "test_travel_map", "test_states", "test_passport", "test_camp", "test_road_signs", "test_stop_card", "test_change_trip", "test_journal", "test_key_calendar", "test_roads_and_towns", "test_town_signs", "test_award_order", "test_souvenirs", "test_terrain", "test_catalog_unique", "test_held_extras", "test_trip_runs", "test_export_import", "test_versions", "test_typing_speed", "test_palette", "test_own_trip", "test_backwards", "test_award_badges", "test_card_maps", "test_garage_room", "test_saved_postcard", "test_trip_page", "test_settings_checkup", "test_autostart_files", "test_volume_setting", "test_photos", "test_scrapbook", "test_weekly", "test_decor", "test_odometer", "test_companions", "test_radio", "test_fishing", "test_night_sky", "test_names", "test_gift_shop", "test_plates", "test_mishaps", "test_birthday", "test_letters", "test_wildlife", "test_bingo", "test_hitchhikers", "test_banner_planes", "test_i_spy", "test_state_quiz", "test_yard_sales", "test_car_wash", "test_every_item_obtainable", "test_buddy_look",
+		"test_see_the_usa_needs_every_trip", "test_garage_filter", "test_travel_map", "test_states", "test_passport", "test_camp", "test_road_signs", "test_stop_card", "test_change_trip", "test_journal", "test_key_calendar", "test_roads_and_towns", "test_town_signs", "test_award_order", "test_souvenirs", "test_terrain", "test_catalog_unique", "test_held_extras", "test_trip_runs", "test_export_import", "test_versions", "test_typing_speed", "test_palette", "test_own_trip", "test_backwards", "test_award_badges", "test_card_maps", "test_garage_room", "test_saved_postcard", "test_trip_page", "test_settings_checkup", "test_autostart_files", "test_volume_setting", "test_photos", "test_scrapbook", "test_weekly", "test_decor", "test_odometer", "test_companions", "test_radio", "test_fishing", "test_night_sky", "test_names", "test_gift_shop", "test_plates", "test_mishaps", "test_birthday", "test_letters", "test_wildlife", "test_bingo", "test_hitchhikers", "test_banner_planes", "test_i_spy", "test_state_quiz", "test_yard_sales", "test_car_wash", "test_drive_in", "test_every_item_obtainable", "test_buddy_look",
 	]:
 		_test = test
 		var started := Time.get_ticks_msec()
@@ -2157,6 +2157,50 @@ func test_night_sky() -> void:
 	check(loaded.sky_log.size() == 5 and loaded.stats.wishes == 1, "the sky log and wishes are saved")
 	state.free()
 	loaded.free()
+
+
+func test_drive_in() -> void:
+	var ids := {}
+	var scenes := {}
+	for film in DriveIn.FILMS:
+		check(not ids.has(film.id), "%s once" % film.id)
+		ids[film.id] = true
+		scenes[film.scene] = true
+		check(film.stars >= 1 and film.stars <= 5 and film.review != "" and film.title != "", "%s has a review" % film.id)
+	check(scenes.size() == DriveIn.FILMS.size(), "a scene for every film")
+	check(DriveIn.part(0.0) == "title" and DriveIn.part(DriveIn.TITLE_TIME + 1.0) == "scene"
+			and DriveIn.part(DriveIn.RUN - 0.1) == "end", "title, picture, THE END")
+	check(DriveIn.SCREEN.end.x <= Buddy.ART_SIZE.x - 18.0 and DriveIn.SCREEN.position.x >= 18.0, "the screen's clear of the faded edges")
+	var drive_ins := 0
+	for slot in 6000:
+		if DriveIn.has_drive_in(slot, "plains"):
+			drive_ins += 1
+	check(drive_ins > 10 and drive_ins < 50, "a drive-in now and then (%d)" % drive_ins)
+	var seen := {}
+	for film in DriveIn.FILMS:
+		if film.id != "blob":
+			seen[film.id] = {}
+	check(DriveIn.showing(7, "plains", seen).id == "blob", "a film you haven't seen")
+	seen.blob = {}
+	check(not DriveIn.showing(7, "plains", seen).is_empty(), "a rerun when you've seen them all")
+	_cleanup()
+	var state := fresh()
+	state.road_cash = DriveIn.TICKET_CASH - 1
+	check(not state.buy_ticket() and state.road_cash == DriveIn.TICKET_CASH - 1, "no ticket without the Road Cash")
+	state.road_cash = DriveIn.TICKET_CASH
+	check(state.buy_ticket() and state.road_cash == 0, "a ticket")
+	var feet: int = state.feet
+	check(state.see_film("moobeam") > 0 and state.feet > feet, "feet for a new film")
+	feet = state.feet
+	check(state.see_film("moobeam") == 0 and state.feet == feet and state.stubs.moobeam.times == 2, "a rerun")
+	check(state.see_film("nonsense") == 0 and state.stat_value("stubs") == 1, "counted")
+	state.save_game()
+	state.free()
+	state = fresh()
+	state.load_game()
+	check(state.stubs.has("moobeam") and state.stubs.moobeam.times == 2, "kept after a restart")
+	state.free()
+	_cleanup()
 
 
 func test_car_wash() -> void:

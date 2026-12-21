@@ -426,6 +426,8 @@ var hitchers: Array = []
 var sales: Array = []
 ## The car washes by the road at the last draw (CarWash.in_view), by day.
 var washes: Array = []
+## The drive-ins by the road at the last draw (DriveIn.in_view), after dark.
+var drive_ins: Array = []
 var _season := "summer"
 var _holiday := ""  ## see holiday()
 var _new_year := false  ## see new_year_hour()
@@ -743,6 +745,7 @@ func draw(canvas: CanvasItem, buddy: Buddy, region: String, floor_y: float, sign
 	hitchers = []
 	sales = []
 	washes = []
+	drive_ins = []
 	if floor_y - 3.0 >= Buddy.ART_SIZE.y:
 		return  # The road is below the window.
 	var width := Buddy.ART_SIZE.x
@@ -781,6 +784,7 @@ func draw(canvas: CanvasItem, buddy: Buddy, region: String, floor_y: float, sign
 	_draw_props(buddy, region, floor_y, left, width)
 	_draw_sales(region, floor_y, left, width)
 	_draw_washes(region, floor_y, left, width)
+	_draw_drive_ins(region, floor_y, left, width)
 	_draw_critters(region, floor_y, left, width)
 	_draw_hitchers(region, floor_y, left, width)
 	var road := not afloat and not on_rails
@@ -835,12 +839,21 @@ func _lit(color: Color, alpha: float) -> Color:
 	return Color(color.r * _tint.r, color.g * _tint.g, color.b * _tint.b, alpha)
 
 
+## Whether a slot's left clear of props for a yard sale or car wash (by
+## day) or a drive-in (after dark) set up there or just before it.
+func _kept_clear(slot: int, region: String) -> bool:
+	if _dark <= 0.5:
+		return YardSale.has_sale(slot, region) or YardSale.has_sale(slot - 1, region) \
+				or CarWash.has_wash(slot, region) or CarWash.has_wash(slot - 1, region)
+	return DriveIn.has_drive_in(slot, region) or DriveIn.has_drive_in(slot - 1, region) \
+			or DriveIn.has_drive_in(slot - 2, region)
+
+
 func _draw_props(buddy: Buddy, region: String, floor_y: float, left: float, width: float) -> void:
 	for slot in range(floori((left - 30.0) / SLOT), floori((left + width) / SLOT) + 1):
 		var prop := _prop_at(slot, region)
-		if prop == "" or (_dark <= 0.5 and (YardSale.has_sale(slot, region) or YardSale.has_sale(slot - 1, region)
-				or CarWash.has_wash(slot, region) or CarWash.has_wash(slot - 1, region))):
-			continue  # nothing where a yard sale's set up
+		if prop == "" or _kept_clear(slot, region):
+			continue
 		var roll := _hash(slot, region)
 		var texture := _art(prop + _season_suffix(prop))
 		var size := texture.get_size() / Buddy.ART_RES
@@ -915,6 +928,19 @@ func _draw_sales(region: String, floor_y: float, left: float, width: float) -> v
 		sale.alpha = alpha
 		sales.append(sale)
 		YardSale.draw_stand(_canvas, sale.at, _lit(Color.WHITE, alpha))
+
+
+## A drive-in by the road (DriveIn), after dark.
+func _draw_drive_ins(region: String, floor_y: float, left: float, width: float) -> void:
+	if _dark <= 0.5:
+		return
+	for drive_in in DriveIn.in_view(region, left, width, floor_y, SLOT):
+		var alpha := _fade(drive_in.at.x + drive_in.size.x / 2.0, width)
+		if alpha <= 0.0:
+			continue
+		drive_in.alpha = alpha
+		drive_ins.append(drive_in)
+		DriveIn.draw_stand(_canvas, drive_in.at, alpha, Time.get_ticks_msec() / 1000.0)
 
 
 ## A car wash by the road (CarWash), by day.

@@ -74,6 +74,10 @@ signal trinket_bought(trinket: Dictionary)
 signal film_seen(film: Dictionary)
 ## A shape spotted in the clouds (Clouds).
 signal cloud_spotted(id: String)
+## A kite caught blowing loose (Kites), new or not.
+signal kite_caught(id: String, new: bool)
+## The kite to fly picked (Kites).
+signal kite_chosen(id: String)
 signal rider_dropped(person: Dictionary, stop: Dictionary, feet: int)
 ## A square marked on today's road bingo card (Bingo).
 signal bingo_marked(id: String)
@@ -166,7 +170,7 @@ var decor := Decor.DEFAULT.duplicate(true)
 var engine_level := 0
 var history := {}  # "YYYY-MM-DD" -> keys typed that day
 var achievements := {}  # achievement id -> true
-var stats := {throws = 0, max_combo = 0, pets = 0, roadside = 0, challenges = 0, wishes = 0, bingos = 0, blackouts = 0, packages = 0, ispy = 0, quiz_right = 0, quiz_streak = 0, quiz_best = 0, washes = 0, filthy = 0, rainbows = 0, doubles = 0, moonbows = 0, marshmallows = 0, smores = 0, burnt = 0, roast_streak = 0, roast_best = 0, fireflies = 0, jars = 0}
+var stats := {throws = 0, max_combo = 0, pets = 0, roadside = 0, challenges = 0, wishes = 0, bingos = 0, blackouts = 0, packages = 0, ispy = 0, quiz_right = 0, quiz_streak = 0, quiz_best = 0, washes = 0, filthy = 0, rainbows = 0, doubles = 0, moonbows = 0, marshmallows = 0, smores = 0, burnt = 0, roast_streak = 0, roast_best = 0, fireflies = 0, jars = 0, strays = 0, kite_tricks = 0}
 ## ui_scale 0 means "match the screen" (see UiTheme.ui_scale).
 var settings := _DEFAULT_SETTINGS.duplicate()
 const _DEFAULT_SETTINGS := {muted = false, paused = false, autostart = false, daily_goal = 2500, engine_sounds = true,
@@ -230,6 +234,12 @@ var trinkets := {}
 var stubs := {}
 ## The shapes spotted in the clouds (Clouds): id -> {day, place, times}.
 var cloud_shapes := {}
+## The kites you have (Kites): id -> {day, place} (the first kite has no day).
+## (Spelled out, not Kites.FIRST: a script used up here would be compiled
+## before this one, and Kites uses Scenery, which uses this.)
+var kites := {"diamond": {day = "", place = ""}}
+## The kite your buddy flies on breezy days.
+var kite := "diamond"
 ## The last rainbow whose pot of gold you found (Rainbows.key), so each
 ## rainbow's pot can only be found once.
 var rainbow_key := ""
@@ -1901,6 +1911,42 @@ func catch_firefly() -> void:
 	_check_achievements()
 
 
+## A stray kite caught blowing by: yours if it's new, and feet either way.
+## Returns the feet.
+func catch_stray(id: String) -> int:
+	if Kites.find(id).is_empty():
+		return 0
+	var new := not kites.has(id)
+	stats.strays += 1
+	if new:
+		var stop := current_stop()
+		kites[id] = {day = today(), place = "%s, %s" % [stop.name, stop.state]}
+	var amount := int((Kites.STRAY_KEYS if new else Kites.SPARE_KEYS) * stride())
+	add_feet(amount)
+	_dirty = true
+	kite_caught.emit(id, new)
+	_check_achievements()
+	return amount
+
+
+## A loop-the-loop with the kite.
+func kite_trick() -> void:
+	stats.kite_tricks += 1
+	_dirty = true
+	mark_bingo("do:kite")
+	_check_achievements()
+
+
+## Picks the kite to fly. False if you don't have it.
+func choose_kite(id: String) -> bool:
+	if not kites.has(id):
+		return false
+	kite = id
+	_dirty = true
+	kite_chosen.emit(id)
+	return true
+
+
 ## A full jar of fireflies let go: feet for it. Returns the feet.
 func release_jar() -> int:
 	stats.jars += 1
@@ -2236,6 +2282,12 @@ func stat_value(stat: String) -> int:
 			return stats.smores
 		"fireflies":
 			return stats.fireflies
+		"strays":
+			return stats.strays
+		"kite_tricks":
+			return stats.kite_tricks
+		"kites":
+			return kites.size()
 		"jars":
 			return stats.jars
 		"burnt":
@@ -2402,6 +2454,8 @@ func save_game() -> void:
 		trinkets = trinkets,
 		stubs = stubs,
 		cloud_shapes = cloud_shapes,
+		kites = kites,
+		kite = kite,
 		rainbow_key = rainbow_key,
 		mishap = mishap,
 		first_day = first_day,
@@ -2762,6 +2816,16 @@ func load_game() -> void:
 				guests[str(id)] = {day = str(had.get("day", "")), times = maxi(1, int(had.get("times", 1))),
 						from = str(had.get("from", "")), to = str(had.get("to", ""))}
 	rainbow_key = str(data.get("rainbow_key", ""))
+	var saved_kites = data.get("kites", {})
+	if saved_kites is Dictionary:
+		for id in saved_kites:
+			var had = saved_kites[id]
+			if had is Dictionary and not Kites.find(str(id)).is_empty():
+				kites[str(id)] = {day = str(had.get("day", "")), place = str(had.get("place", ""))}
+	kites[Kites.FIRST] = kites.get(Kites.FIRST, {day = "", place = ""})
+	kite = str(data.get("kite", Kites.FIRST))
+	if not kites.has(kite):
+		kite = Kites.FIRST
 	var saved_clouds = data.get("cloud_shapes", {})
 	if saved_clouds is Dictionary:
 		for id in saved_clouds:

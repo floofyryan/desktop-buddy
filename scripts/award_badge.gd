@@ -55,6 +55,9 @@ const KINDS := {
 	rainbows = [Color("e8403a"), "rainbow"],
 	smores = [Color("c8945a"), "flame"],
 	fireflies = [Color("6a8a2a"), "star"],
+	kites = [Color("2a8ad8"), "kite"],
+	strays = [Color("e8503a"), "kite"],
+	kite_tricks = [Color("8a4ab8"), "kite"],
 	jars = [Color("3a6a5a"), "star"],
 	roast_best = [Color("e8b860"), "flame"],
 	burnt = [Color("3a2a24"), "flame"],
@@ -166,6 +169,9 @@ func _icon(look: Array, u: float, ink: Color) -> void:
 			for i in 8:
 				var d := Vector2.from_angle(TAU * i / 8.0)
 				draw_line(up + d * u * 0.5, up + d * u * 0.75, ink, w, true)
+		"kite":
+			draw_colored_polygon(_shape([[0.1, -0.85], [0.6, -0.25], [0.1, 0.4], [-0.4, -0.25]], u, up), ink)
+			draw_polyline(_shape([[0.1, 0.4], [0.0, 0.55], [-0.2, 0.5], [-0.35, 0.7], [-0.55, 0.65]], u, up), ink, w)
 		"flame":
 			draw_colored_polygon(_shape([[0, -0.85], [0.35, -0.3], [0.5, 0.15], [0.3, 0.5], [0, 0.6],
 					[-0.3, 0.5], [-0.5, 0.15], [-0.3, -0.15], [-0.15, 0.05], [-0.1, -0.4]], u, up), ink)

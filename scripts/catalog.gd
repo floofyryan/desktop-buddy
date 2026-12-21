@@ -347,6 +347,7 @@ const PAINTS := [
 	{id = "paint_leprechaun", name = "Pot o' Gold", color = "flake:e8b830"},
 	{id = "paint_toasted", name = "Toasted Marshmallow", color = "e8b860"},
 	{id = "paint_mason", name = "Mason Jar", color = "glow:9ad8c8"},
+	{id = "paint_skyhigh", name = "Kite String Sky", color = "6ab8f0"},
 	{id = "paint_towtruck", name = "Tow Truck Orange", color = "e8761e"},
 	# The gift shops' paints, with their special finishes (GiftShop.SHOPS).
 	{id = "paint_neonmotel", name = "Neon Motel", color = "shift:ff4a8a:3ad8e0"},
@@ -680,6 +681,11 @@ const ACHIEVEMENTS := [
 	{id = "critters_15", name = "Park Ranger", desc = "Log 15 different animals in the field guide", stat = "critters", goal = 15, item = "paint_ranger"},
 	{id = "critters_all", name = "Field Guide Complete", desc = "Log every animal in the field guide, legends and all", stat = "critters", goal = -1, feet = 100000},
 	{id = "legends", name = "Believer", desc = "See both of the road's legends with your own eyes", stat = "legends", goal = -1, feet = 25000},
+	{id = "strays_1", name = "Finders Keepers", desc = "Catch a stray kite blowing by on a breezy day", stat = "strays", goal = 1, feet = 1000},
+	{id = "kites_6", name = "High Flyer", desc = "Have 6 different kites", stat = "kites", goal = 6, item = "paint_skyhigh"},
+	{id = "kites_all", name = "Kite Festival", desc = "Have every kite there is", stat = "kites", goal = -1, feet = 20000},
+	{id = "tricks_1", name = "Loop the Loop", desc = "Loop the loop with your kite", stat = "kite_tricks", goal = 1, feet = 300},
+	{id = "tricks_50", name = "Stunt Pilot", desc = "Do 50 kite tricks", stat = "kite_tricks", goal = 50, feet = 5000},
 	{id = "fireflies_1", name = "Lightning Bug", desc = "Catch a firefly on a summer night", stat = "fireflies", goal = 1, feet = 500},
 	{id = "jars_1", name = "Jar of Stars", desc = "Fill a jar with fireflies and let them go", stat = "jars", goal = 1, feet = 2000},
 	{id = "jars_10", name = "Summer Nights", desc = "Fill and let go 10 jars of fireflies", stat = "jars", goal = 10, item = "paint_mason"},
@@ -879,6 +885,8 @@ static func goal_of(achievement: Dictionary) -> int:
 			return DriveIn.FILMS.size()
 		"clouds":
 			return Clouds.SHAPES.size()
+		"kites":
+			return Kites.KITES.size()
 		"legends":
 			return Wildlife.legends().size()
 		"fix_kinds":

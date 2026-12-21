@@ -393,6 +393,7 @@ func _process(delta: float) -> void:
 	_update_clouds(delta)
 	_update_rainbow(delta)
 	_update_jar(delta)
+	_update_kite(delta)
 	_update_plates()
 	_update_critters()
 	_update_bingo(delta)
@@ -721,6 +722,136 @@ func _draw_jar() -> void:
 	if _jar <= 0 or _taking_photo:
 		return
 	FireflyJar.draw(self, _jar_spot(), _jar, anim_time)
+
+
+# --- Kites --------------------------------------------------------------------
+
+## The kite up on a breezy day (Kites): how far out it is (0 in the hand, 1
+## all the way up), seconds left of a loop, and whether the buddy said so.
+var _kite_out := 0.0
+var _kite_loop := 0.0
+var _kite_said := false
+## Kites blowing loose: {id, x, y, time, caught}.
+var _strays: Array = []
+var _stray_gap := Kites.FIRST_STRAY
+var _kite_rng := RandomNumberGenerator.new()
+
+
+func _breezy() -> bool:
+	return Kites.breezy(GameState.current_stop().region, Scenery.hour(), Scenery.date_now(), _scenery.weather_now())
+
+
+## Whether the buddy can be flying the kite now: up and about, not camping
+## or at the movies.
+func _can_fly_kite() -> bool:
+	return state != State.ASLEEP and not is_camping() and _movie.is_empty()
+
+
+func _update_kite(delta: float) -> void:
+	var breezy := _breezy()
+	var up := breezy and _can_fly_kite()
+	_kite_out = move_toward(_kite_out, 1.0 if up else 0.0, delta * (0.5 if up else 0.8))
+	_kite_loop = maxf(_kite_loop - delta, 0.0)
+	if up and not _kite_said and _kite_out > 0.3:
+		_kite_said = true
+		if _speech_time <= 0.0 and _quiz.is_empty():
+			say(Kites.SAY_UP.pick_random(), 2.5)
+	elif not breezy and _kite_said and _kite_out < 0.9:
+		_kite_said = false
+		if _kite_out > 0.0 and state == State.ACTIVE and _speech_time <= 0.0 and _quiz.is_empty():
+			say(Kites.SAY_DOWN.pick_random(), 2.5)
+	# Kites blowing loose, right to left on the wind.
+	for stray in _strays:
+		stray.time += delta
+		stray.x -= Kites.STRAY_SPEED * delta
+		stray.y += sin(stray.time * 1.7) * 2.0 * delta + 0.25 * delta
+	_strays = _strays.filter(func(stray): return stray.x > -12.0 and not stray.caught)
+	if not breezy or state == State.ASLEEP:
+		return
+	_stray_gap -= delta
+	if _stray_gap <= 0.0:
+		_stray_gap = _kite_rng.randf_range(Kites.STRAY_GAP.x, Kites.STRAY_GAP.y)
+		_strays.append({id = Kites.strays(GameState.kites).pick_random(), x = ART_SIZE.x + 8.0,
+				y = _kite_rng.randf_range(6.0, 13.0), time = 0.0, caught = false})
+		if _speech_time <= 0.0 and _quiz.is_empty():
+			say(Kites.SAY_STRAY.pick_random(), 2.5)
+
+
+## The hand holding the string, in window art px.
+func _kite_hand() -> Vector2:
+	return _head_position() + Vector2(-6.0 * facing, 7.0)
+
+
+## Where the kite is, in window art px: up and behind the ride, bobbing on
+## the wind, or looping the loop.
+func _kite_at() -> Vector2:
+	var hand := _kite_hand()
+	var sky := Vector2(clampf(hand.x - 30.0 * facing, 8.0, ART_SIZE.x - 8.0), 9.0)
+	sky += Vector2(sin(anim_time * 0.9) * 2.0, sin(anim_time * 1.6) * 1.5)
+	if _kite_loop > 0.0:
+		var turn := (1.0 - _kite_loop / Kites.LOOP_TIME) * TAU
+		sky += Vector2(sin(turn) * 5.0 * facing, (1.0 - cos(turn)) * -3.5)
+	return hand.lerp(sky, _kite_out)
+
+
+func _kite_angle() -> float:
+	var tilt := sin(anim_time * 1.3) * 0.15 - 0.2 * facing
+	if _kite_loop > 0.0:
+		tilt += (1.0 - _kite_loop / Kites.LOOP_TIME) * TAU * facing
+	return tilt
+
+
+func _kite_flying() -> bool:
+	return _kite_out > 0.95 and state != State.DRAG
+
+
+func _kite_trick() -> void:
+	if _kite_loop > 0.0:
+		return
+	_kite_loop = Kites.LOOP_TIME
+	GameState.kite_trick()
+	Sfx.play("pick")
+	if _speech_time <= 0.0 and randf() < 0.6:
+		say(Kites.SAY_LOOP.pick_random(), 1.5)
+
+
+func _catch_stray(stray: Dictionary) -> void:
+	stray.caught = true
+	var kite := Kites.find(stray.id)
+	var new := not GameState.kites.has(stray.id)
+	GameState.catch_stray(stray.id)
+	if new:
+		say("Got it! A %s! Finders keepers... it's in the kite shed now." % kite.name, 3.5)
+		Sfx.play("coin")
+	else:
+		say("Caught it! Another %s for the shed." % kite.name, 2.5)
+		Sfx.play("pick")
+	for i in 12:
+		_particles.append({pos = Vector2(stray.x, stray.y), vel = Vector2.from_angle(TAU * i / 12.0) * 7.0, age = 0.0,
+				life = 0.6, color = Color(kite.colors[i % 2]), size = 0.5, grow = -0.3, gravity = 0.0, front = true})
+
+
+func _draw_kite() -> void:
+	if _kite_out <= 0.0:
+		return
+	var kite := Kites.find(GameState.kite)
+	if kite.is_empty():
+		return
+	var at := _kite_at()
+	var size := lerpf(0.5, 1.0, _kite_out)
+	Kites.draw_string(self, _kite_hand(), at + Vector2(0, 2.0 * size))
+	Kites.draw(self, kite, at, _kite_angle(), anim_time, -facing, size)
+
+
+## The strays, in the sky behind the scenery: a broken string trailing.
+func _draw_strays() -> void:
+	for stray in _strays:
+		var kite := Kites.find(stray.id)
+		var at := Vector2(stray.x, stray.y)
+		var tumble := sin(stray.time * 2.3) * 0.5
+		var end := at + Vector2(6.0 + sin(stray.time * 3.0), 7.0)
+		Kites.draw_string(_scenery_layer, at + Vector2(0, 2), end)
+		Kites.draw(_scenery_layer, kite, at, tumble, anim_time, 1.0)
 
 
 # --- Roasting marshmallows ----------------------------------------------------
@@ -1052,6 +1183,10 @@ func _sky_boxes() -> Array:
 		out.append(Marshmallows.fire_box(_camp_layout().fire))
 	for firefly in _firefly_targets():
 		out.append(FireflyJar.box(firefly.at))
+	if _kite_flying():
+		out.append(Kites.box(_kite_at()))
+	for stray in _strays:
+		out.append(Kites.box(Vector2(stray.x, stray.y)))
 	for cloud in _shape_clouds():
 		out.append(Clouds.box(cloud))
 	if _pot_showing():
@@ -1097,6 +1232,14 @@ func _click_sky() -> bool:
 		if FireflyJar.box(firefly.at).has_point(mouse):
 			_catch_firefly(firefly)
 			return true
+	if state != State.DRAG:
+		for stray in _strays:
+			if Kites.box(Vector2(stray.x, stray.y)).has_point(mouse):
+				_catch_stray(stray)
+				return true
+	if _kite_flying() and Kites.box(_kite_at()).has_point(mouse):
+		_kite_trick()
+		return true
 	if _can_roast() and Marshmallows.fire_box(_camp_layout().fire).has_point(mouse):
 		_roast_click()
 		return true
@@ -3292,6 +3435,7 @@ func _draw() -> void:
 		vehicle.draw_lights((dark - 0.25) / 0.75)
 
 	draw_set_transform_matrix(to_window)
+	_draw_kite()
 	if not is_camping():
 		_draw_rider()  # on the back of the ride, in front of it
 	if not _taking_photo:
@@ -3325,6 +3469,7 @@ func _draw_scenery() -> void:
 	_scenery_layer.draw_set_transform_matrix(Transform2D(0.0, Vector2(SCALE, SCALE), 0.0, Vector2.ZERO))
 	_draw_rainbow()
 	_draw_clouds()
+	_draw_strays()
 	_scenery.draw(_scenery_layer, self, GameState.current_stop().region, floor_y(), GameState.trip().sign,
 			vehicle.afloat, vehicle.on_rails)
 	if not _taking_photo:

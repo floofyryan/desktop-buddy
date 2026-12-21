@@ -63,7 +63,7 @@ static func _roll(slot: int, region: String) -> int:
 
 
 static func has_drive_in(slot: int, region: String) -> bool:
-	return _roll(slot, region) % Pace.one_in(ONE_IN) == 0
+	return RoadUnlocks.open("drive_ins") and _roll(slot, region) % Pace.one_in(ONE_IN) == 0
 
 
 ## What's showing at a slot's drive-in: a film you haven't seen (`seen` is

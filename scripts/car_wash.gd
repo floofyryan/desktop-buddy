@@ -218,7 +218,7 @@ static func _roll(slot: int, region: String) -> int:
 
 
 static func has_wash(slot: int, region: String) -> bool:
-	return _roll(slot, region) % Pace.one_in(ONE_IN) == 0 and not YardSale.has_sale(slot, region) \
+	return RoadUnlocks.open("car_washes") and _roll(slot, region) % Pace.one_in(ONE_IN) == 0 and not YardSale.has_sale(slot, region) \
 			and not YardSale.has_sale(slot - 1, region) and not YardSale.has_sale(slot + 1, region)
 
 

@@ -246,6 +246,11 @@ var kites := {"diamond": {day = "", place = ""}}
 var kite := "diamond"
 ## The kinds of shell found beachcombing (Seashells): id -> {day, place, times}.
 var shell_box := {}
+## The new things on the road (RoadUnlocks ids) your buddy's told you about.
+var road_news: Array = []
+## True until road_news is known: a save from before it came in counts all
+## that's open as told (see Buddy._check_unlocks), so nothing's announced twice.
+var road_news_unset := true
 ## The last rainbow whose pot of gold you found (Rainbows.key), so each
 ## rainbow's pot can only be found once.
 var rainbow_key := ""
@@ -1937,6 +1942,14 @@ func catch_stray(id: String) -> int:
 
 ## A shell picked up on the beach: in the shell box, and feet (more for a
 ## kind you haven't found before). Returns the feet.
+## Notes that your buddy's told you `id` (a RoadUnlocks id) has opened.
+func tell_road_news(id: String) -> void:
+	if not road_news.has(id):
+		road_news.append(id)
+	road_news_unset = false
+	_dirty = true
+
+
 func pick_shell(id: String) -> int:
 	if not Seashells.SHELLS.has(id):
 		return 0
@@ -2078,7 +2091,7 @@ func see_film(id: String) -> int:
 ## Road dust from `amount` feet of driving (CarWash). Counts each time it
 ## gets all the way to filthy.
 func _get_dirty(amount: int) -> void:
-	if dirt >= 1.0 or not settings.stands:  # no car washes, so no dirt
+	if dirt >= 1.0 or not settings.stands or not RoadUnlocks.open("car_washes"):  # no car washes, so no dirt
 		return
 	dirt = minf(1.0, dirt + CarWash.dirt_for(amount, current_stop().region))
 	if dirt >= 1.0:
@@ -2491,6 +2504,7 @@ func save_game() -> void:
 		cloud_shapes = cloud_shapes,
 		kites = kites,
 		shell_box = shell_box,
+		road_news = road_news,
 		kite = kite,
 		rainbow_key = rainbow_key,
 		mishap = mishap,
@@ -2852,6 +2866,10 @@ func load_game() -> void:
 				guests[str(id)] = {day = str(had.get("day", "")), times = maxi(1, int(had.get("times", 1))),
 						from = str(had.get("from", "")), to = str(had.get("to", ""))}
 	rainbow_key = str(data.get("rainbow_key", ""))
+	var saved_news = data.get("road_news", null)
+	if saved_news is Array:
+		road_news = saved_news.map(func(id): return str(id)).filter(func(id): return not RoadUnlocks.find(id).is_empty())
+		road_news_unset = false
 	var saved_shells = data.get("shell_box", {})
 	if saved_shells is Dictionary:
 		for id in saved_shells:

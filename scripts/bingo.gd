@@ -140,6 +140,10 @@ static func candidates(regions: Array, states: Array, traffic: bool, mishaps: bo
 		if not GameState.settings.get(off, true):
 			for square in OFF_WITH[off]:
 				dos.erase(square)
+	for feature in RoadUnlocks.SQUARES:
+		if not RoadUnlocks.open(feature):
+			for square in RoadUnlocks.SQUARES[feature]:
+				dos.erase(square)
 	return {props = props, critters = critters, cars = cars, dos = dos}
 
 

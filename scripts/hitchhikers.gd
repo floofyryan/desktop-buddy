@@ -225,6 +225,8 @@ static func _roll(slot: int, region: String) -> int:
 
 ## Who's hitching at a slot of the scenery, or {} for no one.
 static func at_slot(slot: int, region: String, night: bool) -> Dictionary:
+	if not RoadUnlocks.open("hitchhikers"):
+		return {}
 	var roll := _roll(slot, region)
 	var one_in := Pace.one_in(ONE_IN)
 	if roll % one_in != 0:

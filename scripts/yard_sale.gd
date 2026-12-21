@@ -113,7 +113,7 @@ static func _roll(slot: int, region: String) -> int:
 
 
 static func has_sale(slot: int, region: String) -> bool:
-	return _roll(slot, region) % Pace.one_in(ONE_IN) == 0
+	return RoadUnlocks.open("yard_sales") and _roll(slot, region) % Pace.one_in(ONE_IN) == 0
 
 
 ## What's for sale at a slot's sale: a knick-knack you haven't got (`owned`

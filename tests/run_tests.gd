@@ -25,11 +25,12 @@ func _initialize() -> void:
 		"test_choose_next_trip", "test_long_jump_over_trips", "test_migrate_old_save", "test_remap_after_miles_change", "test_save_round_trip",
 		"test_backup_recovery", "test_rewards_from_earlier_stops", "test_daily_goal_once_a_day",
 		"test_roadside_event", "test_every_trip_is_sound", "test_weather", "test_holidays", "test_year_review",
-		"test_see_the_usa_needs_every_trip", "test_garage_filter", "test_travel_map", "test_states", "test_passport", "test_camp", "test_road_signs", "test_stop_card", "test_change_trip", "test_journal", "test_key_calendar", "test_roads_and_towns", "test_town_signs", "test_award_order", "test_souvenirs", "test_terrain", "test_catalog_unique", "test_held_extras", "test_trip_runs", "test_export_import", "test_versions", "test_typing_speed", "test_palette", "test_own_trip", "test_backwards", "test_award_badges", "test_card_maps", "test_garage_room", "test_saved_postcard", "test_trip_page", "test_settings_checkup", "test_autostart_files", "test_volume_setting", "test_photos", "test_scrapbook", "test_weekly", "test_decor", "test_odometer", "test_companions", "test_radio", "test_fishing", "test_night_sky", "test_names", "test_gift_shop", "test_plates", "test_mishaps", "test_birthday", "test_letters", "test_wildlife", "test_bingo", "test_hitchhikers", "test_banner_planes", "test_i_spy", "test_state_quiz", "test_yard_sales", "test_car_wash", "test_drive_in", "test_clouds", "test_rainbows", "test_marshmallows", "test_firefly_jar", "test_kites", "test_seashells", "test_collection_sections", "test_little_things_settings", "test_one_copy", "test_pace", "test_every_item_obtainable", "test_buddy_look",
+		"test_see_the_usa_needs_every_trip", "test_garage_filter", "test_travel_map", "test_states", "test_passport", "test_camp", "test_road_signs", "test_stop_card", "test_change_trip", "test_journal", "test_key_calendar", "test_roads_and_towns", "test_town_signs", "test_award_order", "test_souvenirs", "test_terrain", "test_catalog_unique", "test_held_extras", "test_trip_runs", "test_export_import", "test_versions", "test_typing_speed", "test_palette", "test_own_trip", "test_backwards", "test_award_badges", "test_card_maps", "test_garage_room", "test_saved_postcard", "test_trip_page", "test_settings_checkup", "test_autostart_files", "test_volume_setting", "test_photos", "test_scrapbook", "test_weekly", "test_decor", "test_odometer", "test_companions", "test_radio", "test_fishing", "test_night_sky", "test_names", "test_gift_shop", "test_plates", "test_mishaps", "test_birthday", "test_letters", "test_wildlife", "test_bingo", "test_hitchhikers", "test_banner_planes", "test_i_spy", "test_state_quiz", "test_yard_sales", "test_car_wash", "test_drive_in", "test_clouds", "test_rainbows", "test_marshmallows", "test_firefly_jar", "test_kites", "test_seashells", "test_collection_sections", "test_little_things_settings", "test_one_copy", "test_pace", "test_road_unlocks", "test_every_item_obtainable", "test_buddy_look",
 	]:
 		_test = test
 		# The rates below are checked at the Lively pace (see test_pace).
 		root.get_node("GameState").settings.pace = "lively"
+		RoadUnlocks.everything = true  # and with everything open (see test_road_unlocks)
 		var started := Time.get_ticks_msec()
 		call(test)
 		times.append([Time.get_ticks_msec() - started, test])
@@ -2178,14 +2179,79 @@ func test_pace() -> void:
 	for what in ["hitchers", "sales", "animals"]:
 		check(counts.calm[what] < counts.normal[what] and counts.normal[what] < counts.lively[what],
 				"%s: rarer the calmer the pace (%d, %d, %d)" % [what, counts.calm[what], counts.normal[what], counts.lively[what]])
-		check(counts.calm[what] < counts.lively[what] * 0.45, "%s: Calm has about a third as many" % what)
+		check(counts.calm[what] < counts.lively[what] * 0.35, "%s: Calm has about a quarter as many" % what)
 	settings.pace = "calm"
-	check(is_equal_approx(Pace.spacing(), Pace.SPACING * 3.0), "Calm spaces things on a timer out the most")
+	check(is_equal_approx(Pace.spacing(), Pace.SPACING * Pace.FACTORS.calm), "Calm spaces things on a timer out the most")
 	check(Pace.one_in(1) >= 1, "never one in nothing")
 	var fresh_settings := fresh().settings as Dictionary
 	check(fresh_settings.pace == "calm", "a new game starts Calm")
 	check("pace" in load("res://scripts/garage.gd").SETTINGS_RESET, "Put these back resets it")
 	settings.pace = "lively"
+
+
+func test_road_unlocks() -> void:
+	var gs: Node = root.get_node("GameState")
+	var had := {feet = gs.feet, guests = gs.guests.duplicate(), rider = gs.rider.duplicate(), stats = gs.stats.duplicate(),
+			trinkets = gs.trinkets.duplicate()}
+	RoadUnlocks.everything = false
+	gs.feet = 0
+	gs.guests.clear()
+	gs.rider = {}
+	gs.trinkets.clear()
+	for key in gs.stats:
+		if gs.stats[key] is int:
+			gs.stats[key] = 0
+	var ids := {}
+	var miles := 0
+	for each in RoadUnlocks.LADDER:
+		check(not ids.has(each.id), "%s: only once" % each.id)
+		ids[each.id] = true
+		check(each.miles > miles, "%s: they open one after another" % each.id)
+		miles = each.miles
+		check(each.say.begins_with("New on the road"), "%s: your buddy says so" % each.id)
+	check(miles >= 4000 and miles <= 6000, "they keep opening for months (all by %d miles)" % miles)
+	for id in RoadUnlocks.SQUARES:
+		check(ids.has(id), "bingo squares belong to a feature (%s)" % id)
+	check(RoadUnlocks.opened().is_empty(), "nothing new at the start")
+	check(RoadUnlocks.next().id == "hitchhikers", "hitchhikers come first")
+	var nobody := true
+	var no_sales := true
+	for slot in 20000:
+		if not Hitchhikers.at_slot(slot, "plains", false).is_empty():
+			nobody = false
+		if YardSale.has_sale(slot, "plains"):
+			no_sales = false
+	check(nobody and no_sales, "no hitchhikers or yard sales before they've opened")
+	var dos: Array = Bingo.candidates(["plains"], ["NE"], true, true).dos
+	check(not dos.has("do:rider") and not dos.has("do:sale"), "nor bingo squares for them")
+	check(load("res://scripts/garage.gd").road_news_text().contains("40 miles"), "the Garage says how far to the next")
+	gs.feet = 45 * Route.FEET_PER_MILE
+	check(RoadUnlocks.open("hitchhikers") and not RoadUnlocks.open("planes"), "hitchhikers open at 40 miles")
+	var someone := false
+	for slot in 20000:
+		if not Hitchhikers.at_slot(slot, "plains", false).is_empty():
+			someone = true
+			break
+	check(someone, "and then they're by the road")
+	gs.feet = 0
+	gs.trinkets["teacup"] = {}
+	check(not RoadUnlocks.open("yard_sales"), "it's the miles that count, not what you've done")
+	gs.feet = 100000 * Route.FEET_PER_MILE
+	check(RoadUnlocks.next().is_empty() and RoadUnlocks.opened().size() == RoadUnlocks.LADDER.size(), "all open in the end")
+	gs.feet = had.feet
+	gs.guests = had.guests
+	gs.rider = had.rider
+	gs.stats = had.stats
+	gs.trinkets = had.trinkets
+	RoadUnlocks.everything = true
+	# Saved, so it's said once.
+	var state := fresh()
+	state.road_news = ["hitchhikers"]
+	state.road_news_unset = false
+	state.save_game()
+	var back := fresh()
+	back.load_game()
+	check(back.road_news == ["hitchhikers"] and not back.road_news_unset, "what's been told is saved")
 
 
 func test_one_copy() -> void:

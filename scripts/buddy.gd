@@ -413,6 +413,10 @@ func _process(delta: float) -> void:
 		part.update(delta)
 	_since_remark += delta
 	_happening_wait -= delta
+	_unlock_check -= delta
+	if _unlock_check <= 0.0:
+		_unlock_check = UNLOCK_CHECK
+		_check_unlocks()
 	_update_plates()
 	_update_critters()
 	_update_bingo(delta)
@@ -1181,7 +1185,8 @@ func _on_stop_for_quiz(stop: Dictionary, _drive: int, _rewards: Array) -> void:
 
 
 func _ask_quiz(code: String) -> void:
-	if not GameState.settings.road_games or not _quiz.is_empty() or not _ispy.is_empty() or state in [State.DRAG, State.ASLEEP] or _taking_photo:
+	if not GameState.settings.road_games or not RoadUnlocks.open("quiz") or not _quiz.is_empty() or not _ispy.is_empty() \
+			or state in [State.DRAG, State.ASLEEP] or _taking_photo:
 		return
 	var q := StateQuiz.question(code, _sky_rng, GameState.current_stop().get("name", ""))
 	if q.is_empty():
@@ -1555,7 +1560,30 @@ const WAIT_YOUR_TURN := 20.0
 func road_quiet() -> bool:
 	return _happening_wait <= 0.0 and _plane.is_empty() and _ispy.is_empty() and _quiz.is_empty() \
 			and _movie.is_empty() and _hitchers().is_empty() and _sales().is_empty() and _washes().is_empty() \
-			and _drive_ins().is_empty() and _kite_part.strays.is_empty()
+			and _drive_ins().is_empty() and _kite_part.strays.is_empty() and _clouds_part._shapes().is_empty()
+
+
+## How often (seconds) to look for something new opening on the road.
+const UNLOCK_CHECK := 3.0
+var _unlock_check := UNLOCK_CHECK
+
+
+## Says when something new opens on the road (RoadUnlocks), one at a time.
+func _check_unlocks() -> void:
+	if GameState.road_news_unset:
+		# A save from before these came in: what's open now isn't news.
+		for id in RoadUnlocks.opened():
+			GameState.tell_road_news(id)
+		GameState.road_news_unset = false
+		return
+	if state != State.ACTIVE or _speech_time > 0.0:
+		return
+	for id in RoadUnlocks.opened():
+		if not GameState.road_news.has(id):
+			GameState.tell_road_news(id)
+			_celebrate(RoadUnlocks.find(id).say, "achievement")
+			_speech_time = 7.0  # a little longer to read
+			return
 
 
 ## Something on a timer has started: the next waits its turn.
@@ -1565,7 +1593,7 @@ func happened() -> void:
 
 func _update_ispy(delta: float) -> void:
 	if _ispy.is_empty():
-		if state != State.ACTIVE or not GameState.settings.road_games:
+		if state != State.ACTIVE or not GameState.settings.road_games or not RoadUnlocks.open("ispy"):
 			return
 		_ispy_gap -= delta
 		if _ispy_gap > 0.0 or _speech_time > 0.0:
@@ -1683,7 +1711,7 @@ func _update_planes(delta: float) -> void:
 			_package.landed += delta
 			if _package.landed > BannerPlanes.LANDED_FOR:
 				_package = {}
-	if _plane.is_empty() and state == State.ACTIVE and GameState.settings.sky_show:
+	if _plane.is_empty() and state == State.ACTIVE and GameState.settings.sky_show and RoadUnlocks.open("planes"):
 		_plane_gap -= delta
 		if _plane_gap <= 0.0 and not road_quiet():
 			_plane_gap = WAIT_YOUR_TURN

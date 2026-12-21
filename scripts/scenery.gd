@@ -798,7 +798,7 @@ func draw(canvas: CanvasItem, buddy: Buddy, region: String, floor_y: float, sign
 	_draw_hitchers(region, floor_y, left, width)
 	shells = []
 	if not afloat and not on_rails and _dark < Seashells.DARK and _weather != "snow" \
-			and GameState.settings.get("beachcombing", true):
+			and GameState.settings.get("beachcombing", true) and RoadUnlocks.open("shells"):
 		_draw_shells(region, floor_y, left, width)
 	var road := not afloat and not on_rails
 	if road and GameState.settings.get("traffic", true):
@@ -819,7 +819,8 @@ func draw(canvas: CanvasItem, buddy: Buddy, region: String, floor_y: float, sign
 	elif _weather == "heat" and _dark < 0.5:
 		_draw_shimmer(floor_y, left, width, region)
 	fireflies = []
-	if _dark > 0.5 and _weather == "clear" and FireflyJar.out(region, _month) and GameState.settings.get("fireflies", true):
+	if _dark > 0.5 and _weather == "clear" and FireflyJar.out(region, _month) and GameState.settings.get("fireflies", true) \
+			and RoadUnlocks.open("fireflies"):
 		_draw_fireflies(buddy, floor_y, left, width)
 	if _dark > 0.6 and region in COYOTE_COUNTRY:
 		_draw_eyes(floor_y, left, width)

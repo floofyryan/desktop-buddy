@@ -3851,13 +3851,28 @@ func _pace_row(list: VBoxContainer) -> void:
 	for pace in Pace.PACES:
 		choice.add_item(Pace.NAMES[pace])
 	choice.tooltip_text = "Calm keeps hitchhikers, yard sales, planes, kites and the rest rare, so there's " \
-			+ "always more to find. Lively has them about three times as often."
+			+ "always more to find. Lively has them about four times as often."
 	var show := func(): choice.select(Pace.PACES.find(GameState.settings.pace))
 	show.call()
 	choice.item_selected.connect(func(i: int): GameState.set_setting("pace", Pace.PACES[i]))
 	GameState.settings_changed.connect(show)
 	row.add_child(choice)
 	row.add_child(_dim_label("Calm makes everything along the road rarer, so the trip lasts."))
+	var coming := _dim_label("")
+	list.add_child(coming)
+	var tell := func(): coming.text = road_news_text()
+	tell.call()
+	GameState.feet_changed.connect(func(_feet = 0, _extra = 0): tell.call())
+
+
+## When the next new thing turns up on the road (RoadUnlocks), not saying what.
+static func road_news_text() -> String:
+	var next := RoadUnlocks.next()
+	if next.is_empty():
+		return "Everything's turned up on the road now. Keep an eye out for all of it!"
+	var left := ceili(next.miles - RoadUnlocks.miles())
+	return "Something new turns up on the road in %s mile%s. %d of %d found so far." % [Fmt.with_commas(left),
+			"" if left == 1 else "s", RoadUnlocks.opened().size(), RoadUnlocks.LADDER.size()]
 
 
 func _setting_box(list: VBoxContainer, key: String, text: String) -> void:

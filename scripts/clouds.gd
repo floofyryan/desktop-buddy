@@ -8,8 +8,9 @@ const GAP := Vector2(18.0, 45.0)
 const FIRST_GAP := 4.0
 ## At most this many in the sky at once.
 const MOST := 3
-## How often a new cloud's a shape, not a puff.
-const SHAPE_CHANCE := 0.3
+## How often a new cloud's a shape, not a puff, at the Lively pace (Pace:
+## rarer the calmer it is, and a shape takes its turn like a plane does).
+const SHAPE_CHANCE := 0.1
 ## How fast they drift, art px a second (the wind's always from the right).
 const SPEED := 1.1
 ## Keys' worth of feet for spotting a shape you haven't seen before.

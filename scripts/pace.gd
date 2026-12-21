@@ -1,7 +1,7 @@
 class_name Pace
 ## How often things happen along the road: the setting (GameState.settings.pace)
 ## that stretches every "now and then" in the game, so it lasts. Calm (the
-## default) has things about three times rarer than Lively.
+## default) has things about four times rarer than Lively.
 ##
 ## Things worked out from the road (hitchhikers, yard sales, car washes,
 ## drive-ins, animals, shells) come one slot in one_in(n) instead of n.
@@ -11,7 +11,7 @@ class_name Pace
 
 const PACES := ["calm", "normal", "lively"]
 const NAMES := {calm = "Calm", normal = "Normal", lively = "Lively"}
-const FACTORS := {calm = 3.0, normal = 1.75, lively = 1.0}
+const FACTORS := {calm = 4.0, normal = 2.0, lively = 1.0}
 ## Nothing on a timer this long after the game starts.
 const WARM_UP := 300.0
 ## And at least this long (times the pace) between two of them.

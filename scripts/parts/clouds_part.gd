@@ -33,7 +33,10 @@ func update(delta: float) -> void:
 	if _gap <= 0.0:
 		_gap = _rng.randf_range(Clouds.GAP.x, Clouds.GAP.y)
 		if clouds.size() < Clouds.MOST:
-			_add(Buddy.ART_SIZE.x + 1.0, _rng.randf() < Clouds.SHAPE_CHANCE)
+			var shape := _rng.randf() < Clouds.SHAPE_CHANCE / Pace.factor() and buddy.road_quiet()
+			if shape:
+				buddy.happened()
+			_add(Buddy.ART_SIZE.x + 1.0, shape)
 	# A word when a shape comes over, now and then.
 	for cloud in _shapes():
 		var middle: float = cloud.x + cloud.art[0].length() / 2.0

@@ -5514,63 +5514,112 @@ def sign_us2():
 # Four frames: a trot, the legs moving in diagonal pairs.
 HORSE_W, HORSE_H = 88, 56
 HORSE_K = 1.375  # drawn at the car's 64x40 proportions, scaled up
-HORSE_LEGS = [(-0.25, 0.3), (0.0, 0.0), (0.3, -0.25), (0.0, 0.0)]
+HORSE_LEGS = [(-0.3, 0.32), (0.0, 0.0), (0.32, -0.3), (0.0, 0.0)]
 
 
 def _hk(points):
     return [(x * HORSE_K, y * HORSE_K) for x, y in points]
 
 
-def horse_leg(s, top, swing, lift):
-    """A leg from `top`, swung forward by `swing` (radians), its hoof lifted
-    by `lift` pixels."""
+def _rot(point, about, angle):
+    dx, dy = point[0] - about[0], point[1] - about[1]
+    return (about[0] + dx * math.cos(angle) - dy * math.sin(angle), about[1] + dx * math.sin(angle) + dy * math.cos(angle))
+
+
+def horse_leg(s, top, swing, lift, hind):
+    """A leg from `top` (the shoulder or stifle, in the car's units), swung
+    forward by `swing` (radians) and, if `lift`, bent to pick the hoof up.
+    A front leg is straight to the knee; a hind leg angles back to the hock.
+    Returns (upper, lower, hoof) masks: the upper leg's in the coat colour,
+    the lower in black (a bay's points)."""
     x, y = top
-    length = 12.5 - lift
-    knee = (x + math.sin(swing) * 6, y + 6)
-    hoof = (knee[0] + math.sin(swing * (1.6 if lift else 1.0)) * (length - 6), y + length)
-    return s.line(_hk([(x, y), knee, hoof]), 1.35 * HORSE_K), (hoof[0] * HORSE_K, hoof[1] * HORSE_K)
+    joint = (x - 1.6, y + 6.0) if hind else (x + 0.3, y + 6.2)
+    fetlock = (joint[0] + (0.6 if hind else 0.0), y + 10.6)
+    hoof = (fetlock[0] + 0.7, y + 12.4)
+    joint = _rot(joint, top, -swing)
+    bend = -swing * (1.9 if lift else 1.0) + (0.9 if lift and not hind else 0.0) - (0.5 if lift and hind else 0.0)
+    fetlock = _rot((joint[0] + (fetlock[0] - x), joint[1] + 4.6), joint, bend)
+    hoof = _rot((fetlock[0] + 0.7, fetlock[1] + 1.8), fetlock, bend * 0.6)
+    upper = s.line(_hk([(x, y - 1.5), top, joint]), (3.4 if hind else 2.8) * HORSE_K)
+    upper |= s.line(_hk([top, joint]), 2.4 * HORSE_K)
+    lower = s.line(_hk([joint, fetlock]), 1.55 * HORSE_K) | s.circle(joint[0] * HORSE_K, joint[1] * HORSE_K, 1.05 * HORSE_K)
+    lower |= s.line(_hk([fetlock, hoof]), 1.5 * HORSE_K)
+    hx, hy = hoof[0] * HORSE_K, hoof[1] * HORSE_K
+    angle = -swing * 0.5
+    k = HORSE_K
+    corners = [_rot(p, (hx, hy), angle) for p in [(hx - 0.75 * k, hy - 0.9 * k), (hx + 0.85 * k, hy - 0.9 * k),
+                                                    (hx + 1.15 * k, hy + 0.55 * k), (hx - 0.75 * k, hy + 0.55 * k)]]
+    return upper, lower & ~s.empty(), s.poly(corners)
 
 
 def horse_back(step):
+    """A bay horse in profile, facing right: deep chest, round hindquarters,
+    an arched neck under a black mane, a head with a white blaze and pricked
+    ears, and jointed legs (knees in front, hocks behind) going black below
+    the joints, trotting in diagonal pairs."""
     sp = Sprite(HORSE_W, HORSE_H)
     s = sp.s
     k = HORSE_K
     a, b = HORSE_LEGS[step]
-    lift_a = 1.5 if a > 0.1 else 0.0
-    lift_b = 1.5 if b > 0.1 else 0.0
-    far = s.empty()
-    near = s.empty()
-    hooves = []
-    for top, swing, lift, to in (((19.5, 27), b, lift_b, "far"), ((41, 27), a, lift_a, "far"),
-                                 ((22.5, 27), a, lift_a, "near"), ((44, 27), b, lift_b, "near")):
-        leg, hoof = horse_leg(s, top, swing, lift)
-        hooves.append(hoof)
-        if to == "far":
-            far |= leg
-        else:
-            near |= leg
-    sp.fill(far, "brown", mode="flat", bias=-0.3)
-    sway = (step % 2) * 1.2
-    tail = s.poly(_hk([(17, 18.5), (14, 21), (12.5 - sway, 27), (12 - sway, 32), (14.5 - sway, 31), (16, 25), (18.5, 21)]))
-    sp.fill(tail, "black", mode="flat", bias=0.2, texture=0.3, seed=362)
-    body = s.ellipse(31.5 * k, 22 * k, 14 * k, 7.2 * k)
-    neck = s.poly(_hk([(40, 21), (46, 10), (51, 9.5), (49, 16), (45.5, 25)]))
-    head = s.poly(_hk([(47, 8.5), (50, 6.5), (53.5, 8), (58.5, 13.5), (58, 16), (55, 16.5), (49.5, 13.5)]))
-    sp.fill(body | neck | head, "wood", mode="vcyl", bias=0.05, texture=0.15, seed=363)
-    sp.fill(near, "wood", mode="flat", bias=-0.1)
-    for x, y in hooves[2:]:
-        sp.fill(s.rect(x - 1.6, y - 2.2, x + 1.6, y + 0.4), "black", mode="flat", outline=False)
-    for x, y in hooves[:2]:
-        sp.fill(s.rect(x - 1.6, y - 2.2, x + 1.6, y + 0.4), "black", mode="flat", bias=-0.2, outline=False)
-    mane = s.poly(_hk([(46.5, 9), (49.5, 7), (45, 15), (41, 21), (39.5, 19.5), (43, 13)]))
-    sp.fill(mane, "black", mode="flat", bias=0.2, outline=False)
-    sp.fill(s.poly(_hk([(48.5, 7.5), (49, 3.8), (50.8, 6.8)])), "wood", mode="flat", bias=-0.1)
-    sp.fill(s.poly(_hk([(53, 9.5), (57.5, 13.8), (56.8, 14.6), (52.5, 10.8)])), "white", mode="flat", outline=False)
-    sp.px([(int(52 * k), int(9 * k))], OUTLINE)
-    sp.px([(int(57 * k), int(15 * k))], RAMPS["black"][1])
-    sp.put(s.line(_hk([(50, 8), (54.5, 14.5)]), 0.4) | s.line(_hk([(54.5, 14.5), (57, 14)]), 0.4), RAMPS["black"][1])
-    sp.put(s.line(_hk([(54, 14.5), (44, 15), (37.5, 16.5)]), 0.4), RAMPS["black"][1])
+    lift_a, lift_b = a > 0.1, b > 0.1
+    legs = []
+    # Far legs first (darker), then the body, then the near legs over it.
+    for top, swing, lift, hind, near in (((20.5, 26.5), b, lift_b, True, False), ((40.5, 26.0), a, lift_a, False, False),
+                                         ((23.0, 26.5), a, lift_a, True, True), ((42.5, 26.0), b, lift_b, False, True)):
+        legs.append((horse_leg(s, top, swing, lift, hind), near))
+    for (upper, lower, hoof), near in legs:
+        if near:
+            continue
+        sp.fill(upper, "brown", mode="flat", bias=-0.35)
+        sp.fill(lower, "black", mode="flat", bias=-0.2)
+        sp.fill(hoof, "black", mode="flat", bias=-0.2, outline=False)
+    sway = (step % 2) * 1.0
+    tail = s.poly(_hk([(16.5, 15.5), (13.5, 17.5), (11.5 - sway, 22), (10.5 - sway, 28.5), (11.5 - sway, 31.5),
+                       (13.5 - sway, 30.5), (14 - sway * 0.5, 25), (16, 20.5), (18, 18)]))
+    sp.fill(tail, "black", mode="vcyl", bias=0.15, texture=0.35, clump=1.5, seed=362)
+    barrel = s.ellipse(31.5 * k, 21.5 * k, 11.5 * k, 6.6 * k)
+    rump = s.circle(20.5 * k, 19.6 * k, 6.2 * k) | s.ellipse(21.5 * k, 23 * k, 5.4 * k, 5.2 * k)
+    chest = s.circle(41 * k, 20.8 * k, 5.6 * k) | s.ellipse(42.5 * k, 23.5 * k, 3.6 * k, 3.6 * k)
+    neck = s.poly(_hk([(36, 16.5), (39.5, 12.5), (43.5, 9), (47.5, 7), (50.5, 9.5), (50.2, 13), (47.5, 18.5), (46, 23),
+                       (40, 24.5)]))
+    head = s.poly(_hk([(47.2, 7.4), (49.5, 5.6), (52, 6.2), (55.5, 9.2), (58.3, 12.2), (58.8, 14.2), (57.8, 15.6),
+                       (55.8, 15.8), (53.8, 14.8), (51, 14.2), (49, 12.5)])) | s.circle(51.2 * k, 11.5 * k, 2.5 * k)
+    coat = barrel | rump | chest | neck | head
+    sp.fill(coat, "brown", mode="vcyl", bias=0.12, texture=0.12, seed=363)
+    # A darker muzzle, the blaze down the face, an eye and a nostril.
+    muzzle = head & s.circle(58 * k, 14.2 * k, 2.2 * k)
+    sp.put(muzzle & ~edge_of(s, head), RAMPS["brown"][1])
+    blaze = s.poly(_hk([(51.6, 6.6), (52.6, 6.8), (57.6, 12.6), (57.2, 13.6)])) & head
+    sp.put(blaze & ~edge_of(s, head), RAMPS["white"][3])
+    sp.px([(int(51.9 * k), int(9.4 * k)), (int(52.4 * k), int(9.4 * k))], OUTLINE)
+    sp.px([(int(52.1 * k), int(9.0 * k))], RAMPS["white"][4])
+    sp.px([(int(57.6 * k), int(14.2 * k))], RAMPS["black"][0])
+    # The ears, pricked forward.
+    sp.fill(s.poly(_hk([(47.4, 7.6), (47.8, 3.9), (49.4, 6.8)])), "brown", mode="flat", bias=-0.2)
+    sp.fill(s.poly(_hk([(48.6, 6.8), (49.6, 3.4), (50.8, 6.4)])), "brown", mode="flat", bias=0.05)
+    # The mane along the crest, and a forelock.
+    mane = s.poly(_hk([(47.6, 6.8), (49.2, 7.2), (46.4, 10.2), (43.2, 13.4), (40, 16.6), (37.4, 17.6), (36.4, 16.4),
+                       (39.2, 12.8), (43, 9.2)]))
+    sp.fill(mane, "black", mode="flat", bias=0.15, texture=0.3, clump=1.2, seed=364, outline=False)
+    sp.fill(s.poly(_hk([(49.2, 6.6), (51.4, 6.4), (50.6, 8.6)])), "black", mode="flat", bias=0.1, outline=False)
+    for (upper, lower, hoof), near in legs:
+        if not near:
+            continue
+        sp.fill(upper, "brown", mode="flat", bias=-0.05)
+        sp.fill(lower, "black", mode="flat", bias=0.1)
+        sp.fill(hoof, "steel", mode="flat", bias=-0.3, outline=False)
+    # The bridle and reins, back to the rider's hands.
+    leather = RAMPS["black"][1]
+    sp.put(s.line(_hk([(50.2, 7.4), (52.6, 13.6)]), 0.45) | s.line(_hk([(52.6, 13.6), (57.4, 13.2)]), 0.45), leather)
+    sp.put(s.line(_hk([(53.6, 14.4), (46.5, 14.8), (38.5, 16.2)]), 0.45), leather)
     return sp
+
+
+def edge_of(s, mask):
+    """The outermost pixels of a mask (where the outline goes)."""
+    m = np.pad(mask, 1, constant_values=False)
+    inner = m[:-2, 1:-1] & m[2:, 1:-1] & m[1:-1, :-2] & m[1:-1, 2:]
+    return mask & ~inner
 
 
 def horse_front():

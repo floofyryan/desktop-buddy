@@ -16,6 +16,8 @@ signal decor_changed
 ## New garage looks earned by a trip or a weekly challenge ("kind:id" keys).
 signal decor_earned(keys: Array)
 signal settings_changed
+## The game's about to quit (quit_game).
+signal quitting
 ## After each batch of keystrokes.
 signal keys_counted(keys: int)
 signal combo_changed(tier: int)
@@ -378,6 +380,20 @@ func _process(delta: float) -> void:
 	_autosave_timer += delta
 	if _dirty and _autosave_timer >= AUTOSAVE_INTERVAL:
 		save_game()
+
+
+## Quits for good: saves, stops the key counter (and anything it started),
+## then ends the process outright, so nothing it had open (a window, a
+## thread still busy) can keep it running in the background, still holding
+## the keys. `quitting` goes out first, for the tray icon to come down.
+func quit_game() -> void:
+	quitting.emit()
+	save_game()
+	KeyCounter.stop_helper()
+	if get_tree().get_script() != null:
+		get_tree().quit()  # a script run (tests): end it the usual way
+		return
+	OS.kill(OS.get_process_id())
 
 
 func _notification(what: int) -> void:

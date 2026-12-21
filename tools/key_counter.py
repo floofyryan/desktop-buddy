@@ -21,6 +21,7 @@ Elsewhere it uses pynput: pip install pynput
 """
 
 import argparse
+import os
 import select
 import socket
 import sys
@@ -218,11 +219,35 @@ def _handle_commands(sock, pending):
     return pending
 
 
+def game_running(pid):
+    """Whether the game's process (pid) is still there."""
+    if sys.platform == "win32":
+        import ctypes
+        kernel32 = ctypes.windll.kernel32
+        kernel32.OpenProcess.restype = ctypes.c_void_p
+        handle = kernel32.OpenProcess(0x1000, False, pid)  # PROCESS_QUERY_LIMITED_INFORMATION
+        if not handle:
+            return False
+        code = ctypes.c_ulong()
+        ok = kernel32.GetExitCodeProcess(ctypes.c_void_p(handle), ctypes.byref(code))
+        kernel32.CloseHandle(ctypes.c_void_p(handle))
+        return not ok or code.value == 259  # STILL_ACTIVE
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except OSError:
+        pass  # it's there, just not ours to signal
+    return True
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--port", type=int, default=47811)
     parser.add_argument("--exit-with-game", action="store_true",
                         help="exit when the game disconnects (used when the game launches us)")
+    parser.add_argument("--game-pid", type=int, default=0,
+                        help="exit as soon as this process (the game that launched us) has gone")
     parser.add_argument("--check", action="store_true", help="start listening, say how, and exit")
     args = parser.parse_args()
 
@@ -233,7 +258,10 @@ def main():
 
     started = time.monotonic()
     was_connected = False
+    checked = time.monotonic()
     while True:
+        if args.game_pid and not game_running(args.game_pid):
+            return
         try:
             with socket.create_connection(("127.0.0.1", args.port), timeout=5) as sock:
                 was_connected = True
@@ -241,6 +269,10 @@ def main():
                 pending = b""
                 while True:
                     time.sleep(0.25)
+                    if args.game_pid and time.monotonic() - checked > 1.0:
+                        checked = time.monotonic()
+                        if not game_running(args.game_pid):
+                            return  # the game's gone, however it went
                     pending = _handle_commands(sock, pending)
                     n = _take()
                     try:

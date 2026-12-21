@@ -31,7 +31,7 @@ func _check() -> void:
 	var other := read(path)
 	if newer(other, _me):
 		print("[one copy] a newer copy of the game (process %d) has started, so this one is closing" % other.pid)
-		get_tree().quit()  # GameState saves on the way out
+		GameState.quit_game()
 	elif other != _me:
 		claim(path, _me)  # missing, older or never written: it's ours
 

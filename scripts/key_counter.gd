@@ -48,8 +48,20 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
-	if _helper_pid > 0:
+	stop_helper()
+
+
+## Stops the helper we started, and on Windows anything it started too (the
+## Python launcher, pyw, runs Python as a child of its own, which stopping
+## the launcher alone would leave running).
+func stop_helper() -> void:
+	if _helper_pid <= 0:
+		return
+	if OS.get_name() == "Windows":
+		OS.execute("taskkill", ["/PID", str(_helper_pid), "/T", "/F"])
+	else:
 		OS.kill(_helper_pid)
+	_helper_pid = -1
 
 
 func _process(_delta: float) -> void:
@@ -101,7 +113,7 @@ func helper_exe_path() -> String:
 func _launch_helper_if_needed() -> void:
 	if connected:
 		return
-	var helper_args := ["--port", str(port), "--exit-with-game"]
+	var helper_args := ["--port", str(port), "--exit-with-game", "--game-pid", str(OS.get_process_id())]
 	if not OS.has_feature("editor") and FileAccess.file_exists(helper_exe_path()):
 		_helper_pid = OS.create_process(helper_exe_path(), helper_args)
 		if _helper_pid > 0:
@@ -131,9 +143,7 @@ func _launch_helper_if_needed() -> void:
 func _try_pythons(pythons: Array, args: Array) -> void:
 	if connected:
 		return
-	if _helper_pid > 0:
-		OS.kill(_helper_pid)
-		_helper_pid = -1
+	stop_helper()
 	for i in pythons.size():
 		_helper_pid = OS.create_process(pythons[i], args)
 		if _helper_pid > 0:

@@ -254,6 +254,13 @@ func _ready() -> void:
 		_tray.tooltip = "Desktop Buddy"
 		_tray.pressed.connect(_on_tray_pressed)
 		add_child(_tray)
+	# Quitting ends the process outright, so take the tray icon down first
+	# (Windows would leave a ghost of it till the mouse went over it).
+	GameState.quitting.connect(func():
+		if _tray:
+			_tray.visible = false)
+	if get_tree().get_script() == null:
+		get_tree().auto_accept_quit = false  # closing the window quits through quit_game too
 
 	GameState.loadout_changed.connect(_apply_loadout)
 	GameState.loadout_changed.connect(_update_tray_icon)
@@ -351,6 +358,11 @@ func _ready() -> void:
 	get_tree().create_timer(KEYS_MISSING_AFTER).timeout.connect(func():
 		if not KeyCounter.connected:
 			say(KEYS_MISSING, 9.0))
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST:
+		GameState.quit_game()
 
 
 func _process(delta: float) -> void:
@@ -3148,8 +3160,7 @@ func _on_menu_item(id: int) -> void:
 			else:
 				go_fishing()
 		MenuItem.QUIT:
-			GameState.save_game()
-			get_tree().quit()
+			GameState.quit_game()
 
 
 func _on_tray_pressed(button: int, at: Vector2i) -> void:

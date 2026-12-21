@@ -688,9 +688,7 @@ func _build_ui() -> void:
 	footer.add_child(spacer)
 	var quit := Button.new()
 	quit.text = "Quit Desktop Buddy"
-	quit.pressed.connect(func():
-		GameState.save_game()
-		get_tree().quit())
+	quit.pressed.connect(GameState.quit_game)
 	footer.add_child(quit)
 
 

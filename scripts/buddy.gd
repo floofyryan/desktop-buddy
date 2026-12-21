@@ -251,6 +251,8 @@ func _ready() -> void:
 	GameState.loadout_changed.connect(_update_tray_icon)
 	GameState.look_changed.connect(_update_tray_icon)
 	GameState.settings_changed.connect(_refresh_menu)
+	GameState.settings_changed.connect(_update_out_of_the_way)
+	KeyCounter.fullscreen_changed.connect(func(_on): _update_out_of_the_way())
 	GameState.keys_counted.connect(_on_keys_counted)
 	GameState.feet_changed.connect(_on_feet_changed)
 	GameState.stop_reached.connect(_on_stop_reached)
@@ -394,7 +396,8 @@ func _process(delta: float) -> void:
 	_update_trick(delta)
 	_dish_time = maxf(_dish_time - delta, 0.0)
 	_caught_time = maxf(_caught_time - delta, 0.0)
-	_update_fishing(delta)
+	if not _out_of_the_way:  # what waits for a click waits while you can't see it
+		_update_fishing(delta)
 	_update_sky(delta)
 	for part in _parts:
 		part.update(delta)
@@ -403,9 +406,10 @@ func _process(delta: float) -> void:
 	_update_critters()
 	_update_bingo(delta)
 	_update_rider(delta)
-	_update_planes(delta)
-	_update_ispy(delta)
-	_update_quiz(delta)
+	if not _out_of_the_way:
+		_update_planes(delta)
+		_update_ispy(delta)
+		_update_quiz(delta)
 	_update_wash(delta)
 	_update_movie(delta)
 	_pet_cooldown -= delta
@@ -416,6 +420,9 @@ func _process(delta: float) -> void:
 	_update_effects(delta)
 	_update_passthrough()
 	_update_tray(delta)
+	if _out_of_the_way:
+		Engine.max_fps = ASLEEP_FPS  # nothing to draw, and the computer's busy
+		return
 	queue_redraw()
 	_scenery_layer.queue_redraw()
 
@@ -1162,7 +1169,8 @@ func _on_stop_for_quiz(stop: Dictionary, _drive: int, _rewards: Array) -> void:
 
 
 func _ask_quiz(code: String) -> void:
-	if not GameState.settings.road_games or not _quiz.is_empty() or not _ispy.is_empty() or state in [State.DRAG, State.ASLEEP] or _taking_photo:
+	if not GameState.settings.road_games or not _quiz.is_empty() or not _ispy.is_empty() or state in [State.DRAG, State.ASLEEP] \
+			or _taking_photo or _out_of_the_way:
 		return
 	var q := StateQuiz.question(code, _sky_rng, GameState.current_stop().get("name", ""))
 	if q.is_empty():
@@ -2140,7 +2148,7 @@ func _on_stop_reached(stop: Dictionary, drive: int, rewards: Array) -> void:
 ## The card by the buddy for a stop just reached (scripts/stop_card.gd).
 ## Passing several stops at once shows the last of them.
 func _show_stop_card(stop: Dictionary, rewards: Array) -> void:
-	if _garage_is_open():
+	if _garage_is_open() or _out_of_the_way:
 		return  # it would sit over the Garage's buttons; the Garage shows it all
 	if _stop_card and _stop_card.showing_trip_end() and not GameState.ends_drive(stop):
 		return
@@ -2178,7 +2186,7 @@ func _on_souvenir_found(souvenir: Dictionary) -> void:
 	if _stop_card and _stop_card.visible:
 		_stop_card.add_souvenir(souvenir)  # picked up at the stop on the card
 		return
-	if _garage_is_open():
+	if _garage_is_open() or _out_of_the_way:
 		return
 	_make_stop_card()
 	_stop_card.fill_souvenir(souvenir)
@@ -2267,6 +2275,43 @@ func wave() -> void:
 	Sfx.play("honk")
 
 
+# --- Out of the way of full-screen programs ---------------------------------------
+
+## Whether another program's running full screen on the buddy's screen (a
+## game, a film, a slideshow) and the buddy's out of its way: its window
+## hidden and its sounds quiet. It keeps counting your keys (they move you
+## along the road as ever), but nothing pops up, and the things that wait for
+## a click (a quiz, I Spy, a care package, a bite on the line, a typing
+## challenge) wait till it's back. Windows only: the key counter
+## (tools/key_counter.py) says when, and hides the window, which Godot can't.
+var _out_of_the_way := false
+
+
+func _update_out_of_the_way() -> void:
+	set_out_of_the_way(KeyCounter.other_app_fullscreen and GameState.settings.fullscreen_hide)
+
+
+func set_out_of_the_way(on: bool) -> void:
+	if on == _out_of_the_way:
+		return
+	_out_of_the_way = on
+	GameState.out_of_the_way = on
+	KeyCounter.show_window(not on)
+	if on:
+		if _stop_card:
+			_stop_card.hide()
+		_menu.hide()
+		_speech_time = 0.0
+		if state == State.DRAG:
+			_release()
+	else:
+		Engine.max_fps = ASLEEP_FPS if state == State.ASLEEP else ACTIVE_FPS
+
+
+func is_out_of_the_way() -> bool:
+	return _out_of_the_way
+
+
 func say(text: String, seconds := 3.5) -> void:
 	_speech = text
 	_speech_time = seconds
@@ -2283,7 +2328,7 @@ const REMARK_GAP := 45.0
 ## else is being said or asked, and it's been a while. True if it was said.
 func remark(text: String, seconds := 3.0) -> bool:
 	if not GameState.settings.chatty or _speech_time > 0.0 or not _quiz.is_empty() or not _movie.is_empty() \
-			or _since_remark < REMARK_GAP or state == State.ASLEEP:
+			or _since_remark < REMARK_GAP or state == State.ASLEEP or _out_of_the_way:
 		return false
 	_since_remark = 0.0
 	say(text, seconds)

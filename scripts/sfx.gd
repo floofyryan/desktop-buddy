@@ -140,7 +140,7 @@ func _process(delta: float) -> void:
 	if volume != _volume:
 		_volume = volume
 		AudioServer.set_bus_volume_db(0, linear_to_db(maxf(volume, 0.0001)))
-	var target := _engine_target if not GameState.settings.muted and GameState.settings.engine_sounds else 0.0
+	var target := _engine_target if not GameState.quiet() and GameState.settings.engine_sounds else 0.0
 	_engine_level = move_toward(_engine_level, target, delta * (2.0 if target > _engine_level else 0.8))
 	if _engine_level <= 0.001:
 		if _engine_player.playing:
@@ -166,7 +166,7 @@ func set_engine(vehicle_id: String, level: float, pitch := 1.0) -> void:
 
 
 func play(sound: String) -> void:
-	if GameState.settings.muted or not _sounds.has(sound):
+	if GameState.quiet() or not _sounds.has(sound):
 		return
 	if _sounds[sound] is Callable:
 		_sounds[sound] = _sounds[sound].call()

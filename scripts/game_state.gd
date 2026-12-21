@@ -178,7 +178,7 @@ var settings := _DEFAULT_SETTINGS.duplicate()
 const _DEFAULT_SETTINGS := {muted = false, paused = false, autostart = false, daily_goal = 2500, engine_sounds = true,
 		chatty = true, roadside = true, challenges = true, traffic = true, weather = true, stop_card = true, town_signs = true, terrain_map = false,
 		ui_scale = 0.0, volume = 1.0, check_updates = true, high_contrast = false, colour_blind = false, tour_done = false,
-		radio = "", garage_at_start = true, mishaps = true,
+		radio = "", garage_at_start = true, mishaps = true, fullscreen_hide = true,
 		sky_show = true, kites = true, beachcombing = true, fireflies = true, stands = true, road_games = true}
 var last_bonus_day := ""
 ## Postcards from the big stops: stop id -> the day it was collected ("" if unknown).
@@ -257,6 +257,15 @@ var gifts := {}
 const WELCOME_CASH := 150
 ## The typing challenge on now (Challenges): {id, ends, done, last_key}, or empty.
 var challenge := {}
+## Whether the buddy's out of the way of a full-screen program (see
+## Buddy.set_out_of_the_way): keys still count, but no typing challenge
+## starts, and one that's on waits (its clock stops) until the buddy's back.
+var out_of_the_way := false
+
+
+## Whether no sound should play: muted, or out of the way of a full-screen program.
+func quiet() -> bool:
+	return settings.muted or out_of_the_way
 ## Whether the challenge that ended last was a practice run (start_practice).
 var last_practice := false
 var _challenges_on := {}  # day -> how many have started
@@ -363,8 +372,9 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_update_combo(delta)
-	if settings.paused and not challenge.is_empty():
-		# The clock stops with the trip: paused, a challenge just waits.
+	if (settings.paused or out_of_the_way) and not challenge.is_empty():
+		# The clock stops with the trip: paused (or with the buddy out of
+		# the way of a full-screen program), a challenge just waits.
 		challenge.ends += delta
 		challenge.last_key += delta
 	else:
@@ -962,9 +972,11 @@ func _challenge_keys(count: int, now: float) -> void:
 		_keys_to_challenge -= count
 		if _keys_to_challenge <= 0:
 			_keys_to_challenge = randi_range(Challenges.GAP.x, Challenges.GAP.y)
-			if settings.challenges and _challenges_on.get(today(), 0) < Challenges.PER_DAY:
+			if settings.challenges and not out_of_the_way and _challenges_on.get(today(), 0) < Challenges.PER_DAY:
 				start_challenge(Challenges.pick(), now)
 		return
+	if out_of_the_way:
+		return  # it waits for you to come back to it
 	update_challenge(now)
 	if challenge.is_empty():
 		return

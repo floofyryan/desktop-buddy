@@ -6,7 +6,10 @@ connection); which keys were pressed is never recorded or sent anywhere.
 Holding a key down counts once, so auto-repeat doesn't add extra steps.
 
 On Windows it also hides the buddy's window from the taskbar and Alt-Tab
-when the game asks (Godot can't do that itself).
+when the game asks (Godot can't do that itself), and, once the game asks it
+to watch, tells the game whether another program is running full screen on
+the buddy's screen ("fullscreen 1" or "fullscreen 0": a yes or no, never
+which program), and hides or shows the buddy's window when the game says.
 
 The game starts this automatically. You can also run it yourself, e.g. at
 login, and it will keep counting while the game is closed and hand over the
@@ -200,7 +203,158 @@ def hide_from_taskbar(hwnd):
     user32.ShowWindow(ctypes.c_void_p(hwnd), 4)  # SW_SHOWNOACTIVATE
 
 
-def _handle_commands(sock, pending):
+# --- Full-screen programs ------------------------------------------------------
+
+def covers_monitor(window, monitor, captioned_and_maximised=False):
+    """Whether a window's rectangle (left, top, right, bottom) covers the whole
+    monitor's, as a full-screen program's does.
+
+    A maximised window with a title bar can cover it too when the taskbar
+    hides itself; that's an ordinary window, not a full-screen one."""
+    if captioned_and_maximised:
+        return False
+    return (window[0] <= monitor[0] and window[1] <= monitor[1]
+            and window[2] >= monitor[2] and window[3] >= monitor[3])
+
+
+class FullscreenWatch:
+    """Turns readings ("is a full-screen program in front?") into changes to
+    tell the game, once a reading has held for `steady` checks in a row, so
+    the moment of switching windows (Alt-Tab, a game starting up) doesn't
+    make the buddy blink in and out."""
+
+    def __init__(self, steady=2):
+        self.steady = steady
+        self.state = False
+        self._seen = False
+        self._count = 0
+
+    def update(self, reading):
+        """Returns the new state if it just changed, otherwise None."""
+        if reading != self._seen:
+            self._seen = reading
+            self._count = 0
+        self._count += 1
+        if reading != self.state and self._count >= self.steady:
+            self.state = reading
+            return reading
+        return None
+
+
+# Windows that are part of the desktop itself, not programs.
+_SHELL_CLASSES = {"Progman", "WorkerW", "Shell_TrayWnd", "Shell_SecondaryTrayWnd"}
+
+
+def fullscreen_app_over(game_hwnd):
+    """Whether the window in front is another program's, covering the whole
+    screen the buddy is on. Windows only (elsewhere always False)."""
+    if sys.platform != "win32":
+        return False
+    import ctypes
+    from ctypes import wintypes
+
+    user32 = ctypes.windll.user32
+    user32.GetForegroundWindow.restype = wintypes.HWND
+    user32.MonitorFromWindow.restype = wintypes.HANDLE
+    user32.MonitorFromWindow.argtypes = [wintypes.HWND, wintypes.DWORD]
+    user32.GetWindowThreadProcessId.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.DWORD)]
+    user32.GetWindowRect.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.RECT)]
+    user32.GetClassNameW.argtypes = [wintypes.HWND, wintypes.LPWSTR, ctypes.c_int]
+    user32.IsWindowVisible.argtypes = user32.IsIconic.argtypes = user32.IsZoomed.argtypes = [wintypes.HWND]
+    get_style = getattr(user32, "GetWindowLongPtrW", user32.GetWindowLongW)
+    get_style.restype = ctypes.c_ssize_t
+    get_style.argtypes = [wintypes.HWND, ctypes.c_int]
+
+    class MONITORINFO(ctypes.Structure):
+        _fields_ = [("cbSize", wintypes.DWORD), ("rcMonitor", wintypes.RECT),
+                    ("rcWork", wintypes.RECT), ("dwFlags", wintypes.DWORD)]
+
+    user32.GetMonitorInfoW.argtypes = [wintypes.HANDLE, ctypes.POINTER(MONITORINFO)]
+    MONITOR_DEFAULTTONULL, MONITOR_DEFAULTTONEAREST = 0, 2
+    GWL_STYLE, WS_CAPTION = -16, 0x00C00000
+
+    game = wintypes.HWND(game_hwnd)
+    front = user32.GetForegroundWindow()
+    if not front or not user32.IsWindowVisible(front) or user32.IsIconic(front):
+        return False
+    # The game's own windows (the Garage, maximised) aren't in the buddy's way.
+    front_pid, game_pid = wintypes.DWORD(), wintypes.DWORD()
+    user32.GetWindowThreadProcessId(front, ctypes.byref(front_pid))
+    user32.GetWindowThreadProcessId(game, ctypes.byref(game_pid))
+    if front_pid.value == game_pid.value:
+        return False
+    name = ctypes.create_unicode_buffer(64)
+    user32.GetClassNameW(front, name, 64)
+    if name.value in _SHELL_CLASSES:
+        return False
+    # Only a program on the buddy's own screen: one full screen on another
+    # monitor leaves the buddy where it is.
+    monitor = user32.MonitorFromWindow(front, MONITOR_DEFAULTTONULL)
+    if not monitor or monitor != user32.MonitorFromWindow(game, MONITOR_DEFAULTTONEAREST):
+        return False
+    info = MONITORINFO(cbSize=ctypes.sizeof(MONITORINFO))
+    rect = wintypes.RECT()
+    if not user32.GetMonitorInfoW(monitor, ctypes.byref(info)) or not user32.GetWindowRect(front, ctypes.byref(rect)):
+        return False
+    captioned = get_style(front, GWL_STYLE) & WS_CAPTION == WS_CAPTION
+    m = info.rcMonitor
+    return covers_monitor((rect.left, rect.top, rect.right, rect.bottom), (m.left, m.top, m.right, m.bottom),
+                          captioned and bool(user32.IsZoomed(front)))
+
+
+def show_window(hwnd, show):
+    """Hides the buddy's window, or shows it again without taking the focus
+    from what you're doing."""
+    if sys.platform != "win32":
+        return
+    import ctypes
+    ctypes.windll.user32.ShowWindow(ctypes.c_void_p(hwnd), 4 if show else 0)  # SW_SHOWNOACTIVATE / SW_HIDE
+
+
+class Session:
+    """What the game has asked of us over one connection."""
+
+    def __init__(self):
+        self.watch_hwnd = None  # set by "watch_fullscreen": tell the game about full-screen programs
+        self.hidden_hwnd = None  # a window we hid, to show again if the game goes away
+        self.watch = FullscreenWatch()
+
+    def command(self, line):
+        parts = line.split()
+        if len(parts) != 2:
+            return
+        try:
+            if parts[0] == "hide_from_taskbar":
+                hide_from_taskbar(int(parts[1]))
+            elif parts[0] == "watch_fullscreen":
+                self.watch_hwnd = int(parts[1])
+            elif parts[0] == "hide_window":
+                self.hidden_hwnd = int(parts[1])
+                show_window(self.hidden_hwnd, False)
+            elif parts[0] == "show_window":
+                show_window(int(parts[1]), True)
+                self.hidden_hwnd = None
+        except (OSError, ValueError) as e:
+            print("Could not do %r:" % parts[0], e, flush=True)
+
+    def fullscreen_news(self, reading):
+        """The line to send the game if the full-screen state changed, else b""."""
+        if self.watch_hwnd is None:
+            return b""
+        changed = self.watch.update(reading)
+        return b"" if changed is None else b"fullscreen %d\n" % changed
+
+    def end(self):
+        """The game went away: never leave its window hidden."""
+        if self.hidden_hwnd is not None:
+            try:
+                show_window(self.hidden_hwnd, True)
+            except OSError:
+                pass
+            self.hidden_hwnd = None
+
+
+def _handle_commands(sock, pending, session):
     """Reads any commands the game sent. Raises OSError if the game disconnected."""
     while select.select([sock], [], [], 0)[0]:
         data = sock.recv(4096)
@@ -209,12 +363,7 @@ def _handle_commands(sock, pending):
         pending += data
         *lines, pending = pending.split(b"\n")
         for line in lines:
-            parts = line.decode("utf-8", "replace").split()
-            if len(parts) == 2 and parts[0] == "hide_from_taskbar":
-                try:
-                    hide_from_taskbar(int(parts[1]))
-                except (OSError, ValueError) as e:
-                    print("Could not hide from taskbar:", e, flush=True)
+            session.command(line.decode("utf-8", "replace"))
     return pending
 
 
@@ -239,16 +388,29 @@ def main():
                 was_connected = True
                 print("Connected to Desktop Buddy.", flush=True)
                 pending = b""
-                while True:
-                    time.sleep(0.25)
-                    pending = _handle_commands(sock, pending)
-                    n = _take()
-                    try:
-                        # Send even when 0 so a closed game is noticed quickly.
-                        sock.sendall(b"%d\n" % n)
-                    except OSError:
-                        _give_back(n)
-                        raise
+                session = Session()
+                ticks = 0
+                try:
+                    while True:
+                        time.sleep(0.25)
+                        pending = _handle_commands(sock, pending, session)
+                        news = b""
+                        ticks += 1
+                        if session.watch_hwnd is not None and ticks % 2 == 0:  # twice a second
+                            try:
+                                reading = fullscreen_app_over(session.watch_hwnd)
+                            except OSError:
+                                reading = False
+                            news = session.fullscreen_news(reading)
+                        n = _take()
+                        try:
+                            # Send even when 0 so a closed game is noticed quickly.
+                            sock.sendall(news + b"%d\n" % n)
+                        except OSError:
+                            _give_back(n)
+                            raise
+                finally:
+                    session.end()
         except OSError:
             if args.exit_with_game and (was_connected or time.monotonic() - started > 30):
                 return

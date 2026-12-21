@@ -7,10 +7,15 @@ extends Node
 ## ourselves unless one is already running and connects on its own.
 ##
 ## On Windows the helper also hides the buddy's window from the taskbar and
-## Alt-Tab, which Godot can't do by itself.
+## Alt-Tab, which Godot can't do by itself, and tells us when another program
+## is running full screen on the buddy's screen ("fullscreen 1" / "fullscreen
+## 0", only a yes or no), so the buddy can get out of the way. It hides and
+## shows the buddy's window for us too: Godot can't hide its main window.
 
 signal keys_typed(count: int)
 signal connection_changed(connected: bool)
+## Another program went full screen on the buddy's screen, or stopped.
+signal fullscreen_changed(on: bool)
 
 const PORT := 47811
 const HELPER_SCRIPT := "key_counter.py"
@@ -20,6 +25,9 @@ const HELPER_EXE := "key_counter.exe"
 const LAUNCH_DELAY := 3.0
 
 var connected := false
+## Whether another program is running full screen on the buddy's screen
+## (as the helper last said; false while it isn't connected).
+var other_app_fullscreen := false
 
 var _server := TCPServer.new()
 var _peer: StreamPeerTCP
@@ -55,6 +63,7 @@ func _process(_delta: float) -> void:
 	if _peer.get_status() != StreamPeerTCP.STATUS_CONNECTED:
 		_peer = null
 		_set_connected(false)
+		_set_fullscreen(false)
 		return
 
 	_set_connected(true)
@@ -63,11 +72,40 @@ func _process(_delta: float) -> void:
 		_buffer += _peer.get_utf8_string(available)
 		var lines := _buffer.split("\n")
 		_buffer = lines[-1]  # Keep any partial line for next time.
-		var total := 0
-		for i in lines.size() - 1:
-			total += lines[i].to_int()
-		if total > 0:
-			keys_typed.emit(total)
+		var heard := read_lines(lines.slice(0, lines.size() - 1))
+		if heard.fullscreen != null:
+			_set_fullscreen(heard.fullscreen)
+		if heard.keys > 0:
+			keys_typed.emit(heard.keys)
+
+
+## What whole lines from the helper say: {keys (how many were typed),
+## fullscreen (true or false if it said, otherwise null)}.
+static func read_lines(lines: Array) -> Dictionary:
+	var heard := {keys = 0, fullscreen = null}
+	for line: String in lines:
+		if line.begins_with("fullscreen "):
+			heard.fullscreen = line.get_slice(" ", 1) == "1"
+		elif line.is_valid_int():
+			heard.keys += maxi(line.to_int(), 0)
+	return heard
+
+
+func _set_fullscreen(value: bool) -> void:
+	if other_app_fullscreen == value:
+		return
+	other_app_fullscreen = value
+	fullscreen_changed.emit(value)
+
+
+## Hides the buddy's window (or shows it again, without taking the focus).
+## Only on Windows, through the helper; true if it was asked.
+func show_window(show: bool) -> bool:
+	if _peer == null or OS.get_name() != "Windows":
+		return false
+	send_command("%s %d" % ["show_window" if show else "hide_window",
+			DisplayServer.window_get_native_handle(DisplayServer.WINDOW_HANDLE)])
+	return true
 
 
 func helper_path() -> String:
@@ -124,6 +162,7 @@ func _set_connected(value: bool) -> void:
 	if value and OS.get_name() == "Windows":
 		var hwnd := DisplayServer.window_get_native_handle(DisplayServer.WINDOW_HANDLE)
 		send_command("hide_from_taskbar %d" % hwnd)
+		send_command("watch_fullscreen %d" % hwnd)
 
 
 func send_command(command: String) -> void:

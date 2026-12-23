@@ -1570,12 +1570,13 @@ func test_volume_setting() -> void:
 
 func test_buddy_size() -> void:
 	var scales: Array = _game_state.BUDDY_SCALES
-	check(Buddy.DEFAULT_SCALE == 4.0 and Buddy.DEFAULT_SCALE in scales, "the buddy starts at the size it always was")
+	check(Buddy.DEFAULT_SCALE == 4.0 and Buddy.DEFAULT_SCALE in scales, "the usual buddy size is the one it always was")
+	check(scales[0] == 0.0, "the first buddy size is Match the screen")
 	check(scales.all(func(scale): return fmod(scale, Buddy.ART_RES) == 0.0), "every buddy size keeps the art's pixels whole")
 	check(load("res://scripts/garage.gd").BUDDY_SIZE_NAMES.size() == scales.size(), "every buddy size has a name")
 	check(Vector2(Buddy.PHOTO_SIZE) == Buddy.ART_SIZE * Buddy.DEFAULT_SCALE, "photos are the size of the usual window")
 	var state := fresh()
-	check(state.settings.buddy_scale == Buddy.DEFAULT_SCALE, "a new save has the usual size")
+	check(state.settings.buddy_scale == 0.0, "a new save matches the screen")
 	state.set_setting("buddy_scale", 6.0)
 	state.save_game()
 	var loaded := fresh()
@@ -1592,7 +1593,7 @@ func test_buddy_size() -> void:
 		loaded.free()
 		loaded = fresh()
 		loaded.load_game()
-		check(loaded.settings.buddy_scale == Buddy.DEFAULT_SCALE, "a buddy size that isn't offered (%s) goes back to the usual one" % str(bad))
+		check(loaded.settings.buddy_scale == 0.0, "a buddy size that isn't offered (%s) goes back to matching the screen" % str(bad))
 	# A shot at size 6 shrinks to a photo with every half art pixel 2 pixels wide.
 	var shot := Image.create(int(Buddy.ART_SIZE.x * 6), int(Buddy.ART_SIZE.y * 6), false, Image.FORMAT_RGBA8)
 	for x in shot.get_width():

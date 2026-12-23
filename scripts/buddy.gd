@@ -19,7 +19,13 @@ enum MenuItem { GARAGE, PAUSE, MUTE, ENGINE, AUTOSTART, QUIT, PHOTO, PRACTICE, F
 ## 1 art pixel = SCALE screen pixels. The window is ART_SIZE art pixels.
 ## Vehicles are laid out on a 48x48 grid; DESIGN_OFFSET centres that grid in
 ## the wider window, leaving room for things like the dragon's fire breath.
-const SCALE := 4.0
+## SCALE is the buddy size setting (GameState.settings.buddy_scale, one of
+## GameState.BUDDY_SCALES).
+static var SCALE := 4.0
+const DEFAULT_SCALE := 4.0
+## The size photos are taken at (the window at DEFAULT_SCALE), whatever the
+## buddy's size, so every photo in the album is the same size.
+const PHOTO_SIZE := Vector2i(448, 192)
 ## A companion runs in this many frames (art/pets/<kind>_run0.png on), this fast.
 const PET_RUN_FRAMES := 4
 const PET_RUN_FPS := 11.0
@@ -27,7 +33,7 @@ const ART_SIZE := Vector2(112, 48)
 ## Images in art/ have ART_RES pixels per art pixel (see tools/make_sprites.py).
 const ART_RES := 2.0
 const DESIGN_OFFSET := Vector2((ART_SIZE.x - 48.0) / 2.0, 0)
-## How far in from each side (screen pixels) the scenery fades in.
+## How far in from each side (screen pixels, at DEFAULT_SCALE) the scenery fades in.
 const EDGE_FADE := 72.0
 const EDGE_FADE_SHADER := """
 shader_type canvas_item;
@@ -196,8 +202,9 @@ func _ready() -> void:
 	var fade := ShaderMaterial.new()
 	fade.shader = Shader.new()
 	fade.shader.code = EDGE_FADE_SHADER
-	fade.set_shader_parameter("width", ART_SIZE.x * SCALE)
 	_scenery_layer.material = fade
+	SCALE = GameState.settings.buddy_scale
+	_fit_window_to_scale()
 	_scenery_layer.draw.connect(_draw_scenery)
 	add_child(_scenery_layer)
 	_glow.fill = GradientTexture2D.FILL_RADIAL
@@ -251,6 +258,7 @@ func _ready() -> void:
 	GameState.loadout_changed.connect(_update_tray_icon)
 	GameState.look_changed.connect(_update_tray_icon)
 	GameState.settings_changed.connect(_refresh_menu)
+	GameState.settings_changed.connect(_check_scale)
 	GameState.keys_counted.connect(_on_keys_counted)
 	GameState.feet_changed.connect(_on_feet_changed)
 	GameState.stop_reached.connect(_on_stop_reached)
@@ -511,6 +519,43 @@ func _update_tray_icon() -> void:
 
 func _outfit_now() -> Dictionary:
 	return Look.outfit_of([GameState.equipped("hat"), GameState.equipped("suit"), GameState.equipped("extra")])
+
+
+## The buddy size setting changed: grow or shrink, keeping the bottom
+## centre of what's on screen in place (so a buddy on the road stays on it).
+func _check_scale() -> void:
+	var wanted: float = GameState.settings.buddy_scale
+	if wanted == SCALE:
+		return
+	var body := vehicle.body
+	body.position += DESIGN_OFFSET
+	var anchor := pos + Vector2(body.get_center().x, body.end.y) * SCALE
+	var was_on_floor := on_floor()
+	SCALE = wanted
+	_fit_window_to_scale()
+	pos = anchor - Vector2(body.get_center().x, body.end.y) * SCALE
+	var bounds := bounds()
+	pos = pos.clamp(bounds.position, bounds.end)
+	if was_on_floor:
+		pos.y = bounds.end.y
+	apply_position()
+	_update_passthrough()
+	queue_redraw()
+	_scenery_layer.queue_redraw()
+
+
+## Sizes the window and the scenery's edge fade for SCALE.
+func _fit_window_to_scale() -> void:
+	_window.size = Vector2i(ART_SIZE * SCALE)
+	var fade := _scenery_layer.material as ShaderMaterial
+	fade.set_shader_parameter("width", ART_SIZE.x * SCALE)
+	fade.set_shader_parameter("fade", EDGE_FADE * SCALE / DEFAULT_SCALE)
+
+
+## How big the buddy is next to the usual size (1.0), for things measured in
+## screen pixels that should grow and shrink with it, like a jump's height.
+static func size_ratio() -> float:
+	return SCALE / DEFAULT_SCALE
 
 
 # --- Movement helpers (used by vehicles) --------------------------------------
@@ -2859,6 +2904,10 @@ func take_photo() -> Dictionary:
 	_taking_photo = false
 	queue_redraw()
 	shot.convert(Image.FORMAT_RGBA8)
+	# Every size is drawn on a grid of half art pixels, so this keeps them
+	# crisp: at 6, each 3 screen pixels become 2.
+	if shot.get_size() != PHOTO_SIZE:
+		shot.resize(PHOTO_SIZE.x, PHOTO_SIZE.y, Image.INTERPOLATE_NEAREST)
 	var now := Time.get_datetime_dict_from_system()
 	var photo := {file = "", day = GameState.today(), time = "%02d:%02d" % [now.hour, now.minute],
 			trip = GameState.trip().name, place = GameState.place_now()}

@@ -670,6 +670,7 @@ You can also run the counter yourself (`python tools\key_counter.py`). It keeps 
 **Windows notes:**
 - Keys typed into windows running as administrator (Task Manager, an admin terminal) aren't counted. Windows doesn't let normal apps see them.
 - The key counter is also what hides the buddy from the taskbar, so if it isn't running, the buddy shows in the taskbar.
+- On Windows the game draws with Direct3D 12 (Godot's Mobile renderer) instead of OpenGL, because Godot can only make the window see-through there on every PC: on Windows on Arm laptops (Snapdragon) OpenGL runs through a translation layer that can't, so the buddy sat in a gray box. If Direct3D 12 can't start, it falls back to OpenGL.
 - **Start with Windows** adds a `DesktopBuddy` entry under *HKCU\…\CurrentVersion\Run*. On a Mac, **Start when I log in** adds `~/Library/LaunchAgents/io.github.desktopbuddy.plist`; on Linux, `~/.config/autostart/desktop-buddy.desktop`. If you move the game, toggle it off and on again so the entry points to the new location.
 
 **Other OSes:** on macOS, allow the app running Python under *System Settings → Privacy & Security → Input Monitoring*. On Linux, it works on X11 but not Wayland. The tray icon is Windows and macOS only.

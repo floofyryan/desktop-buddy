@@ -734,14 +734,18 @@ func _build_room(holder: VBoxContainer) -> void:
 	_room.souvenir_picked.connect(_open_souvenir)
 	_room.postcard_picked.connect(_open_postcard)
 	_room.go.connect(go_to_place)
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 10)
-	holder.add_child(row)
+	# The note goes on its own line above the buttons: beside them it was
+	# squeezed into a narrow column, a word or two a line, that made the
+	# page taller than the window.
 	var saved := _dim_label("Hover over anything in the garage to see what it is; click to open it.")
 	saved.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	saved.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(saved)
+	holder.add_child(saved)
 	_room_note = saved
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	row.alignment = BoxContainer.ALIGNMENT_END
+	holder.add_child(row)
 	var find := Button.new()
 	find.text = "Where's my buddy?"
 	find.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -3575,7 +3579,7 @@ var _volume_text: Label
 ## Text and window sizes for the Settings tab; 0 is "match the screen".
 const UI_SIZES := [0.0, 1.0, 1.5, 2.0, 2.5, 3.0]
 ## What the buddy sizes (GameState.BUDDY_SCALES) are called.
-const BUDDY_SIZE_NAMES := ["Small", "Normal", "Big", "Huge"]
+const BUDDY_SIZE_NAMES := ["Match the screen", "Small", "Normal", "Big", "Huge"]
 
 
 func _build_settings_tab(tab: VBoxContainer) -> void:
@@ -3644,7 +3648,7 @@ func _build_settings_tab(tab: VBoxContainer) -> void:
 		_buddy_size_picker.add_item(BUDDY_SIZE_NAMES[i])
 	_buddy_size_picker.item_selected.connect(func(index): GameState.set_setting("buddy_scale", GameState.BUDDY_SCALES[index]))
 	buddy_size_row.add_child(_buddy_size_picker)
-	var buddy_size_note := _dim_label("How big your buddy is on your desktop, with the road and everything along it. The text in its speech bubbles stays the same size.")
+	var buddy_size_note := _dim_label("How big your buddy is on your desktop, with the road and everything along it. Match the screen makes it bigger on a high-resolution screen, along with the text in its speech bubbles.")
 	buddy_size_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	buddy_size_note.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	buddy_size_row.add_child(buddy_size_note)

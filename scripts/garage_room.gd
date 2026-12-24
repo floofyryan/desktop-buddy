@@ -307,7 +307,7 @@ func _potter_tick(step: float) -> void:
 	if absf(_walk_to - _walk_x) > 0.5:
 		return  # still on the way
 	if _pottering >= 0:
-		_potter_line = potter_line(_pottering, _outside_weather(Scenery.hour()), GameState.loadout.vehicle)
+		_potter_line = tr(potter_line(_pottering, _outside_weather(Scenery.hour()), GameState.loadout.vehicle))
 		_potter_say = POTTER_SAY
 		if POTTERING[_pottering][1] == "wash" and GameState.loadout.vehicle != "feet":
 			_wash_until = _now() + POTTER_SAY
@@ -852,19 +852,19 @@ func _draw_caption() -> void:
 				else "Now click where it goes (it swaps with anything there)"
 		var strip := Rect2(0, DESIGN.y - 30, DESIGN.x, 30)
 		draw_rect(strip, Color(UiTheme.OUTLINE, 0.88))
-		draw_string(_font(), Vector2(12, strip.position.y + 20), how, HORIZONTAL_ALIGNMENT_LEFT, DESIGN.x - 24, 15, UiTheme.GOLD)
+		draw_string(_font(), Vector2(12, strip.position.y + 20), tr(how), HORIZONTAL_ALIGNMENT_LEFT, DESIGN.x - 24, 15, UiTheme.GOLD)
 		return
 	if not _keyboard or _focused.is_empty() or not has_focus():
 		return
 	draw_rect(_focused.rect.grow(5), Color.WHITE, false, 3.0)
 	draw_rect(_focused.rect.grow(3), UiTheme.GOLD, false, 2.0)
-	var text := tip(_focused.thing).replace("\n", " · ")
+	var text := tr(tip(_focused.thing)).replace("\n", " · ")
 	# At the bottom, or the top if what's picked is down there.
 	var bar := Rect2(0, 0.0 if _focused.at.y > DESIGN.y / 2.0 else DESIGN.y - 30, DESIGN.x, 30)
 	draw_rect(bar, Color(UiTheme.OUTLINE, 0.88))
 	draw_string(_font(), Vector2(12, bar.position.y + 20), text, HORIZONTAL_ALIGNMENT_LEFT, DESIGN.x - 220, 15,
 			UiTheme.TEXT)
-	draw_string(_font(), Vector2(12, bar.position.y + 20), "Arrows move · Enter picks", HORIZONTAL_ALIGNMENT_RIGHT,
+	draw_string(_font(), Vector2(12, bar.position.y + 20), tr("Arrows move · Enter picks"), HORIZONTAL_ALIGNMENT_RIGHT,
 			DESIGN.x - 24, 13, Color(UiTheme.DIM_TEXT, 0.9))
 
 
@@ -1287,6 +1287,7 @@ static func _snap(r: Rect2) -> Rect2:
 
 func _text(at: Vector2, text: String, font_size: int, color: Color, width := -1.0,
 		align := HORIZONTAL_ALIGNMENT_CENTER) -> void:
+	text = tr(text)
 	var font := _font()
 	if width < 0.0:
 		width = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
@@ -1580,13 +1581,13 @@ func _draw_map() -> void:
 	# The key, on the frame.
 	var y := FRAME.end.y - 10
 	draw_line(Vector2(272, y - 4), Vector2(290, y - 4), ROAD, 3.0)
-	draw_string(font, Vector2(294, y), "This trip", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, LABEL)
+	draw_string(font, Vector2(294, y), tr("This trip"), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, LABEL)
 	draw_line(Vector2(356, y - 4), Vector2(374, y - 4), UiTheme.GOLD, 3.0)
-	draw_string(font, Vector2(378, y), "Next", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, LABEL)
+	draw_string(font, Vector2(378, y), tr("Next"), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, LABEL)
 	draw_line(Vector2(416, y - 4), Vector2(434, y - 4), DONE.lightened(0.3), 3.0)
-	draw_string(font, Vector2(438, y), "Driven", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, LABEL)
+	draw_string(font, Vector2(438, y), tr("Driven"), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, LABEL)
 	_draw_dots(PackedVector2Array([Vector2(484, y - 4), Vector2(502, y - 4)]), LABEL)
-	draw_string(font, Vector2(506, y), "Still to drive", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, LABEL)
+	draw_string(font, Vector2(506, y), tr("Still to drive"), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, LABEL)
 
 
 ## A little card over the wall map for the trip under the mouse: its
@@ -2313,6 +2314,8 @@ func _draw_plate(r: Rect2, name: String, line: String) -> void:
 		draw_rect(Rect2(x, r.get_center().y - 2, 3, 3), Color("9496b0"))
 	var font := _font()
 	var width := r.size.x - 36
+	name = tr(name)
+	line = tr(line)
 	draw_string(font, Vector2(r.position.x + 18, r.position.y + 16), name, HORIZONTAL_ALIGNMENT_CENTER, width, 14,
 			Color("2a1d36"))
 	draw_string(font, Vector2(r.position.x + 18, r.position.y + 27), line, HORIZONTAL_ALIGNMENT_CENTER, width, 10,

@@ -184,7 +184,8 @@ const _DEFAULT_SETTINGS := {muted = false, paused = false, autostart = false, da
 		chatty = true, roadside = true, challenges = true, traffic = true, weather = true, stop_card = true, town_signs = true, terrain_map = false,
 		ui_scale = 0.0, volume = 1.0, check_updates = true, high_contrast = false, colour_blind = false, tour_done = false,
 		radio = "", garage_at_start = true, mishaps = true, buddy_scale = 0.0,
-		sky_show = true, kites = true, beachcombing = true, fireflies = true, stands = true, road_games = true}
+		sky_show = true, kites = true, beachcombing = true, fireflies = true, stands = true, road_games = true,
+		language = ""}
 var last_bonus_day := ""
 ## Postcards from the big stops: stop id -> the day it was collected ("" if unknown).
 var postcards := {}
@@ -358,6 +359,7 @@ func _ready() -> void:
 		save_path = "user://script_run_save.json"
 	load_game()
 	UiTheme.apply_palette(settings.high_contrast, settings.colour_blind)
+	Lang.apply(settings.language)
 	# The first postcard comes with the start of the trip.
 	var start: Dictionary = Route.TRIPS[0].stops[0]
 	if not postcards.has(start.id):
@@ -383,6 +385,8 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_EXIT_TREE:
 		if _dirty:
 			save_game()
+	if what == NOTIFICATION_EXIT_TREE:
+		Lang.remove()  # before the scripts its patterns need are gone
 
 
 # --- Typing -----------------------------------------------------------------
@@ -2433,6 +2437,8 @@ func set_setting(key: String, value) -> void:
 		dirt = 0.0  # no car washes to get it off
 	if key in ["high_contrast", "colour_blind"]:
 		UiTheme.apply_palette(settings.high_contrast, settings.colour_blind)
+	if key == "language":
+		Lang.apply(value)
 	_dirty = true
 	settings_changed.emit()
 
@@ -2942,6 +2948,8 @@ func load_game() -> void:
 		settings.daily_goal = 2500
 	if not settings.buddy_scale in BUDDY_SCALES:
 		settings.buddy_scale = _DEFAULT_SETTINGS.buddy_scale
+	if not Lang.LANGUAGES.any(func(language): return language[0] == settings.language):
+		settings.language = ""
 	if settings.radio not in ["", "local"] and RadioSongs.find(settings.radio).is_empty():
 		settings.radio = ""
 	for day in data.get("goal_days", []):

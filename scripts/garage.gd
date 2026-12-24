@@ -3849,6 +3849,7 @@ const SETTING_GROUPS := [
 	]],
 	["Your buddy", [
 		["chatty", "Chat now and then, and point things out (it still talks about stops and rewards)"],
+		["pointer_play", "Play with the mouse pointer: follow it with their eyes, boop it when it rests by their head, and let your companion pounce on it"],
 		["garage_at_start", "Open the Garage when Desktop Buddy starts"],
 		["autostart", ""],
 	]],
@@ -3856,7 +3857,7 @@ const SETTING_GROUPS := [
 ## What "Put these back" resets: everything on the first Settings page.
 const SETTINGS_RESET := ["muted", "engine_sounds", "volume", "paused", "roadside", "challenges", "traffic", "weather",
 		"stop_card", "town_signs", "terrain_map", "chatty", "garage_at_start", "mishaps", "sky_show", "kites",
-		"beachcombing", "fireflies", "stands", "road_games"]
+		"beachcombing", "fireflies", "stands", "road_games", "pointer_play"]
 
 
 func _setting_box(list: VBoxContainer, key: String, text: String) -> void:

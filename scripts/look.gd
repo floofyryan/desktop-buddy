@@ -148,7 +148,7 @@ static func random() -> Dictionary:
 ## front hand: an extra held "up" goes there with it, so it shows over the
 ## side, and one that's "stow"ed is put away.
 static func draw_pilot(draw: Callable, look: Dictionary, body: Texture2D, at: Vector2, worn: Vector2,
-		blinking: bool, outfit: Dictionary, hold_up := Vector2.ZERO) -> void:
+		blinking: bool, outfit: Dictionary, hold_up := Vector2.ZERO, glance := Vector2.ZERO) -> void:
 	var skin := skin_color(look)
 	var hair := hair_color(look)
 	var white := Color.WHITE
@@ -164,7 +164,8 @@ static func draw_pilot(draw: Callable, look: Dictionary, body: Texture2D, at: Ve
 	if blinking:
 		draw.call(BLINK, worn, white)
 	else:
-		_part(draw, "eyes_" + look.eyes, worn, white)
+		# Looking about (see PointerPlay.glance): the eyes move an image pixel.
+		_part(draw, "eyes_" + look.eyes, worn + glance / Buddy.ART_RES, white)
 	_part(draw, "brows_" + look.brows, worn, white)
 	_part(draw, "beard_" + look.beard, worn, hair)
 	_part(draw, "mouth_" + look.mouth, worn, white)

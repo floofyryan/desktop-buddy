@@ -187,7 +187,8 @@ const _DEFAULT_SETTINGS := {muted = false, paused = false, autostart = false, da
 		chatty = true, roadside = true, challenges = true, traffic = true, weather = true, stop_card = true, town_signs = true, terrain_map = false,
 		ui_scale = 0.0, volume = 1.0, check_updates = true, high_contrast = false, colour_blind = false, tour_done = false,
 		radio = "", garage_at_start = true, mishaps = true, buddy_scale = 0.0,
-		sky_show = true, kites = true, beachcombing = true, fireflies = true, stands = true, road_games = true}
+		sky_show = true, kites = true, beachcombing = true, fireflies = true, stands = true, road_games = true,
+		pointer_play = true}
 var last_bonus_day := ""
 ## Postcards from the big stops: stop id -> the day it was collected ("" if unknown).
 var postcards := {}

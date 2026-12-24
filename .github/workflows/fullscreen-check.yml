@@ -1,0 +1,55 @@
+name: Full-screen check (Windows)
+
+# Test branch only: runs the game on a real Windows desktop and checks the
+# buddy hides behind a full-screen window and comes back.
+
+on:
+  push:
+    branches: [claude/fullscreen-wincheck]
+
+jobs:
+  check:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        godot: ["4.8", "4.4.1"]
+    name: Godot ${{ matrix.godot }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Python
+        shell: bash
+        run: |
+          which python pythonw || true
+          python tools/key_counter.py --check
+      - name: Download Godot
+        shell: bash
+        run: |
+          curl -sSfL -o godot.zip "https://github.com/godotengine/godot/releases/download/${{ matrix.godot }}-stable/Godot_v${{ matrix.godot }}-stable_win64.exe.zip"
+          7z x -y -ogodot godot.zip > /dev/null
+      - name: Add the check
+        shell: bash
+        run: |
+          cp tools/ci/fullscreen_check.gd fullscreen_check.gd
+          cp tools/ci/fullscreen_check.ps1 fullscreen_check.ps1
+          sed -i 's|^Updates=.*|&\nFullscreenCheck="*res://fullscreen_check.gd"|' project.godot
+          grep -n FullscreenCheck project.godot
+      - name: Import
+        shell: bash
+        run: ./godot/Godot_v${{ matrix.godot }}-stable_win64_console.exe --headless --path . --import > /dev/null 2>&1 || true
+      - name: Run
+        shell: bash
+        env:
+          DESKTOP_BUDDY_NO_UPDATES: "1"
+          FSCHECK_OUT: ${{ github.workspace }}/fscheck
+        run: |
+          timeout 300 ./godot/Godot_v${{ matrix.godot }}-stable_win64_console.exe --path . 2>&1 | grep -v "^$" | tail -120
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: fscheck-${{ matrix.godot }}
+          path: fscheck

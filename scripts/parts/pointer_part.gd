@@ -41,7 +41,7 @@ func glance() -> Vector2:
 
 func _playing() -> bool:
 	return GameState.settings.get("pointer_play", true) and buddy.state == Buddy.State.ACTIVE \
-			and not buddy._taking_photo and DisplayServer.get_name() != "headless" \
+			and not buddy._taking_photo and not buddy.is_out_of_the_way() and DisplayServer.get_name() != "headless" \
 			and not buddy._mouse_over_other_window()
 
 

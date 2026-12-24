@@ -11733,3 +11733,27 @@ msgstr "%s und %s"
 
 msgid "%s, %s and %s"
 msgstr "%s, %s und %s"
+
+msgid "Nice view from up here!"
+msgstr "Schöne Aussicht hier oben!"
+
+msgid "Mind if I sit here?"
+msgstr "Darf ich mich hier hinsetzen?"
+
+msgid "Ooh, a window!"
+msgstr "Oh, ein Fenster!"
+
+msgid "I'll just perch here a bit."
+msgstr "Ich setz mich kurz hier hin."
+
+msgid "Comfy!"
+msgstr "Gemütlich!"
+
+msgid "What are you working on in there?"
+msgstr "Woran arbeitest du da drin?"
+
+msgid "Let me get down to the road first!"
+msgstr "Lass mich erst runter auf die Straße!"
+
+msgid "Land on top of other windows when dropped or thrown there, and ride along when they move"
+msgstr "Auf anderen Fenstern landen, wenn er dort fallen gelassen oder hingeworfen wird, und mitfahren, wenn sie sich bewegen"

@@ -11766,3 +11766,27 @@ msgstr "%s y %s"
 
 msgid "%s, %s and %s"
 msgstr "%s, %s y %s"
+
+msgid "Nice view from up here!"
+msgstr "¡Qué vistas desde aquí arriba!"
+
+msgid "Mind if I sit here?"
+msgstr "¿Te importa si me siento aquí?"
+
+msgid "Ooh, a window!"
+msgstr "¡Oh, una ventana!"
+
+msgid "I'll just perch here a bit."
+msgstr "Me quedo aquí un ratito."
+
+msgid "Comfy!"
+msgstr "¡Qué cómodo!"
+
+msgid "What are you working on in there?"
+msgstr "¿En qué trabajas ahí dentro?"
+
+msgid "Let me get down to the road first!"
+msgstr "¡Déjame bajar a la carretera primero!"
+
+msgid "Land on top of other windows when dropped or thrown there, and ride along when they move"
+msgstr "Aterrizar encima de otras ventanas al soltarlo o lanzarlo allí, y moverse con ellas"

@@ -164,13 +164,12 @@ static func clock(seconds: float) -> String:
 ## How long a stretch was, in words: "45 minutes", "an hour", "1 hour 30 minutes".
 static func minutes_text(minutes: int) -> String:
 	if minutes < 60:
-		return "%d minute%s" % [minutes, "" if minutes == 1 else "s"]
+		return "1 minute" if minutes == 1 else "%d minutes" % minutes
 	var hours := minutes / 60
 	var rest := minutes % 60
-	var text := "an hour" if hours == 1 else "%d hours" % hours
-	if rest > 0:
-		text = ("1 hour" if hours == 1 else text) + " %d minutes" % rest
-	return text
+	if rest == 0:
+		return "an hour" if hours == 1 else "%d hours" % hours
+	return "1 hour %d minutes" % rest if hours == 1 else "%d hours %d minutes" % [hours, rest]
 
 
 ## The words for a reminder: the first of a stretch says how long it's been.

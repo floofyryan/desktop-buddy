@@ -29,7 +29,7 @@ static var _installed := false
 static var _added := []
 static var _letter := RegEx.create_from_string("[^\\W\\d_]")
 ## A lowercase word: English, not a name.
-static var _prose := RegEx.create_from_string("\\b[a-z]{2,}\\b")
+static var _prose := RegEx.create_from_string("(?<!['’])\\b[a-z]{2,}\\b")
 ## The space after a sentence's end.
 static var _sentence_end := RegEx.create_from_string("(?<=[.!?]) (?=\\S)")
 
@@ -195,6 +195,17 @@ func _by_parts(text: String, depth: int) -> Array:
 	return _parts[key]
 
 
+## Whether an untranslated gap reads as a name ("Peaks of Otter, VA",
+## "Ho'okipa, HI") rather than English words: a name starts with a capital
+## and has no lower-case word longer than "and" or "the".
+static func _is_name(gap: String) -> bool:
+	var capital := gap != "" and gap[0] != gap[0].to_lower()
+	for word in _prose.search_all(gap):
+		if not capital or word.get_string().length() > 3:
+			return false
+	return true
+
+
 func _by_parts_uncached(text: String, depth: int) -> Array:
 	var best := ["", 0]
 	for pattern in _patterns:
@@ -216,7 +227,7 @@ func _by_parts_uncached(text: String, depth: int) -> Array:
 				gaps.append(gap)
 				# A gap with English words in it: the pattern's split the
 				# text in the wrong place (a name's fine).
-				sound = sound and not _prose.search(gap)
+				sound = sound and _is_name(gap)
 		if sound and covered > best[1]:
 			best = [fill(pattern[1], gaps), covered]
 	for separator in ["\n", " ", ": ", " · "]:

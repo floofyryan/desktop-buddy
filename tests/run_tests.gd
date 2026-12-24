@@ -3667,6 +3667,11 @@ func test_languages() -> void:
 			&"").begins_with("Estanterías"), "text put together from lines is translated a line at a time")
 	check(es._get_message(&"1,200", &"") == &"" and es._get_message(&"Tulsa to Joliet", &"") != &"",
 			"only text with words goes through the patterns")
+	check(es._get_message(&"Next stop: Peaks of Otter, VA, 12 miles", &"") == &"Próxima parada: Peaks of Otter, VA, 12 millas"
+			and es._get_message(&"Next stop: Ho'okipa, HI, 3 miles", &"") == &"Próxima parada: Ho'okipa, HI, 3 millas",
+			"a name with a small word or an apostrophe in it stays a name")
+	check(es._get_message(&"New on this drive: 2 postcards, 1 souvenir and 1 reward.", &"")
+			== &"Nuevo en este recorrido: 2 postales, 1 recuerdo y 1 premio.", "a list joined with 'and' is translated")
 	var state := fresh()
 	check(state.settings.language == "", "a new save speaks the computer's language")
 	state.set_setting("language", "es")

@@ -25,7 +25,7 @@ func _initialize() -> void:
 		"test_choose_next_trip", "test_long_jump_over_trips", "test_migrate_old_save", "test_remap_after_miles_change", "test_save_round_trip",
 		"test_backup_recovery", "test_rewards_from_earlier_stops", "test_daily_goal_once_a_day",
 		"test_roadside_event", "test_every_trip_is_sound", "test_weather", "test_holidays", "test_year_review",
-		"test_see_the_usa_needs_every_trip", "test_garage_filter", "test_travel_map", "test_states", "test_passport", "test_camp", "test_road_signs", "test_stop_card", "test_change_trip", "test_journal", "test_key_calendar", "test_roads_and_towns", "test_town_signs", "test_award_order", "test_souvenirs", "test_terrain", "test_catalog_unique", "test_held_extras", "test_trip_runs", "test_export_import", "test_versions", "test_typing_speed", "test_palette", "test_own_trip", "test_backwards", "test_award_badges", "test_card_maps", "test_garage_room", "test_saved_postcard", "test_trip_page", "test_settings_checkup", "test_autostart_files", "test_volume_setting", "test_buddy_size", "test_photos", "test_scrapbook", "test_weekly", "test_decor", "test_odometer", "test_companions", "test_radio", "test_fishing", "test_night_sky", "test_names", "test_gift_shop", "test_plates", "test_mishaps", "test_birthday", "test_letters", "test_wildlife", "test_bingo", "test_hitchhikers", "test_banner_planes", "test_i_spy", "test_state_quiz", "test_yard_sales", "test_car_wash", "test_drive_in", "test_clouds", "test_rainbows", "test_marshmallows", "test_firefly_jar", "test_kites", "test_seashells", "test_collection_sections", "test_little_things_settings", "test_every_item_obtainable", "test_buddy_look", "test_out_of_the_way",
+		"test_see_the_usa_needs_every_trip", "test_garage_filter", "test_travel_map", "test_states", "test_passport", "test_camp", "test_road_signs", "test_stop_card", "test_change_trip", "test_journal", "test_key_calendar", "test_roads_and_towns", "test_town_signs", "test_award_order", "test_souvenirs", "test_terrain", "test_catalog_unique", "test_held_extras", "test_trip_runs", "test_export_import", "test_export_import_photos", "test_versions", "test_typing_speed", "test_palette", "test_own_trip", "test_backwards", "test_award_badges", "test_card_maps", "test_garage_room", "test_saved_postcard", "test_trip_page", "test_settings_checkup", "test_autostart_files", "test_volume_setting", "test_buddy_size", "test_photos", "test_scrapbook", "test_weekly", "test_decor", "test_odometer", "test_companions", "test_radio", "test_fishing", "test_night_sky", "test_names", "test_gift_shop", "test_plates", "test_mishaps", "test_birthday", "test_letters", "test_wildlife", "test_bingo", "test_hitchhikers", "test_banner_planes", "test_i_spy", "test_state_quiz", "test_yard_sales", "test_car_wash", "test_drive_in", "test_clouds", "test_rainbows", "test_marshmallows", "test_firefly_jar", "test_kites", "test_seashells", "test_collection_sections", "test_little_things_settings", "test_every_item_obtainable", "test_buddy_look", "test_pointer_play", "test_breaks", "test_out_of_the_way",
 	]:
 		_test = test
 		var started := Time.get_ticks_msec()
@@ -342,6 +342,64 @@ func test_export_import() -> void:
 	state.free()
 	elsewhere.free()
 	loaded.free()
+
+
+func test_export_import_photos() -> void:
+	_cleanup()
+	var here := "user://test_photos_here"
+	var there := "user://test_photos_there"
+	for folder in [here, there]:
+		DirAccess.make_dir_recursive_absolute(folder)
+	# Two photos taken on the first computer.
+	var elsewhere := fresh()
+	elsewhere.save_path = "user://test_elsewhere.json"
+	elsewhere.add_feet(70 * MILE)
+	elsewhere.total_keys = 123456789
+	for name in ["Joliet.png", "Pontiac.png"]:
+		var image := Image.create(4, 4, false, Image.FORMAT_RGB8)
+		image.fill(Color.RED if name == "Joliet.png" else Color.BLUE)
+		image.save_png(there.path_join(name))
+		elsewhere.add_photo({file = there.path_join(name), day = "2026-12-01", time = "10:00", trip = "route66", place = name.get_basename()})
+	elsewhere.add_photo({file = there.path_join("Gone.png"), day = "2026-12-02", time = "11:00", trip = "route66", place = "Gone"})
+	var copy := "user://test_export.zip"
+	check(elsewhere.export_save(copy), "exported a zip")
+	var about: Dictionary = elsewhere.describe_save(copy)
+	check(about.get("miles") == 70 and about.get("photos") == 2, "describes the zip: %s" % [about])
+
+	# On this computer a different picture already has one of the names.
+	var clash := Image.create(4, 4, false, Image.FORMAT_RGB8)
+	clash.fill(Color.GREEN)
+	clash.save_png(here.path_join("Pontiac.png"))
+	var state := fresh()
+	check(state.import_save(copy, here) == "", "imported the zip")
+	var loaded := fresh()
+	loaded.load_game()
+	check(loaded.feet == 70 * MILE and loaded.total_keys == 123456789, "the zip's save loads, got %d keys" % loaded.total_keys)
+	var files := {}
+	for photo in loaded.photos:
+		files[photo.place] = photo.file
+	check(files.get("Joliet") == here.path_join("Joliet.png") and FileAccess.file_exists(files.get("Joliet", "")),
+			"photos are unpacked here: %s" % [files])
+	check(files.get("Pontiac") == here.path_join("Pontiac (2).png") and FileAccess.file_exists(files.get("Pontiac", "")),
+			"a photo doesn't overwrite a different one: %s" % [files])
+	check(Image.load_from_file(here.path_join("Pontiac.png")).get_pixel(0, 0).g > 0.9, "the photo already here is untouched")
+	check(files.has("Gone"), "a photo that was missing stays listed")
+
+	# Importing the same zip again doesn't make more copies.
+	var again := fresh()
+	check(again.import_save(copy, here) == "", "imported again")
+	check(DirAccess.get_files_at(here).size() == 3, "no extra copies: %s" % [DirAccess.get_files_at(here)])
+
+	for folder in [here, there]:
+		for name in DirAccess.get_files_at(folder):
+			DirAccess.remove_absolute(folder.path_join(name))
+		DirAccess.remove_absolute(folder)
+	for path in [copy, "user://test_elsewhere.json", "user://test_elsewhere.json.bak", TEST_SAVE + ".before-import"]:
+		DirAccess.remove_absolute(path)
+	elsewhere.free()
+	state.free()
+	loaded.free()
+	again.free()
 
 
 func test_typing_speed() -> void:
@@ -1992,6 +2050,82 @@ func test_companions() -> void:
 	_cleanup()
 
 
+func test_pointer_play() -> void:
+	var head := Vector2(56, 20)
+	var buddy_box := Rect2()
+	const STEP := 1.0 / 60.0
+	# The eyes follow a pointer that's moving nearby, and not one far off or left alone.
+	var play := PointerPlay.new()
+	play.update(STEP, head + Vector2(30, 0), Vector2(1, 0), head, 1.0, buddy_box)
+	check(play.glance == Vector2(1, 0), "looks right at a pointer on the right")
+	play.update(STEP, head + Vector2(30, 0), Vector2(1, 0), head, -1.0, buddy_box)
+	check(play.glance == Vector2(-1, 0), "facing left, the art's eyes look the other way")
+	play.update(STEP, head + Vector2(2, 30), Vector2(0, 1), head, 1.0, buddy_box)
+	check(play.glance == Vector2(0, 1), "looks down at a pointer below")
+	play.update(STEP, head + Vector2(0, -30), Vector2(0, 1), head, 1.0, buddy_box)
+	check(play.glance == Vector2.ZERO, "never looks up (the brows are there)")
+	play.update(STEP, head + Vector2(PointerPlay.WATCH_RADIUS + 5.0, 0), Vector2(1, 0), head, 1.0, buddy_box)
+	check(play.glance == Vector2.ZERO, "doesn't see a pointer far away")
+	play.update(STEP, head + Vector2(30, 0), Vector2(1, 0), head, 1.0, buddy_box)
+	for i in int(PointerPlay.WATCH_FOR / 0.1) + 2:
+		play.update(0.1, head + Vector2(30, 0), Vector2.ZERO, head, 1.0, buddy_box)
+	check(play.glance == Vector2.ZERO, "loses interest in a pointer left alone")
+	# Rest it by the head and it's booped, once, till the pointer goes away and comes back.
+	play = PointerPlay.new()
+	var events := []
+	for i in 120:
+		events.append(play.update(STEP, head + Vector2(3, -2), Vector2.ZERO, head, 1.0, buddy_box))
+	check(events.count("boop") == 1, "one boop for a pointer resting by the head")
+	check(events.find("boop") >= int(PointerPlay.BOOP_HOLD / STEP) - 1, "only after it's held there a moment")
+	play.update(STEP, head + Vector2(40, 0), Vector2(37, 2), head, 1.0, buddy_box)
+	events.clear()
+	for i in 120:
+		events.append(play.update(STEP, head + Vector2(3, -2), Vector2.ZERO, head, 1.0, buddy_box))
+	check(events.count("boop") == 1, "booped again once it's come back")
+	# A drifting pointer isn't resting.
+	play = PointerPlay.new()
+	events.clear()
+	for i in 120:
+		var at := head + Vector2(-6.0 + (i % 6) * 2.0, 0)
+		events.append(play.update(STEP, at, Vector2(2, 0), head, 1.0, buddy_box))
+	check(not "boop" in events, "no boop while it's moving about")
+	# Wiggle it by your companion and it pounces, at the side the pointer's on.
+	var pet := Rect2(20, 30, 10, 10)
+	play = PointerPlay.new()
+	events.clear()
+	for i in 60:
+		events.append(play.update(STEP, Vector2(36, 34), Vector2(4 if i % 2 else -4, 0), head, 1.0, pet))
+	check(events.count("pounce") == 1, "a wiggle by the companion: one pounce (then a rest)")
+	check(play.pounce_side == 1.0, "at the pointer, on its right")
+	play = PointerPlay.new()
+	events.clear()
+	for i in 60:
+		events.append(play.update(STEP, Vector2(36, 34), Vector2(4, 0), head, 1.0, pet, true))
+	check(not "pounce" in events, "rubbing the ride is petting, not playing")
+	events.clear()
+	for i in 60:
+		events.append(play.update(STEP, Vector2(36, 34), Vector2(4, 0), head, 1.0, Rect2()))
+	check(not "pounce" in events, "nobody to pounce without a companion")
+	# Whizz it past the head and they duck; slowly past, or stopping on them, they don't.
+	play = PointerPlay.new()
+	check(play.update(STEP, head + Vector2(30, 0), Vector2(60, 0), head, 1.0, buddy_box) == "whoa", "ducks a pointer whizzing past")
+	check(play.update(STEP, head + Vector2(-30, 0), Vector2(-60, 0), head, 1.0, buddy_box) == "", "but not again straight away")
+	play = PointerPlay.new()
+	check(play.update(STEP, head + Vector2(30, 0), Vector2(5, 0), head, 1.0, buddy_box) == "", "not one going slowly")
+	check(play.update(STEP, head + Vector2(2, 0), Vector2(60, 0), head, 1.0, buddy_box) == "", "nor one coming to a stop on them")
+	# Stopping play puts the eyes back.
+	play.update(STEP, head + Vector2(30, 0), Vector2(1, 0), head, 1.0, buddy_box)
+	play.reset()
+	check(play.glance == Vector2.ZERO, "eyes front when play stops")
+	# The pounce moves start and end in the companion's own spot, the right way round.
+	for move in ["pounce", "pounce_back"]:
+		check(Companion.MOVE_TIME.has(move), "%s takes a while" % move)
+		check(Companion.shape(move, 0.0).nudge == 0.0 and absf(Companion.shape(move, 1.0).nudge) < 0.01, "%s ends where it began" % move)
+	check(Companion.shape("pounce", 0.62).nudge > 0.0 and Companion.shape("pounce_back", 0.62).nudge < 0.0, "pounces go the right way")
+	check(Companion.shape("pounce_back", 0.62).scale.x < 0.0, "and turns round to pounce back")
+	check(fresh().settings.pointer_play == true, "pointer play on to start with")
+
+
 func test_radio() -> void:
 	var songs = load("res://scripts/radio_songs.gd")
 	# Every scenery region has a station, and only one.
@@ -3339,4 +3473,101 @@ func test_out_of_the_way() -> void:
 	state._challenge_keys(500, state._now())
 	check(state.challenge.is_empty(), "back again, it goes on")
 	state.free()
+
+
+func test_breaks() -> void:
+	var breaks := Breaks.new()
+	check(breaks.tick(0.0, 60) == "", "nothing before any typing")
+	check(breaks.typed(10.0) == "", "typing starts a stretch")
+	# Typing every minute for an hour: one reminder, on the hour.
+	var said := []
+	var now := 10.0
+	while now < 10.0 + 3600.0 + 120.0:
+		now += 60.0
+		breaks.typed(now)
+		var event := breaks.tick(now, 60)
+		if event != "":
+			said.append([event, now])
+	check(said.size() == 1 and said[0][0] == "remind" and said[0][1] >= 3610.0 and said[0][1] < 3700.0,
+			"reminded once, after an hour: %s" % [said])
+	check(breaks.reminder_text(60) != "", "with words")
+	# Keep going and it reminds again after the snooze.
+	var again := 0
+	for i in 15:
+		now += 60.0
+		breaks.typed(now)
+		if breaks.tick(now, 60) == "remind":
+			again += 1
+	check(again == 1 and breaks.reminded == 2, "reminded again after %d minutes" % int(Breaks.SNOOZE / 60.0))
+	# Resting: no more reminders, and a welcome back.
+	check(breaks.tick(now + Breaks.REST_COUNTS + 1.0, 60) == "", "no reminders while resting")
+	check(breaks.typed(now + Breaks.REST_COUNTS + 5.0) == "back", "welcome back after the break")
+	check(breaks.reminded == 0, "a fresh stretch")
+	check(breaks.typed(now + Breaks.REST_COUNTS + 10.0) == "", "only once")
+	# A short pause doesn't count as a break.
+	var short := Breaks.new()
+	short.typed(0.0)
+	short.typed(Breaks.REST_COUNTS - 10.0)
+	check(short.stretch_start == 0.0, "a short pause is part of the stretch")
+	for minute in range(8, 30, 4):
+		short.typed(minute * 60.0)
+	check(short.tick(1800.0 - 1.0, 30) == "" and short.typed(1800.0 - 1.0) == "" and short.stretch_start == 0.0, "not yet")
+	check(short.tick(1800.0, 30) == "remind", "after half an hour, with a short pause in it")
+	# Nobody's told to come back from a break they took on their own.
+	var own := Breaks.new()
+	own.typed(0.0)
+	check(own.typed(Breaks.REST_COUNTS * 2.0) == "", "no welcome back without a reminder")
+	# Off.
+	var off := Breaks.new()
+	off.typed(0.0)
+	off.typed(7200.0 - 60.0)
+	for minute in 130:
+		off.typed(minute * 60.0)
+		check(off.tick(minute * 60.0, 0) == "", "never with reminders off")
+	# Focus sessions: no reminders meanwhile, then a break, then back.
+	var focus := Breaks.new()
+	focus.typed(0.0)
+	focus.start_focus(0.0, 25)
+	check(focus.focusing() and focus.menu_text(25) == "Stop the focus session", "focusing")
+	check(Breaks.clock(focus.left(0.5)) == "25:00" and Breaks.clock(focus.left(61.0)) == "23:59", "the countdown")
+	check(is_equal_approx(focus.progress(750.0), 0.5), "half way")
+	for minute in range(1, 25):
+		focus.typed(minute * 60.0)
+		check(focus.tick(minute * 60.0, 15) == "", "no reminders while focusing (minute %d)" % minute)
+	check(focus.tick(1500.0, 15) == "focus_done" and focus.on_break(), "then a break")
+	check(Breaks.break_length(1500.0) == 300.0 and Breaks.break_length(900.0) == Breaks.MIN_FOCUS_BREAK, "5 minutes after 25")
+	check(Breaks.clock(focus.left(1500.0)) == "5:00" and focus.menu_text(25) == "Skip the break", "the break's countdown")
+	check(focus.tick(1799.0, 15) == "" and focus.tick(1800.0, 15) == "break_over", "and it's over")
+	check(not focus.focusing() and not focus.on_break() and focus.menu_text(25) == "Start a 25-minute focus session", "done")
+	focus.start_focus(2000.0, 50)
+	focus.stop_focus()
+	check(not focus.focusing() and focus.tick(10000.0, 0) == "", "stopped")
+	# Words.
+	check(Breaks.minutes_text(45) == "45 minutes" and Breaks.minutes_text(60) == "an hour"
+			and Breaks.minutes_text(90) == "1 hour 30 minutes" and Breaks.minutes_text(120) == "2 hours", "how long")
+	for minutes in Breaks.BREAK_CHOICES:
+		if minutes > 0:
+			var text := Breaks.new()
+			text.reminded = 1
+			for i in 10:
+				var line := text.reminder_text(minutes)
+				check(line != "" and "%" not in line and not line.begins_with("an "), "a reminder: %s" % line)
+	# Settings: on to start with, an hour; and no challenges start while focusing.
+	_cleanup()
+	var state := fresh()
+	check(state.settings.break_every == 60 and state.settings.focus_minutes == 25, "the defaults")
+	check(state.settings.break_every in Breaks.BREAK_CHOICES and state.settings.focus_minutes in Breaks.FOCUS_CHOICES,
+			"the defaults are choices")
+	state.focusing = true
+	state._keys_to_challenge = 1
+	state._challenge_keys(5, 0.0)
+	check(state.challenge.is_empty(), "no typing challenge while focusing")
+	state.focus_session_done()
+	check(not state.focusing and state.stats.focus_sessions == 1, "a focus session counted")
+	state.save_game()
+	var loaded := fresh()
+	loaded.load_game()
+	check(loaded.stats.focus_sessions == 1, "and saved")
+	state.free()
+	loaded.free()
 	_cleanup()

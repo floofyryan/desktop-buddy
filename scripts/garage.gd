@@ -290,8 +290,8 @@ func _keep_clear_of_buddy() -> void:
 	# Where the buddy's window sits when it's down on the road (it may still
 	# be dropping onto it as the game starts).
 	var road := Rect2i(buddy._window.position, buddy._window.size)
-	if buddy.has_method("bounds"):
-		road.position.y = maxi(road.position.y, int(buddy.bounds().end.y))
+	if buddy.has_method("road_bounds"):
+		road.position.y = maxi(road.position.y, int(buddy.road_bounds().end.y))
 	var usable := DisplayServer.screen_get_usable_rect(current_screen)
 	var me := Rect2i(position, size)
 	if not me.intersects(road) or road.position.y < usable.position.y + usable.size.y / 2:
@@ -3612,7 +3612,7 @@ func _build_settings_tab(tab: VBoxContainer) -> void:
 	for group in SETTING_GROUPS:
 		_add_heading(list, group[0])
 		for entry in group[1]:
-			if entry[0] == "fullscreen_hide" and OS.get_name() != "Windows":
+			if entry[0] in WINDOWS_ONLY_SETTINGS and OS.get_name() != "Windows":
 				continue
 			if entry[0] != "autostart":
 				_setting_box(list, entry[0], entry[1])
@@ -3822,8 +3822,8 @@ func _refresh_updates() -> void:
 
 ## The on/off settings on the first Settings page, in groups: [heading,
 ## [[setting, what it does], ...]] ("autostart" says it in its own words,
-## and shows only where Desktop Buddy can start with the computer;
-## "fullscreen_hide" shows only on Windows, the one place it works).
+## and shows only where Desktop Buddy can start with the computer; those in
+## WINDOWS_ONLY_SETTINGS show only on Windows, the one place they work).
 const SETTING_GROUPS := [
 	["The trip", [
 		["paused", "Pause the trip (typing doesn't move you)"],
@@ -3852,12 +3852,14 @@ const SETTING_GROUPS := [
 		["chatty", "Chat now and then, and point things out (it still talks about stops and rewards)"],
 		["garage_at_start", "Open the Garage when Desktop Buddy starts"],
 		["fullscreen_hide", "Hide and go quiet while a game, film or slideshow is full screen (keys still count)"],
+		["window_ledges", "Land on top of other windows when dropped or thrown there, and ride along when they move"],
 		["autostart", ""],
 	]],
 ]
+const WINDOWS_ONLY_SETTINGS := ["fullscreen_hide", "window_ledges"]
 ## What "Put these back" resets: everything on the first Settings page.
 const SETTINGS_RESET := ["muted", "engine_sounds", "volume", "paused", "roadside", "challenges", "traffic", "weather",
-		"stop_card", "town_signs", "terrain_map", "chatty", "garage_at_start", "fullscreen_hide", "mishaps", "sky_show", "kites",
+		"stop_card", "town_signs", "terrain_map", "chatty", "garage_at_start", "fullscreen_hide", "window_ledges", "mishaps", "sky_show", "kites",
 		"beachcombing", "fireflies", "stands", "road_games"]
 
 

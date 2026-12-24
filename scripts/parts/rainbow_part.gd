@@ -50,14 +50,14 @@ func pot_showing() -> bool:
 func targets() -> Array:
 	if not pot_showing():
 		return []
-	return [{box = Rainbows.pot_box(buddy.floor_y()), click = find_pot}]
+	return [{box = Rainbows.pot_box(buddy.road_y()), click = find_pot}]
 
 
 func find_pot() -> void:
 	var cash := GameState.find_pot(kind, key)
 	if cash <= 0:
 		return
-	var at := Rainbows.pot_at(buddy.floor_y()) + Vector2(0, -5)
+	var at := Rainbows.pot_at(buddy.road_y()) + Vector2(0, -5)
 	for i in 24:
 		buddy._particles.append({pos = at, vel = Vector2(randf_range(-14, 14), randf_range(-28, -12)), age = 0.0,
 				life = randf_range(0.7, 1.2), color = Color("f2c838") if i % 3 else Color("fff3a0"), size = 0.75,
@@ -73,6 +73,6 @@ func find_pot() -> void:
 func draw_sky(layer: CanvasItem) -> void:
 	if kind == "" or alpha <= 0.0:
 		return
-	Rainbows.draw(layer, kind, buddy.floor_y(), alpha)
+	Rainbows.draw(layer, kind, buddy.road_y(), alpha)
 	if GameState.rainbow_key != key:
-		Rainbows.draw_pot(layer, Rainbows.pot_at(buddy.floor_y()), clampf(alpha * 1.5 - 0.5, 0.0, 1.0), buddy.anim_time)
+		Rainbows.draw_pot(layer, Rainbows.pot_at(buddy.road_y()), clampf(alpha * 1.5 - 0.5, 0.0, 1.0), buddy.anim_time)

@@ -10,6 +10,9 @@ when the game asks (Godot can't do that itself), and, once the game asks it
 to watch, tells the game whether another program is running full screen on
 the buddy's screen ("fullscreen 1" or "fullscreen 0": a yes or no, never
 which program), and hides or shows the buddy's window when the game says.
+Asked to ("watch_windows"), it also says where the top edges of other
+windows can be seen, for the buddy to land and sit on ("ledges", positions
+only: never a window's title or which program it is).
 
 The game starts this automatically. You can also run it yourself, e.g. at
 login, and it will keep counting while the game is closed and hand over the
@@ -311,6 +314,137 @@ def show_window(hwnd, show):
     ctypes.windll.user32.ShowWindow(ctypes.c_void_p(hwnd), 4 if show else 0)  # SW_SHOWNOACTIVATE / SW_HIDE
 
 
+# --- Other windows' top edges ----------------------------------------------------
+
+# Narrower than this (in screen pixels), a window's top edge is no place to stand.
+MIN_LEDGE = 48
+# Windows that are part of the desktop or pop up for a moment (menus, tooltips).
+_NOT_LEDGES = _SHELL_CLASSES | {"#32768", "tooltips_class32", "Windows.UI.Core.CoreWindow",
+                                "ForegroundStaging", "MultitaskingViewFrame", "XamlExplorerHostIslandWindow"}
+
+
+def visible_ledges(windows, min_width=MIN_LEDGE):
+    """The parts of windows' top edges that can be seen, to stand on.
+
+    `windows` is every window on the desktop, front to back, as (id, rect,
+    ledge) with rect (left, top, right, bottom); ledge says whether its top
+    edge is a place to stand (otherwise it only hides what's behind it).
+    Returns [(id, left, right, y)], one for each stretch of a top edge that
+    no window in front covers, at least `min_width` wide."""
+    ledges = []
+    in_front = []
+    for wid, rect, ledge in windows:
+        left, top, right, bottom = rect
+        if right <= left or bottom <= top:
+            continue
+        if ledge:
+            spans = [(left, right)]
+            for f_left, f_top, f_right, f_bottom in in_front:
+                if f_top <= top < f_bottom:
+                    spans = _cut(spans, f_left, f_right)
+            ledges.extend((wid, a, b, top) for a, b in spans if b - a >= min_width)
+        in_front.append(rect)
+    return ledges
+
+
+def _cut(spans, left, right):
+    """Spans [(a, b)] with the stretch from left to right taken out."""
+    kept = []
+    for a, b in spans:
+        if left >= b or right <= a:
+            kept.append((a, b))
+            continue
+        if a < left:
+            kept.append((a, left))
+        if right < b:
+            kept.append((right, b))
+    return kept
+
+
+def ledges_line(ledges):
+    """What to tell the game: "ledges" then id,left,right,y for each, with
+    the positions only (never a window's title or program)."""
+    return ("ledges " + " ".join("%d,%d,%d,%d" % ledge for ledge in ledges)).strip().encode() + b"\n"
+
+
+_dpi_aware = False
+
+
+def windows_on_desktop(game_hwnd):
+    """Every window on the desktop, front to back, for visible_ledges(), in
+    the game's screen coordinates (Godot puts 0,0 at the top-left corner of
+    all the screens together). Windows only (elsewhere, none)."""
+    global _dpi_aware
+    if sys.platform != "win32":
+        return []
+    import ctypes
+    from ctypes import wintypes
+
+    user32 = ctypes.windll.user32
+    if not _dpi_aware:
+        # Real pixels, as the game sees them, not ones scaled for an old program.
+        try:
+            user32.SetProcessDpiAwarenessContext(ctypes.c_void_p(-4))  # per monitor, v2
+        except (AttributeError, OSError):
+            pass
+        _dpi_aware = True
+    dwmapi = ctypes.windll.dwmapi
+    user32.IsWindowVisible.argtypes = user32.IsIconic.argtypes = [wintypes.HWND]
+    user32.GetWindowThreadProcessId.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.DWORD)]
+    user32.GetWindowRect.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.RECT)]
+    user32.GetClassNameW.argtypes = [wintypes.HWND, wintypes.LPWSTR, ctypes.c_int]
+    get_style = getattr(user32, "GetWindowLongPtrW", user32.GetWindowLongW)
+    get_style.restype = ctypes.c_ssize_t
+    get_style.argtypes = [wintypes.HWND, ctypes.c_int]
+    dwmapi.DwmGetWindowAttribute.argtypes = [wintypes.HWND, wintypes.DWORD, ctypes.c_void_p, wintypes.DWORD]
+    GWL_STYLE, GWL_EXSTYLE = -16, -20
+    WS_CAPTION, WS_THICKFRAME, WS_EX_TOOLWINDOW, WS_EX_TRANSPARENT = 0x00C00000, 0x00040000, 0x00000080, 0x00000020
+    DWMWA_EXTENDED_FRAME_BOUNDS, DWMWA_CLOAKED = 9, 14
+    SM_XVIRTUALSCREEN, SM_YVIRTUALSCREEN = 76, 77
+    origin_x = user32.GetSystemMetrics(SM_XVIRTUALSCREEN)
+    origin_y = user32.GetSystemMetrics(SM_YVIRTUALSCREEN)
+
+    game = wintypes.HWND(game_hwnd)
+    game_pid = wintypes.DWORD()
+    user32.GetWindowThreadProcessId(game, ctypes.byref(game_pid))
+    found = []
+
+    @ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+    def each(hwnd, _):
+        if not user32.IsWindowVisible(hwnd) or user32.IsIconic(hwnd):
+            return True
+        cloaked = wintypes.DWORD()  # on another virtual desktop, or a hidden app
+        if dwmapi.DwmGetWindowAttribute(hwnd, DWMWA_CLOAKED, ctypes.byref(cloaked), ctypes.sizeof(cloaked)) == 0 \
+                and cloaked.value:
+            return True
+        ex_style = get_style(hwnd, GWL_EXSTYLE)
+        if ex_style & WS_EX_TRANSPARENT:
+            return True  # see-through to the mouse: an overlay, not a window to see
+        pid = wintypes.DWORD()
+        user32.GetWindowThreadProcessId(hwnd, ctypes.byref(pid))
+        if pid.value == game_pid.value and hwnd == game.value:
+            return True  # the buddy itself
+        name = ctypes.create_unicode_buffer(64)
+        user32.GetClassNameW(hwnd, name, 64)
+        if name.value in ("Progman", "WorkerW"):
+            return True  # the desktop behind everything
+        # The edges you see, without the invisible borders for resizing.
+        rect = wintypes.RECT()
+        if dwmapi.DwmGetWindowAttribute(hwnd, DWMWA_EXTENDED_FRAME_BOUNDS, ctypes.byref(rect),
+                                        ctypes.sizeof(rect)) != 0 and not user32.GetWindowRect(hwnd, ctypes.byref(rect)):
+            return True
+        # Only other programs' ordinary windows, with a frame, to stand on:
+        # not the game's own (the Garage), menus, tooltips or the taskbar.
+        ledge = (pid.value != game_pid.value and not ex_style & WS_EX_TOOLWINDOW
+                 and get_style(hwnd, GWL_STYLE) & (WS_CAPTION | WS_THICKFRAME) != 0 and name.value not in _NOT_LEDGES)
+        found.append((int(hwnd), (rect.left - origin_x, rect.top - origin_y, rect.right - origin_x,
+                                  rect.bottom - origin_y), ledge))
+        return True
+
+    user32.EnumWindows(each, 0)  # front to back
+    return found
+
+
 class Session:
     """What the game has asked of us over one connection."""
 
@@ -318,6 +452,8 @@ class Session:
         self.watch_hwnd = None  # set by "watch_fullscreen": tell the game about full-screen programs
         self.hidden_hwnd = None  # a window we hid, to show again if the game goes away
         self.watch = FullscreenWatch()
+        self.windows_hwnd = None  # set by "watch_windows": tell the game where other windows' top edges are
+        self._ledges_sent = None
 
     def command(self, line):
         parts = line.split()
@@ -328,6 +464,10 @@ class Session:
                 hide_from_taskbar(int(parts[1]))
             elif parts[0] == "watch_fullscreen":
                 self.watch_hwnd = int(parts[1])
+            elif parts[0] == "watch_windows":
+                # 0 stops (the setting was turned off).
+                self.windows_hwnd = int(parts[1]) or None
+                self._ledges_sent = None
             elif parts[0] == "hide_window":
                 self.hidden_hwnd = int(parts[1])
                 show_window(self.hidden_hwnd, False)
@@ -343,6 +483,13 @@ class Session:
             return b""
         changed = self.watch.update(reading)
         return b"" if changed is None else b"fullscreen %d\n" % changed
+
+    def windows_news(self, ledges):
+        """The line to send the game if the ledges (visible_ledges()) changed, else b""."""
+        if self.windows_hwnd is None or ledges == self._ledges_sent:
+            return b""
+        self._ledges_sent = ledges
+        return ledges_line(ledges)
 
     def end(self):
         """The game went away: never leave its window hidden."""
@@ -389,19 +536,28 @@ def main():
                 print("Connected to Desktop Buddy.", flush=True)
                 pending = b""
                 session = Session()
-                ticks = 0
+                next_fullscreen_check = 0.0
                 try:
                     while True:
-                        time.sleep(0.25)
+                        # Ten times a second while the buddy may be standing on a
+                        # window, so it keeps up when you move the window.
+                        time.sleep(0.1 if session.windows_hwnd is not None else 0.25)
                         pending = _handle_commands(sock, pending, session)
                         news = b""
-                        ticks += 1
-                        if session.watch_hwnd is not None and ticks % 2 == 0:  # twice a second
+                        now = time.monotonic()
+                        if session.watch_hwnd is not None and now >= next_fullscreen_check:  # twice a second
+                            next_fullscreen_check = now + 0.5
                             try:
                                 reading = fullscreen_app_over(session.watch_hwnd)
                             except OSError:
                                 reading = False
                             news = session.fullscreen_news(reading)
+                        if session.windows_hwnd is not None:
+                            try:
+                                ledges = visible_ledges(windows_on_desktop(session.windows_hwnd))
+                            except OSError:
+                                ledges = []
+                            news += session.windows_news(ledges)
                         n = _take()
                         try:
                             # Send even when 0 so a closed game is noticed quickly.

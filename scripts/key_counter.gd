@@ -11,11 +11,15 @@ extends Node
 ## is running full screen on the buddy's screen ("fullscreen 1" / "fullscreen
 ## 0", only a yes or no), so the buddy can get out of the way. It hides and
 ## shows the buddy's window for us too: Godot can't hide its main window.
+## Asked to (watch_windows), it also says where other windows' top edges can
+## be seen ("ledges", positions only), for the buddy to land and sit on.
 
 signal keys_typed(count: int)
 signal connection_changed(connected: bool)
 ## Another program went full screen on the buddy's screen, or stopped.
 signal fullscreen_changed(on: bool)
+## Where other windows' top edges can be seen changed (see `ledges`).
+signal ledges_changed()
 
 const PORT := 47811
 const HELPER_SCRIPT := "key_counter.py"
@@ -28,6 +32,11 @@ var connected := false
 ## Whether another program is running full screen on the buddy's screen
 ## (as the helper last said; false while it isn't connected).
 var other_app_fullscreen := false
+## The stretches of other windows' top edges that can be seen, as the helper
+## last said: [{id, left, right, y}] in screen pixels (Godot's, the same as
+## the buddy window's position). Empty unless watching (Windows only).
+var ledges: Array = []
+var _watching_windows := false
 
 var _server := TCPServer.new()
 var _peer: StreamPeerTCP
@@ -64,6 +73,7 @@ func _process(_delta: float) -> void:
 		_peer = null
 		_set_connected(false)
 		_set_fullscreen(false)
+		_set_ledges([])
 		return
 
 	_set_connected(true)
@@ -75,20 +85,65 @@ func _process(_delta: float) -> void:
 		var heard := read_lines(lines.slice(0, lines.size() - 1))
 		if heard.fullscreen != null:
 			_set_fullscreen(heard.fullscreen)
+		if heard.ledges != null:
+			_set_ledges(heard.ledges)
 		if heard.keys > 0:
 			keys_typed.emit(heard.keys)
 
 
 ## What whole lines from the helper say: {keys (how many were typed),
-## fullscreen (true or false if it said, otherwise null)}.
+## fullscreen (true or false if it said, otherwise null), ledges (the
+## latest [{id, left, right, y}] if it said, otherwise null)}.
 static func read_lines(lines: Array) -> Dictionary:
-	var heard := {keys = 0, fullscreen = null}
+	var heard := {keys = 0, fullscreen = null, ledges = null}
 	for line: String in lines:
 		if line.begins_with("fullscreen "):
 			heard.fullscreen = line.get_slice(" ", 1) == "1"
+		elif line == "ledges" or line.begins_with("ledges "):
+			heard.ledges = read_ledges(line)
 		elif line.is_valid_int():
 			heard.keys += maxi(line.to_int(), 0)
 	return heard
+
+
+## A "ledges id,left,right,y ..." line as [{id, left, right, y}], leaving
+## out anything that doesn't read right.
+static func read_ledges(line: String) -> Array:
+	var found := []
+	for entry in line.split(" ", false).slice(1):
+		var parts := entry.split(",")
+		if parts.size() != 4 or not Array(parts).all(func(part: String): return part.is_valid_int()):
+			continue
+		var ledge := {id = parts[0].to_int(), left = parts[1].to_float(), right = parts[2].to_float(),
+				y = parts[3].to_float()}
+		if ledge.right > ledge.left:
+			found.append(ledge)
+	return found
+
+
+func _set_ledges(value: Array) -> void:
+	if value == ledges:
+		return
+	ledges = value
+	ledges_changed.emit()
+
+
+## Starts or stops hearing where other windows' top edges are (`ledges`).
+## Only on Windows, through the helper.
+func watch_windows(on: bool) -> void:
+	if on == _watching_windows:
+		return
+	_watching_windows = on
+	_send_watch_windows()
+	if not on:
+		_set_ledges([])
+
+
+func _send_watch_windows() -> void:
+	if _peer == null or OS.get_name() != "Windows":
+		return
+	send_command("watch_windows %d" % (DisplayServer.window_get_native_handle(DisplayServer.WINDOW_HANDLE)
+			if _watching_windows else 0))
 
 
 func _set_fullscreen(value: bool) -> void:
@@ -163,6 +218,8 @@ func _set_connected(value: bool) -> void:
 		var hwnd := DisplayServer.window_get_native_handle(DisplayServer.WINDOW_HANDLE)
 		send_command("hide_from_taskbar %d" % hwnd)
 		send_command("watch_fullscreen %d" % hwnd)
+		if _watching_windows:
+			_send_watch_windows()
 
 
 func send_command(command: String) -> void:

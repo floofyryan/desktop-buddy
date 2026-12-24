@@ -111,5 +111,79 @@ class SessionCommands(unittest.TestCase):
         self.assertIsInstance(key_counter.fullscreen_app_over(1234), bool)
 
 
+class Ledges(unittest.TestCase):
+    def test_a_lone_window(self):
+        self.assertEqual(key_counter.visible_ledges([(1, (100, 200, 900, 700), True)]), [(1, 100, 900, 200)])
+
+    def test_a_window_in_front_hides_part_of_the_edge(self):
+        windows = [(2, (300, 100, 500, 400), True), (1, (100, 200, 900, 700), True)]
+        self.assertEqual(key_counter.visible_ledges(windows),
+                         [(2, 300, 500, 100), (1, 100, 300, 200), (1, 500, 900, 200)])
+
+    def test_behind_and_lower_down_is_still_seen(self):
+        # The window in front starts below the other's top edge: no cover.
+        windows = [(2, (300, 250, 500, 400), True), (1, (100, 200, 900, 700), True)]
+        self.assertEqual(key_counter.visible_ledges(windows), [(2, 300, 500, 250), (1, 100, 900, 200)])
+
+    def test_covered_completely(self):
+        windows = [(2, (0, 0, 1920, 1040), True), (1, (100, 200, 900, 700), True)]
+        self.assertEqual(key_counter.visible_ledges(windows), [(2, 0, 1920, 0)])
+
+    def test_not_ledges_still_hide_what_is_behind(self):
+        # The taskbar, a menu or the game's own Garage isn't stood on, but
+        # it does hide the windows behind it.
+        windows = [(9, (0, 0, 400, 1080), False), (1, (100, 200, 900, 700), True)]
+        self.assertEqual(key_counter.visible_ledges(windows), [(1, 400, 900, 200)])
+
+    def test_slivers_are_left_out(self):
+        windows = [(2, (120, 100, 880, 400), True), (1, (100, 200, 900, 700), True)]
+        self.assertEqual(key_counter.visible_ledges(windows, min_width=48), [(2, 120, 880, 100)])
+
+    def test_empty_windows_are_skipped(self):
+        self.assertEqual(key_counter.visible_ledges([(3, (10, 10, 10, 500), True), (4, (5, 5, 50, 5), True)]), [])
+
+    def test_line(self):
+        self.assertEqual(key_counter.ledges_line([(1, 100, 300, 200), (7, -50, 20, 0)]),
+                         b"ledges 1,100,300,200 7,-50,20,0\n")
+        self.assertEqual(key_counter.ledges_line([]), b"ledges\n")
+
+    def test_looking(self):
+        if key_counter.sys.platform != "win32":
+            self.assertEqual(key_counter.windows_on_desktop(1234), [], "only Windows is watched")
+            return
+        # On Windows (the CI runner) it looks at the real windows.
+        for wid, rect, ledge in key_counter.windows_on_desktop(1234):
+            self.assertIsInstance(wid, int)
+            self.assertEqual(len(rect), 4)
+            self.assertIsInstance(ledge, bool)
+        key_counter.visible_ledges(key_counter.windows_on_desktop(1234))
+
+
+class SessionWindows(unittest.TestCase):
+    def test_nothing_sent_until_asked(self):
+        session = key_counter.Session()
+        self.assertEqual(session.windows_news([(1, 0, 100, 50)]), b"")
+
+    def test_told_when_they_change(self):
+        session = key_counter.Session()
+        session.command("watch_windows 1234")
+        first = [(1, 0, 100, 50)]
+        self.assertEqual(session.windows_news(first), b"ledges 1,0,100,50\n")
+        self.assertEqual(session.windows_news(list(first)), b"", "the same again isn't sent")
+        self.assertEqual(session.windows_news([(1, 10, 110, 60)]), b"ledges 1,10,110,60\n", "a window moved")
+        self.assertEqual(session.windows_news([]), b"ledges\n", "and closed")
+
+    def test_stop_and_start_again(self):
+        session = key_counter.Session()
+        session.command("watch_windows 1234")
+        session.windows_news([(1, 0, 100, 50)])
+        session.command("watch_windows 0")
+        self.assertIsNone(session.windows_hwnd)
+        self.assertEqual(session.windows_news([(1, 0, 100, 50)]), b"")
+        session.command("watch_windows 1234")
+        self.assertEqual(session.windows_news([(1, 0, 100, 50)]), b"ledges 1,0,100,50\n",
+                         "told again after starting over")
+
+
 if __name__ == "__main__":
     unittest.main()

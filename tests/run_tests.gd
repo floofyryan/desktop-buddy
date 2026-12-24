@@ -25,7 +25,7 @@ func _initialize() -> void:
 		"test_choose_next_trip", "test_long_jump_over_trips", "test_migrate_old_save", "test_remap_after_miles_change", "test_save_round_trip",
 		"test_backup_recovery", "test_rewards_from_earlier_stops", "test_daily_goal_once_a_day",
 		"test_roadside_event", "test_every_trip_is_sound", "test_weather", "test_holidays", "test_year_review",
-		"test_see_the_usa_needs_every_trip", "test_garage_filter", "test_travel_map", "test_states", "test_passport", "test_camp", "test_road_signs", "test_stop_card", "test_change_trip", "test_journal", "test_key_calendar", "test_roads_and_towns", "test_town_signs", "test_award_order", "test_souvenirs", "test_terrain", "test_catalog_unique", "test_held_extras", "test_trip_runs", "test_export_import", "test_export_import_photos", "test_versions", "test_typing_speed", "test_palette", "test_own_trip", "test_backwards", "test_award_badges", "test_card_maps", "test_garage_room", "test_saved_postcard", "test_trip_page", "test_settings_checkup", "test_autostart_files", "test_volume_setting", "test_buddy_size", "test_photos", "test_scrapbook", "test_weekly", "test_decor", "test_odometer", "test_companions", "test_radio", "test_fishing", "test_night_sky", "test_names", "test_gift_shop", "test_plates", "test_mishaps", "test_birthday", "test_letters", "test_wildlife", "test_bingo", "test_hitchhikers", "test_banner_planes", "test_i_spy", "test_state_quiz", "test_yard_sales", "test_car_wash", "test_drive_in", "test_clouds", "test_rainbows", "test_marshmallows", "test_firefly_jar", "test_kites", "test_seashells", "test_collection_sections", "test_little_things_settings", "test_every_item_obtainable", "test_buddy_look", "test_pointer_play", "test_breaks", "test_languages",
+		"test_see_the_usa_needs_every_trip", "test_garage_filter", "test_travel_map", "test_states", "test_passport", "test_camp", "test_road_signs", "test_stop_card", "test_change_trip", "test_journal", "test_key_calendar", "test_roads_and_towns", "test_town_signs", "test_award_order", "test_souvenirs", "test_terrain", "test_catalog_unique", "test_held_extras", "test_trip_runs", "test_export_import", "test_export_import_photos", "test_versions", "test_typing_speed", "test_palette", "test_own_trip", "test_backwards", "test_award_badges", "test_card_maps", "test_garage_room", "test_saved_postcard", "test_trip_page", "test_settings_checkup", "test_autostart_files", "test_volume_setting", "test_buddy_size", "test_photos", "test_scrapbook", "test_weekly", "test_decor", "test_odometer", "test_companions", "test_radio", "test_fishing", "test_night_sky", "test_names", "test_gift_shop", "test_plates", "test_mishaps", "test_birthday", "test_letters", "test_wildlife", "test_bingo", "test_hitchhikers", "test_banner_planes", "test_i_spy", "test_state_quiz", "test_yard_sales", "test_car_wash", "test_drive_in", "test_clouds", "test_rainbows", "test_marshmallows", "test_firefly_jar", "test_kites", "test_seashells", "test_collection_sections", "test_little_things_settings", "test_every_item_obtainable", "test_buddy_look", "test_pointer_play", "test_breaks", "test_out_of_the_way", "test_languages",
 	]:
 		_test = test
 		var started := Time.get_ticks_msec()
@@ -3429,6 +3429,50 @@ func test_names() -> void:
 	check(state.pet_called(dog) == "Road Dog", "clearing a name goes back to the kind")
 	state.free()
 	loaded.free()
+
+
+func test_out_of_the_way() -> void:
+	_cleanup()
+	# What the key counter says: key counts, and (only when asked) a yes or
+	# no on whether a full-screen program is in front.
+	var counter: GDScript = load("res://scripts/key_counter.gd")
+	var heard: Dictionary = counter.read_lines(["3", "fullscreen 1", "4"])
+	check(heard.keys == 7 and heard.fullscreen == true, "keys and a full-screen program: %s" % [heard])
+	heard = counter.read_lines(["fullscreen 1", "0", "fullscreen 0"])
+	check(heard.keys == 0 and heard.fullscreen == false, "the last word on it counts: %s" % [heard])
+	heard = counter.read_lines(["12", "0"])
+	check(heard.keys == 12 and heard.fullscreen == null, "just keys, as before: %s" % [heard])
+	heard = counter.read_lines(["", "nonsense", "-5", "2"])
+	check(heard.keys == 2, "odd lines count no keys: %s" % [heard])
+	var state := fresh()
+	check(state.settings.fullscreen_hide == true, "on to start with")
+	check(not state.quiet(), "not quiet to start with")
+	state.out_of_the_way = true
+	check(state.quiet(), "out of the way, it's quiet")
+	state.out_of_the_way = false
+	state.settings.muted = true
+	check(state.quiet(), "and muted, of course")
+	state.settings.muted = false
+	# Keys still count while it's out of the way.
+	var feet_before: int = state.feet
+	state.out_of_the_way = true
+	state.add_keys(100)
+	check(state.feet > feet_before and state.history.get(state.today(), 0) == 100, "keys still move you along")
+	# No typing challenge starts, and one that's on waits for you.
+	state._keys_to_challenge = 1
+	state._challenge_keys(5, 0.0)
+	check(state.challenge.is_empty(), "no challenge starts while it's out of the way")
+	state.start_challenge("hill", state._now())
+	var ends: float = state.challenge.ends
+	state._autosave_timer = 0.0
+	state._process(5.0)
+	check(not state.challenge.is_empty() and is_equal_approx(state.challenge.ends, ends + 5.0), "its clock waits")
+	state._challenge_keys(500, state._now())
+	check(not state.challenge.is_empty() and state.challenge.done == 0, "and the keys you type elsewhere don't win it")
+	state.out_of_the_way = false
+	state._challenge_keys(500, state._now())
+	check(state.challenge.is_empty(), "back again, it goes on")
+	state.free()
 
 
 func test_breaks() -> void:

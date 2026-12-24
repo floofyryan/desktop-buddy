@@ -172,7 +172,7 @@ var decor := Decor.DEFAULT.duplicate(true)
 var engine_level := 0
 var history := {}  # "YYYY-MM-DD" -> keys typed that day
 var achievements := {}  # achievement id -> true
-var stats := {throws = 0, max_combo = 0, pets = 0, roadside = 0, challenges = 0, wishes = 0, bingos = 0, blackouts = 0, packages = 0, ispy = 0, quiz_right = 0, quiz_streak = 0, quiz_best = 0, washes = 0, filthy = 0, rainbows = 0, doubles = 0, moonbows = 0, marshmallows = 0, smores = 0, burnt = 0, roast_streak = 0, roast_best = 0, fireflies = 0, jars = 0, strays = 0, kite_tricks = 0, shells = 0}
+var stats := {throws = 0, max_combo = 0, pets = 0, roadside = 0, challenges = 0, wishes = 0, bingos = 0, blackouts = 0, packages = 0, ispy = 0, quiz_right = 0, quiz_streak = 0, quiz_best = 0, washes = 0, filthy = 0, rainbows = 0, doubles = 0, moonbows = 0, marshmallows = 0, smores = 0, burnt = 0, roast_streak = 0, roast_best = 0, fireflies = 0, jars = 0, strays = 0, kite_tricks = 0, shells = 0, focus_sessions = 0}
 ## ui_scale 0 means "match the screen" (see UiTheme.ui_scale). buddy_scale is
 ## how big the buddy is: screen pixels per art pixel (Buddy.SCALE), one of
 ## BUDDY_SCALES, or 0 to match the screen (see Buddy.wanted_scale). The art
@@ -184,7 +184,8 @@ const _DEFAULT_SETTINGS := {muted = false, paused = false, autostart = false, da
 		chatty = true, roadside = true, challenges = true, traffic = true, weather = true, stop_card = true, town_signs = true, terrain_map = false,
 		ui_scale = 0.0, volume = 1.0, check_updates = true, high_contrast = false, colour_blind = false, tour_done = false,
 		radio = "", garage_at_start = true, mishaps = true, buddy_scale = 0.0,
-		sky_show = true, kites = true, beachcombing = true, fireflies = true, stands = true, road_games = true}
+		sky_show = true, kites = true, beachcombing = true, fireflies = true, stands = true, road_games = true,
+		break_every = 60, focus_minutes = 25}
 var last_bonus_day := ""
 ## Postcards from the big stops: stop id -> the day it was collected ("" if unknown).
 var postcards := {}
@@ -262,6 +263,8 @@ var gifts := {}
 const WELCOME_CASH := 150
 ## The typing challenge on now (Challenges): {id, ends, done, last_key}, or empty.
 var challenge := {}
+## A focus session is on (see Breaks): no typing challenges start meanwhile.
+var focusing := false
 ## Whether the challenge that ended last was a practice run (start_practice).
 var last_practice := false
 var _challenges_on := {}  # day -> how many have started
@@ -967,7 +970,7 @@ func _challenge_keys(count: int, now: float) -> void:
 		_keys_to_challenge -= count
 		if _keys_to_challenge <= 0:
 			_keys_to_challenge = randi_range(Challenges.GAP.x, Challenges.GAP.y)
-			if settings.challenges and _challenges_on.get(today(), 0) < Challenges.PER_DAY:
+			if settings.challenges and not focusing and _challenges_on.get(today(), 0) < Challenges.PER_DAY:
 				start_challenge(Challenges.pick(), now)
 		return
 	update_challenge(now)
@@ -2423,6 +2426,13 @@ func default_settings(keys: Array = []) -> Dictionary:
 	for key in keys:
 		some[key] = fresh[key]
 	return some
+
+
+## A focus session (see Breaks) ran its course.
+func focus_session_done() -> void:
+	focusing = false
+	stats.focus_sessions += 1
+	_dirty = true
 
 
 func set_setting(key: String, value) -> void:

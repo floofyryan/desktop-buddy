@@ -25,7 +25,7 @@ func _initialize() -> void:
 		"test_choose_next_trip", "test_long_jump_over_trips", "test_migrate_old_save", "test_remap_after_miles_change", "test_save_round_trip",
 		"test_backup_recovery", "test_rewards_from_earlier_stops", "test_daily_goal_once_a_day",
 		"test_roadside_event", "test_every_trip_is_sound", "test_weather", "test_holidays", "test_year_review",
-		"test_see_the_usa_needs_every_trip", "test_garage_filter", "test_travel_map", "test_states", "test_passport", "test_camp", "test_road_signs", "test_stop_card", "test_change_trip", "test_journal", "test_key_calendar", "test_roads_and_towns", "test_town_signs", "test_award_order", "test_souvenirs", "test_terrain", "test_catalog_unique", "test_held_extras", "test_trip_runs", "test_export_import", "test_versions", "test_typing_speed", "test_palette", "test_own_trip", "test_backwards", "test_award_badges", "test_card_maps", "test_garage_room", "test_saved_postcard", "test_trip_page", "test_settings_checkup", "test_autostart_files", "test_volume_setting", "test_buddy_size", "test_photos", "test_scrapbook", "test_weekly", "test_decor", "test_odometer", "test_companions", "test_radio", "test_fishing", "test_night_sky", "test_names", "test_gift_shop", "test_plates", "test_mishaps", "test_birthday", "test_letters", "test_wildlife", "test_bingo", "test_hitchhikers", "test_banner_planes", "test_i_spy", "test_state_quiz", "test_yard_sales", "test_car_wash", "test_drive_in", "test_clouds", "test_rainbows", "test_marshmallows", "test_firefly_jar", "test_kites", "test_seashells", "test_collection_sections", "test_little_things_settings", "test_every_item_obtainable", "test_buddy_look",
+		"test_see_the_usa_needs_every_trip", "test_garage_filter", "test_travel_map", "test_states", "test_passport", "test_camp", "test_road_signs", "test_stop_card", "test_change_trip", "test_journal", "test_key_calendar", "test_roads_and_towns", "test_town_signs", "test_award_order", "test_souvenirs", "test_terrain", "test_catalog_unique", "test_held_extras", "test_trip_runs", "test_export_import", "test_versions", "test_typing_speed", "test_palette", "test_own_trip", "test_backwards", "test_award_badges", "test_card_maps", "test_garage_room", "test_saved_postcard", "test_trip_page", "test_settings_checkup", "test_autostart_files", "test_volume_setting", "test_buddy_size", "test_photos", "test_scrapbook", "test_weekly", "test_decor", "test_odometer", "test_companions", "test_radio", "test_fishing", "test_night_sky", "test_names", "test_gift_shop", "test_plates", "test_mishaps", "test_birthday", "test_letters", "test_wildlife", "test_bingo", "test_hitchhikers", "test_banner_planes", "test_i_spy", "test_state_quiz", "test_yard_sales", "test_car_wash", "test_drive_in", "test_clouds", "test_rainbows", "test_marshmallows", "test_firefly_jar", "test_kites", "test_seashells", "test_collection_sections", "test_little_things_settings", "test_every_item_obtainable", "test_buddy_look", "test_breaks",
 	]:
 		_test = test
 		var started := Time.get_ticks_msec()
@@ -3295,3 +3295,101 @@ func test_names() -> void:
 	check(state.pet_called(dog) == "Road Dog", "clearing a name goes back to the kind")
 	state.free()
 	loaded.free()
+
+
+func test_breaks() -> void:
+	var breaks := Breaks.new()
+	check(breaks.tick(0.0, 60) == "", "nothing before any typing")
+	check(breaks.typed(10.0) == "", "typing starts a stretch")
+	# Typing every minute for an hour: one reminder, on the hour.
+	var said := []
+	var now := 10.0
+	while now < 10.0 + 3600.0 + 120.0:
+		now += 60.0
+		breaks.typed(now)
+		var event := breaks.tick(now, 60)
+		if event != "":
+			said.append([event, now])
+	check(said.size() == 1 and said[0][0] == "remind" and said[0][1] >= 3610.0 and said[0][1] < 3700.0,
+			"reminded once, after an hour: %s" % [said])
+	check(breaks.reminder_text(60) != "", "with words")
+	# Keep going and it reminds again after the snooze.
+	var again := 0
+	for i in 15:
+		now += 60.0
+		breaks.typed(now)
+		if breaks.tick(now, 60) == "remind":
+			again += 1
+	check(again == 1 and breaks.reminded == 2, "reminded again after %d minutes" % int(Breaks.SNOOZE / 60.0))
+	# Resting: no more reminders, and a welcome back.
+	check(breaks.tick(now + Breaks.REST_COUNTS + 1.0, 60) == "", "no reminders while resting")
+	check(breaks.typed(now + Breaks.REST_COUNTS + 5.0) == "back", "welcome back after the break")
+	check(breaks.reminded == 0, "a fresh stretch")
+	check(breaks.typed(now + Breaks.REST_COUNTS + 10.0) == "", "only once")
+	# A short pause doesn't count as a break.
+	var short := Breaks.new()
+	short.typed(0.0)
+	short.typed(Breaks.REST_COUNTS - 10.0)
+	check(short.stretch_start == 0.0, "a short pause is part of the stretch")
+	for minute in range(8, 30, 4):
+		short.typed(minute * 60.0)
+	check(short.tick(1800.0 - 1.0, 30) == "" and short.typed(1800.0 - 1.0) == "" and short.stretch_start == 0.0, "not yet")
+	check(short.tick(1800.0, 30) == "remind", "after half an hour, with a short pause in it")
+	# Nobody's told to come back from a break they took on their own.
+	var own := Breaks.new()
+	own.typed(0.0)
+	check(own.typed(Breaks.REST_COUNTS * 2.0) == "", "no welcome back without a reminder")
+	# Off.
+	var off := Breaks.new()
+	off.typed(0.0)
+	off.typed(7200.0 - 60.0)
+	for minute in 130:
+		off.typed(minute * 60.0)
+		check(off.tick(minute * 60.0, 0) == "", "never with reminders off")
+	# Focus sessions: no reminders meanwhile, then a break, then back.
+	var focus := Breaks.new()
+	focus.typed(0.0)
+	focus.start_focus(0.0, 25)
+	check(focus.focusing() and focus.menu_text(25) == "Stop the focus session", "focusing")
+	check(Breaks.clock(focus.left(0.5)) == "25:00" and Breaks.clock(focus.left(61.0)) == "23:59", "the countdown")
+	check(is_equal_approx(focus.progress(750.0), 0.5), "half way")
+	for minute in range(1, 25):
+		focus.typed(minute * 60.0)
+		check(focus.tick(minute * 60.0, 15) == "", "no reminders while focusing (minute %d)" % minute)
+	check(focus.tick(1500.0, 15) == "focus_done" and focus.on_break(), "then a break")
+	check(Breaks.break_length(1500.0) == 300.0 and Breaks.break_length(900.0) == Breaks.MIN_FOCUS_BREAK, "5 minutes after 25")
+	check(Breaks.clock(focus.left(1500.0)) == "5:00" and focus.menu_text(25) == "Skip the break", "the break's countdown")
+	check(focus.tick(1799.0, 15) == "" and focus.tick(1800.0, 15) == "break_over", "and it's over")
+	check(not focus.focusing() and not focus.on_break() and focus.menu_text(25) == "Start a 25-minute focus session", "done")
+	focus.start_focus(2000.0, 50)
+	focus.stop_focus()
+	check(not focus.focusing() and focus.tick(10000.0, 0) == "", "stopped")
+	# Words.
+	check(Breaks.minutes_text(45) == "45 minutes" and Breaks.minutes_text(60) == "an hour"
+			and Breaks.minutes_text(90) == "1 hour 30 minutes" and Breaks.minutes_text(120) == "2 hours", "how long")
+	for minutes in Breaks.BREAK_CHOICES:
+		if minutes > 0:
+			var text := Breaks.new()
+			text.reminded = 1
+			for i in 10:
+				var line := text.reminder_text(minutes)
+				check(line != "" and "%" not in line and not line.begins_with("an "), "a reminder: %s" % line)
+	# Settings: on to start with, an hour; and no challenges start while focusing.
+	_cleanup()
+	var state := fresh()
+	check(state.settings.break_every == 60 and state.settings.focus_minutes == 25, "the defaults")
+	check(state.settings.break_every in Breaks.BREAK_CHOICES and state.settings.focus_minutes in Breaks.FOCUS_CHOICES,
+			"the defaults are choices")
+	state.focusing = true
+	state._keys_to_challenge = 1
+	state._challenge_keys(5, 0.0)
+	check(state.challenge.is_empty(), "no typing challenge while focusing")
+	state.focus_session_done()
+	check(not state.focusing and state.stats.focus_sessions == 1, "a focus session counted")
+	state.save_game()
+	var loaded := fresh()
+	loaded.load_game()
+	check(loaded.stats.focus_sessions == 1, "and saved")
+	state.free()
+	loaded.free()
+	_cleanup()

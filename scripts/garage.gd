@@ -162,6 +162,8 @@ var _goal_picker: OptionButton
 var _setting_boxes := {}
 var _size_picker: OptionButton
 var _buddy_size_picker: OptionButton
+var _break_picker: OptionButton
+var _focus_picker: OptionButton
 var _save_note: Label
 var _update_label: Label
 var _update_get: Button
@@ -3402,7 +3404,7 @@ func _build_stats_tab(tab: VBoxContainer) -> void:
 	tiles.add_theme_constant_override("v_separation", 8)
 	list.add_child(tiles)
 	for key in ["Keys today", "Best day", "Streak", "All-time keys", "Typing speed today", "Typing speed this week", "Fastest minute", "Feet per key", "Feet travelled", "Miles travelled", "Trips completed", "Top speed",
-			"Throws", "Roadside stops", "Challenges won", "Items unlocked", "Achievements"]:
+			"Throws", "Roadside stops", "Challenges won", "Focus sessions", "Items unlocked", "Achievements"]:
 		var tile := PanelContainer.new()
 		tile.add_theme_stylebox_override("panel", UiTheme.cubby(false, true, false))
 		tile.custom_minimum_size = Vector2(196, 0)
@@ -3627,6 +3629,15 @@ func _build_settings_tab(tab: VBoxContainer) -> void:
 			goal_row.add_child(goal)
 			_goal_setting_note = _dim_label("")
 			goal_row.add_child(_goal_setting_note)
+	_add_heading(list, "Breaks and focus")
+	_break_picker = _choice_row(list, "Remind me to take a break",
+			Breaks.BREAK_CHOICES.map(Breaks.choice_text),
+			"Your buddy suggests a stretch after this long without a break (5 minutes away from the keyboard counts as one)",
+			func(index): GameState.set_setting("break_every", Breaks.BREAK_CHOICES[index]))
+	_focus_picker = _choice_row(list, "Focus sessions last",
+			Breaks.FOCUS_CHOICES.map(func(minutes): return "%d minutes" % minutes),
+			"Right-click your buddy to start one: it keeps quiet and holds off typing challenges, then tells you when to take a short break",
+			func(index): GameState.set_setting("focus_minutes", Breaks.FOCUS_CHOICES[index]))
 	var reset_row := HBoxContainer.new()
 	reset_row.add_theme_constant_override("separation", 12)
 	list.add_child(reset_row)
@@ -3854,7 +3865,24 @@ const SETTING_GROUPS := [
 ## What "Put these back" resets: everything on the first Settings page.
 const SETTINGS_RESET := ["muted", "engine_sounds", "volume", "paused", "roadside", "challenges", "traffic", "weather",
 		"stop_card", "town_signs", "terrain_map", "chatty", "garage_at_start", "mishaps", "sky_show", "kites",
-		"beachcombing", "fireflies", "stands", "road_games"]
+		"beachcombing", "fireflies", "stands", "road_games", "break_every", "focus_minutes"]
+
+
+## A label and a drop-down of `choices` on a row; `picked` gets the index.
+func _choice_row(list: VBoxContainer, text: String, choices: Array, tip: String, picked: Callable) -> OptionButton:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 12)
+	list.add_child(row)
+	var label := Label.new()
+	label.text = text
+	row.add_child(label)
+	var picker := OptionButton.new()
+	for choice in choices:
+		picker.add_item(choice)
+	picker.tooltip_text = tip
+	picker.item_selected.connect(picked)
+	row.add_child(picker)
+	return picker
 
 
 func _setting_box(list: VBoxContainer, key: String, text: String) -> void:
@@ -3891,6 +3919,9 @@ func _refresh_settings() -> void:
 		_goal_setting_note.text = "Now %s keys a day." % Fmt.with_commas(GameState.settings.daily_goal)
 	_size_picker.select(maxi(0, UI_SIZES.find(GameState.settings.ui_scale)))
 	_buddy_size_picker.select(maxi(0, GameState.BUDDY_SCALES.find(GameState.settings.buddy_scale)))
+	if _break_picker:
+		_break_picker.select(maxi(0, Breaks.BREAK_CHOICES.find(GameState.settings.break_every)))
+		_focus_picker.select(maxi(0, Breaks.FOCUS_CHOICES.find(GameState.settings.focus_minutes)))
 	if _volume_slider:
 		_volume_slider.set_value_no_signal(roundf(GameState.settings.volume * 100.0))
 		_volume_text.text = "%d%%" % int(_volume_slider.value)
@@ -4393,6 +4424,7 @@ func _refresh_stats() -> void:
 		"Throws": Fmt.with_commas(GameState.stats.throws),
 		"Roadside stops": Fmt.with_commas(GameState.stats.roadside),
 		"Challenges won": Fmt.with_commas(GameState.stats.challenges),
+		"Focus sessions": Fmt.with_commas(GameState.stats.focus_sessions),
 		"Items unlocked": str(GameState.stat_value("items_owned")),
 		"Achievements": "%d / %d" % [GameState.achievements.size(), Catalog.ACHIEVEMENTS.size()],
 	}

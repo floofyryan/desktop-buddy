@@ -463,9 +463,12 @@ static func _tab(color: Color) -> StyleBoxFlat:
 ## scale or, where that's always 1 (Windows, Linux), its DPI. In steps of 0.5.
 ## Set the DESKTOP_BUDDY_UI_SCALE environment variable (e.g. 1.5) to choose.
 static func ui_scale(screen: int) -> float:
-	var forced := OS.get_environment("DESKTOP_BUDDY_UI_SCALE").to_float()
-	if forced > 0.0:
-		return clampf(forced, 0.5, 4.0)
+	# For testing: one scale for every screen ("2"), or one per screen ("1,2").
+	var forced_all := OS.get_environment("DESKTOP_BUDDY_UI_SCALE").split(",", false)
+	if not forced_all.is_empty():
+		var forced := forced_all[clampi(screen, 0, forced_all.size() - 1)].to_float()
+		if forced > 0.0:
+			return clampf(forced, 0.5, 4.0)
 	# The Garage's Settings tab can pick a size too.
 	var tree := Engine.get_main_loop() as SceneTree
 	var state := tree.root.get_node_or_null("GameState") if tree else null
@@ -482,9 +485,18 @@ static func ui_scale(screen: int) -> float:
 ## window is kept to fit on the screen.
 static func fit_window(window: Window, base: Vector2i, base_min: Vector2i) -> void:
 	var screen := window.current_screen
-	var scale := ui_scale(screen)
 	var usable := DisplayServer.screen_get_usable_rect(screen).size
+	var scale := fit_scale(ui_scale(screen), base_min, usable)
 	window.content_scale_factor = scale
 	window.min_size = Vector2i((Vector2(base_min) * scale).min(Vector2(usable) * 0.9))
 	window.size = Vector2i((Vector2(base) * scale).min(Vector2(usable) * 0.95))
 
+
+## `scale`, made smaller if need be (but not below 1x) so that something
+## `least` big at 1x fits in 90% of `usable`: a window at 200% on a small or
+## tall screen is drawn a bit smaller rather than running off the screen.
+static func fit_scale(scale: float, least: Vector2, usable: Vector2) -> float:
+	var fits := minf(usable.x * 0.9 / maxf(least.x, 1.0), usable.y * 0.9 / maxf(least.y, 1.0))
+	if fits >= scale:
+		return scale
+	return maxf(1.0, floorf(fits * 20.0) / 20.0)

@@ -358,7 +358,16 @@ func _ready() -> void:
 		get_tree().create_timer(3.0).timeout.connect(say.bind("Our save got damaged, but I had a backup. Phew!", 5.0))
 
 
+## The screen the buddy was last on, for _process to notice a new one.
+var _screen_seen := -1
+
+
 func _process(delta: float) -> void:
+	# Taken to another screen (dragged or thrown there): with "Match the
+	# screen" its size and text follow that screen's scale.
+	if _window.current_screen != _screen_seen and not is_dragged():
+		_screen_seen = _window.current_screen
+		_check_scale()
 	anim_time += delta
 	if _flash > 0.0:
 		_flash = maxf(_flash - delta * 2.5, 0.0)

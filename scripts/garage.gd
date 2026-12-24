@@ -12,8 +12,10 @@ const PREVIEW_SIZE := Vector2(160, 96)
 ## The dressing-room preview in the Style tab: 5x.
 const OUTFIT_SLOTS := ["hat", "suit", "extra"]
 const PAINT_SHADER := preload("res://scripts/paint.gdshader")
-## The window's size at 1x; it's scaled up on high-DPI screens.
-const BASE_SIZE := Vector2i(740, 720)
+## The window's size at 1x; it's scaled up on high-DPI screens. Wide
+## enough for every page (the wide pictures shrink a little to fit, see
+## FitBox), so it stays the same width whichever page is open.
+const BASE_SIZE := Vector2i(820, 720)
 ## The tabs, in order. The garage room comes first and is where the Garage opens.
 enum {TAB_ROOM, TAB_TRIP, TAB_BUDDY, TAB_OUTFITS, TAB_VEHICLES, TAB_COLLECTION, TAB_AWARDS, TAB_STATS, TAB_SETTINGS}
 const BASE_MIN_SIZE := Vector2i(420, 420)
@@ -2464,7 +2466,7 @@ func _build_menu_page(page: VBoxContainer) -> void:
 	page.add_child(note)
 	var board := MenuBoard.new()
 	board.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	page.add_child(board)
+	page.add_child(FitBox.wrap(board))
 	page.visibility_changed.connect(board.queue_redraw)
 	GameState.dish_eaten.connect(func(_d, _f): board.queue_redraw())
 
@@ -2478,7 +2480,7 @@ func _build_fish_page(page: VBoxContainer) -> void:
 	page.add_child(note)
 	var board := FishLog.new()
 	board.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	page.add_child(board)
+	page.add_child(FitBox.wrap(board))
 
 
 ## The Night sky page of the Collection tab: meteor showers, full moons and
@@ -2492,7 +2494,7 @@ func _build_sky_page(page: VBoxContainer) -> void:
 	page.add_child(note)
 	var chart := SkyLog.new()
 	chart.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	page.add_child(chart)
+	page.add_child(FitBox.wrap(chart))
 
 
 ## The Letters page of the Collection tab: the letters your buddy wrote
@@ -2571,7 +2573,7 @@ func _build_field_guide_page(page: VBoxContainer) -> void:
 	page.add_child(note)
 	var guide := FieldGuide.new()
 	guide.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	page.add_child(guide)
+	page.add_child(FitBox.wrap(guide))
 
 
 ## The Guestbook page of the Collection tab: the hitchhikers you've given a lift.
@@ -2586,7 +2588,7 @@ func _build_guestbook_page(page: VBoxContainer) -> void:
 	page.add_child(note)
 	var book := Guestbook.new()
 	book.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	page.add_child(book)
+	page.add_child(FitBox.wrap(book))
 
 
 ## The Shell box page of the Collection tab: the shells found beachcombing.
@@ -2600,7 +2602,7 @@ func _build_shells_page(page: VBoxContainer) -> void:
 	page.add_child(note)
 	var box := ShellBox.new()
 	box.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	page.add_child(box)
+	page.add_child(FitBox.wrap(box))
 
 
 ## The Kites page of the Collection tab: the kites you have, to pick one to fly.
@@ -2615,7 +2617,7 @@ func _build_kites_page(page: VBoxContainer) -> void:
 	page.add_child(note)
 	var shed := KiteShed.new()
 	shed.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	page.add_child(shed)
+	page.add_child(FitBox.wrap(shed))
 
 
 ## The Cloud spotting page of the Collection tab: shapes seen in the clouds.
@@ -2629,7 +2631,7 @@ func _build_clouds_page(page: VBoxContainer) -> void:
 	page.add_child(note)
 	var log_page := CloudLog.new()
 	log_page.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	page.add_child(log_page)
+	page.add_child(FitBox.wrap(log_page))
 
 
 ## The Ticket stubs page of the Collection tab: the films seen at drive-ins.
@@ -2646,7 +2648,7 @@ func _build_stubs_page(page: VBoxContainer) -> void:
 	board.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	board.mouse_filter = Control.MOUSE_FILTER_STOP
 	board.tooltip_text = " "
-	page.add_child(board)
+	page.add_child(FitBox.wrap(board))
 
 
 ## The Knick-knacks page of the Collection tab: what you've bought at yard sales.
@@ -2662,7 +2664,7 @@ func _build_trinkets_page(page: VBoxContainer) -> void:
 	cabinet.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	cabinet.mouse_filter = Control.MOUSE_FILTER_STOP
 	cabinet.tooltip_text = " "
-	page.add_child(cabinet)
+	page.add_child(FitBox.wrap(cabinet))
 
 
 ## The Road bingo page of the Collection tab: today's card.
@@ -2692,7 +2694,7 @@ func _build_plates_page(page: VBoxContainer) -> void:
 	page.add_child(note)
 	var board := PlateBoard.new()
 	board.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	page.add_child(board)
+	page.add_child(FitBox.wrap(board))
 
 
 ## The Gift shop page of the Collection tab: each trip's shop, open once you've
@@ -2754,6 +2756,9 @@ func _build_shop_page(page: VBoxContainer) -> void:
 			line.add_child(button)
 			var status := _dim_label("")
 			status.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			# Wraps, so the shop's two columns fit the Garage's usual width.
+			status.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			line.add_child(status)
 			_shop_rows.append({item = item, swatch = swatch, button = button, note = status})
 	page.visibility_changed.connect(_update_shop)
@@ -2824,7 +2829,7 @@ func _build_photos(list: VBoxContainer) -> void:
 	top.add_child(save_pages)
 	_album = Scrapbook.new()
 	_album.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	list.add_child(_album)
+	list.add_child(FitBox.wrap(_album))
 	var saved_row := HBoxContainer.new()
 	saved_row.add_theme_constant_override("separation", 10)
 	list.add_child(saved_row)
@@ -3271,7 +3276,7 @@ func _build_achievements_tab(list: VBoxContainer) -> void:
 			"My road trip passport.png", passport_note, passport_show))
 	var passport := Passport.new()
 	passport.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	list.add_child(passport)
+	list.add_child(FitBox.wrap(passport))
 	# The sticker book: every award's sticker, filled in as you earn them.
 	_add_heading(list, "Sticker book")
 	var book := HFlowContainer.new()

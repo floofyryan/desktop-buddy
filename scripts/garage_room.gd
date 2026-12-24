@@ -172,7 +172,7 @@ func _init() -> void:
 
 
 func _ready() -> void:
-	custom_minimum_size = Vector2(480, 340)
+	custom_minimum_size = Vector2(400, 310)  # small enough to leave room for the Decorate panel
 	focus_mode = Control.FOCUS_ALL
 	focus_exited.connect(func():
 		_keyboard = false

@@ -32,6 +32,7 @@ The game starts the key counter automatically. The Garage shows whether it's con
 | Type anywhere | Move along the road; the buddy gets excited and speeds up. They only go while you type, always forward, staying where you put them while the road scrolls past |
 | Left-drag | Pick up and throw |
 | Rub the mouse over it | Pet it |
+| Move the mouse pointer near it | Its eyes follow the pointer. Rest the pointer still right by its head and it boops it; wiggle it by your companion and it pounces; whizz it past and it ducks. It never moves the pointer for you (turn this off in Settings, under Your buddy) |
 | Double-click | Vehicle trick: jump, honk, take off or loop, warp, breathe fire |
 | Right-click (or the tray icon) | Menu: Garage, Take a photo, Practice a typing challenge, Go fishing, Pause the trip, Mute sounds, Start with Windows (Start when I log in on a Mac or Linux), Quit |
 | Left-click the tray icon | Open the Garage |

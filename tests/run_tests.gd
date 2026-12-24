@@ -25,7 +25,7 @@ func _initialize() -> void:
 		"test_choose_next_trip", "test_long_jump_over_trips", "test_migrate_old_save", "test_remap_after_miles_change", "test_save_round_trip",
 		"test_backup_recovery", "test_rewards_from_earlier_stops", "test_daily_goal_once_a_day",
 		"test_roadside_event", "test_every_trip_is_sound", "test_weather", "test_holidays", "test_year_review",
-		"test_see_the_usa_needs_every_trip", "test_garage_filter", "test_travel_map", "test_states", "test_passport", "test_camp", "test_road_signs", "test_stop_card", "test_change_trip", "test_journal", "test_key_calendar", "test_roads_and_towns", "test_town_signs", "test_award_order", "test_souvenirs", "test_terrain", "test_catalog_unique", "test_held_extras", "test_trip_runs", "test_export_import", "test_versions", "test_typing_speed", "test_palette", "test_own_trip", "test_backwards", "test_award_badges", "test_card_maps", "test_garage_room", "test_saved_postcard", "test_trip_page", "test_settings_checkup", "test_autostart_files", "test_volume_setting", "test_buddy_size", "test_photos", "test_scrapbook", "test_weekly", "test_decor", "test_odometer", "test_companions", "test_radio", "test_fishing", "test_night_sky", "test_names", "test_gift_shop", "test_plates", "test_mishaps", "test_birthday", "test_letters", "test_wildlife", "test_bingo", "test_hitchhikers", "test_banner_planes", "test_i_spy", "test_state_quiz", "test_yard_sales", "test_car_wash", "test_drive_in", "test_clouds", "test_rainbows", "test_marshmallows", "test_firefly_jar", "test_kites", "test_seashells", "test_collection_sections", "test_little_things_settings", "test_every_item_obtainable", "test_buddy_look",
+		"test_see_the_usa_needs_every_trip", "test_garage_filter", "test_travel_map", "test_states", "test_passport", "test_camp", "test_road_signs", "test_stop_card", "test_change_trip", "test_journal", "test_key_calendar", "test_roads_and_towns", "test_town_signs", "test_award_order", "test_souvenirs", "test_terrain", "test_catalog_unique", "test_held_extras", "test_trip_runs", "test_export_import", "test_versions", "test_typing_speed", "test_palette", "test_own_trip", "test_backwards", "test_award_badges", "test_card_maps", "test_garage_room", "test_saved_postcard", "test_trip_page", "test_settings_checkup", "test_autostart_files", "test_volume_setting", "test_buddy_size", "test_photos", "test_scrapbook", "test_weekly", "test_decor", "test_odometer", "test_companions", "test_radio", "test_fishing", "test_night_sky", "test_names", "test_gift_shop", "test_plates", "test_mishaps", "test_birthday", "test_letters", "test_wildlife", "test_bingo", "test_hitchhikers", "test_banner_planes", "test_i_spy", "test_state_quiz", "test_yard_sales", "test_car_wash", "test_drive_in", "test_clouds", "test_rainbows", "test_marshmallows", "test_firefly_jar", "test_kites", "test_seashells", "test_collection_sections", "test_little_things_settings", "test_every_item_obtainable", "test_buddy_look", "test_pointer_play",
 	]:
 		_test = test
 		var started := Time.get_ticks_msec()
@@ -1990,6 +1990,82 @@ func test_companions() -> void:
 	state.free()
 	loaded.free()
 	_cleanup()
+
+
+func test_pointer_play() -> void:
+	var head := Vector2(56, 20)
+	var buddy_box := Rect2()
+	const STEP := 1.0 / 60.0
+	# The eyes follow a pointer that's moving nearby, and not one far off or left alone.
+	var play := PointerPlay.new()
+	play.update(STEP, head + Vector2(30, 0), Vector2(1, 0), head, 1.0, buddy_box)
+	check(play.glance == Vector2(1, 0), "looks right at a pointer on the right")
+	play.update(STEP, head + Vector2(30, 0), Vector2(1, 0), head, -1.0, buddy_box)
+	check(play.glance == Vector2(-1, 0), "facing left, the art's eyes look the other way")
+	play.update(STEP, head + Vector2(2, 30), Vector2(0, 1), head, 1.0, buddy_box)
+	check(play.glance == Vector2(0, 1), "looks down at a pointer below")
+	play.update(STEP, head + Vector2(0, -30), Vector2(0, 1), head, 1.0, buddy_box)
+	check(play.glance == Vector2.ZERO, "never looks up (the brows are there)")
+	play.update(STEP, head + Vector2(PointerPlay.WATCH_RADIUS + 5.0, 0), Vector2(1, 0), head, 1.0, buddy_box)
+	check(play.glance == Vector2.ZERO, "doesn't see a pointer far away")
+	play.update(STEP, head + Vector2(30, 0), Vector2(1, 0), head, 1.0, buddy_box)
+	for i in int(PointerPlay.WATCH_FOR / 0.1) + 2:
+		play.update(0.1, head + Vector2(30, 0), Vector2.ZERO, head, 1.0, buddy_box)
+	check(play.glance == Vector2.ZERO, "loses interest in a pointer left alone")
+	# Rest it by the head and it's booped, once, till the pointer goes away and comes back.
+	play = PointerPlay.new()
+	var events := []
+	for i in 120:
+		events.append(play.update(STEP, head + Vector2(3, -2), Vector2.ZERO, head, 1.0, buddy_box))
+	check(events.count("boop") == 1, "one boop for a pointer resting by the head")
+	check(events.find("boop") >= int(PointerPlay.BOOP_HOLD / STEP) - 1, "only after it's held there a moment")
+	play.update(STEP, head + Vector2(40, 0), Vector2(37, 2), head, 1.0, buddy_box)
+	events.clear()
+	for i in 120:
+		events.append(play.update(STEP, head + Vector2(3, -2), Vector2.ZERO, head, 1.0, buddy_box))
+	check(events.count("boop") == 1, "booped again once it's come back")
+	# A drifting pointer isn't resting.
+	play = PointerPlay.new()
+	events.clear()
+	for i in 120:
+		var at := head + Vector2(-6.0 + (i % 6) * 2.0, 0)
+		events.append(play.update(STEP, at, Vector2(2, 0), head, 1.0, buddy_box))
+	check(not "boop" in events, "no boop while it's moving about")
+	# Wiggle it by your companion and it pounces, at the side the pointer's on.
+	var pet := Rect2(20, 30, 10, 10)
+	play = PointerPlay.new()
+	events.clear()
+	for i in 60:
+		events.append(play.update(STEP, Vector2(36, 34), Vector2(4 if i % 2 else -4, 0), head, 1.0, pet))
+	check(events.count("pounce") == 1, "a wiggle by the companion: one pounce (then a rest)")
+	check(play.pounce_side == 1.0, "at the pointer, on its right")
+	play = PointerPlay.new()
+	events.clear()
+	for i in 60:
+		events.append(play.update(STEP, Vector2(36, 34), Vector2(4, 0), head, 1.0, pet, true))
+	check(not "pounce" in events, "rubbing the ride is petting, not playing")
+	events.clear()
+	for i in 60:
+		events.append(play.update(STEP, Vector2(36, 34), Vector2(4, 0), head, 1.0, Rect2()))
+	check(not "pounce" in events, "nobody to pounce without a companion")
+	# Whizz it past the head and they duck; slowly past, or stopping on them, they don't.
+	play = PointerPlay.new()
+	check(play.update(STEP, head + Vector2(30, 0), Vector2(60, 0), head, 1.0, buddy_box) == "whoa", "ducks a pointer whizzing past")
+	check(play.update(STEP, head + Vector2(-30, 0), Vector2(-60, 0), head, 1.0, buddy_box) == "", "but not again straight away")
+	play = PointerPlay.new()
+	check(play.update(STEP, head + Vector2(30, 0), Vector2(5, 0), head, 1.0, buddy_box) == "", "not one going slowly")
+	check(play.update(STEP, head + Vector2(2, 0), Vector2(60, 0), head, 1.0, buddy_box) == "", "nor one coming to a stop on them")
+	# Stopping play puts the eyes back.
+	play.update(STEP, head + Vector2(30, 0), Vector2(1, 0), head, 1.0, buddy_box)
+	play.reset()
+	check(play.glance == Vector2.ZERO, "eyes front when play stops")
+	# The pounce moves start and end in the companion's own spot, the right way round.
+	for move in ["pounce", "pounce_back"]:
+		check(Companion.MOVE_TIME.has(move), "%s takes a while" % move)
+		check(Companion.shape(move, 0.0).nudge == 0.0 and absf(Companion.shape(move, 1.0).nudge) < 0.01, "%s ends where it began" % move)
+	check(Companion.shape("pounce", 0.62).nudge > 0.0 and Companion.shape("pounce_back", 0.62).nudge < 0.0, "pounces go the right way")
+	check(Companion.shape("pounce_back", 0.62).scale.x < 0.0, "and turns round to pounce back")
+	check(fresh().settings.pointer_play == true, "pointer play on to start with")
 
 
 func test_radio() -> void:

@@ -770,9 +770,11 @@ var _clouds_part := CloudsPart.new(self)
 var _kite_part := KitePart.new(self)
 var _shells_part := ShellsPart.new(self)
 var _firefly_part := FireflyPart.new(self)
+var _pointer_part := PointerPart.new(self)
 ## In the order they're drawn, back to front; a click goes to the front-most
 ## thing under the pointer, so they're asked the other way round.
-@onready var _parts: Array[BuddyPart] = [_rainbow_part, _clouds_part, _kite_part, _firefly_part, _shells_part]
+@onready var _parts: Array[BuddyPart] = [_rainbow_part, _clouds_part, _kite_part, _firefly_part, _shells_part,
+		_pointer_part]
 
 
 # --- Roasting marshmallows ----------------------------------------------------
@@ -3274,7 +3276,8 @@ func draw_pilot(at: Vector2, body: Texture2D = null) -> void:
 	var worn := at + Vector2(0, 1.0 / ART_RES) if breathe else at
 	var frame: Texture2D = body if body else (PILOT_BREATHE if breathe else PILOT_IDLE)
 	Look.draw_pilot(draw_art, GameState.look, frame, at, worn, _blink > 0.0 or (state != State.ACTIVE and _roast.is_empty() and _smore_time <= 0.0),
-			_outfit, vehicle.hold_up if vehicle and not _drawing_camp else Vector2.ZERO)
+			_outfit, vehicle.hold_up if vehicle and not _drawing_camp else Vector2.ZERO,
+			_pointer_part.glance() if body == null and not _drawing_camp else Vector2.ZERO)
 
 
 ## Your companion, on the ground just behind your ride: sitting, trotting

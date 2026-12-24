@@ -7647,9 +7647,1021 @@ msgstr "Besteuerung ohne Vertretung"
 msgid "Sunshine State"
 msgstr "Sonnenscheinstaat"
 
+#: scripts/plates.gd:30
+msgid "Peach State"
+msgstr "Pfirsich-Staat"
+
+#: scripts/plates.gd:31
+msgid "The Aloha State"
+msgstr "Der Aloha-Staat"
+
+#: scripts/plates.gd:32
+msgid "Famous Potatoes"
+msgstr "Berühmte Kartoffeln"
+
+#: scripts/plates.gd:33
+msgid "Land of Lincoln"
+msgstr "Land of Lincoln"
+
+#: scripts/plates.gd:34
+msgid "Crossroads of America"
+msgstr "Kreuzung Amerikas"
+
+#: scripts/plates.gd:35
+msgid "Hawkeye State"
+msgstr "Hawkeye-Staat"
+
+#: scripts/plates.gd:36
+msgid "Sunflower State"
+msgstr "Sonnenblumen-Staat"
+
+#: scripts/plates.gd:37
+msgid "Bluegrass State"
+msgstr "Bluegrass-Staat"
+
+#: scripts/plates.gd:38
+msgid "Sportsman's Paradise"
+msgstr "Paradies für Angler und Jäger"
+
+#: scripts/plates.gd:39
+msgid "Vacationland"
+msgstr "Urlaubsland"
+
+#: scripts/plates.gd:40
+msgid "Old Line State"
+msgstr "Old-Line-Staat"
+
+#: scripts/plates.gd:41
+msgid "The Spirit of America"
+msgstr "Der Geist Amerikas"
+
+#: scripts/plates.gd:42
+msgid "Great Lakes State"
+msgstr "Staat der Großen Seen"
+
+#: scripts/plates.gd:43
+msgid "10,000 Lakes"
+msgstr "10.000 Seen"
+
+#: scripts/plates.gd:44
+msgid "Magnolia State"
+msgstr "Magnolien-Staat"
+
+#: scripts/plates.gd:45
+msgid "Show-Me State"
+msgstr "„Zeig's mir“-Staat"
+
+#: scripts/plates.gd:46
+msgid "Big Sky Country"
+msgstr "Big Sky Country"
+
+#: scripts/plates.gd:47
+msgid "Cornhusker State"
+msgstr "Cornhusker-Staat"
+
+#: scripts/plates.gd:48
+msgid "Silver State"
+msgstr "Silber-Staat"
+
+#: scripts/plates.gd:49
+msgid "Live Free or Die"
+msgstr "Frei leben oder sterben"
+
+#: scripts/plates.gd:50
+msgid "Garden State"
+msgstr "Garten-Staat"
+
+#: scripts/plates.gd:51
+msgid "Land of Enchantment"
+msgstr "Land der Verzauberung"
+
+#: scripts/plates.gd:52
+msgid "Empire State"
+msgstr "Empire State"
+
+#: scripts/plates.gd:53
+msgid "First in Flight"
+msgstr "Die Ersten im Flug"
+
+#: scripts/plates.gd:54
+msgid "Peace Garden State"
+msgstr "Friedensgarten-Staat"
+
+#: scripts/plates.gd:55
+msgid "Birthplace of Aviation"
+msgstr "Wiege der Luftfahrt"
+
+#: scripts/plates.gd:56
+msgid "Native America"
+msgstr "Ureinwohner-Amerika"
+
+#: scripts/plates.gd:57
+msgid "Beaver State"
+msgstr "Biber-Staat"
+
+#: scripts/plates.gd:58
+msgid "Keystone State"
+msgstr "Schlussstein-Staat"
+
+#: scripts/plates.gd:59
+msgid "Ocean State"
+msgstr "Ozean-Staat"
+
+#: scripts/plates.gd:60
+msgid "Palmetto State"
+msgstr "Palmetto-Staat"
+
+#: scripts/plates.gd:61
+msgid "Mount Rushmore State"
+msgstr "Mount-Rushmore-Staat"
+
+#: scripts/plates.gd:62
+msgid "Volunteer State"
+msgstr "Freiwilligen-Staat"
+
+#: scripts/plates.gd:63
+msgid "The Lone Star State"
+msgstr "Der Staat des einsamen Sterns"
+
+#: scripts/plates.gd:64
+msgid "Life Elevated"
+msgstr "Leben in der Höhe"
+
+#: scripts/plates.gd:65
+msgid "Green Mountain State"
+msgstr "Staat der Grünen Berge"
+
+#: scripts/plates.gd:66
+msgid "Old Dominion"
+msgstr "Old Dominion"
+
+#: scripts/plates.gd:67
+msgid "Evergreen State"
+msgstr "Immergrüner Staat"
+
+#: scripts/plates.gd:68
+msgid "Mountain State"
+msgstr "Berg-Staat"
+
+#: scripts/plates.gd:69
+msgid "America's Dairyland"
+msgstr "Amerikas Molkerei"
+
+#: scripts/plates.gd:70
+msgid "Equality State"
+msgstr "Gleichberechtigungs-Staat"
+
+#: scripts/plates.gd:71
+msgid "Beautiful British Columbia"
+msgstr "Schönes British Columbia"
+
+#: scripts/plates.gd:72
+msgid "Wild Rose Country"
+msgstr "Land der Wildrose"
+
+#: scripts/plates.gd:73
+msgid "The Klondike"
+msgstr "Der Klondike"
+
+#: scripts/plates.gd:147
+msgid " plate"
+msgstr " Kennzeichen"
+
 #: scripts/radio.gd:130
 msgid "Radio song"
 msgstr "Radiolied"
+
+#: scripts/roadside.gd:44
+msgid "Peak foliage! The leaf peepers have all pulled over, so the road's clear!"
+msgstr "Höhepunkt des Herbstlaubs! Die Laubgucker haben alle angehalten, freie Fahrt!"
+
+#: scripts/roadside.gd:46
+msgid "Warm cider donuts at an orchard stand!"
+msgstr "Warme Apfelweinkrapfen an einem Obstgartenstand!"
+
+#: scripts/roadside.gd:48
+msgid "Picked a peck of apples at a hillside orchard!"
+msgstr "Ein Scheffel Äpfel, frisch gepflückt am Hang!"
+
+#: scripts/roadside.gd:50
+msgid "Rumbling through a covered bridge, leaves swirling behind!"
+msgstr "Es rumpelt durch eine überdachte Brücke, hinter uns wirbeln die Blätter!"
+
+#: scripts/roadside.gd:82
+msgid "A bull elk bugles across the meadow!"
+msgstr "Ein Wapiti-Hirsch röhrt drüben auf der Wiese!"
+
+#: scripts/roadside.gd:84
+msgid "The aspens have turned gold! Leaves quaking all down the hill!"
+msgstr "Die Espen sind golden geworden! Ihre Blätter zittern den ganzen Hang entlang!"
+
+#: scripts/roadside.gd:93
+msgid "Splashing in the creek at the foot of the dunes!"
+msgstr "Wir planschen im Bach am Fuß der Dünen!"
+
+#: scripts/roadside.gd:95
+msgid "Green chiles roasting in a drum by the road!"
+msgstr "Grüne Chilis rösten in einer Trommel am Straßenrand!"
+
+#: scripts/route.gd:40
+msgid "Where Route 66 begins, on Adams Street"
+msgstr "Wo die Route 66 beginnt, an der Adams Street"
+
+#: scripts/route.gd:42
+msgid "Out of the city on Ogden Avenue"
+msgstr "Raus aus der Stadt über die Ogden Avenue"
+
+#: scripts/route.gd:45
+msgid "Fried chicken at Dell Rhea's Chicken Basket"
+msgstr "Brathähnchen im Chicken Basket von Dell Rhea"
+
+#: scripts/route.gd:48
+msgid "Time to get some wheels"
+msgstr "Zeit für Räder"
+
+#: scripts/route.gd:51
+msgid "Murals and a Route 66 museum"
+msgstr "Wandbilder und ein Route-66-Museum"
+
+#: scripts/route.gd:54
+msgid "Abraham Lincoln's hometown"
+msgstr "Abraham Lincolns Heimatstadt"
+
+#: scripts/route.gd:58
+msgid "Crossing the mighty Mississippi"
+msgstr "Über den mächtigen Mississippi"
+
+#: scripts/route.gd:62
+msgid "Halfway between St. Louis and Springfield"
+msgstr "Auf halbem Weg zwischen St. Louis und Springfield"
+
+#: scripts/route.gd:68
+msgid "The birthplace of Route 66"
+msgstr "Der Geburtsort der Route 66"
+
+#: scripts/route.gd:73
+msgid "Next stop: the Kansas corner"
+msgstr "Als Nächstes: die Ecke von Kansas"
+
+#: scripts/route.gd:77
+msgid "Say hi to the Blue Whale of Catoosa"
+msgstr "Sag Hallo zum Blauen Wal von Catoosa"
+
+#: scripts/route.gd:83
+msgid "A giant soda bottle at Pops"
+msgstr "Eine riesige Limoflasche bei Pops"
+
+#: scripts/route.gd:89
+msgid "Cars nose-down at Cadillac Ranch"
+msgstr "Autos mit der Nase im Boden auf der Cadillac Ranch"
+
+#: scripts/route.gd:96
+msgid "Neon motel signs all night"
+msgstr "Neon-Motelschilder die ganze Nacht"
+
+#: scripts/route.gd:100
+msgid "Hot-air balloons fill the sky"
+msgstr "Heißluftballons füllen den Himmel"
+
+#: scripts/route.gd:105
+msgid "Red rocks and trading posts"
+msgstr "Rote Felsen und Handelsposten"
+
+#: scripts/route.gd:110
+msgid "The Petrified Forest and the Painted Desert"
+msgstr "Der Versteinerte Wald und die Painted Desert"
+
+#: scripts/route.gd:114
+msgid "Meteor Crater: did something land here?"
+msgstr "Meteor Crater: Ist hier etwas gelandet?"
+
+#: scripts/route.gd:117
+msgid "Pine forests and starry skies"
+msgstr "Kiefernwälder und Sternenhimmel"
+
+#: scripts/route.gd:120
+msgid "The gateway to the Grand Canyon"
+msgstr "Das Tor zum Grand Canyon"
+
+#: scripts/route.gd:123
+msgid "Wild burros on the old road"
+msgstr "Wilde Esel auf der alten Straße"
+
+#: scripts/route.gd:129
+msgid "Welcome to California!"
+msgstr "Willkommen in Kalifornien!"
+
+#: scripts/route.gd:134
+msgid "Across the Mojave Desert"
+msgstr "Quer durch die Mojave-Wüste"
+
+#: scripts/route.gd:139
+msgid "Palm trees ahead"
+msgstr "Palmen in Sicht"
+
+#: scripts/route.gd:143
+msgid "The end of the trail, on the pier"
+msgstr "Das Ende des Wegs, auf dem Pier"
+
+#: scripts/route.gd:150
+msgid "North up the coast on Highway 1"
+msgstr "Auf dem Highway 1 die Küste hinauf nach Norden"
+
+#: scripts/route.gd:152
+msgid "Surfers at Surfrider Beach"
+msgstr "Surfer am Surfrider Beach"
+
+#: scripts/route.gd:155
+msgid "Red-tiled roofs and a long wooden wharf"
+msgstr "Rote Ziegeldächer und ein langer Holzpier"
+
+#: scripts/route.gd:160
+msgid "An old mission in a little college town"
+msgstr "Eine alte Mission in einer kleinen Studentenstadt"
+
+#: scripts/route.gd:166
+msgid "Elephant seals snoozing on the beach"
+msgstr "Seeelefanten, die am Strand dösen"
+
+#: scripts/route.gd:170
+msgid "Cliffs, waves and Bixby Creek Bridge"
+msgstr "Klippen, Brandung und die Bixby Creek Bridge"
+
+#: scripts/route.gd:175
+msgid "Sea otters floating in the kelp"
+msgstr "Seeotter, die im Seetang treiben"
+
+#: scripts/route.gd:179
+msgid "A seaside boardwalk with a wooden roller coaster"
+msgstr "Eine Strandpromenade mit einer Holzachterbahn"
+
+#: scripts/route.gd:184
+msgid "Over the Golden Gate Bridge"
+msgstr "Über die Golden Gate Bridge"
+
+#: scripts/route.gd:189
+msgid "Fishing boats in a foggy harbor"
+msgstr "Fischerboote in einem nebligen Hafen"
+
+#: scripts/route.gd:194
+msgid "A village on the cliffs, and a lighthouse"
+msgstr "Ein Dorf auf den Klippen, und ein Leuchtturm"
+
+#: scripts/route.gd:199
+msgid "Drive right through a redwood tree"
+msgstr "Mit dem Auto durch einen Mammutbaum fahren"
+
+#: scripts/route.gd:204
+msgid "Down the Avenue of the Giants, the tallest trees on Earth"
+msgstr "Über die Avenue of the Giants, die höchsten Bäume der Welt"
+
+#: scripts/route.gd:211
+msgid "Tide pools full of starfish"
+msgstr "Gezeitentümpel voller Seesterne"
+
+#: scripts/route.gd:218
+msgid "Welcome to Oregon!"
+msgstr "Willkommen in Oregon!"
+
+#: scripts/route.gd:221
+msgid "Giant sand dunes by the sea"
+msgstr "Riesige Dünen am Meer"
+
+#: scripts/route.gd:228
+msgid "Sea lions barking in a sea cave"
+msgstr "Seelöwen, die in einer Meereshöhle bellen"
+
+#: scripts/route.gd:233
+msgid "Whales spouting offshore"
+msgstr "Wale, die vor der Küste blasen"
+
+#: scripts/route.gd:237
+msgid "Haystack Rock and its puffins"
+msgstr "Haystack Rock und seine Papageitaucher"
+
+#: scripts/route.gd:245
+msgid "Where the Columbia River meets the sea"
+msgstr "Wo der Columbia River auf das Meer trifft"
+
+#: scripts/route.gd:248
+msgid "Welcome to Washington!"
+msgstr "Willkommen in Washington!"
+
+#: scripts/route.gd:256
+msgid "The end of the coast road, by the Space Needle"
+msgstr "Das Ende der Küstenstraße, bei der Space Needle"
+
+#: scripts/route.gd:266
+msgid "Stepping stones across the Mississippi, right where it starts"
+msgstr "Trittsteine über den Mississippi, gleich an seiner Quelle"
+
+#: scripts/route.gd:268
+msgid "Paul Bunyan and Babe the Blue Ox"
+msgstr "Paul Bunyan und Babe, der blaue Ochse"
+
+#: scripts/route.gd:271
+msgid "Loons calling on the lakes"
+msgstr "Seetaucher rufen auf den Seen"
+
+#: scripts/route.gd:278
+msgid "Pines, lakes and a fishing pier"
+msgstr "Kiefern, Seen und ein Angelsteg"
+
+#: scripts/route.gd:285
+msgid "St. Anthony Falls, the only waterfall on the Mississippi"
+msgstr "Die St. Anthony Falls, der einzige Wasserfall des Mississippi"
+
+#: scripts/route.gd:291
+msgid "Bluffs over the river, and a giant boot"
+msgstr "Klippen über dem Fluss, und ein riesiger Stiefel"
+
+#: scripts/route.gd:296
+msgid "Barges pushing past the bluffs"
+msgstr "Lastkähne gleiten unter den Klippen vorbei"
+
+#: scripts/route.gd:301
+msgid "The steepest, shortest railway in the world"
+msgstr "Die steilste und kürzeste Eisenbahn der Welt"
+
+#: scripts/route.gd:307
+msgid "Where the river runs east to west"
+msgstr "Wo der Fluss von Osten nach Westen fließt"
+
+#: scripts/route.gd:311
+msgid "Snake Alley, the crookedest street anywhere"
+msgstr "Snake Alley, die krummste Straße überhaupt"
+
+#: scripts/route.gd:316
+msgid "Mark Twain's boyhood home, and Tom Sawyer's fence"
+msgstr "Mark Twains Elternhaus und Tom Sawyers Zaun"
+
+#: scripts/route.gd:322
+msgid "Under the Gateway Arch again, by the river this time"
+msgstr "Wieder unter dem Gateway Arch, diesmal auf der Flussseite"
+
+#: scripts/route.gd:330
+msgid "A floodwall painted with the town's history"
+msgstr "Eine Flutmauer, bemalt mit der Geschichte der Stadt"
+
+#: scripts/route.gd:336
+msgid "Where the Ohio River joins the Mississippi"
+msgstr "Wo der Ohio in den Mississippi mündet"
+
+#: scripts/route.gd:339
+msgid "The blues on Beale Street"
+msgstr "Blues auf der Beale Street"
+
+#: scripts/route.gd:348
+msgid "The crossroads of the blues"
+msgstr "Die Kreuzung des Blues"
+
+#: scripts/route.gd:352
+msgid "Cotton fields as far as you can see"
+msgstr "Baumwollfelder, so weit das Auge reicht"
+
+#: scripts/route.gd:356
+msgid "Riverboats below the bluffs"
+msgstr "Raddampfer unter den Klippen"
+
+#: scripts/route.gd:362
+msgid "Old mansions high above the river"
+msgstr "Alte Herrenhäuser hoch über dem Fluss"
+
+#: scripts/route.gd:366
+msgid "The tallest state capitol in the country"
+msgstr "Das höchste Kapitol des Landes"
+
+#: scripts/route.gd:371
+msgid "Jazz and beignets in the French Quarter"
+msgstr "Jazz und Beignets im French Quarter"
+
+#: scripts/route.gd:375
+msgid "The end of the road, where the river meets the Gulf"
+msgstr "Das Ende der Straße, wo der Fluss auf den Golf trifft"
+
+#: scripts/route.gd:387
+msgid "Where I-90 begins, by Boston Harbor"
+msgstr "Wo die I-90 beginnt, am Hafen von Boston"
+
+#: scripts/route.gd:389
+msgid "Old diners built like railway cars"
+msgstr "Alte Diners, gebaut wie Eisenbahnwaggons"
+
+#: scripts/route.gd:392
+msgid "The Berkshires in their autumn colours"
+msgstr "Die Berkshires in Herbstfarben"
+
+#: scripts/route.gd:397
+msgid "Over the Hudson River"
+msgstr "Hoch über dem Hudson"
+
+#: scripts/route.gd:401
+msgid "Along the old Erie Canal, the snowiest city around"
+msgstr "Am alten Eriekanal entlang, die schneereichste Stadt weit und breit"
+
+#: scripts/route.gd:407
+msgid "Waterfalls right in the middle of town"
+msgstr "Wasserfälle mitten in der Innenstadt"
+
+#: scripts/route.gd:411
+msgid "Niagara Falls, just down the river"
+msgstr "Die Niagarafälle, gleich flussabwärts"
+
+#: scripts/route.gd:414
+msgid "Sandy beaches on Lake Erie"
+msgstr "Sandstrände am Eriesee"
+
+#: scripts/route.gd:418
+msgid "Rock and roll on the lakeshore"
+msgstr "Rock 'n' Roll am Seeufer"
+
+#: scripts/route.gd:423
+msgid "The Glass City"
+msgstr "Die Glasstadt"
+
+#: scripts/route.gd:427
+msgid "A golden dome over the cornfields"
+msgstr "Eine goldene Kuppel über den Maisfeldern"
+
+#: scripts/route.gd:431
+msgid "Back through Chicago, going the other way"
+msgstr "Wieder durch Chicago, diesmal in die andere Richtung"
+
+#: scripts/route.gd:436
+msgid "A capitol between two lakes"
+msgstr "Ein Kapitol zwischen zwei Seen"
+
+#: scripts/route.gd:442
+msgid "Sandstone cliffs, and waterparks everywhere"
+msgstr "Sandsteinfelsen, und überall Wasserparks"
+
+#: scripts/route.gd:446
+msgid "A chain of lakes in the cornfields"
+msgstr "Eine Kette von Seen zwischen den Maisfeldern"
+
+#: scripts/route.gd:454
+msgid "Pink granite falls on the Big Sioux River"
+msgstr "Rosa Granitfälle am Big Sioux"
+
+#: scripts/route.gd:457
+msgid "A palace covered in murals made of corn"
+msgstr "Ein Palast, bedeckt mit Wandbildern aus Mais"
+
+#: scripts/route.gd:460
+msgid "The Badlands, striped pink and gold"
+msgstr "Die Badlands, rosa und gold gestreift"
+
+#: scripts/route.gd:466
+msgid "Mount Rushmore in the Black Hills"
+msgstr "Mount Rushmore in den Black Hills"
+
+#: scripts/route.gd:469
+msgid "Cowboys under the Bighorn Mountains"
+msgstr "Cowboys am Fuß der Bighorn Mountains"
+
+#: scripts/route.gd:478
+msgid "Sandstone rimrocks over the Yellowstone River"
+msgstr "Sandsteinfelsen über dem Yellowstone River"
+
+#: scripts/route.gd:484
+msgid "Dinosaur bones and mountain meadows"
+msgstr "Dinosaurierknochen und Bergwiesen"
+
+#: scripts/route.gd:490
+msgid "The Richest Hill on Earth, an old copper town"
+msgstr "Der reichste Hügel der Welt, eine alte Kupferstadt"
+
+#: scripts/route.gd:494
+msgid "Big Sky country, where five valleys meet"
+msgstr "Big Sky Country, wo fünf Täler zusammentreffen"
+
+#: scripts/route.gd:500
+msgid "A lake ringed with pines"
+msgstr "Ein See, gesäumt von Kiefern"
+
+#: scripts/route.gd:507
+msgid "Waterfalls in the middle of the city"
+msgstr "Wasserfälle mitten in der Stadt"
+
+#: scripts/route.gd:510
+msgid "Over the Cascades in the snow"
+msgstr "Über die verschneiten Cascades"
+
+#: scripts/route.gd:516
+msgid "The end of I-90, coast to coast"
+msgstr "Das Ende der I-90, von Küste zu Küste"
+
+#: scripts/route.gd:526
+msgid "Mile 0 of Skyline Drive"
+msgstr "Meile 0 des Skyline Drive"
+
+#: scripts/route.gd:528
+msgid "Stalactites in Luray Caverns"
+msgstr "Tropfsteine in den Luray Caverns"
+
+#: scripts/route.gd:532
+msgid "Deer grazing in the meadow at dusk"
+msgstr "Rehe, die in der Dämmerung auf der Wiese grasen"
+
+#: scripts/route.gd:535
+msgid "Onto the Blue Ridge Parkway at milepost 0"
+msgstr "Auf den Blue Ridge Parkway bei Meile 0"
+
+#: scripts/route.gd:540
+msgid "A lodge by the lake under Sharp Top"
+msgstr "Eine Hütte am See unter dem Sharp Top"
+
+#: scripts/route.gd:546
+msgid "A giant neon star on Mill Mountain"
+msgstr "Ein riesiger Neonstern auf dem Mill Mountain"
+
+#: scripts/route.gd:550
+msgid "A water wheel turning at the old mill"
+msgstr "Ein Wasserrad dreht sich an der alten Mühle"
+
+#: scripts/route.gd:554
+msgid "The wind blows the snow back up the cliff"
+msgstr "Der Wind weht den Schnee die Klippe hinauf"
+
+#: scripts/route.gd:561
+msgid "The Linn Cove Viaduct hugs the mountain"
+msgstr "Das Linn Cove Viaduct schmiegt sich an den Berg"
+
+#: scripts/route.gd:564
+msgid "A waterfall down a deep gorge"
+msgstr "Ein Wasserfall tief unten in einer Schlucht"
+
+#: scripts/route.gd:567
+msgid "The highest peak east of the Mississippi"
+msgstr "Der höchste Gipfel östlich des Mississippi"
+
+#: scripts/route.gd:571
+msgid "A grand old estate and street musicians"
+msgstr "Ein großes altes Anwesen und Straßenmusiker"
+
+#: scripts/route.gd:575
+msgid "Looking Glass Rock shines in the rain"
+msgstr "Looking Glass Rock glänzt im Regen"
+
+#: scripts/route.gd:578
+msgid "The end of the Parkway, at milepost 469"
+msgstr "Das Ende des Parkway, bei Meile 469"
+
+#: scripts/route.gd:582
+msgid "Over the Great Smoky Mountains at Newfound Gap"
+msgstr "Über die Great Smoky Mountains durch die Newfound Gap"
+
+#: scripts/route.gd:586
+msgid "A gold-glass ball from the World's Fair"
+msgstr "Eine goldene Glaskugel von der Weltausstellung"
+
+#: scripts/route.gd:589
+msgid "Neon honky-tonks on Broadway"
+msgstr "Neon-Honky-Tonks am Broadway"
+
+#: scripts/route.gd:595
+msgid "The northern end of the Natchez Trace"
+msgstr "Das nördliche Ende des Natchez Trace"
+
+#: scripts/route.gd:599
+msgid "A quiet grave on the old Trace"
+msgstr "Ein stilles Grab am alten Trace"
+
+#: scripts/route.gd:603
+msgid "A little two-room birthplace of a king"
+msgstr "Das kleine Zwei-Zimmer-Geburtshaus eines Königs"
+
+#: scripts/route.gd:609
+msgid "Sorghum molasses at an old stand"
+msgstr "Sorghum-Sirup an einem alten Stand"
+
+#: scripts/route.gd:613
+msgid "Cypress swamp boardwalk by the Trace"
+msgstr "Ein Bohlenweg durch einen Zypressensumpf am Trace"
+
+#: scripts/route.gd:617
+msgid "Walking down the Sunken Trace, worn deep by feet"
+msgstr "Auf dem Sunken Trace, ausgetreten von so vielen Füßen"
+
+#: scripts/route.gd:621
+msgid "The end of the Trace, high on the bluffs"
+msgstr "Das Ende des Trace, oben auf den Klippen"
+
+#: scripts/route.gd:631
+msgid "A green streetcar under the oaks of St. Charles Avenue"
+msgstr "Eine grüne Straßenbahn unter den Eichen der St. Charles Avenue"
+
+#: scripts/route.gd:633
+msgid "Across the bayous to the Mississippi coast"
+msgstr "Durch die Bayous zur Küste von Mississippi"
+
+#: scripts/route.gd:638
+msgid "Shrimp boats and a lighthouse in the middle of the highway"
+msgstr "Krabbenkutter und ein Leuchtturm mitten auf der Straße"
+
+#: scripts/route.gd:641
+msgid "Where Mardi Gras began, under the live oaks"
+msgstr "Wo der Mardi Gras begann, unter den Eichen"
+
+#: scripts/route.gd:645
+msgid "Sugar-white sand and dunes"
+msgstr "Zuckerweißer Sand und Dünen"
+
+#: scripts/route.gd:648
+msgid "Blue jets flying over the beach"
+msgstr "Blaue Jets über dem Strand"
+
+#: scripts/route.gd:651
+msgid "Emerald water off the Panhandle"
+msgstr "Smaragdgrünes Wasser vor dem Panhandle"
+
+#: scripts/route.gd:654
+msgid "A long beach and a pier at sunset"
+msgstr "Ein langer Strand und ein Pier bei Sonnenuntergang"
+
+#: scripts/route.gd:657
+msgid "Oysters fresh from the bay"
+msgstr "Austern frisch aus der Bucht"
+
+#: scripts/route.gd:661
+msgid "Old fishing village on stilts over the water"
+msgstr "Ein altes Fischerdorf auf Pfählen"
+
+#: scripts/route.gd:668
+msgid "Cuban sandwiches in Ybor City"
+msgstr "Kubanische Sandwiches in Ybor City"
+
+#: scripts/route.gd:673
+msgid "Over the Sunshine Skyway, high above the bay"
+msgstr "Über die Sunshine Skyway, hoch über der Bucht"
+
+#: scripts/route.gd:677
+msgid "Shells piled up on Sanibel's beaches"
+msgstr "Muscheln, aufgetürmt an den Stränden von Sanibel"
+
+#: scripts/route.gd:681
+msgid "Gulf sunsets from the pier"
+msgstr "Sonnenuntergänge über dem Golf vom Pier aus"
+
+#: scripts/route.gd:684
+msgid "Airboats skimming over the river of grass"
+msgstr "Propellerboote rasen über den Grasfluss"
+
+#: scripts/route.gd:687
+msgid "Pastel hotels and neon on Ocean Drive"
+msgstr "Pastellfarbene Hotels und Neon am Ocean Drive"
+
+#: scripts/route.gd:690
+msgid "Fruit stands and the last stop before the Keys"
+msgstr "Obststände und der letzte Halt vor den Keys"
+
+#: scripts/route.gd:693
+msgid "Snorkelling over a coral reef"
+msgstr "Schnorcheln über einem Korallenriff"
+
+#: scripts/route.gd:696
+msgid "Tarpon jumping at the dock"
+msgstr "Tarpune springen am Steg"
+
+#: scripts/route.gd:699
+msgid "The Seven Mile Bridge, out over the open sea"
+msgstr "Die Seven Mile Bridge, mitten auf dem Meer"
+
+#: scripts/route.gd:702
+msgid "An old railroad bridge with a gap in the middle"
+msgstr "Eine alte Eisenbahnbrücke mit einer Lücke in der Mitte"
+
+#: scripts/route.gd:705
+msgid "The southernmost point: 90 miles to Cuba"
+msgstr "Der südlichste Punkt: Kuba ist 90 Meilen entfernt"
+
+#: scripts/route.gd:715
+msgid "Neon signs blinking all along the Strip"
+msgstr "Neonschilder blinken den ganzen Strip entlang"
+
+#: scripts/route.gd:717
+msgid "Red cliffs rising over the town"
+msgstr "Rote Klippen über der Stadt"
+
+#: scripts/route.gd:722
+msgid "Sandstone cliffs towering over the Virgin River"
+msgstr "Sandsteinklippen hoch über dem Virgin River"
+
+#: scripts/route.gd:725
+msgid "An amphitheatre full of orange hoodoos"
+msgstr "Ein Amphitheater voller orangefarbener Felstürme"
+
+#: scripts/route.gd:730
+msgid "Slot canyons in the Grand Staircase"
+msgstr "Schmale Canyons in der Grand Staircase"
+
+#: scripts/route.gd:734
+msgid "Along the Hogback, with a drop on both sides of the road"
+msgstr "Am Hogback entlang, auf beiden Seiten der Straße geht es steil hinab"
+
+#: scripts/route.gd:737
+msgid "Apple orchards under the Waterpocket Fold"
+msgstr "Apfelgärten unter der Waterpocket Fold"
+
+#: scripts/route.gd:742
+msgid "Rocks like goblins in Goblin Valley"
+msgstr "Felsen wie Kobolde im Goblin Valley"
+
+#: scripts/route.gd:745
+msgid "Melon stands by the river"
+msgstr "Melonenstände am Fluss"
+
+#: scripts/route.gd:748
+msgid "Delicate Arch glowing at sunset"
+msgstr "Der Delicate Arch glüht im Sonnenuntergang"
+
+#: scripts/route.gd:751
+msgid "Four-by-fours crawling over the slickrock"
+msgstr "Jeeps kriechen über glatten Fels"
+
+#: scripts/route.gd:754
+msgid "Snow on the Abajo Mountains"
+msgstr "Schnee auf den Abajo Mountains"
+
+#: scripts/route.gd:758
+msgid "Cottonwoods along the San Juan River"
+msgstr "Pappeln entlang des San Juan"
+
+#: scripts/route.gd:762
+msgid "A rock balanced like a big sombrero"
+msgstr "Ein Fels, der balanciert wie ein großer Sombrero"
+
+#: scripts/route.gd:765
+msgid "Buttes and mesas rising out of the sand"
+msgstr "Tafelberge und Mesas ragen aus dem Sand"
+
+#: scripts/route.gd:768
+msgid "Navajo Nation country, wide and quiet"
+msgstr "Das Land der Navajo Nation, weit und still"
+
+#: scripts/route.gd:771
+msgid "Dinosaur tracks pressed in the rock"
+msgstr "Dinosaurierspuren im Fels"
+
+#: scripts/route.gd:775
+msgid "A trading post by the Little Colorado gorge"
+msgstr "Ein Handelsposten an der Schlucht des Little Colorado"
+
+#: scripts/route.gd:778
+msgid "A stone watchtower on the canyon's rim"
+msgstr "Ein steinerner Wachturm am Rand des Canyons"
+
+#: scripts/route.gd:781
+msgid "A mile deep, glowing red in the setting sun"
+msgstr "Eine Meile tief, feuerrot bei Sonnenuntergang"
+
+#: scripts/route.gd:784
+msgid "A steam train back from the canyon, under the pines"
+msgstr "Ein Dampfzug kommt vom Canyon zurück, unter den Kiefern"
+
+#: scripts/route.gd:787
+msgid "Back on old Route 66, past the soda fountains"
+msgstr "Zurück auf der alten Route 66, vorbei an Soda-Bars"
+
+#: scripts/route.gd:790
+msgid "Milkshakes at a chrome diner"
+msgstr "Milchshakes in einem Chrom-Diner"
+
+#: scripts/route.gd:794
+msgid "A wall of concrete holding back Lake Mead, a short hop from Las Vegas"
+msgstr "Eine Betonmauer, die den Lake Mead staut, gleich bei Las Vegas"
+
+#: scripts/route.gd:804
+msgid "The Liberty Bell and Independence Hall"
+msgstr "Die Liberty Bell und die Independence Hall"
+
+#: scripts/route.gd:806
+msgid "Yellow cabs under the lights of Times Square"
+msgstr "Gelbe Taxis unter den Lichtern des Times Square"
+
+#: scripts/route.gd:810
+msgid "Thin, smoky pizza from a coal oven"
+msgstr "Dünne, rauchige Pizza aus dem Kohleofen"
+
+#: scripts/route.gd:815
+msgid "Tall ships tied up at the old seaport"
+msgstr "Große Segelschiffe im alten Hafen"
+
+#: scripts/route.gd:820
+msgid "Grand old mansions along the Cliff Walk"
+msgstr "Große alte Villen entlang des Cliff Walk"
+
+#: scripts/route.gd:825
+msgid "Fires burning on the rivers downtown"
+msgstr "Feuer, die auf den Flüssen der Innenstadt brennen"
+
+#: scripts/route.gd:829
+msgid "Dunes and beach roses on Cape Cod"
+msgstr "Dünen und wilde Rosen auf Cape Cod"
+
+#: scripts/route.gd:834
+msgid "An old sailing ship in the harbour, like the Mayflower"
+msgstr "Ein altes Segelschiff im Hafen, wie die Mayflower"
+
+#: scripts/route.gd:838
+msgid "Following the red line of the Freedom Trail"
+msgstr "Der roten Linie des Freedom Trail folgen"
+
+#: scripts/route.gd:842
+msgid "Old sea captains' houses and spooky stories"
+msgstr "Alte Kapitänshäuser und gruselige Geschichten"
+
+#: scripts/route.gd:846
+msgid "The fisherman's statue looking out to sea"
+msgstr "Die Fischerstatue, die aufs Meer blickt"
+
+#: scripts/route.gd:850
+msgid "Tugboats on the swift Piscataqua River"
+msgstr "Schlepper auf dem schnellen Piscataqua"
+
+#: scripts/route.gd:856
+msgid "A clifftop path along the Marginal Way"
+msgstr "Ein Klippenpfad über den Marginal Way"
+
+#: scripts/route.gd:860
+msgid "Portland Head Light on its rocky point"
+msgstr "Der Leuchtturm Portland Head auf seiner felsigen Landspitze"
+
+#: scripts/route.gd:864
+msgid "Shops open all night in a little white town"
+msgstr "Rund um die Uhr geöffnete Läden in einer kleinen weißen Stadt"
+
+#: scripts/route.gd:868
+msgid "A line for lobster rolls by the bridge"
+msgstr "Schlange stehen für Lobster Rolls an der Brücke"
+
+#: scripts/route.gd:872
+msgid "Windjammers in the harbour under the hills"
+msgstr "Große Segelschiffe im Hafen unter den Hügeln"
+
+#: scripts/route.gd:877
+msgid "Up the tower of the Penobscot Narrows Bridge"
+msgstr "Oben auf dem Brückenturm der Penobscot Narrows"
+
+#: scripts/route.gd:882
+msgid "Whale-watching boats heading out to sea"
+msgstr "Walbeobachtungsboote fahren hinaus"
+
+#: scripts/route.gd:886
+msgid "The first sunrise in the country, from Cadillac Mountain"
+msgstr "Der erste Sonnenaufgang des Landes, vom Cadillac Mountain aus"
+
+#: scripts/route.gd:897
+msgid "The Mile High City, the mountains lined up to the west"
+msgstr "Die Meilenhohe Stadt, die Berge im Westen aufgereiht"
+
+#: scripts/route.gd:899
+msgid "The Flatirons leaning up over the town"
+msgstr "Die Flatirons lehnen über der Stadt"
+
+#: scripts/route.gd:903
+msgid "Elk grazing on the lawns, right in town"
+msgstr "Wapitis grasen mitten in der Stadt auf dem Rasen"
+
+#: scripts/route.gd:907
+msgid "Above the trees at 12,000 feet, on the tundra"
+msgstr "Über der Baumgrenze auf 12.000 Fuß, auf der Tundra"
+
+#: scripts/route.gd:911
+msgid "Boardwalks and a deep, cold mountain lake"
+msgstr "Bohlenwege und ein tiefer, kalter Bergsee"
+
+#: scripts/route.gd:914
+msgid "Ski runs cut down through the pines"
+msgstr "Skipisten, durch die Kiefern geschlagen"
+
+#: scripts/route.gd:918
+msgid "A little steam train loops over its high bridge"
+msgstr "Ein kleiner Dampfzug dreht eine Schleife über seine hohe Brücke"
+
+#: scripts/route.gd:922
+msgid "Over Vail Pass to an alpine-style village"
+msgstr "Über den Vail Pass zu einem Dorf im Alpenstil"
+
+#: scripts/route.gd:926
+msgid "Cloud City, the highest town around, under Mount Elbert"
+msgstr "Cloud City, die höchste Stadt weit und breit, unter dem Mount Elbert"
+
+#: scripts/route.gd:930
+msgid "Rafts on the Arkansas below the Collegiate Peaks"
+msgstr "Rafts auf dem Arkansas unter den Collegiate Peaks"
+
+#: scripts/route.gd:933
+msgid "A river town with hot springs"
+msgstr "Eine Stadt am Fluss mit heißen Quellen"
+
+#: scripts/route.gd:936
+msgid "The tallest dunes in North America, at the foot of the mountains"
+msgstr "Die höchsten Dünen Nordamerikas, am Fuß der Berge"
+
+#: scripts/route.gd:939
+msgid "Potato fields and sandhill cranes in the San Luis Valley"
+msgstr "Kartoffelfelder und Kanadakraniche im San Luis Valley"
 
 #: scripts/scrapbook.gd:184
 msgid "No photos yet!"

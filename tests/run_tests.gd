@@ -25,7 +25,7 @@ func _initialize() -> void:
 		"test_choose_next_trip", "test_long_jump_over_trips", "test_migrate_old_save", "test_remap_after_miles_change", "test_save_round_trip",
 		"test_backup_recovery", "test_rewards_from_earlier_stops", "test_daily_goal_once_a_day",
 		"test_roadside_event", "test_every_trip_is_sound", "test_weather", "test_holidays", "test_year_review",
-		"test_see_the_usa_needs_every_trip", "test_garage_filter", "test_travel_map", "test_states", "test_passport", "test_camp", "test_road_signs", "test_stop_card", "test_change_trip", "test_journal", "test_key_calendar", "test_roads_and_towns", "test_town_signs", "test_award_order", "test_souvenirs", "test_terrain", "test_catalog_unique", "test_held_extras", "test_trip_runs", "test_export_import", "test_versions", "test_typing_speed", "test_palette", "test_own_trip", "test_backwards", "test_award_badges", "test_card_maps", "test_garage_room", "test_saved_postcard", "test_trip_page", "test_settings_checkup", "test_autostart_files", "test_volume_setting", "test_buddy_size", "test_photos", "test_scrapbook", "test_weekly", "test_decor", "test_odometer", "test_companions", "test_radio", "test_fishing", "test_night_sky", "test_names", "test_gift_shop", "test_plates", "test_mishaps", "test_birthday", "test_letters", "test_wildlife", "test_bingo", "test_hitchhikers", "test_banner_planes", "test_i_spy", "test_state_quiz", "test_yard_sales", "test_car_wash", "test_drive_in", "test_clouds", "test_rainbows", "test_marshmallows", "test_firefly_jar", "test_kites", "test_seashells", "test_collection_sections", "test_little_things_settings", "test_every_item_obtainable", "test_buddy_look", "test_pointer_play",
+		"test_see_the_usa_needs_every_trip", "test_garage_filter", "test_travel_map", "test_states", "test_passport", "test_camp", "test_road_signs", "test_stop_card", "test_change_trip", "test_journal", "test_key_calendar", "test_roads_and_towns", "test_town_signs", "test_award_order", "test_souvenirs", "test_terrain", "test_catalog_unique", "test_held_extras", "test_trip_runs", "test_export_import", "test_export_import_photos", "test_versions", "test_typing_speed", "test_palette", "test_own_trip", "test_backwards", "test_award_badges", "test_card_maps", "test_garage_room", "test_saved_postcard", "test_trip_page", "test_settings_checkup", "test_autostart_files", "test_volume_setting", "test_buddy_size", "test_photos", "test_scrapbook", "test_weekly", "test_decor", "test_odometer", "test_companions", "test_radio", "test_fishing", "test_night_sky", "test_names", "test_gift_shop", "test_plates", "test_mishaps", "test_birthday", "test_letters", "test_wildlife", "test_bingo", "test_hitchhikers", "test_banner_planes", "test_i_spy", "test_state_quiz", "test_yard_sales", "test_car_wash", "test_drive_in", "test_clouds", "test_rainbows", "test_marshmallows", "test_firefly_jar", "test_kites", "test_seashells", "test_collection_sections", "test_little_things_settings", "test_every_item_obtainable", "test_buddy_look", "test_pointer_play",
 	]:
 		_test = test
 		var started := Time.get_ticks_msec()
@@ -342,6 +342,64 @@ func test_export_import() -> void:
 	state.free()
 	elsewhere.free()
 	loaded.free()
+
+
+func test_export_import_photos() -> void:
+	_cleanup()
+	var here := "user://test_photos_here"
+	var there := "user://test_photos_there"
+	for folder in [here, there]:
+		DirAccess.make_dir_recursive_absolute(folder)
+	# Two photos taken on the first computer.
+	var elsewhere := fresh()
+	elsewhere.save_path = "user://test_elsewhere.json"
+	elsewhere.add_feet(70 * MILE)
+	elsewhere.total_keys = 123456789
+	for name in ["Joliet.png", "Pontiac.png"]:
+		var image := Image.create(4, 4, false, Image.FORMAT_RGB8)
+		image.fill(Color.RED if name == "Joliet.png" else Color.BLUE)
+		image.save_png(there.path_join(name))
+		elsewhere.add_photo({file = there.path_join(name), day = "2026-12-01", time = "10:00", trip = "route66", place = name.get_basename()})
+	elsewhere.add_photo({file = there.path_join("Gone.png"), day = "2026-12-02", time = "11:00", trip = "route66", place = "Gone"})
+	var copy := "user://test_export.zip"
+	check(elsewhere.export_save(copy), "exported a zip")
+	var about: Dictionary = elsewhere.describe_save(copy)
+	check(about.get("miles") == 70 and about.get("photos") == 2, "describes the zip: %s" % [about])
+
+	# On this computer a different picture already has one of the names.
+	var clash := Image.create(4, 4, false, Image.FORMAT_RGB8)
+	clash.fill(Color.GREEN)
+	clash.save_png(here.path_join("Pontiac.png"))
+	var state := fresh()
+	check(state.import_save(copy, here) == "", "imported the zip")
+	var loaded := fresh()
+	loaded.load_game()
+	check(loaded.feet == 70 * MILE and loaded.total_keys == 123456789, "the zip's save loads, got %d keys" % loaded.total_keys)
+	var files := {}
+	for photo in loaded.photos:
+		files[photo.place] = photo.file
+	check(files.get("Joliet") == here.path_join("Joliet.png") and FileAccess.file_exists(files.get("Joliet", "")),
+			"photos are unpacked here: %s" % [files])
+	check(files.get("Pontiac") == here.path_join("Pontiac (2).png") and FileAccess.file_exists(files.get("Pontiac", "")),
+			"a photo doesn't overwrite a different one: %s" % [files])
+	check(Image.load_from_file(here.path_join("Pontiac.png")).get_pixel(0, 0).g > 0.9, "the photo already here is untouched")
+	check(files.has("Gone"), "a photo that was missing stays listed")
+
+	# Importing the same zip again doesn't make more copies.
+	var again := fresh()
+	check(again.import_save(copy, here) == "", "imported again")
+	check(DirAccess.get_files_at(here).size() == 3, "no extra copies: %s" % [DirAccess.get_files_at(here)])
+
+	for folder in [here, there]:
+		for name in DirAccess.get_files_at(folder):
+			DirAccess.remove_absolute(folder.path_join(name))
+		DirAccess.remove_absolute(folder)
+	for path in [copy, "user://test_elsewhere.json", "user://test_elsewhere.json.bak", TEST_SAVE + ".before-import"]:
+		DirAccess.remove_absolute(path)
+	elsewhere.free()
+	state.free()
+	loaded.free()
+	again.free()
 
 
 func test_typing_speed() -> void:

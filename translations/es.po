@@ -4839,3 +4839,15 @@ msgstr "otoño"
 
 msgid "autumn"
 msgstr "otoño"
+
+msgid "Same as the size"
+msgstr "Igual que el tamaño"
+
+msgid "Width"
+msgstr "Ancho"
+
+msgid "Height"
+msgstr "Alto"
+
+msgid "Give your buddy a width or height of its own to make it wider, narrower, taller or shorter."
+msgstr "Dale a tu compi un ancho o un alto propio para hacerlo más ancho, más estrecho, más alto o más bajo."

@@ -172,7 +172,7 @@ func drive(_delta: float) -> void:
 func fall(delta: float) -> void:
 	# Falls, bounces and jumps are as high as ever next to the buddy,
 	# whatever its size, and take as long.
-	var size := Buddy.size_ratio()
+	var size := Buddy.size_ratio().y
 	buddy.velocity.y += GRAVITY * size * delta
 	buddy.pos += buddy.velocity * delta
 	if keep_on_screen():

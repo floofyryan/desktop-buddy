@@ -4836,3 +4836,15 @@ msgstr "automne"
 
 msgid "autumn"
 msgstr "automne"
+
+msgid "Same as the size"
+msgstr "Comme la taille"
+
+msgid "Width"
+msgstr "Largeur"
+
+msgid "Height"
+msgstr "Hauteur"
+
+msgid "Give your buddy a width or height of its own to make it wider, narrower, taller or shorter."
+msgstr "Donne à ton copain une largeur ou une hauteur à lui pour le rendre plus large, plus étroit, plus grand ou plus petit."

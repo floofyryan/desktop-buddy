@@ -1664,6 +1664,28 @@ func test_buddy_size() -> void:
 		if (shot.get_pixel(x, 0) == Color.WHITE) != (int(x / 2) % 2 == 0):
 			even = false
 	check(even, "a Big buddy's photo stays crisp")
+	# Its own width and height.
+	check(state.settings.buddy_width == 0.0 and state.settings.buddy_height == 0.0, "a new save's buddy is the same shape as ever")
+	check(load("res://scripts/garage.gd").BUDDY_SHAPE_NAMES.size() == scales.size(), "every width and height has a name")
+	state.set_setting("buddy_width", 8.0)
+	state.set_setting("buddy_height", 2.0)
+	state.save_game()
+	loaded.free()
+	loaded = fresh()
+	loaded.load_game()
+	check(loaded.settings.buddy_width == 8.0 and loaded.settings.buddy_height == 2.0, "the buddy's width and height are saved")
+	var file := FileAccess.open(TEST_SAVE, FileAccess.READ)
+	var data: Dictionary = JSON.parse_string(file.get_as_text())
+	file.close()
+	data.settings.buddy_width = 5.0
+	data.settings.buddy_height = "tall"
+	file = FileAccess.open(TEST_SAVE, FileAccess.WRITE)
+	file.store_string(JSON.stringify(data))
+	file.close()
+	loaded.free()
+	loaded = fresh()
+	loaded.load_game()
+	check(loaded.settings.buddy_width == 0.0 and loaded.settings.buddy_height == 0.0, "a width or height that isn't offered goes back to the size's")
 	state.free()
 	loaded.free()
 

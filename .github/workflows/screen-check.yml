@@ -1,0 +1,50 @@
+name: Screen size check (Windows)
+
+# Test branch only: runs the game on a real Windows desktop at several
+# resolutions and display scalings, and checks every window fits.
+
+on:
+  push:
+    branches: [claude/screen-size-wincheck]
+
+jobs:
+  check:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {w: 1920, h: 1080, scale: 100, lang: en}
+          - {w: 1920, h: 1080, scale: 150, lang: de}
+          - {w: 1366, h: 768, scale: 125, lang: fr}
+          - {w: 1280, h: 1024, scale: 100, lang: es}
+          - {w: 2560, h: 1440, scale: 200, lang: en}
+          - {w: 2560, h: 1080, scale: 100, lang: de}
+    name: ${{ matrix.w }}x${{ matrix.h }} at ${{ matrix.scale }}% (${{ matrix.lang }})
+    steps:
+      - uses: actions/checkout@v4
+      - name: Screen
+        shell: pwsh
+        run: ./tools/ci/display.ps1 -width ${{ matrix.w }} -height ${{ matrix.h }} -percent ${{ matrix.scale }}
+      - name: Download Godot
+        shell: bash
+        run: |
+          curl -sSfL -o godot.zip "https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_win64.exe.zip"
+          7z x -y -ogodot godot.zip > /dev/null
+      - name: Add the check
+        shell: bash
+        run: |
+          cp tools/ci/sweep.gd sweep.gd
+          sed -i 's|^Updates=.*|&\nSweep="*res://sweep.gd"|' project.godot
+      - name: Import
+        shell: bash
+        run: ./godot/Godot_v4.8-stable_win64_console.exe --headless --path . --import > /dev/null 2>&1 || true
+      - name: Run
+        shell: bash
+        env:
+          DESKTOP_BUDDY_NO_UPDATES: "1"
+          SWEEP_TAG: ${{ matrix.w }}x${{ matrix.h }}@${{ matrix.scale }}-${{ matrix.lang }}
+          SWEEP_LANG: ${{ matrix.lang }}
+        run: |
+          timeout 400 ./godot/Godot_v4.8-stable_win64_console.exe --path . 2>&1 | grep -a "SWEEP\|SCRIPT ERROR" | grep -av "GameState\|depended" || true

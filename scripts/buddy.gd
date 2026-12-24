@@ -3404,9 +3404,9 @@ func _update_tray(delta: float) -> void:
 	if _tray and _tray_timer <= 0.0:
 		_tray_timer = 2.0
 		var next := GameState.next_stop()
-		_tray.tooltip = "%s: %s ft travelled on %s. Next stop: %s" % [GameState.buddy_called("Desktop Buddy"),
+		_tray.tooltip = tr("%s: %s ft travelled on %s. Next stop: %s" % [GameState.buddy_called("Desktop Buddy"),
 				Fmt.with_commas(GameState.feet),
-				GameState.trip().name, Route.label(next)]
+				GameState.trip().name, Route.label(next)])
 
 
 # --- Drawing ----------------------------------------------------------------

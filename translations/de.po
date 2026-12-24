@@ -8663,6 +8663,1158 @@ msgstr "Die höchsten Dünen Nordamerikas, am Fuß der Berge"
 msgid "Potato fields and sandhill cranes in the San Luis Valley"
 msgstr "Kartoffelfelder und Kanadakraniche im San Luis Valley"
 
+#: scripts/route.gd:942
+msgid "Over La Veta Pass, the Spanish Peaks standing alone"
+msgstr "Über den La-Veta-Pass, die Spanish Peaks stehen ganz allein"
+
+#: scripts/route.gd:946
+msgid "Green chiles roasting by the road"
+msgstr "Grüne Chilis rösten am Straßenrand"
+
+#: scripts/route.gd:949
+msgid "The red rocks of the Garden of the Gods"
+msgstr "Die roten Felsen im Garten der Götter"
+
+#: scripts/route.gd:952
+msgid "The summit at 14,115 feet, the plains spread out below"
+msgstr "Der Gipfel auf 14.115 Fuß, die Ebene liegt ausgebreitet darunter"
+
+#: scripts/route.gd:963
+msgid "Green-and-white ferries crossing Elliott Bay"
+msgstr "Grün-weiße Fähren überqueren die Elliott Bay"
+
+#: scripts/route.gd:965
+msgid "Glass art glowing in the old port"
+msgstr "Glaskunst leuchtet im alten Hafen"
+
+#: scripts/route.gd:969
+msgid "Wildflower meadows under the glaciers of Mount Rainier"
+msgstr "Wildblumenwiesen unter den Gletschern des Mount Rainier"
+
+#: scripts/route.gd:974
+msgid "Log trucks rolling through a logging town"
+msgstr "Holztransporter rollen durch eine Holzfällerstadt"
+
+#: scripts/route.gd:978
+msgid "The road up toward the mountain that blew its top"
+msgstr "Die Straße hinauf zu dem Berg, der seinen Gipfel weggesprengt hat"
+
+#: scripts/route.gd:985
+msgid "Into the blast zone, the crater open to the north"
+msgstr "Hinein in die Explosionszone, der Krater nach Norden offen"
+
+#: scripts/route.gd:991
+msgid "Roses in bloom and food carts on every corner"
+msgstr "Blühende Rosen und Imbisswagen an jeder Ecke"
+
+#: scripts/route.gd:998
+msgid "A waterfall over 600 feet tall, with a little stone bridge across it"
+msgstr "Ein über 600 Fuß hoher Wasserfall, mit einer kleinen Steinbrücke davor"
+
+#: scripts/route.gd:1001
+msgid "Windsurfers flying across the Columbia"
+msgstr "Windsurfer fliegen über den Columbia"
+
+#: scripts/route.gd:1004
+msgid "A great stone-and-timber lodge high on Mount Hood"
+msgstr "Eine große Lodge aus Stein und Holz hoch oben am Mount Hood"
+
+#: scripts/route.gd:1008
+msgid "Out of the trees into the high desert"
+msgstr "Raus aus den Bäumen in die Hochwüste"
+
+#: scripts/route.gd:1013
+msgid "Climbers on towering walls of orange rock"
+msgstr "Kletterer an riesigen Wänden aus orangefarbenem Fels"
+
+#: scripts/route.gd:1016
+msgid "Floating the river through town, ponderosas all around"
+msgstr "Im Reifen den Fluss durch die Stadt hinunter, überall Gelbkiefern"
+
+#: scripts/route.gd:1019
+msgid "Up a cinder cone, black lava all around"
+msgstr "Einen Schlackenkegel hinauf, ringsum schwarze Lava"
+
+#: scripts/route.gd:1022
+msgid "The deepest, bluest lake in the country, in a sunken volcano"
+msgstr "Der tiefste, blaueste See des Landes, in einem eingestürzten Vulkan"
+
+#: scripts/route.gd:1032
+msgid "The Alamo and the River Walk under the cypress trees"
+msgstr "Das Alamo und der River Walk unter den Zypressen"
+
+#: scripts/route.gd:1034
+msgid "Tubing down the cool, clear Comal River"
+msgstr "Im Reifen den kühlen, klaren Comal River hinunter"
+
+#: scripts/route.gd:1038
+msgid "Jumping into Jacob's Well, a spring in the creek bed"
+msgstr "Ein Sprung in den Jacob's Well, eine Quelle im Bachbett"
+
+#: scripts/route.gd:1042
+msgid "Live music, and a million bats flying out from under the bridge at dusk"
+msgstr "Livemusik, und eine Million Fledermäuse, die in der Dämmerung unter der Brücke hervorfliegen"
+
+#: scripts/route.gd:1046
+msgid "Pedernales Falls tumbling over limestone ledges"
+msgstr "Die Pedernales Falls stürzen über Kalksteinstufen"
+
+#: scripts/route.gd:1051
+msgid "Peach stands and the old German Main Street"
+msgstr "Pfirsichstände und die alte deutsche Hauptstraße"
+
+#: scripts/route.gd:1055
+msgid "A great pink granite dome that creaks as it cools at night"
+msgstr "Eine große rosa Granitkuppel, die nachts beim Abkühlen knarrt"
+
+#: scripts/route.gd:1059
+msgid "Brisket smoked over mesquite in an open pit by the river"
+msgstr "Brisket, über Mesquite in einer offenen Grube am Fluss geräuchert"
+
+#: scripts/route.gd:1063
+msgid "Where the North and South Llano rivers meet"
+msgstr "Wo North und South Llano zusammenfließen"
+
+#: scripts/route.gd:1068
+msgid "Paisano Pete, a roadrunner 22 feet long"
+msgstr "Paisano Pete, ein 22 Fuß langer Rennkuckuck"
+
+#: scripts/route.gd:1074
+msgid "Star parties at the observatory up in the Davis Mountains"
+msgstr "Sternenabende an der Sternwarte in den Davis Mountains"
+
+#: scripts/route.gd:1079
+msgid "Watching for the mystery lights out on the grassland"
+msgstr "Ausschau nach den rätselhaften Lichtern draußen im Grasland"
+
+#: scripts/route.gd:1083
+msgid "A railroad town in the high grassland"
+msgstr "Eine Eisenbahnstadt im hohen Grasland"
+
+#: scripts/route.gd:1087
+msgid "The last town before Big Bend, under a huge sky"
+msgstr "Die letzte Stadt vor Big Bend, unter einem riesigen Himmel"
+
+#: scripts/route.gd:1091
+msgid "A green bowl high in the Chisos Mountains, the desert all round"
+msgstr "Ein grüner Kessel hoch in den Chisos Mountains, ringsum Wüste"
+
+#: scripts/route.gd:1097
+msgid "Sheer cliffs 1,500 feet high over the Rio Grande"
+msgstr "1.500 Fuß hohe Steilwände über dem Rio Grande"
+
+#: scripts/route.gd:1110
+msgid "Dunes 450 feet high above Lake Michigan, and the Dune Climb"
+msgstr "450 Fuß hohe Dünen über dem Michigansee, und der Dune Climb"
+
+#: scripts/route.gd:1112
+msgid "Cherry orchards on the hills above Grand Traverse Bay"
+msgstr "Kirschgärten auf den Hügeln über der Grand Traverse Bay"
+
+#: scripts/route.gd:1115
+msgid "Little stone houses with curvy roofs like mushrooms"
+msgstr "Kleine Steinhäuser mit runden Dächern wie Pilze"
+
+#: scripts/route.gd:1118
+msgid "Hunting for Petoskey stones, fossil coral, on the beach"
+msgstr "Auf der Suche nach Petoskey-Steinen, fossilen Korallen, am Strand"
+
+#: scripts/route.gd:1121
+msgid "The five-mile Mackinac Bridge, and fudge shops on every corner"
+msgstr "Die fünf Meilen lange Mackinac Bridge, und Fudge-Läden an jeder Ecke"
+
+#: scripts/route.gd:1124
+msgid "Thousand-foot freighters rising and falling in the Soo Locks"
+msgstr "Tausend Fuß lange Frachter steigen und sinken in den Soo Locks"
+
+#: scripts/route.gd:1128
+msgid "The old lighthouse on the Shipwreck Coast"
+msgstr "Der alte Leuchtturm an der Schiffswrackküste"
+
+#: scripts/route.gd:1131
+msgid "A wide waterfall stained the colour of root beer by the cedar swamps"
+msgstr "Ein breiter Wasserfall, von den Zedernsümpfen wurzelbierfarben getönt"
+
+#: scripts/route.gd:1134
+msgid "Agate hunting on the beach below the Grand Sable Dunes"
+msgstr "Achatsuche am Strand unter den Grand-Sable-Dünen"
+
+#: scripts/route.gd:1138
+msgid "Pictured Rocks: cliffs streaked red, orange, green and blue above the lake"
+msgstr "Pictured Rocks: Klippen mit roten, orangen, grünen und blauen Streifen über dem See"
+
+#: scripts/route.gd:1142
+msgid "An iron ore dock striding out into the lake, and pasties for lunch"
+msgstr "Ein Eisenerzkai, der weit in den See hinausragt, und Pasties zum Mittagessen"
+
+#: scripts/route.gd:1145
+msgid "The lift bridge over the Portage Canal, in copper country"
+msgstr "Die Hubbrücke über den Portage-Kanal, im Kupferland"
+
+#: scripts/route.gd:1151
+msgid "The very tip of the Keweenaw, where the boat leaves for the moose of Isle Royale"
+msgstr "Die äußerste Spitze der Keweenaw, wo das Boot zu den Elchen der Isle Royale ablegt"
+
+#: scripts/route.gd:1156
+msgid "Lake of the Clouds, far below the escarpment"
+msgstr "Der Wolkensee, tief unter dem Steilhang"
+
+#: scripts/route.gd:1162
+msgid "A 52-foot statue of Hiawatha, the giant of the north woods"
+msgstr "Eine 52 Fuß hohe Statue von Hiawatha, dem Riesen der Nordwälder"
+
+#: scripts/route.gd:1166
+msgid "The Apostle Islands and their sea caves, frozen into ice caves in a cold winter"
+msgstr "Die Apostle Islands und ihre Meereshöhlen, die in kalten Wintern zu Eishöhlen gefrieren"
+
+#: scripts/route.gd:1171
+msgid "The aerial lift bridge rising to let the ore boats in from the lake"
+msgstr "Die Hubbrücke hebt sich, um die Erzschiffe vom See hereinzulassen"
+
+#: scripts/route.gd:1184
+msgid "The courthouse square where the wagon trains stocked up and set off west"
+msgstr "Der Platz vor dem Gericht, wo sich die Trecks eindeckten und nach Westen aufbrachen"
+
+#: scripts/route.gd:1186
+msgid "Where the wagons crossed the Kansas River on a ferry run by the Papan brothers"
+msgstr "Wo die Wagen auf der Fähre der Papan-Brüder den Kansas River überquerten"
+
+#: scripts/route.gd:1191
+msgid "The old Pony Express barn, by the ford over the Big Blue River"
+msgstr "Die alte Pony-Express-Scheune an der Furt durch den Big Blue River"
+
+#: scripts/route.gd:1195
+msgid "Rock Creek Station just outside town, where the wagon ruts are still worn deep into the hill"
+msgstr "Rock Creek Station kurz vor der Stadt, wo die Wagenspuren noch tief in den Hügel gegraben sind"
+
+#: scripts/route.gd:1199
+msgid "Old Fort Kearny on the Platte River, and half a million sandhill cranes there every spring"
+msgstr "Das alte Fort Kearny am Platte River, und jedes Frühjahr eine halbe Million Kanadakraniche"
+
+#: scripts/route.gd:1203
+msgid "The cowboy capital, where the wagons forded the wide, shallow South Platte"
+msgstr "Die Cowboy-Hauptstadt, wo die Wagen den breiten, flachen South Platte durchquerten"
+
+#: scripts/route.gd:1207
+msgid "Windlass Hill, so steep the wagons were let down it on ropes"
+msgstr "Windlass Hill, so steil, dass die Wagen an Seilen hinuntergelassen wurden"
+
+#: scripts/route.gd:1211
+msgid "A spire of rock 300 feet tall, the landmark every pioneer wrote home about"
+msgstr "Eine 300 Fuß hohe Felsnadel, das Wahrzeichen, von dem jeder Pionier nach Hause schrieb"
+
+#: scripts/route.gd:1214
+msgid "Bluffs towering over Mitchell Pass, with the old ruts running through it"
+msgstr "Felsen ragen über dem Mitchell Pass auf, durch den die alten Spuren führen"
+
+#: scripts/route.gd:1217
+msgid "The old trading post and army fort where wagons rested and mended"
+msgstr "Der alte Handelsposten und das Armeefort, wo die Wagen rasteten und repariert wurden"
+
+#: scripts/route.gd:1220
+msgid "Register Cliff, carved with pioneers' names, and ruts cut shoulder-deep into the rock"
+msgstr "Register Cliff, mit eingeritzten Pioniernamen, und schultertiefe Spuren im Fels"
+
+#: scripts/route.gd:1223
+msgid "Fort Caspar, and the last crossing of the North Platte"
+msgstr "Fort Caspar, und die letzte Überquerung des North Platte"
+
+#: scripts/route.gd:1228
+msgid "A great whale of granite covered with names, to be reached by the Fourth of July"
+msgstr "Ein großer Granitwal voller Namen, den man bis zum 4. Juli erreichen musste"
+
+#: scripts/route.gd:1232
+msgid "The wide, gentle pass over the Continental Divide, where the water starts running to the Pacific"
+msgstr "Der breite, sanfte Pass über die Kontinentalscheide, wo das Wasser zum Pazifik zu fließen beginnt"
+
+#: scripts/route.gd:1238
+msgid "Jim Bridger's trading post on Blacks Fork, a mountain man's supply stop"
+msgstr "Jim Bridgers Handelsposten am Blacks Fork, die Versorgungsstation eines Trappers"
+
+#: scripts/route.gd:1243
+msgid "Bear Lake Valley, green after the long dry stretch"
+msgstr "Das Bear Lake Valley, grün nach der langen trockenen Strecke"
+
+#: scripts/route.gd:1249
+msgid "Springs that fizz like soda water, and a geyser that goes off every hour"
+msgstr "Quellen, die sprudeln wie Limo, und ein Geysir, der jede Stunde ausbricht"
+
+#: scripts/route.gd:1252
+msgid "A copy of old Fort Hall, where the California Trail split off to the south"
+msgstr "Ein Nachbau des alten Fort Hall, wo der California Trail nach Süden abzweigte"
+
+#: scripts/route.gd:1256
+msgid "Shoshone Falls, taller than Niagara, thundering into the Snake River canyon"
+msgstr "Die Shoshone Falls, höher als die Niagarafälle, donnern in den Canyon des Snake River"
+
+#: scripts/route.gd:1261
+msgid "The dangerous ford of the Snake River, island to island"
+msgstr "Die gefährliche Furt durch den Snake River, von Insel zu Insel"
+
+#: scripts/route.gd:1265
+msgid "The city of trees, a green valley after miles of sagebrush"
+msgstr "Die Stadt der Bäume, ein grünes Tal nach Meilen von Beifuß"
+
+#: scripts/route.gd:1269
+msgid "The wagons' last look at the Snake River before the mountains"
+msgstr "Der letzte Blick der Wagen auf den Snake River vor den Bergen"
+
+#: scripts/route.gd:1273
+msgid "Flagstaff Hill, with the old wagon ruts winding across the valley below"
+msgstr "Flagstaff Hill, mit den alten Wagenspuren, die sich durch das Tal darunter winden"
+
+#: scripts/route.gd:1276
+msgid "The Grande Ronde valley, ringed by the Blue Mountains"
+msgstr "Das Tal des Grande Ronde, umringt von den Blue Mountains"
+
+#: scripts/route.gd:1280
+msgid "A cowboy town under the Blue Mountains, with old tunnels under its streets"
+msgstr "Eine Cowboystadt unter den Blue Mountains, mit alten Tunneln unter den Straßen"
+
+#: scripts/route.gd:1284
+msgid "The end of the overland road: rafts down the Columbia, or the long way round Mount Hood"
+msgstr "Das Ende des Landwegs: auf Flößen den Columbia hinunter, oder der lange Umweg um den Mount Hood"
+
+#: scripts/route.gd:1289
+msgid "The Barlow Road over the shoulder of Mount Hood"
+msgstr "Die Barlow Road über die Schulter des Mount Hood"
+
+#: scripts/route.gd:1294
+msgid "The end of the trail, at the falls of the Willamette River"
+msgstr "Das Ende des Trails, an den Fällen des Willamette River"
+
+#: scripts/route.gd:1305
+msgid "Arches of shed elk antlers on the corners of the town square"
+msgstr "Bögen aus abgeworfenen Wapiti-Geweihen an den Ecken des Marktplatzes"
+
+#: scripts/route.gd:1307
+msgid "The Grand Teton rising straight out of the lake, nearly 7,000 feet above the water"
+msgstr "Der Grand Teton ragt direkt aus dem See, fast 7.000 Fuß über dem Wasser"
+
+#: scripts/route.gd:1311
+msgid "A still bend of the Snake River with Mount Moran mirrored in it, and moose in the willows"
+msgstr "Eine stille Biegung des Snake River, in der sich der Mount Moran spiegelt, und Elche in den Weiden"
+
+#: scripts/route.gd:1315
+msgid "Hot pools steaming right on the shore of Yellowstone Lake"
+msgstr "Heiße Becken dampfen direkt am Ufer des Yellowstone Lake"
+
+#: scripts/route.gd:1319
+msgid "The geyser that goes up like clockwork, about every hour and a half"
+msgstr "Der Geysir, der wie ein Uhrwerk ausbricht, etwa alle anderthalb Stunden"
+
+#: scripts/route.gd:1322
+msgid "A hot spring wider than a football field, ringed in orange, yellow, green and deep blue"
+msgstr "Eine heiße Quelle, breiter als ein Fußballfeld, mit Ringen in Orange, Gelb, Grün und tiefem Blau"
+
+#: scripts/route.gd:1326
+msgid "The hottest, most restless geyser basin, all hissing vents and milky pools"
+msgstr "Das heißeste, unruhigste Geysirbecken, voller zischender Schlote und milchiger Becken"
+
+#: scripts/route.gd:1329
+msgid "The Lower Falls plunging into the yellow-walled Grand Canyon of the Yellowstone"
+msgstr "Die Lower Falls stürzen in den gelbwandigen Grand Canyon des Yellowstone"
+
+#: scripts/route.gd:1333
+msgid "Bison herds out in the Lamar Valley, and wolves if you're lucky"
+msgstr "Bisonherden im Lamar Valley, und mit Glück Wölfe"
+
+#: scripts/route.gd:1336
+msgid "Terraces of white travertine stepping down the hill like a waterfall turned to stone"
+msgstr "Terrassen aus weißem Travertin, die den Hang hinabsteigen wie ein versteinerter Wasserfall"
+
+#: scripts/route.gd:1340
+msgid "The old stone arch at the park's north gate, where elk wander through town"
+msgstr "Der alte Steinbogen am Nordtor des Parks, wo Wapitis durch die Stadt spazieren"
+
+#: scripts/route.gd:1342
+msgid "Up Paradise Valley beside the Yellowstone River, with the Absaroka peaks alongside"
+msgstr "Durch das Paradise Valley am Yellowstone River hinauf, die Absaroka-Gipfel daneben"
+
+#: scripts/route.gd:1347
+msgid "A college town under the Bridger Mountains, with dinosaur bones in its museum"
+msgstr "Eine Universitätsstadt unter den Bridger Mountains, mit Dinosaurierknochen im Museum"
+
+#: scripts/route.gd:1351
+msgid "Where the Jefferson, Madison and Gallatin rivers meet to make the Missouri"
+msgstr "Wo Jefferson, Madison und Gallatin zum Missouri zusammenfließen"
+
+#: scripts/route.gd:1355
+msgid "Last Chance Gulch, the gold strike that built the state capital"
+msgstr "Last Chance Gulch, der Goldfund, aus dem die Hauptstadt des Staates wurde"
+
+#: scripts/route.gd:1359
+msgid "Where five valleys meet, with a big white M on the hill above town"
+msgstr "Wo fünf Täler zusammentreffen, mit einem großen weißen M auf dem Hügel über der Stadt"
+
+#: scripts/route.gd:1365
+msgid "The foot of Flathead Lake, with cherry stands all along the shore"
+msgstr "Das Südende des Flathead Lake, mit Kirschständen am ganzen Ufer"
+
+#: scripts/route.gd:1369
+msgid "Pebbles of red, green and blue under the clear water, below the peaks of Glacier"
+msgstr "Rote, grüne und blaue Kiesel unter klarem Wasser, unter den Gipfeln des Glacier"
+
+#: scripts/route.gd:1376
+msgid "The top of the Going-to-the-Sun Road, with mountain goats on the meadows"
+msgstr "Der höchste Punkt der Going-to-the-Sun Road, mit Schneeziegen auf den Wiesen"
+
+#: scripts/route.gd:1380
+msgid "Wild Goose Island in the wind-ruffled blue of St. Mary Lake"
+msgstr "Wild Goose Island im windgekräuselten Blau des St. Mary Lake"
+
+#: scripts/route.gd:1389
+msgid "The tallest brick lighthouse in America, black-and-white striped, at the edge of the Graveyard of the Atlantic"
+msgstr "Der höchste Backsteinleuchtturm Amerikas, schwarz-weiß gestreift, am Rand des Friedhofs des Atlantiks"
+
+#: scripts/route.gd:1391
+msgid "A village strung along the thin strip of sand between the ocean and Pamlico Sound"
+msgstr "Ein Dorf auf dem schmalen Sandstreifen zwischen Ozean und Pamlico Sound"
+
+#: scripts/route.gd:1394
+msgid "A lighthouse in bold black and white bands over the marshes"
+msgstr "Ein Leuchtturm mit kräftigen schwarz-weißen Bändern über den Marschen"
+
+#: scripts/route.gd:1397
+msgid "The sand hill where the first powered airplane flew, in December 1903"
+msgstr "Der Sandhügel, auf dem im Dezember 1903 das erste Motorflugzeug flog"
+
+#: scripts/route.gd:1400
+msgid "A little harbour town on Roanoke Island, where English settlers landed in 1587"
+msgstr "Ein kleines Hafenstädtchen auf Roanoke Island, wo 1587 englische Siedler landeten"
+
+#: scripts/route.gd:1403
+msgid "An old river town where the Neuse and the Trent meet, full of brick houses"
+msgstr "Eine alte Flussstadt, wo Neuse und Trent zusammenfließen, voller Backsteinhäuser"
+
+#: scripts/route.gd:1409
+msgid "A seaport of old wooden houses, with wild horses on the islands across the water"
+msgstr "Ein Seehafen mit alten Holzhäusern, mit Wildpferden auf den Inseln gegenüber"
+
+#: scripts/route.gd:1412
+msgid "A riverfront of old warehouses on the Cape Fear River"
+msgstr "Eine Uferpromenade mit alten Lagerhäusern am Cape Fear River"
+
+#: scripts/route.gd:1417
+msgid "Sixty miles of beach on the Grand Strand, and a big wheel by the sea"
+msgstr "Sechzig Meilen Strand am Grand Strand, und ein Riesenrad am Meer"
+
+#: scripts/route.gd:1422
+msgid "An old rice port on Winyah Bay, its shrimp boats at the dock"
+msgstr "Ein alter Reishafen an der Winyah Bay, die Krabbenkutter am Kai"
+
+#: scripts/route.gd:1425
+msgid "Rainbow Row: a street of old houses painted every pastel colour, by the harbour"
+msgstr "Rainbow Row: eine Straße alter Häuser in allen Pastellfarben, am Hafen"
+
+#: scripts/route.gd:1428
+msgid "White houses with deep porches under live oaks hung with Spanish moss"
+msgstr "Weiße Häuser mit tiefen Veranden unter Eichen voller Spanischem Moos"
+
+#: scripts/route.gd:1433
+msgid "Twenty-two leafy squares under the oaks, and old cotton warehouses on the river"
+msgstr "Zweiundzwanzig grüne Plätze unter den Eichen, und alte Baumwolllager am Fluss"
+
+#: scripts/route.gd:1438
+msgid "A shrimping town on the Altamaha River, its boats coming in at dusk"
+msgstr "Ein Krabbenfischerort am Altamaha River, die Boote kommen in der Dämmerung herein"
+
+#: scripts/route.gd:1442
+msgid "Driftwood Beach, where the bleached trunks of old oaks lie on the sand"
+msgstr "Driftwood Beach, wo die gebleichten Stämme alter Eichen im Sand liegen"
+
+#: scripts/route.gd:1445
+msgid "A Victorian main street on Amelia Island, at the top of Florida"
+msgstr "Eine viktorianische Hauptstraße auf Amelia Island, ganz oben in Florida"
+
+#: scripts/route.gd:1449
+msgid "The oldest city in the country, and its star-shaped stone fort on the bay"
+msgstr "Die älteste Stadt des Landes, und ihr sternförmiges Steinfort an der Bucht"
+
+#: scripts/route.gd:1458
+msgid "Where the Lincoln Highway begins, at 42nd Street and Broadway under the bright lights"
+msgstr "Wo der Lincoln Highway beginnt, an der 42nd Street und Broadway unter den hellen Lichtern"
+
+#: scripts/route.gd:1461
+msgid "A college town of old stone halls, halfway to Philadelphia"
+msgstr "Eine Universitätsstadt mit alten Steinhallen, auf halbem Weg nach Philadelphia"
+
+#: scripts/route.gd:1465
+msgid "Through the city on Market Street, past the hall where the Declaration was signed"
+msgstr "Auf der Market Street durch die Stadt, vorbei an der Halle, wo die Erklärung unterzeichnet wurde"
+
+#: scripts/route.gd:1469
+msgid "Farm country: horse-drawn buggies on the back roads and big stone barns"
+msgstr "Bauernland: Pferdekutschen auf den Nebenstraßen und große Steinscheunen"
+
+#: scripts/route.gd:1473
+msgid "The battlefield where Lincoln gave his short and famous address in 1863"
+msgstr "Das Schlachtfeld, auf dem Lincoln 1863 seine kurze, berühmte Rede hielt"
+
+#: scripts/route.gd:1477
+msgid "A mountain town in the Alleghenies, with a roadside stand built like a giant coffee pot"
+msgstr "Eine Bergstadt in den Alleghenies, mit einem Stand in Form einer riesigen Kaffeekanne"
+
+#: scripts/route.gd:1483
+msgid "Three rivers meet under a city of yellow bridges and inclines up the cliffs"
+msgstr "Drei Flüsse treffen sich unter einer Stadt aus gelben Brücken und Standseilbahnen an den Klippen"
+
+#: scripts/route.gd:1489
+msgid "A brick downtown on the old road across Ohio"
+msgstr "Eine Backstein-Innenstadt an der alten Straße quer durch Ohio"
+
+#: scripts/route.gd:1497
+msgid "Where three rivers meet in the cornfields of Indiana"
+msgstr "Wo drei Flüsse in den Maisfeldern von Indiana zusammenfließen"
+
+#: scripts/route.gd:1506
+msgid "Corn country, where barbed wire was invented"
+msgstr "Maisland, wo der Stacheldraht erfunden wurde"
+
+#: scripts/route.gd:1515
+msgid "Over the Mississippi into Iowa, on a bridge high above the river"
+msgstr "Über den Mississippi nach Iowa, auf einer Brücke hoch über dem Fluss"
+
+#: scripts/route.gd:1521
+msgid "A river city of oat mills, the smell of breakfast in the air"
+msgstr "Eine Flussstadt der Hafermühlen, mit Frühstücksduft in der Luft"
+
+#: scripts/route.gd:1527
+msgid "A little concrete bridge whose railings spell out LINCOLN HIGHWAY"
+msgstr "Eine kleine Betonbrücke, deren Geländer LINCOLN HIGHWAY buchstabiert"
+
+#: scripts/route.gd:1531
+msgid "A college town on the prairie, its bell tower rising over the fields"
+msgstr "Eine Universitätsstadt in der Prärie, ihr Glockenturm ragt über die Felder"
+
+#: scripts/route.gd:1535
+msgid "Loess hills above the Missouri River, the old jumping-off place for the West"
+msgstr "Lösshügel über dem Missouri, der alte Ausgangspunkt in den Westen"
+
+#: scripts/route.gd:1542
+msgid "Out along the Platte River, where sandhill cranes gather each spring"
+msgstr "Den Platte River entlang, wo sich jedes Frühjahr die Kanadakraniche sammeln"
+
+#: scripts/route.gd:1547
+msgid "A railroad town with the biggest rail yard in the world"
+msgstr "Eine Eisenbahnstadt mit dem größten Rangierbahnhof der Welt"
+
+#: scripts/route.gd:1552
+msgid "A frontier town on the high plains, with a big rodeo every July"
+msgstr "Eine Grenzstadt in den High Plains, mit einem großen Rodeo jeden Juli"
+
+#: scripts/route.gd:1558
+msgid "The highest point on the Lincoln Highway, 8,835 feet, among pink granite boulders"
+msgstr "Der höchste Punkt des Lincoln Highway, 8.835 Fuß, zwischen rosa Granitblöcken"
+
+#: scripts/route.gd:1562
+msgid "Over the Continental Divide in the Red Desert"
+msgstr "Über die Kontinentalscheide in der Roten Wüste"
+
+#: scripts/route.gd:1568
+msgid "An old coal town where wild horses roam the hills"
+msgstr "Eine alte Kohlestadt, wo Wildpferde durch die Hügel streifen"
+
+#: scripts/route.gd:1572
+msgid "A city under the Wasatch Mountains, near a lake saltier than the sea"
+msgstr "Eine Stadt unter den Wasatch Mountains, nahe einem See, salziger als das Meer"
+
+#: scripts/route.gd:1580
+msgid "An old copper town on the loneliest road in America"
+msgstr "Eine alte Kupferstadt an der einsamsten Straße Amerikas"
+
+#: scripts/route.gd:1587
+msgid "A silver-mining town clinging to a canyon, halfway across Nevada"
+msgstr "Eine Silberminenstadt, die an einem Canyon klebt, mitten in Nevada"
+
+#: scripts/route.gd:1594
+msgid "A deep blue lake ringed with pines, high in the Sierra Nevada"
+msgstr "Ein tiefblauer See, umringt von Kiefern, hoch in der Sierra Nevada"
+
+#: scripts/route.gd:1603
+msgid "Where the Lincoln Highway ends, in San Francisco above the Golden Gate"
+msgstr "Wo der Lincoln Highway endet, in San Francisco über dem Golden Gate"
+
+#: scripts/route.gd:1615
+msgid "Mile 0 of the Alaska Highway, a white post in the middle of town in the Peace River country"
+msgstr "Meile 0 des Alaska Highway, ein weißer Pfahl mitten in der Stadt, im Land des Peace River"
+
+#: scripts/route.gd:1618
+msgid "Mile 47, an old fur-trading post on the Peace River, the oldest town in British Columbia"
+msgstr "Meile 47, ein alter Pelzhandelsposten am Peace River, die älteste Stadt in British Columbia"
+
+#: scripts/route.gd:1623
+msgid "Mile 283, the last big town before the road climbs into the Northern Rockies"
+msgstr "Meile 283, die letzte große Stadt, bevor die Straße in die nördlichen Rocky Mountains steigt"
+
+#: scripts/route.gd:1634
+msgid "The highest point on the Alaska Highway, 4,250 feet up among bare rock peaks in Stone Mountain Park"
+msgstr "Der höchste Punkt des Alaska Highway, 4.250 Fuß zwischen kahlen Felsgipfeln im Stone Mountain Park"
+
+#: scripts/route.gd:1640
+msgid "A long jade-green lake under the mountains, coloured by copper in the rock"
+msgstr "Ein langer jadegrüner See unter den Bergen, vom Kupfer im Gestein gefärbt"
+
+#: scripts/route.gd:1646
+msgid "Steaming pools in the forest, warm all year, down a boardwalk over the marsh"
+msgstr "Dampfende Becken im Wald, das ganze Jahr warm, über einen Bohlenweg durchs Moor"
+
+#: scripts/route.gd:1651
+msgid "The Sign Post Forest: more than 100,000 signs from home towns all over the world, nailed up by travellers"
+msgstr "Der Schilderwald: über 100.000 Schilder aus Heimatorten in aller Welt, von Reisenden angenagelt"
+
+#: scripts/route.gd:1659
+msgid "Over the longest bridge on the highway, across Nisutlin Bay, to a Tlingit village on the lake"
+msgstr "Über die längste Brücke des Highways, über die Nisutlin Bay, zu einem Tlingit-Dorf am See"
+
+#: scripts/route.gd:1667
+msgid "The capital of the Yukon, with the old sternwheeler S.S. Klondike on the riverbank"
+msgstr "Die Hauptstadt des Yukon, mit dem alten Heckraddampfer S.S. Klondike am Ufer"
+
+#: scripts/route.gd:1673
+msgid "The gateway to Kluane, where the highest mountains in Canada rise straight up from the road"
+msgstr "Das Tor zum Kluane, wo die höchsten Berge Kanadas direkt neben der Straße aufragen"
+
+#: scripts/route.gd:1679
+msgid "A little town on the shore of Kluane Lake, the biggest lake in the Yukon"
+msgstr "Ein kleiner Ort am Ufer des Kluane Lake, des größten Sees im Yukon"
+
+#: scripts/route.gd:1685
+msgid "The westernmost town in Canada, just before the Alaska border"
+msgstr "Der westlichste Ort Kanadas, kurz vor der Grenze zu Alaska"
+
+#: scripts/route.gd:1692
+msgid "The first town in Alaska, a crossroads in the spruce where sled dogs are raised and trained"
+msgstr "Der erste Ort in Alaska, eine Kreuzung im Fichtenwald, wo Schlittenhunde gezüchtet und trainiert werden"
+
+#: scripts/route.gd:1699
+msgid "Milepost 1422, the official end of the Alaska Highway, with bison grazing in the fields"
+msgstr "Meilenstein 1422, das offizielle Ende des Alaska Highway, mit Bisons auf den Feldern"
+
+#: scripts/route.gd:1704
+msgid "A little town where it's Christmas all year, with candy-cane street lights and a giant Santa"
+msgstr "Ein kleiner Ort, wo das ganze Jahr Weihnachten ist, mit Zuckerstangen-Laternen und einem riesigen Weihnachtsmann"
+
+#: scripts/route.gd:1711
+msgid "The Golden Heart City on the Chena River, under the midnight sun in summer and the northern lights in winter"
+msgstr "Die Stadt mit dem goldenen Herzen am Chena River, unter der Mitternachtssonne im Sommer und dem Polarlicht im Winter"
+
+#: scripts/route.gd:1722
+msgid "Mile 0 by the harbour, Haleakala's long green slopes rising behind"
+msgstr "Meile 0 am Hafen, dahinter die langen grünen Hänge des Haleakala"
+
+#: scripts/route.gd:1725
+msgid "An old sugar town of painted wooden shops, the last gas before Hana"
+msgstr "Eine alte Zuckerstadt mit bemalten Holzläden, die letzte Tankstelle vor Hana"
+
+#: scripts/route.gd:1729
+msgid "Windsurfers flying off the waves, and green sea turtles asleep on the sand"
+msgstr "Windsurfer fliegen von den Wellen, und grüne Meeresschildkröten schlafen im Sand"
+
+#: scripts/route.gd:1733
+msgid "Mile marker 2 on HI 360: a short walk through the guavas to the first waterfalls"
+msgstr "Meilenstein 2 am HI 360: ein kurzer Spaziergang durch die Guaven zu den ersten Wasserfällen"
+
+#: scripts/route.gd:1738
+msgid "A wayside in the rainbow eucalyptus, looking down the coast to Ke'anae"
+msgstr "Ein Rastplatz im Regenbogen-Eukalyptus, mit Blick die Küste hinunter nach Ke'anae"
+
+#: scripts/route.gd:1743
+msgid "Taro patches on a lava peninsula, waves crashing on the black rocks, and banana bread"
+msgstr "Taro-Felder auf einer Lavahalbinsel, Wellen an schwarzen Felsen, und Bananenbrot"
+
+#: scripts/route.gd:1747
+msgid "Looking down on the village of Wailua and its church built of coral"
+msgstr "Blick hinunter auf das Dorf Wailua und seine Kirche aus Korallen"
+
+#: scripts/route.gd:1751
+msgid "Upper Waikani Falls, three streams side by side, right by the road"
+msgstr "Die Upper Waikani Falls, drei Bäche nebeneinander, direkt an der Straße"
+
+#: scripts/route.gd:1755
+msgid "Fruit stands and a coffee shack in the jungle, coconuts and smoked breadfruit"
+msgstr "Obststände und eine Kaffeehütte im Dschungel, Kokosnüsse und geräucherte Brotfrucht"
+
+#: scripts/route.gd:1759
+msgid "A black-sand beach of lava pebbles, sea arches and a cave pool"
+msgstr "Ein schwarzer Strand aus Lavakieseln, Felsbögen und ein Höhlenbecken"
+
+#: scripts/route.gd:1763
+msgid "A quiet ranch town round a bay, at the end of the famous road"
+msgstr "Ein ruhiges Ranch-Städtchen an einer Bucht, am Ende der berühmten Straße"
+
+#: scripts/route.gd:1767
+msgid "A crescent of sand under the cliffs, the waves rolling in from the open Pacific"
+msgstr "Ein Sandbogen unter den Klippen, die Wellen rollen vom offenen Pazifik herein"
+
+#: scripts/route.gd:1771
+msgid "A waterfall pouring eighty feet straight down beside the road"
+msgstr "Ein Wasserfall, der achtzig Fuß senkrecht neben der Straße herabstürzt"
+
+#: scripts/route.gd:1775
+msgid "The Pools of 'Ohe'o in Haleakala National Park, and the bamboo forest on the Pipiwai Trail"
+msgstr "Die Pools of 'Ohe'o im Haleakala-Nationalpark, und der Bambuswald am Pipiwai Trail"
+
+#: scripts/route.gd:1783
+msgid "A mountain town under Cascade Mountain, with hot springs and a castle of a hotel by the falls"
+msgstr "Eine Bergstadt unter dem Cascade Mountain, mit heißen Quellen und einem Schlosshotel an den Fällen"
+
+#: scripts/route.gd:1786
+msgid "Catwalks bolted to the canyon walls, out over the creek to the Lower Falls"
+msgstr "Laufstege, an die Canyonwände geschraubt, über dem Bach bis zu den Lower Falls"
+
+#: scripts/route.gd:1790
+msgid "A milky turquoise lake below the Victoria Glacier, canoes for hire at the boathouse"
+msgstr "Ein milchig türkiser See unter dem Victoria-Gletscher, Kanus zu mieten am Bootshaus"
+
+#: scripts/route.gd:1794
+msgid "The first big lake of the Parkway, green in the valley below Mount Hector"
+msgstr "Der erste große See des Parkway, grün im Tal unter dem Mount Hector"
+
+#: scripts/route.gd:1798
+msgid "A red-roofed lodge on the shore, the Crowfoot and Bow glaciers hanging above"
+msgstr "Eine Lodge mit rotem Dach am Ufer, darüber hängen die Crowfoot- und Bow-Gletscher"
+
+#: scripts/route.gd:1802
+msgid "From Bow Summit, the highest point of the road: a lake as blue as a crayon, shaped like a wolf's head"
+msgstr "Vom Bow Summit, dem höchsten Punkt der Straße: ein See, blau wie ein Buntstift, in Form eines Wolfskopfes"
+
+#: scripts/route.gd:1806
+msgid "A river squeezed through a twisting slot of rock, with a natural bridge across"
+msgstr "Ein Fluss, der sich durch eine gewundene Felsspalte zwängt, mit einer natürlichen Brücke darüber"
+
+#: scripts/route.gd:1810
+msgid "The only stop for a hundred miles: fuel, a cafe and the North Saskatchewan River"
+msgstr "Der einzige Halt auf hundert Meilen: Sprit, ein Café und der North Saskatchewan River"
+
+#: scripts/route.gd:1814
+msgid "Waterfalls streaming down a cliff right beside the road, frozen solid for ice climbers in winter"
+msgstr "Wasserfälle rinnen eine Felswand direkt neben der Straße hinab, im Winter gefroren für Eiskletterer"
+
+#: scripts/route.gd:1818
+msgid "The Athabasca Glacier coming down almost to the road, and a glass walkway out over the gorge"
+msgstr "Der Athabasca-Gletscher reicht fast bis zur Straße, und ein Glassteg führt über die Schlucht"
+
+#: scripts/route.gd:1823
+msgid "A river dropping into a deep gorge round an island of pines"
+msgstr "Ein Fluss stürzt in eine tiefe Schlucht um eine Insel aus Kiefern"
+
+#: scripts/route.gd:1828
+msgid "The whole Athabasca River thundering through a slot it carved in the quartzite"
+msgstr "Der ganze Athabasca River donnert durch einen Spalt, den er in den Quarzit gegraben hat"
+
+#: scripts/route.gd:1832
+msgid "A railway town where elk graze on the lawns, under Pyramid Mountain"
+msgstr "Eine Eisenbahnstadt, wo Wapitis auf den Rasen grasen, unter dem Pyramid Mountain"
+
+#: scripts/route.gd:1843
+msgid "Salt flats 282 feet below sea level, the lowest place in North America"
+msgstr "Salzebenen 282 Fuß unter dem Meeresspiegel, der tiefste Ort Nordamerikas"
+
+#: scripts/route.gd:1846
+msgid "Date palms, a giant thermometer, and the hottest air ever measured on Earth"
+msgstr "Dattelpalmen, ein riesiges Thermometer und die heißeste je gemessene Luft der Erde"
+
+#: scripts/route.gd:1850
+msgid "Sand dunes rippling up to the mountains, by the old Stovepipe Wells"
+msgstr "Sanddünen, die sich bis zu den Bergen wellen, beim alten Stovepipe Wells"
+
+#: scripts/route.gd:1854
+msgid "A little resort at the edge of the Panamint Valley, after the long climb over Towne Pass"
+msgstr "Ein kleiner Rastort am Rand des Panamint Valley, nach dem langen Anstieg über den Towne Pass"
+
+#: scripts/route.gd:1858
+msgid "Mount Whitney over the Alabama Hills, where they filmed the old Westerns"
+msgstr "Der Mount Whitney über den Alabama Hills, wo die alten Western gedreht wurden"
+
+#: scripts/route.gd:1864
+msgid "A wartime camp, kept so it's remembered, under the snowy peaks"
+msgstr "Ein Lager aus Kriegszeiten, erhalten zur Erinnerung, unter den verschneiten Gipfeln"
+
+#: scripts/route.gd:1868
+msgid "A quiet old courthouse town on the Owens River"
+msgstr "Eine ruhige alte Gerichtsstadt am Owens River"
+
+#: scripts/route.gd:1872
+msgid "The road up to the bristlecone pines, the oldest trees on Earth"
+msgstr "Die Straße hinauf zu den Grannen-Kiefern, den ältesten Bäumen der Erde"
+
+#: scripts/route.gd:1876
+msgid "Climbers, anglers and a famous old Dutch bakery, under the eastern Sierra"
+msgstr "Kletterer, Angler und eine berühmte alte holländische Bäckerei, an der Ostseite der Sierra"
+
+#: scripts/route.gd:1880
+msgid "A ski town on an old volcano, with a lake at every turn"
+msgstr "Ein Skiort auf einem alten Vulkan, mit einem See hinter jeder Kurve"
+
+#: scripts/route.gd:1885
+msgid "A horseshoe of lakes with aspens round the shore"
+msgstr "Ein Hufeisen aus Seen mit Espen am Ufer"
+
+#: scripts/route.gd:1889
+msgid "A salty old lake full of towers of tufa, and gulls on its islands"
+msgstr "Ein alter Salzsee voller Tufftürme, und Möwen auf seinen Inseln"
+
+#: scripts/route.gd:1893
+msgid "The highest road pass in California, at 9,943 feet"
+msgstr "Der höchste Straßenpass Kaliforniens, auf 9.943 Fuß"
+
+#: scripts/route.gd:1897
+msgid "A wide green meadow with a river winding through it and granite domes all round"
+msgstr "Eine weite grüne Wiese mit einem gewundenen Fluss und Granitkuppeln ringsum"
+
+#: scripts/route.gd:1901
+msgid "Bare granite slabs, with Half Dome far off down Tenaya Canyon"
+msgstr "Kahle Granitplatten, mit dem Half Dome weit hinten im Tenaya Canyon"
+
+#: scripts/route.gd:1905
+msgid "El Capitan, Half Dome and waterfalls pouring off the valley walls"
+msgstr "El Capitan, Half Dome und Wasserfälle, die von den Talwänden stürzen"
+
+#: scripts/route.gd:1915 scripts/route.gd:1917
+msgid ""
+"PACIFIC\n"
+"OCEAN"
+msgstr ""
+"PAZIFISCHER\n"
+"OZEAN"
+
+#: scripts/route.gd:1919 scripts/route.gd:1925
+msgid "Gulf of Mexico"
+msgstr "Golf von Mexiko"
+
+#: scripts/route.gd:1922 scripts/route.gd:1925
+msgid ""
+"ATLANTIC\n"
+"OCEAN"
+msgstr ""
+"ATLANTISCHER\n"
+"OZEAN"
+
+#: scripts/route.gd:1928
+msgid "Straits of Florida"
+msgstr "Floridastraße"
+
+#: scripts/route.gd:1934
+msgid "Gulf of Maine"
+msgstr "Golf von Maine"
+
+#: scripts/route.gd:1968
+msgid "CALIFORNIA"
+msgstr "KALIFORNIEN"
+
+#: scripts/scenery.gd:560
+msgid "It's my birthday! %s on the road together!"
+msgstr "Ich habe Geburtstag! %s gemeinsam unterwegs!"
+
+#: scripts/scenery.gd:560
+msgid "A whole year"
+msgstr "Ein ganzes Jahr"
+
+#: scripts/scenery.gd:560 scripts/scenery.gd:648
+msgid "%d years"
+msgstr "%d Jahre"
+
+#: scripts/scenery.gd:561
+msgid "Merry Christmas Eve!"
+msgstr "Frohen Heiligabend!"
+
+#: scripts/scenery.gd:561
+msgid "Merry Christmas!"
+msgstr "Frohe Weihnachten!"
+
+#: scripts/scenery.gd:561
+msgid "Happy New Year's Eve!"
+msgstr "Fröhliches Silvester!"
+
+#: scripts/scenery.gd:562
+msgid "Happy New Year!"
+msgstr "Frohes neues Jahr!"
+
+#: scripts/scenery.gd:562
+msgid "Happy Halloween! Boo!"
+msgstr "Fröhliches Halloween! Buh!"
+
+#: scripts/scenery.gd:562
+msgid "Happy Fourth of July!"
+msgstr "Fröhlichen 4. Juli!"
+
+#: scripts/scenery.gd:563
+msgid "Happy Valentine's Day!"
+msgstr "Alles Liebe zum Valentinstag!"
+
+#: scripts/scenery.gd:563
+msgid "Happy St. Patrick's Day!"
+msgstr "Fröhlichen St. Patrick's Day!"
+
+#: scripts/scenery.gd:568 scripts/scenery.gd:643
+msgid "Happy Thanksgiving!"
+msgstr "Fröhliches Thanksgiving!"
+
+#: scripts/scenery.gd:569 scripts/scenery.gd:603
+msgid "Happy holidays!"
+msgstr "Frohe Feiertage!"
+
+#: scripts/scenery.gd:569
+msgid "Boo! Spooky season!"
+msgstr "Buh! Gruselzeit!"
+
+#: scripts/scenery.gd:569 scripts/scenery.gd:607
+msgid "Happy Fourth!"
+msgstr "Fröhlichen Vierten!"
+
+#: scripts/scenery.gd:570
+msgid "Love is in the air!"
+msgstr "Liebe liegt in der Luft!"
+
+#: scripts/scenery.gd:570
+msgid "Top o' the morning!"
+msgstr "Einen wunderschönen guten Morgen!"
+
+#: scripts/scenery.gd:570
+msgid "Happy Thanksgiving week!"
+msgstr "Fröhliche Thanksgiving-Woche!"
+
+#: scripts/scenery.gd:576
+msgid "An hour to go till the New Year!"
+msgstr "Noch eine Stunde bis Neujahr!"
+
+#: scripts/scenery.gd:576
+msgid "Half an hour to midnight!"
+msgstr "Noch eine halbe Stunde bis Mitternacht!"
+
+#: scripts/scenery.gd:577
+msgid "Ten minutes to the New Year!"
+msgstr "Noch zehn Minuten bis Neujahr!"
+
+#: scripts/scenery.gd:577
+msgid "Five minutes to go! Keep typing!"
+msgstr "Noch fünf Minuten! Weitertippen!"
+
+#: scripts/scenery.gd:578
+msgid "One minute to midnight!"
+msgstr "Noch eine Minute bis Mitternacht!"
+
+#: scripts/scenery.gd:603
+msgid "Do you want to build a snowman?"
+msgstr "Wollen wir einen Schneemann bauen?"
+
+#: scripts/scenery.gd:603
+msgid "Look at all the lights!"
+msgstr "Schau dir all die Lichter an!"
+
+#: scripts/scenery.gd:603
+msgid "Brrr! Hot cocoa time."
+msgstr "Brrr! Zeit für heißen Kakao."
+
+#: scripts/scenery.gd:604
+msgid "Jingle all the way!"
+msgstr "Jingle Bells, Jingle Bells!"
+
+#: scripts/scenery.gd:605
+msgid "Boo!"
+msgstr "Buh!"
+
+#: scripts/scenery.gd:605
+msgid "Trick or treat!"
+msgstr "Süßes oder Saures!"
+
+#: scripts/scenery.gd:605
+msgid "Spooky pumpkins out tonight."
+msgstr "Heute Nacht sind die Gruselkürbisse draußen."
+
+#: scripts/scenery.gd:605
+msgid "I'm not scared. Much."
+msgstr "Ich hab keine Angst. Nicht viel."
+
+#: scripts/scenery.gd:606
+msgid "Did that pumpkin just grin at me?"
+msgstr "Hat mich der Kürbis gerade angegrinst?"
+
+#: scripts/scenery.gd:607
+msgid "Wait for the fireworks!"
+msgstr "Warte aufs Feuerwerk!"
+
+#: scripts/scenery.gd:607
+msgid "Red, white and blue!"
+msgstr "Rot, Weiß und Blau!"
+
+#: scripts/scenery.gd:607
+msgid "Who brought the sparklers?"
+msgstr "Wer hat die Wunderkerzen mitgebracht?"
+
+#: scripts/scenery.gd:608
+msgid "Roses are red, roads are long..."
+msgstr "Rosen sind rot, Straßen sind lang..."
+
+#: scripts/scenery.gd:608
+msgid "Be my Valentine?"
+msgstr "Willst du mein Valentin sein?"
+
+#: scripts/scenery.gd:608
+msgid "I heart road trips."
+msgstr "Ich liebe Roadtrips."
+
+#: scripts/scenery.gd:608
+msgid "Who sent all these hearts?"
+msgstr "Wer hat all diese Herzen geschickt?"
+
+#: scripts/scenery.gd:609
+msgid "Wear something green!"
+msgstr "Zieh was Grünes an!"
+
+#: scripts/scenery.gd:609
+msgid "I'm looking for the end of the rainbow."
+msgstr "Ich suche das Ende des Regenbogens."
+
+#: scripts/scenery.gd:609
+msgid "Feeling lucky!"
+msgstr "Ich fühl mich glücklich!"
+
+#: scripts/scenery.gd:610
+msgid "Is that a pot of gold?"
+msgstr "Ist das ein Topf voll Gold?"
+
+#: scripts/scenery.gd:611
+msgid "I'm thankful for you!"
+msgstr "Ich bin dankbar für dich!"
+
+#: scripts/scenery.gd:611
+msgid "Save me some pie!"
+msgstr "Heb mir ein Stück Kuchen auf!"
+
+#: scripts/scenery.gd:611
+msgid "Gobble gobble!"
+msgstr "Kollerkoller!"
+
+#: scripts/scenery.gd:611
+msgid "Who's carving?"
+msgstr "Wer schneidet den Truthahn?"
+
+#: scripts/scenery.gd:612
+msgid "Is it time for leftovers yet?"
+msgstr "Gibt's schon Reste?"
+
+#: scripts/scenery.gd:613
+msgid "It's my birthday!"
+msgstr "Ich habe Geburtstag!"
+
+#: scripts/scenery.gd:613
+msgid "Is that cake I smell?"
+msgstr "Riecht es hier nach Kuchen?"
+
+#: scripts/scenery.gd:613
+msgid "Thanks for all the miles!"
+msgstr "Danke für all die Meilen!"
+
+#: scripts/scenery.gd:613
+msgid "Make a wish!"
+msgstr "Wünsch dir was!"
+
+#: scripts/scenery.gd:614
+msgid "Another year on the road!"
+msgstr "Noch ein Jahr auf der Straße!"
+
+#: scripts/scenery.gd:621
+msgid "Smell the blossom!"
+msgstr "Riech mal die Blüten!"
+
+#: scripts/scenery.gd:621
+msgid "Spring is in the air."
+msgstr "Frühling liegt in der Luft."
+
+#: scripts/scenery.gd:621
+msgid "Achoo! Pollen."
+msgstr "Hatschi! Pollen."
+
+#: scripts/scenery.gd:622
+msgid "Ice cream weather!"
+msgstr "Eiscreme-Wetter!"
+
+#: scripts/scenery.gd:622
+msgid "Windows down, music up."
+msgstr "Fenster runter, Musik rauf."
+
+#: scripts/scenery.gd:622
+msgid "Is that a fair up ahead?"
+msgstr "Ist da vorne ein Jahrmarkt?"
+
+#: scripts/scenery.gd:623
+msgid "Crunchy leaves!"
+msgstr "Raschelndes Laub!"
+
+#: scripts/scenery.gd:623
+msgid "Sweater weather."
+msgstr "Pulloverwetter."
+
+#: scripts/scenery.gd:623
+msgid "Look at those colours."
+msgstr "Schau dir die Farben an."
+
+#: scripts/scenery.gd:624
+msgid "Chilly out there."
+msgstr "Ganz schön frisch draußen."
+
+#: scripts/scenery.gd:624
+msgid "Bare trees, open roads."
+msgstr "Kahle Bäume, freie Straßen."
+
+#: scripts/scenery.gd:625
+msgid "Brrr! Keep the heater on."
+msgstr "Brrr! Lass die Heizung an."
+
+#: scripts/scenery.gd:625
+msgid "Snow on the hills!"
+msgstr "Schnee auf den Hügeln!"
+
+#: scripts/scenery.gd:633
+msgid "Snowmen by the road and string lights on the trees until New Year's Day."
+msgstr "Schneemänner am Straßenrand und Lichterketten in den Bäumen bis Neujahr."
+
+#: scripts/scenery.gd:635
+msgid "Spooky season!"
+msgstr "Gruselzeit!"
+
+#: scripts/scenery.gd:635
+msgid "Pumpkins by the road until Halloween. They glow after dark."
+msgstr "Kürbisse am Straßenrand bis Halloween. Im Dunkeln leuchten sie."
+
+#: scripts/scenery.gd:637
+msgid "Flags along the road, and fireworks at night."
+msgstr "Flaggen an der Straße und nachts Feuerwerk."
+
+#: scripts/scenery.gd:639
+msgid "Happy Valentine's!"
+msgstr "Alles Liebe zum Valentinstag!"
+
+#: scripts/scenery.gd:639
+msgid "Hearts by the road and along the garage beam until the 14th."
+msgstr "Herzen am Straßenrand und am Garagenbalken bis zum 14."
+
+#: scripts/scenery.gd:641
+msgid "Happy St. Patrick's!"
+msgstr "Fröhlichen St. Patrick's!"
+
+#: scripts/scenery.gd:641
+msgid "Pots of gold at the ends of little rainbows by the road until the 17th."
+msgstr "Töpfe voll Gold am Ende kleiner Regenbögen am Straßenrand bis zum 17."
+
+#: scripts/scenery.gd:643
+msgid "Corn shocks and pumpkins by the road all Thanksgiving week."
+msgstr "Maisgarben und Kürbisse am Straßenrand die ganze Thanksgiving-Woche."
+
+#: scripts/scenery.gd:646
+msgid "Happy birthday, %s!"
+msgstr "Alles Gute zum Geburtstag, %s!"
+
+#: scripts/scenery.gd:647
+msgid "%s on the road together today. Balloons by the road, and a present: %s bonus feet."
+msgstr "Heute %s gemeinsam unterwegs. Ballons am Straßenrand, und ein Geschenk: %s Bonus-Fuß."
+
+#: scripts/scenery.gd:648
+msgid "One year"
+msgstr "Ein Jahr"
+
 #: scripts/scrapbook.gd:184
 msgid "No photos yet!"
 msgstr "Noch keine Fotos!"
@@ -8723,6 +9875,734 @@ msgstr "Klick, um eine Bildunterschrift zu schreiben"
 msgid "Open this photo"
 msgstr "Dieses Foto öffnen"
 
+#: scripts/seashells.gd:21
+msgid "a scallop"
+msgstr "eine Jakobsmuschel"
+
+#: scripts/seashells.gd:21 scripts/seashells.gd:68
+msgid "Most coasts"
+msgstr "Fast alle Küsten"
+
+#: scripts/seashells.gd:23
+msgid "Scallops have up to 200 tiny blue eyes along the edge of their shell."
+msgstr "Jakobsmuscheln haben bis zu 200 winzige blaue Augen am Rand ihrer Schale."
+
+#: scripts/seashells.gd:26
+msgid "a sand dollar"
+msgstr "ein Sanddollar"
+
+#: scripts/seashells.gd:26
+msgid "Pacific, Gulf, Atlantic"
+msgstr "Pazifik, Golf, Atlantik"
+
+#: scripts/seashells.gd:28
+msgid "A sand dollar is a flat sea urchin. Shake one and the little 'doves' rattle inside."
+msgstr "Ein Sanddollar ist ein flacher Seeigel. Schüttel ihn, und die kleinen „Tauben“ klappern darin."
+
+#: scripts/seashells.gd:31
+msgid "a lightning whelk"
+msgstr "eine Blitz-Wellhornschnecke"
+
+#: scripts/seashells.gd:31 scripts/seashells.gd:78
+msgid "The Gulf and the Southeast"
+msgstr "Der Golf und der Südosten"
+
+#: scripts/seashells.gd:33
+msgid "Nearly every shell coils to the right. The lightning whelk coils to the left."
+msgstr "Fast jede Schale windet sich nach rechts. Die Blitz-Wellhornschnecke windet sich nach links."
+
+#: scripts/seashells.gd:37
+msgid "a moon snail"
+msgstr "eine Mondschnecke"
+
+#: scripts/seashells.gd:37
+msgid "New England, Pacific"
+msgstr "Neuengland, Pazifik"
+
+#: scripts/seashells.gd:39
+msgid "Moon snails leave the sand collars you see on the beach: their eggs, glued into sand."
+msgstr "Mondschnecken hinterlassen die Sandkragen, die man am Strand sieht: ihre Eier, in Sand geklebt."
+
+#: scripts/seashells.gd:42
+msgid "a blue mussel"
+msgstr "eine Miesmuschel"
+
+#: scripts/seashells.gd:42
+msgid "Rocky shores up north"
+msgstr "Felsküsten im Norden"
+
+#: scripts/seashells.gd:44
+msgid "Mussels hold on to the rocks with threads so strong they're studied for glue."
+msgstr "Miesmuscheln halten sich mit Fäden an den Felsen fest, die so stark sind, dass man sie für Klebstoff erforscht."
+
+#: scripts/seashells.gd:47
+msgid "a queen conch"
+msgstr "eine Fechterschnecke"
+
+#: scripts/seashells.gd:47
+msgid "The Florida Keys"
+msgstr "Die Florida Keys"
+
+#: scripts/seashells.gd:49
+msgid "Hold a conch to your ear and you hear the sea. (It's really your own blood rushing.)"
+msgstr "Halt eine Muschel ans Ohr und du hörst das Meer. (Eigentlich rauscht dein eigenes Blut.)"
+
+#: scripts/seashells.gd:53
+msgid "a cowrie"
+msgstr "eine Kaurischnecke"
+
+#: scripts/seashells.gd:53
+msgid "Hawaii and the Keys"
+msgstr "Hawaii und die Keys"
+
+#: scripts/seashells.gd:55
+msgid "Cowries are so glossy and smooth that they were used as money for thousands of years."
+msgstr "Kauris sind so glänzend und glatt, dass sie jahrtausendelang als Geld dienten."
+
+#: scripts/seashells.gd:58
+msgid "a puka shell"
+msgstr "eine Puka-Muschel"
+
+#: scripts/seashells.gd:60
+msgid "Puka means hole in Hawaiian: the sea wears a hole through the top, ready to string."
+msgstr "Puka heißt auf Hawaiisch Loch: Das Meer schleift oben ein Loch hinein, fertig zum Auffädeln."
+
+#: scripts/seashells.gd:63
+msgid "an abalone shell"
+msgstr "eine Abalone-Schale"
+
+#: scripts/seashells.gd:63
+msgid "The Pacific coast"
+msgstr "Die Pazifikküste"
+
+#: scripts/seashells.gd:65
+msgid "Inside, abalone shine every colour at once: mother-of-pearl."
+msgstr "Innen schimmert die Abalone in allen Farben zugleich: Perlmutt."
+
+#: scripts/seashells.gd:68
+msgid "a starfish"
+msgstr "ein Seestern"
+
+#: scripts/seashells.gd:70
+msgid "A sea star can grow back a lost arm, and has an eye on the end of each one."
+msgstr "Ein Seestern kann einen verlorenen Arm nachwachsen lassen und hat am Ende jedes Arms ein Auge."
+
+#: scripts/seashells.gd:73
+msgid "a sea urchin shell"
+msgstr "eine Seeigelschale"
+
+#: scripts/seashells.gd:73
+msgid "Keys, Hawaii, Pacific"
+msgstr "Keys, Hawaii, Pazifik"
+
+#: scripts/seashells.gd:75
+msgid "Without its spines an urchin's shell (its 'test') is covered in neat rows of bumps."
+msgstr "Ohne Stacheln ist die Schale eines Seeigels (sein „Gehäuse“) mit ordentlichen Reihen kleiner Höcker bedeckt."
+
+#: scripts/seashells.gd:78
+msgid "an angel wing"
+msgstr "ein Engelsflügel"
+
+#: scripts/seashells.gd:80
+msgid "Angel wings live buried deep in the mud, and are so thin you can nearly see through them."
+msgstr "Engelsflügel leben tief im Schlamm vergraben und sind so dünn, dass man fast hindurchsehen kann."
+
+#: scripts/seashells.gd:83
+msgid "a coquina"
+msgstr "eine Coquina-Muschel"
+
+#: scripts/seashells.gd:83
+msgid "Florida and the Carolinas"
+msgstr "Florida und die Carolinas"
+
+#: scripts/seashells.gd:85
+msgid "Coquinas come in every colour, and dig back into the sand each time a wave goes out."
+msgstr "Coquinas gibt es in allen Farben, und sie graben sich jedes Mal wieder ein, wenn eine Welle zurückgeht."
+
+#: scripts/seashells.gd:88
+msgid "a lettered olive"
+msgstr "eine Buchstaben-Olive"
+
+#: scripts/seashells.gd:88
+msgid "The Carolinas"
+msgstr "Die Carolinas"
+
+#: scripts/seashells.gd:90
+msgid "South Carolina's state shell: its markings look like writing."
+msgstr "Die Staatsmuschel von South Carolina: Ihre Musterung sieht aus wie Schrift."
+
+#: scripts/seashells.gd:93
+msgid "a piece of sea glass"
+msgstr "ein Stück Meerglas"
+
+#: scripts/seashells.gd:93
+msgid "New England, Great Lakes"
+msgstr "Neuengland, Große Seen"
+
+#: scripts/seashells.gd:95
+msgid "Old bottles, tumbled smooth and frosty by the waves for twenty years or more."
+msgstr "Alte Flaschen, von den Wellen zwanzig Jahre oder länger glatt und matt geschliffen."
+
+#: scripts/seashells.gd:98
+msgid "a Petoskey stone"
+msgstr "ein Petoskey-Stein"
+
+#: scripts/seashells.gd:100
+msgid "Michigan's state stone: a coral reef 350 million years old. The pattern shows when it's wet."
+msgstr "Michigans Staatsstein: ein 350 Millionen Jahre altes Korallenriff. Das Muster zeigt sich, wenn er nass ist."
+
+#: scripts/seashells.gd:103
+msgid "a shark's tooth"
+msgstr "ein Haizahn"
+
+#: scripts/seashells.gd:105
+msgid "Sharks lose thousands of teeth in a lifetime. The black ones are fossils, often millions of years old."
+msgstr "Haie verlieren im Leben Tausende Zähne. Die schwarzen sind Fossilien, oft Millionen Jahre alt."
+
+#: scripts/seashells.gd:108
+msgid "a junonia"
+msgstr "eine Junonia"
+
+#: scripts/seashells.gd:108
+msgid "The Gulf, if you're lucky"
+msgstr "Der Golf, mit Glück"
+
+#: scripts/seashells.gd:110
+msgid "So rare that on Sanibel Island, find one and they'll put your picture in the paper."
+msgstr "So selten, dass auf Sanibel Island dein Foto in die Zeitung kommt, wenn du eine findest."
+
+#: scripts/seashells.gd:116
+msgid "Ooh, a shell!"
+msgstr "Ooh, eine Muschel!"
+
+#: scripts/seashells.gd:116
+msgid "Look what washed up!"
+msgstr "Schau, was angespült wurde!"
+
+#: scripts/seashells.gd:116
+msgid "What a find!"
+msgstr "Was für ein Fund!"
+
+#: scripts/seashells.gd:116
+msgid "What a beauty!"
+msgstr "Was für eine Schönheit!"
+
+#: scripts/shell_box.gd:50
+msgid "SHELL BOX"
+msgstr "MUSCHELKISTE"
+
+#: scripts/shell_box.gd:51
+msgid "%d of %d kinds found"
+msgstr "%d von %d Arten gefunden"
+
+#: scripts/shell_box.gd:90
+msgid "RARE!"
+msgstr "SELTEN!"
+
+#: scripts/shell_box.gd:102
+msgid "Look for it: %s"
+msgstr "Halte Ausschau: %s"
+
+#: scripts/sky_log.gd:49
+msgid "peaks around %s %d"
+msgstr "Höhepunkt um den %2$d. %1$s"
+
+#: scripts/sky_log.gd:51
+msgid "Wished on one during it on %s."
+msgstr "Am %s während des Schauers etwas gewünscht."
+
+#: scripts/sky_log.gd:52
+msgid "Wish on a shooting star while it's on to log it."
+msgstr "Wünsch dir während des Schauers etwas bei einer Sternschnuppe, um ihn einzutragen."
+
+#: scripts/sky_log.gd:56
+msgid ""
+"%s: the full moon in %s.\n"
+"%s"
+msgstr ""
+"%s: der Vollmond im %s.\n"
+"%s"
+
+#: scripts/sky_log.gd:57 scripts/sky_log.gd:61
+msgid "Seen on %s."
+msgstr "Gesehen am %s."
+
+#: scripts/sky_log.gd:57
+msgid "Be out on a clear night when it's full."
+msgstr "Sei in einer klaren Vollmondnacht draußen."
+
+#: scripts/sky_log.gd:60
+msgid ""
+"The northern lights: on clear nights from August to April, up the Alaska Highway and the Icefields Parkway.\n"
+"%s"
+msgstr ""
+"Das Polarlicht: in klaren Nächten von August bis April, am Alaska Highway und am Icefields Parkway.\n"
+"%s"
+
+#: scripts/sky_log.gd:61
+msgid "Not seen yet."
+msgstr "Noch nicht gesehen."
+
+#: scripts/sky_log.gd:86
+msgid "NIGHT SKY"
+msgstr "NACHTHIMMEL"
+
+#: scripts/sky_log.gd:87
+msgid "%d of %d seen  ·  %d %s made"
+msgstr "%1$d von %2$d gesehen  ·  %4$s: %3$d"
+
+#: scripts/sky_log.gd:92
+msgid "Meteor showers"
+msgstr "Meteorschauer"
+
+#: scripts/sky_log.gd:110
+msgid "Full moons"
+msgstr "Vollmonde"
+
+#: scripts/sky_log.gd:119
+msgid "Northern lights"
+msgstr "Polarlicht"
+
+#: scripts/sky_log.gd:131
+msgid "Seen!"
+msgstr "Gesehen!"
+
+#: scripts/sky_log.gd:131
+msgid "Not seen yet"
+msgstr "Noch nicht gesehen"
+
+#: scripts/sky_log.gd:132
+msgid "Up north, on clear winter nights"
+msgstr "Im Norden, in klaren Winternächten"
+
+#: scripts/sky_log.gd:147
+msgid "The %s are on now: watch for shooting stars tonight!"
+msgstr "Gerade sind die %s: Halte heute Nacht Ausschau nach Sternschnuppen!"
+
+#: scripts/sky_log.gd:150
+msgid "Next meteor shower: the %s, in %d days"
+msgstr "Nächster Meteorschauer: die %s, in %d Tagen"
+
+#: scripts/sky_log.gd:152
+msgid "full moon tonight"
+msgstr "heute Nacht Vollmond"
+
+#: scripts/sky_log.gd:152
+msgid "next full moon in %d %s"
+msgstr "nächster Vollmond in %d %s"
+
+#: scripts/souvenirs.gd:12
+msgid "From the giant fibreglass spaceman who stands by the road holding his rocket."
+msgstr "Vom riesigen Glasfaser-Raumfahrer, der mit seiner Rakete am Straßenrand steht."
+
+#: scripts/souvenirs.gd:14
+msgid "A tiny copy of the smiling concrete whale in the pond."
+msgstr "Eine winzige Kopie des lächelnden Betonwals im Teich."
+
+#: scripts/souvenirs.gd:16
+msgid "Everyone leaves their mark on the buried Cadillacs."
+msgstr "Jeder hinterlässt seine Spuren auf den eingegrabenen Cadillacs."
+
+#: scripts/souvenirs.gd:18
+msgid "A little lump of iron from space, 50,000 years old."
+msgstr "Ein kleiner Klumpen Eisen aus dem All, 50.000 Jahre alt."
+
+#: scripts/souvenirs.gd:20
+msgid "A slice of log turned to rainbow stone (from the gift shop, not the park!)."
+msgstr "Eine Baumscheibe, zu Regenbogenstein geworden (aus dem Laden, nicht aus dem Park!)."
+
+#: scripts/souvenirs.gd:22
+msgid "The wheel on the pier at the end of the trail."
+msgstr "Das Riesenrad auf dem Pier am Ende des Wegs."
+
+#: scripts/souvenirs.gd:25
+msgid "A plush otter, floating on its back with a shell."
+msgstr "Ein Plüschotter, der mit einer Muschel auf dem Rücken treibt."
+
+#: scripts/souvenirs.gd:27
+msgid "Clang clang! A little cable car for the hills."
+msgstr "Bimm bimm! Eine kleine Cable Car für die Hügel."
+
+#: scripts/souvenirs.gd:29
+msgid "A cone no bigger than an olive, from a tree as tall as a skyscraper."
+msgstr "Ein Zapfen, nicht größer als eine Olive, von einem Baum so hoch wie ein Wolkenkratzer."
+
+#: scripts/souvenirs.gd:31
+msgid "The tower on its three legs, with its saucer on top."
+msgstr "Der Turm auf seinen drei Beinen, mit seiner Untertasse oben drauf."
+
+#: scripts/souvenirs.gd:34
+msgid "A jar of water from where the Mississippi begins."
+msgstr "Ein Glas Wasser von dort, wo der Mississippi beginnt."
+
+#: scripts/souvenirs.gd:36
+msgid "Babe, the giant lumberjack's blue ox, who stands by the lake."
+msgstr "Babe, der blaue Ochse des riesigen Holzfällers, der am See steht."
+
+#: scripts/souvenirs.gd:38
+msgid "A short detour to the biggest ball of twine rolled by one man: 17,400 pounds of it."
+msgstr "Ein kleiner Umweg zum größten Schnurknäuel, das je ein Mann gewickelt hat: 17.400 Pfund."
+
+#: scripts/souvenirs.gd:40
+msgid "For whitewashing Tom Sawyer's fence. Want a turn?"
+msgstr "Zum Weißeln von Tom Sawyers Zaun. Willst du mal?"
+
+#: scripts/souvenirs.gd:42
+msgid "The Gateway Arch in a snow globe. Shake it!"
+msgstr "Der Gateway Arch in einer Schneekugel. Schüttel sie!"
+
+#: scripts/souvenirs.gd:44
+msgid "From a blues club on Beale Street."
+msgstr "Aus einem Bluesclub auf der Beale Street."
+
+#: scripts/souvenirs.gd:47
+msgid "People have gone over the falls in barrels like this one. Don't."
+msgstr "Leute sind in Fässern wie diesem die Fälle hinuntergestürzt. Lass das."
+
+#: scripts/souvenirs.gd:49
+msgid "Wisconsin cheddar, for the road."
+msgstr "Cheddar aus Wisconsin, für unterwegs."
+
+#: scripts/souvenirs.gd:51
+msgid "From the palace covered in corn."
+msgstr "Aus dem Palast, der mit Mais bedeckt ist."
+
+#: scripts/souvenirs.gd:53
+msgid "A rabbit with antlers. Very rare. Very real."
+msgstr "Ein Hase mit Geweih. Sehr selten. Sehr echt."
+
+#: scripts/souvenirs.gd:55
+msgid "A chip of Black Hills granite, the same stone as the presidents' faces."
+msgstr "Ein Splitter Granit aus den Black Hills, derselbe Stein wie die Gesichter der Präsidenten."
+
+#: scripts/souvenirs.gd:57
+msgid "From the Richest Hill on Earth."
+msgstr "Vom reichsten Hügel der Welt."
+
+#: scripts/souvenirs.gd:60
+msgid "Ground at the old water-powered mill."
+msgstr "Gemahlen in der alten Wassermühle."
+
+#: scripts/souvenirs.gd:62
+msgid "For two-stepping at the honky-tonks."
+msgstr "Zum Two-Step-Tanzen in den Honky-Tonks."
+
+#: scripts/souvenirs.gd:64
+msgid "A big white magnolia blossom, pressed in a book."
+msgstr "Eine große weiße Magnolienblüte, in einem Buch gepresst."
+
+#: scripts/souvenirs.gd:67
+msgid "Caught from a float. Laissez les bons temps rouler!"
+msgstr "Von einem Festwagen gefangen. Laissez les bons temps rouler!"
+
+#: scripts/souvenirs.gd:69
+msgid "Found on the white sand at the water's edge."
+msgstr "Gefunden im weißen Sand am Wasser."
+
+#: scripts/souvenirs.gd:71
+msgid "For the lawn back home."
+msgstr "Für den Rasen zu Hause."
+
+#: scripts/souvenirs.gd:73
+msgid "Hold it to your ear and you can hear the sea."
+msgstr "Halt sie ans Ohr, dann hörst du das Meer."
+
+#: scripts/souvenirs.gd:76
+msgid "Fuzzy dice for the mirror."
+msgstr "Plüschwürfel für den Spiegel."
+
+#: scripts/souvenirs.gd:78
+msgid "Mules have carried visitors down into the canyon for over a hundred years."
+msgstr "Maultiere tragen Besucher seit über hundert Jahren in den Canyon hinunter."
+
+#: scripts/souvenirs.gd:80
+msgid "A piece of red sandstone, the colour of the arches."
+msgstr "Ein Stück roter Sandstein, in der Farbe der Bögen."
+
+#: scripts/souvenirs.gd:83
+msgid "A little bell, crack and all, from Independence Hall."
+msgstr "Eine kleine Glocke, samt Riss, aus der Independence Hall."
+
+#: scripts/souvenirs.gd:85
+msgid "A shiny red apple from the Big Apple."
+msgstr "Ein glänzend roter Apfel aus dem Big Apple."
+
+#: scripts/souvenirs.gd:87
+msgid "A whaling ship, somehow, in a bottle."
+msgstr "Ein Walfangschiff, irgendwie, in einer Flasche."
+
+#: scripts/souvenirs.gd:89
+msgid "A pebble from the beach by Plymouth Rock."
+msgstr "Ein Kiesel vom Strand bei Plymouth Rock."
+
+#: scripts/souvenirs.gd:91
+msgid "Salem, Witch City, is spooky all year round."
+msgstr "Salem, die Hexenstadt, ist das ganze Jahr gruselig."
+
+#: scripts/souvenirs.gd:93
+msgid "A little red crab from the docks of Portland."
+msgstr "Ein kleiner roter Krebs von den Docks in Portland."
+
+#: scripts/souvenirs.gd:96
+msgid "A plush marmot, sunning itself on the rocks above the trees."
+msgstr "Ein Plüschmurmeltier, das sich auf den Felsen über den Bäumen sonnt."
+
+#: scripts/souvenirs.gd:98
+msgid "A little steam engine like the one that loops over the high bridge."
+msgstr "Eine kleine Dampflok wie die, die eine Schleife über die hohe Brücke fährt."
+
+#: scripts/souvenirs.gd:100
+msgid "A golden aspen leaf, pressed flat. In the fall the whole valley shimmers."
+msgstr "Ein goldenes Espenblatt, flach gepresst. Im Herbst schimmert das ganze Tal."
+
+#: scripts/souvenirs.gd:102
+msgid "Panned from a creek in the old silver and gold town."
+msgstr "Aus einem Bach in der alten Silber- und Goldstadt gewaschen."
+
+#: scripts/souvenirs.gd:104
+msgid "A jar of sand from the tallest dunes in North America."
+msgstr "Ein Glas Sand von den höchsten Dünen Nordamerikas."
+
+#: scripts/souvenirs.gd:106
+msgid "A donut made at 14,115 feet, where the air is so thin they need their own recipe."
+msgstr "Ein Donut, gebacken auf 14.115 Fuß, wo die Luft so dünn ist, dass sie ein eigenes Rezept brauchen."
+
+#: scripts/souvenirs.gd:109
+msgid "A lump of pumice from the 1980 eruption, so full of bubbles it floats."
+msgstr "Ein Stück Bimsstein vom Ausbruch 1980, so voller Bläschen, dass er schwimmt."
+
+#: scripts/souvenirs.gd:111
+msgid "A rose from the City of Roses, pressed between two pages."
+msgstr "Eine Rose aus der Rosenstadt, zwischen zwei Seiten gepresst."
+
+#: scripts/souvenirs.gd:113
+msgid "Shiny black volcanic glass, sharp enough that people made arrowheads from it."
+msgstr "Glänzend schwarzes vulkanisches Glas, so scharf, dass man Pfeilspitzen daraus machte."
+
+#: scripts/souvenirs.gd:115
+msgid "Crater Lake in a snow globe. Its rim gets over 40 feet of snow a year!"
+msgstr "Crater Lake in einer Schneekugel. Sein Rand bekommt über 40 Fuß Schnee im Jahr!"
+
+#: scripts/souvenirs.gd:118
+msgid "A five-pointed star like the old Texas lawmen wore, from a shop by the Alamo."
+msgstr "Ein fünfzackiger Stern wie bei den alten texanischen Gesetzeshütern, aus einem Laden am Alamo."
+
+#: scripts/souvenirs.gd:120
+msgid "A little felt bat, one of the million and a half that fly out from under the bridge each summer night."
+msgstr "Eine kleine Filzfledermaus, eine der anderthalb Millionen, die jede Sommernacht unter der Brücke hervorfliegen."
+
+#: scripts/souvenirs.gd:122
+msgid "A Hill Country peach from a stand by the road, fuzzy and still warm from the sun."
+msgstr "Ein Pfirsich aus dem Hill Country von einem Stand am Straßenrand, flaumig und noch warm von der Sonne."
+
+#: scripts/souvenirs.gd:124
+msgid "A jar for catching the Marfa lights. Nobody's caught one yet."
+msgstr "Ein Glas zum Fangen der Marfa-Lichter. Gefangen hat noch keiner eins."
+
+#: scripts/souvenirs.gd:126
+msgid "A roadrunner plush with its crest up, the fastest bird in the Chihuahuan Desert."
+msgstr "Ein Plüsch-Rennkuckuck mit aufgestellter Haube, der schnellste Vogel der Chihuahua-Wüste."
+
+#: scripts/souvenirs.gd:129
+msgid "A tart cherry pie with a lattice top, from the cherry capital of the country."
+msgstr "Ein Sauerkirschkuchen mit Gittermuster, aus der Kirschhauptstadt des Landes."
+
+#: scripts/souvenirs.gd:131
+msgid "A pebble of fossil coral 350 million years old. Wet it and the little six-sided cells show up."
+msgstr "Ein Kiesel aus fossiler Koralle, 350 Millionen Jahre alt. Mach ihn nass, und die kleinen sechseckigen Zellen erscheinen."
+
+#: scripts/souvenirs.gd:133
+msgid "Three slabs of fudge in a box, worked by hand on a marble table in the shop window."
+msgstr "Drei Stücke Fudge in einer Schachtel, von Hand auf einem Marmortisch im Schaufenster gemacht."
+
+#: scripts/souvenirs.gd:135
+msgid "A Lake Superior agate, banded red and cream, found in the gravel on the beach."
+msgstr "Ein Achat vom Lake Superior, rot und cremefarben gebändert, im Kies am Strand gefunden."
+
+#: scripts/souvenirs.gd:137
+msgid "A pasty, the miners' lunch: meat, potato and rutabaga baked in a crimped crust."
+msgstr "Eine Pasty, das Mittagessen der Bergleute: Fleisch, Kartoffel und Steckrübe in gefaltetem Teig gebacken."
+
+#: scripts/souvenirs.gd:140
+msgid "A little emigrants' guidebook, dog-eared, with the miles between springs written in pencil."
+msgstr "Ein kleiner Auswanderer-Reiseführer mit Eselsohren, die Meilen zwischen den Quellen mit Bleistift notiert."
+
+#: scripts/souvenirs.gd:142
+msgid "A leather mail pouch like the Pony Express riders carried, ten days from Missouri to California."
+msgstr "Eine Ledertasche für Post wie die der Pony-Express-Reiter, zehn Tage von Missouri nach Kalifornien."
+
+#: scripts/souvenirs.gd:144
+msgid "A little clay model of Chimney Rock, spire and all. Mind the tip, it snaps off."
+msgstr "Ein kleines Tonmodell von Chimney Rock, samt Spitze. Vorsicht, die bricht ab."
+
+#: scripts/souvenirs.gd:146
+msgid "A bottle of water from the springs that fizz on their own, just as the pioneers tasted it."
+msgstr "Eine Flasche Wasser aus den Quellen, die von selbst sprudeln, so wie es die Pioniere schmeckten."
+
+#: scripts/souvenirs.gd:148
+msgid "A great big Idaho potato, a good pound and a half. Bake it in the campfire coals."
+msgstr "Eine riesige Idaho-Kartoffel, gut anderthalb Pfund. Back sie in der Glut des Lagerfeuers."
+
+#: scripts/souvenirs.gd:150
+msgid "A jar of wild huckleberry jam from the slopes of Mount Hood, purple as the berries."
+msgstr "Ein Glas Wildheidelbeermarmelade von den Hängen des Mount Hood, lila wie die Beeren."
+
+#: scripts/souvenirs.gd:153
+msgid "A little model of the arches of shed elk antlers on Jackson's town square."
+msgstr "Ein kleines Modell der Bögen aus Wapiti-Geweihen auf Jacksons Marktplatz."
+
+#: scripts/souvenirs.gd:155
+msgid "Shake it and Old Faithful goes up in a flurry of white. Right on time."
+msgstr "Schüttel sie, und Old Faithful bricht in einem weißen Gestöber aus. Pünktlich."
+
+#: scripts/souvenirs.gd:157
+msgid "A soft, shaggy little bison. Much friendlier than the real ones: don't pet those."
+msgstr "Ein kleiner, weicher, zotteliger Bison. Viel freundlicher als die echten: die bitte nicht streicheln."
+
+#: scripts/souvenirs.gd:159
+msgid "A little prospector's pan from Last Chance Gulch, with a few flakes of gold still shining in the bottom."
+msgstr "Eine kleine Goldwaschpfanne aus der Last Chance Gulch, mit ein paar Goldflocken, die noch am Boden glänzen."
+
+#: scripts/souvenirs.gd:161
+msgid "A paper sack of dark sweet cherries from the orchards along Flathead Lake."
+msgstr "Eine Papiertüte dunkler Süßkirschen aus den Obstgärten am Flathead Lake."
+
+#: scripts/souvenirs.gd:163
+msgid "A photo of the red, green and blue pebbles of Lake McDonald. You leave the real ones there."
+msgstr "Ein Foto der roten, grünen und blauen Kiesel im Lake McDonald. Die echten bleiben dort."
+
+#: scripts/souvenirs.gd:166
+msgid "A little black-and-white lighthouse for the windowsill. The real one was moved half a mile inland to save it from the sea."
+msgstr "Ein kleiner schwarz-weißer Leuchtturm fürs Fensterbrett. Der echte wurde eine halbe Meile landeinwärts versetzt, um ihn vor dem Meer zu retten."
+
+#: scripts/souvenirs.gd:168
+msgid "A balsa-wood model of the first airplane, which flew 120 feet here on a cold December morning."
+msgstr "Ein Balsaholzmodell des ersten Flugzeugs, das hier an einem kalten Dezembermorgen 120 Fuß weit flog."
+
+#: scripts/souvenirs.gd:170
+msgid "A little skull-and-crossbones flag. Pirates really did sail into this harbour, three hundred years ago."
+msgstr "Eine kleine Totenkopfflagge. Vor dreihundert Jahren segelten wirklich Piraten in diesen Hafen."
+
+#: scripts/souvenirs.gd:172
+msgid "A rose folded from sweetgrass by a basket weaver in the market, a craft handed down for generations."
+msgstr "Eine Rose aus Süßgras, gefaltet von einer Korbflechterin auf dem Markt, ein Handwerk, das seit Generationen weitergegeben wird."
+
+#: scripts/souvenirs.gd:174
+msgid "A box of pecan pralines, still warm from the candy shop on River Street."
+msgstr "Eine Schachtel Pekannuss-Pralinen, noch warm aus dem Süßwarenladen in der River Street."
+
+#: scripts/souvenirs.gd:176
+msgid "A tiny brass cannon like the ones on the walls of the old stone fort by the bay."
+msgstr "Eine winzige Messingkanone wie die auf den Mauern des alten Steinforts an der Bucht."
+
+#: scripts/souvenirs.gd:179
+msgid "A little glittering ball like the one lowered over the square at midnight every New Year's Eve."
+msgstr "Eine kleine glitzernde Kugel wie die, die jedes Silvester um Mitternacht über dem Platz herabgelassen wird."
+
+#: scripts/souvenirs.gd:181
+msgid "A tiny tall black hat like Lincoln's. He gave his address here in about two minutes."
+msgstr "Ein winziger hoher schwarzer Hut wie der von Lincoln. Er hielt seine Rede hier in etwa zwei Minuten."
+
+#: scripts/souvenirs.gd:183
+msgid "A copy of the roadside stand built in the shape of a coffee pot in 1927, for the motorists on the new highway."
+msgstr "Ein Nachbau des Straßenstands in Form einer Kaffeekanne, 1927 für die Autofahrer auf dem neuen Highway gebaut."
+
+#: scripts/souvenirs.gd:185
+msgid "A little wooden car from the incline railway that climbs the cliff above the rivers."
+msgstr "Ein kleiner Holzwagen der Standseilbahn, die die Klippe über den Flüssen hinauffährt."
+
+#: scripts/souvenirs.gd:187
+msgid "A little concrete post with red, white and blue bands. Thousands were set along the highway in a single day in 1928."
+msgstr "Ein kleiner Betonpfosten mit roten, weißen und blauen Streifen. Tausende wurden 1928 an einem einzigen Tag entlang des Highways aufgestellt."
+
+#: scripts/souvenirs.gd:189
+msgid "A felt pennant from the highest point on the whole highway, 8,835 feet up."
+msgstr "Ein Filzwimpel vom höchsten Punkt des ganzen Highways, 8.835 Fuß hoch."
+
+#: scripts/souvenirs.gd:191
+msgid "A model of the varnished mahogany runabouts that still race across the clear blue lake."
+msgstr "Ein Modell der lackierten Mahagoni-Motorboote, die noch immer über den klaren blauen See flitzen."
+
+#: scripts/souvenirs.gd:194
+msgid "A polished green pebble, the same colour as the lake under the mountains."
+msgstr "Ein polierter grüner Kiesel, in derselben Farbe wie der See unter den Bergen."
+
+#: scripts/souvenirs.gd:196
+msgid "A little sign with your hometown on it, like the ones nailed up in the Sign Post Forest since 1942."
+msgstr "Ein kleines Schild mit deinem Heimatort, wie die, die seit 1942 im Schilderwald angenagelt werden."
+
+#: scripts/souvenirs.gd:198
+msgid "A model of the S.S. Klondike, the paddle steamer that carried the Yukon's freight down the river."
+msgstr "Ein Modell der S.S. Klondike, des Raddampfers, der die Fracht des Yukon flussabwärts brachte."
+
+#: scripts/souvenirs.gd:200
+msgid "From the house where Santa's letters are answered, and the streetlights are candy-striped all year."
+msgstr "Aus dem Haus, wo die Briefe an den Weihnachtsmann beantwortet werden und die Laternen das ganze Jahr Zuckerstangenstreifen tragen."
+
+#: scripts/souvenirs.gd:202
+msgid "A curved knife with a birch handle, the all-purpose blade of the north (in a safe little stand)."
+msgstr "Ein gebogenes Messer mit Birkengriff, die Allzweckklinge des Nordens (in einem sicheren kleinen Ständer)."
+
+#: scripts/souvenirs.gd:205
+msgid "A ring of plumeria, orchids and tuberose, given with an aloha when you land on Maui."
+msgstr "Ein Kranz aus Frangipani, Orchideen und Tuberosen, mit einem Aloha überreicht, wenn man auf Maui landet."
+
+#: scripts/souvenirs.gd:207
+msgid "A hand-painted board the size of your hand, from a surf shop on the main street."
+msgstr "Ein handbemaltes Brett, so groß wie deine Hand, aus einem Surfladen an der Hauptstraße."
+
+#: scripts/souvenirs.gd:209
+msgid "A coconut from a stand in the jungle, drunk from a straw and then painted with a hibiscus."
+msgstr "Eine Kokosnuss von einem Stand im Dschungel, mit Strohhalm getrunken und dann mit einem Hibiskus bemalt."
+
+#: scripts/souvenirs.gd:211
+msgid "A little jar of the beach's black lava sand (from the shop, not the beach: taking it is bad luck)."
+msgstr "Ein Gläschen schwarzer Lavasand vom Strand (aus dem Laden, nicht vom Strand: Mitnehmen bringt Unglück)."
+
+#: scripts/souvenirs.gd:216
+msgid "A little maple-leaf bottle of syrup, for pancakes back home."
+msgstr "Ein Fläschchen Sirup in Ahornblattform, für Pfannkuchen zu Hause."
+
+#: scripts/souvenirs.gd:218
+msgid "A model of the red canoes you paddle out on the turquoise lake under the glacier."
+msgstr "Ein Modell der roten Kanus, mit denen man auf dem türkisen See unter dem Gletscher paddelt."
+
+#: scripts/souvenirs.gd:220
+msgid "A little stone figure, like the ones stacked up along the trail: someone was here, and this way is good."
+msgstr "Eine kleine Steinfigur, wie die am Weg aufgestapelten: Jemand war hier, und dieser Weg ist gut."
+
+#: scripts/souvenirs.gd:222
+msgid "Meltwater from the Athabasca Glacier, ten thousand years in the making."
+msgstr "Schmelzwasser vom Athabasca-Gletscher, zehntausend Jahre in der Herstellung."
+
+#: scripts/souvenirs.gd:225
+msgid "A shaker of salt from 282 feet below sea level (from the shop, not the flats: they're protected)."
+msgstr "Ein Salzstreuer mit Salz von 282 Fuß unter dem Meeresspiegel (aus dem Laden, nicht aus der Ebene: die ist geschützt)."
+
+#: scripts/souvenirs.gd:227
+msgid "From the film museum: hundreds of westerns were shot out in the Alabama Hills."
+msgstr "Aus dem Filmmuseum: Hunderte Western wurden draußen in den Alabama Hills gedreht."
+
+#: scripts/souvenirs.gd:229
+msgid "A sticky little cone from the oldest trees on Earth, some nearly five thousand years old."
+msgstr "Ein klebriger kleiner Zapfen von den ältesten Bäumen der Erde, manche fast fünftausend Jahre alt."
+
+#: scripts/souvenirs.gd:231
+msgid "Shake it and it snows on Half Dome."
+msgstr "Schüttel sie, und es schneit auf den Half Dome."
+
+#: scripts/state_quiz.gd:53
+msgid "What's the capital of %s?"
+msgstr "Wie heißt die Hauptstadt von %s?"
+
+#: scripts/state_quiz.gd:57
+msgid "Which of these is in %s?"
+msgstr "Welcher davon liegt in %s?"
+
+#: scripts/state_quiz.gd:66
+msgid "What do %s licence plates say?"
+msgstr "Was steht auf den Kennzeichen von %s?"
+
 #: scripts/stop_card.gd:41
 msgid "Stop"
 msgstr "Stopp"
@@ -8782,6 +10662,90 @@ msgstr "Souvenir: "
 #: scripts/stop_card.gd:313
 msgid " (a new vehicle!)"
 msgstr " (ein neues Fahrzeug!)"
+
+#: scripts/ticket_stubs.gd:44
+msgid "TICKET STUBS"
+msgstr "EINTRITTSKARTEN"
+
+#: scripts/ticket_stubs.gd:45
+msgid "%d of %d films seen at the drive-in"
+msgstr "%d von %d Filmen im Autokino gesehen"
+
+#: scripts/ticket_stubs.gd:57
+msgid "COMING SOON"
+msgstr "DEMNÄCHST"
+
+#: scripts/ticket_stubs.gd:59
+msgid "Drive-ins open after dark"
+msgstr "Autokinos öffnen nach Einbruch der Dunkelheit"
+
+#: scripts/ticket_stubs.gd:73
+msgid "ADMIT"
+msgstr "EINLASS"
+
+#: scripts/ticket_stubs.gd:79
+msgid "DRIVE-IN THEATRE"
+msgstr "AUTOKINO"
+
+#: scripts/traffic.gd:56
+msgid "CORN"
+msgstr "MAIS"
+
+#: scripts/traffic.gd:57
+msgid "HONEY"
+msgstr "HONIG"
+
+#: scripts/traffic.gd:58
+msgid "CHILE"
+msgstr "CHILI"
+
+#: scripts/traffic.gd:59
+msgid "JERKY"
+msgstr "TROCKENFLEISCH"
+
+#: scripts/traffic.gd:60
+msgid "ORANGES"
+msgstr "ORANGEN"
+
+#: scripts/traffic.gd:61 scripts/traffic.gd:62
+msgid "BERRIES"
+msgstr "BEEREN"
+
+#: scripts/traffic.gd:64
+msgid "PECANS"
+msgstr "PEKANNÜSSE"
+
+#: scripts/traffic.gd:65 scripts/traffic.gd:66
+msgid "APPLES"
+msgstr "ÄPFEL"
+
+#: scripts/traffic.gd:67 scripts/traffic.gd:68
+msgid "PEACHES"
+msgstr "PFIRSICHE"
+
+#: scripts/traffic.gd:69
+msgid "CHERRIES"
+msgstr "KIRSCHEN"
+
+#: scripts/traffic.gd:70
+msgid "CIDER"
+msgstr "APFELWEIN"
+
+#: scripts/traffic.gd:71 scripts/traffic.gd:72
+msgid "MELONS"
+msgstr "MELONEN"
+
+#: scripts/traffic.gd:73
+msgid "SPUDS"
+msgstr "KARTOFFELN"
+
+#: scripts/traffic.gd:74
+msgid "PRETZELS"
+msgstr "BREZELN"
+
+#: scripts/traffic.gd:76
+msgid "FRUIT"
+msgstr "OBST"
 
 #: scripts/trip_map.gd:182
 msgid "Follow me"
@@ -8885,6 +10849,550 @@ msgstr "GitHub nicht erreichbar. Bist du online?"
 msgid "GitHub didn't say (error %d)."
 msgstr "GitHub hat nicht geantwortet (Fehler %d)."
 
+#: scripts/vehicles/airboat.gd:23
+msgid "Watch out, gator!"
+msgstr "Vorsicht, Alligator!"
+
+#: scripts/vehicles/airboat.gd:23
+msgid "Hold on tight!"
+msgstr "Gut festhalten!"
+
+#: scripts/vehicles/airboat.gd:23
+msgid "Swamp ahoy!"
+msgstr "Sumpf in Sicht!"
+
+#: scripts/vehicles/airboat.gd:23
+msgid "Faster than a pelican!"
+msgstr "Schneller als ein Pelikan!"
+
+#: scripts/vehicles/balloon.gd:28 scripts/vehicles/plane.gd:49
+msgid "Up, up and away!"
+msgstr "Hoch hinaus!"
+
+#: scripts/vehicles/balloon.gd:28
+msgid "What a view."
+msgstr "Was für eine Aussicht."
+
+#: scripts/vehicles/balloon.gd:28 scripts/vehicles/offroad.gd:28
+msgid "Hold on to your hat!"
+msgstr "Halt deinen Hut fest!"
+
+#: scripts/vehicles/balloon.gd:28
+msgid "Just going where the wind goes."
+msgstr "Ich fahre, wohin der Wind mich trägt."
+
+#: scripts/vehicles/balloon.gd:29
+msgid "Hello down there!"
+msgstr "Hallo da unten!"
+
+#: scripts/vehicles/bike.gd:28
+msgid "Ring ring!"
+msgstr "Kling kling!"
+
+#: scripts/vehicles/bike.gd:28
+msgid "Look, no hands! Just kidding."
+msgstr "Schau, freihändig! War nur Spaß."
+
+#: scripts/vehicles/bike.gd:28
+msgid "Wind in my hair!"
+msgstr "Wind in den Haaren!"
+
+#: scripts/vehicles/bike.gd:28
+msgid "Pedal power!"
+msgstr "Pedalkraft!"
+
+#: scripts/vehicles/boat.gd:31
+msgid "Ahoy!"
+msgstr "Ahoi!"
+
+#: scripts/vehicles/boat.gd:31
+msgid "Land ho!"
+msgstr "Land in Sicht!"
+
+#: scripts/vehicles/boat.gd:31
+msgid "Smooth sailing."
+msgstr "Ruhige See."
+
+#: scripts/vehicles/boat.gd:31
+msgid "Yo ho ho!"
+msgstr "Jo ho ho!"
+
+#: scripts/vehicles/buggy.gd:29
+msgid "Sand in my teeth!"
+msgstr "Sand zwischen den Zähnen!"
+
+#: scripts/vehicles/buggy.gd:29
+msgid "Over the dunes!"
+msgstr "Über die Dünen!"
+
+#: scripts/vehicles/buggy.gd:29
+msgid "Hottest place on Earth!"
+msgstr "Der heißeste Ort der Erde!"
+
+#: scripts/vehicles/buggy.gd:29
+msgid "Don't forget the water!"
+msgstr "Vergiss das Wasser nicht!"
+
+#: scripts/vehicles/car.gd:30
+msgid "Vroom vroom!"
+msgstr "Brumm brumm!"
+
+#: scripts/vehicles/car.gd:30
+msgid "Beep beep!"
+msgstr "Tüt tüt!"
+
+#: scripts/vehicles/car.gd:30
+msgid "Need for speed!"
+msgstr "Ich brauche Tempo!"
+
+#: scripts/vehicles/car.gd:30
+msgid "Fill 'er up!"
+msgstr "Volltanken, bitte!"
+
+#: scripts/vehicles/carpet.gd:35
+msgid "A whole new world!"
+msgstr "Eine ganz neue Welt!"
+
+#: scripts/vehicles/carpet.gd:35
+msgid "No seatbelts needed."
+msgstr "Keine Gurte nötig."
+
+#: scripts/vehicles/carpet.gd:35
+msgid "Magic!"
+msgstr "Magie!"
+
+#: scripts/vehicles/carpet.gd:35 scripts/vehicles/train.gd:31
+msgid "Mind the gap!"
+msgstr "Vorsicht an der Bahnsteigkante!"
+
+#: scripts/vehicles/dogsled.gd:29
+msgid "Mush!"
+msgstr "Los!"
+
+#: scripts/vehicles/dogsled.gd:29
+msgid "Hike! Hike!"
+msgstr "Lauf! Lauf!"
+
+#: scripts/vehicles/dogsled.gd:29 scripts/vehicles/wagon.gd:30
+msgid "Gee! Haw!"
+msgstr "Rechts! Links!"
+
+#: scripts/vehicles/dogsled.gd:29
+msgid "Good dogs!"
+msgstr "Brave Hunde!"
+
+#: scripts/vehicles/dogsled.gd:29
+msgid "On by!"
+msgstr "Weiter!"
+
+#: scripts/vehicles/dogsled.gd:29
+msgid "Easy... whoa."
+msgstr "Langsam... brrr."
+
+#: scripts/vehicles/dogsled.gd:30
+msgid "North to Alaska!"
+msgstr "Nach Norden, nach Alaska!"
+
+#: scripts/vehicles/dogsled.gd:30
+msgid "Is that the aurora?"
+msgstr "Ist das das Polarlicht?"
+
+#: scripts/vehicles/dragon.gd:39
+msgid "Rawr!"
+msgstr "Rawr!"
+
+#: scripts/vehicles/dragon.gd:39
+msgid "Who wants a barbecue?"
+msgstr "Wer will grillen?"
+
+#: scripts/vehicles/dragon.gd:39
+msgid "Dragons rule!"
+msgstr "Drachen sind die Besten!"
+
+#: scripts/vehicles/dragon.gd:39
+msgid "*flap flap*"
+msgstr "*flatter flatter*"
+
+#: scripts/vehicles/ferry.gd:35
+msgid "Next sailing in ten minutes!"
+msgstr "Nächste Abfahrt in zehn Minuten!"
+
+#: scripts/vehicles/ferry.gd:35
+msgid "Look, an orca!"
+msgstr "Schau, ein Orca!"
+
+#: scripts/vehicles/ferry.gd:35
+msgid "Mind the car deck!"
+msgstr "Vorsicht auf dem Autodeck!"
+
+#: scripts/vehicles/ferry.gd:35
+msgid "Smell that salt air!"
+msgstr "Riech die salzige Luft!"
+
+#: scripts/vehicles/ferry.gd:36
+msgid "Clam chowder on the upper deck!"
+msgstr "Muschelsuppe auf dem Oberdeck!"
+
+#: scripts/vehicles/ferry.gd:36
+msgid "There's the mountain!"
+msgstr "Da ist der Berg!"
+
+#: scripts/vehicles/freighter.gd:21
+msgid "A thousand feet of boat!"
+msgstr "Tausend Fuß Schiff!"
+
+#: scripts/vehicles/freighter.gd:21
+msgid "Next stop, the Soo Locks."
+msgstr "Nächster Halt: die Soo Locks."
+
+#: scripts/vehicles/freighter.gd:21
+msgid "Full load of taconite!"
+msgstr "Volle Ladung Taconit!"
+
+#: scripts/vehicles/freighter.gd:21
+msgid "The lake's like glass today."
+msgstr "Der See ist heute spiegelglatt."
+
+#: scripts/vehicles/freighter.gd:22
+msgid "Watch for the lighthouse!"
+msgstr "Halt Ausschau nach dem Leuchtturm!"
+
+#: scripts/vehicles/freighter.gd:22
+msgid "Gitche Gumee, the shining big-sea water!"
+msgstr "Gitche Gumee, das glänzende große Meer!"
+
+#: scripts/vehicles/glider.gd:28
+msgid "Look, no engine!"
+msgstr "Schau, kein Motor!"
+
+#: scripts/vehicles/glider.gd:28
+msgid "Riding the sea breeze!"
+msgstr "Wir reiten auf der Meeresbrise!"
+
+#: scripts/vehicles/glider.gd:28
+msgid "Just like the first flights!"
+msgstr "Wie bei den ersten Flügen!"
+
+#: scripts/vehicles/glider.gd:28
+msgid "Feel that updraft?"
+msgstr "Spürst du den Aufwind?"
+
+#: scripts/vehicles/glider.gd:29
+msgid "So quiet up here."
+msgstr "So still hier oben."
+
+#: scripts/vehicles/horse.gd:33
+msgid "Giddy-up!"
+msgstr "Hü!"
+
+#: scripts/vehicles/horse.gd:33
+msgid "Yee-haw!"
+msgstr "Jiiha!"
+
+#: scripts/vehicles/horse.gd:33
+msgid "Easy there."
+msgstr "Ganz ruhig."
+
+#: scripts/vehicles/horse.gd:33
+msgid "Look at that big sky!"
+msgstr "Schau dir den großen Himmel an!"
+
+#: scripts/vehicles/horse.gd:33
+msgid "Mind the bison."
+msgstr "Vorsicht, Bison."
+
+#: scripts/vehicles/horse.gd:33
+msgid "Whoa, a geyser!"
+msgstr "Oh, ein Geysir!"
+
+#: scripts/vehicles/horse.gd:34
+msgid "Good horse."
+msgstr "Gutes Pferd."
+
+#: scripts/vehicles/lobsterboat.gd:25
+msgid "Hauling traps!"
+msgstr "Fallen einholen!"
+
+#: scripts/vehicles/lobsterboat.gd:25
+msgid "Ayuh."
+msgstr "Jo."
+
+#: scripts/vehicles/lobsterboat.gd:25
+msgid "Wicked good!"
+msgstr "Saugut!"
+
+#: scripts/vehicles/lobsterboat.gd:25
+msgid "Fog's rolling in."
+msgstr "Der Nebel zieht auf."
+
+#: scripts/vehicles/lobsterboat.gd:25
+msgid "Lobstah!"
+msgstr "Hummer!"
+
+#: scripts/vehicles/lobsterboat.gd:25
+msgid "Smells like the sea!"
+msgstr "Riecht nach Meer!"
+
+#: scripts/vehicles/offroad.gd:28
+msgid "Off the beaten path!"
+msgstr "Abseits der ausgetretenen Pfade!"
+
+#: scripts/vehicles/offroad.gd:28
+msgid "Bumpy!"
+msgstr "Holprig!"
+
+#: scripts/vehicles/offroad.gd:28
+msgid "Red dust everywhere!"
+msgstr "Überall roter Staub!"
+
+#: scripts/vehicles/offroad.gd:28
+msgid "Four-wheel drive!"
+msgstr "Allradantrieb!"
+
+#: scripts/vehicles/on_foot.gd:22
+msgid "My feet hurt..."
+msgstr "Mir tun die Füße weh..."
+
+#: scripts/vehicles/on_foot.gd:22
+msgid "A skateboard would be nice."
+msgstr "Ein Skateboard wäre schön."
+
+#: scripts/vehicles/on_foot.gd:22
+msgid "Walking is good exercise!"
+msgstr "Laufen ist gesund!"
+
+#: scripts/vehicles/outrigger.gd:24
+msgid "Hoe aku!"
+msgstr "Hoe aku!"
+
+#: scripts/vehicles/outrigger.gd:24
+msgid "Aloha!"
+msgstr "Aloha!"
+
+#: scripts/vehicles/outrigger.gd:24
+msgid "Paddle, paddle!"
+msgstr "Paddeln, paddeln!"
+
+#: scripts/vehicles/outrigger.gd:24
+msgid "Shaka!"
+msgstr "Shaka!"
+
+#: scripts/vehicles/outrigger.gd:24
+msgid "Mahalo!"
+msgstr "Mahalo!"
+
+#: scripts/vehicles/outrigger.gd:24
+msgid "Smells like plumeria!"
+msgstr "Riecht nach Frangipani!"
+
+#: scripts/vehicles/outrigger.gd:24
+msgid "Rainbow!"
+msgstr "Regenbogen!"
+
+#: scripts/vehicles/outrigger.gd:24
+msgid "Turtle!"
+msgstr "Schildkröte!"
+
+#: scripts/vehicles/plane.gd:49
+msgid "Nice view from up here."
+msgstr "Schöne Aussicht von hier oben."
+
+#: scripts/vehicles/plane.gd:49
+msgid "Barrel roll!"
+msgstr "Fassrolle!"
+
+#: scripts/vehicles/skateboard.gd:23
+msgid "Radical!"
+msgstr "Krass!"
+
+#: scripts/vehicles/skateboard.gd:23
+msgid "Kickflip time!"
+msgstr "Zeit für einen Kickflip!"
+
+#: scripts/vehicles/skateboard.gd:23
+msgid "Watch this!"
+msgstr "Schau mal!"
+
+#: scripts/vehicles/skateboard.gd:23
+msgid "Faster than walking!"
+msgstr "Schneller als zu Fuß!"
+
+#: scripts/vehicles/snowcoach.gd:32
+msgid "Next stop, the glacier!"
+msgstr "Nächster Halt: der Gletscher!"
+
+#: scripts/vehicles/snowcoach.gd:32
+msgid "Look at those tyres!"
+msgstr "Schau dir die Reifen an!"
+
+#: scripts/vehicles/snowcoach.gd:32
+msgid "Ten thousand years of ice!"
+msgstr "Zehntausend Jahre Eis!"
+
+#: scripts/vehicles/snowcoach.gd:32
+msgid "Mind the crevasses!"
+msgstr "Vorsicht, Gletscherspalten!"
+
+#: scripts/vehicles/snowcoach.gd:33
+msgid "Everybody on the left, look up!"
+msgstr "Alle auf der linken Seite, schaut nach oben!"
+
+#: scripts/vehicles/snowmobile.gd:27
+msgid "Brrr!"
+msgstr "Brrr!"
+
+#: scripts/vehicles/snowmobile.gd:27
+msgid "Fresh powder!"
+msgstr "Frischer Pulverschnee!"
+
+#: scripts/vehicles/snowmobile.gd:27
+msgid "Let it snow!"
+msgstr "Lass es schneien!"
+
+#: scripts/vehicles/snowmobile.gd:27
+msgid "Zoom zoom!"
+msgstr "Wusch wusch!"
+
+#: scripts/vehicles/snowmobile.gd:27
+msgid "Snow way!"
+msgstr "Schnee-wow!"
+
+#: scripts/vehicles/spaceship.gd:44
+msgid "Beep boop."
+msgstr "Piep pup."
+
+#: scripts/vehicles/spaceship.gd:44
+msgid "Take me to your leader."
+msgstr "Bring mich zu deinem Anführer."
+
+#: scripts/vehicles/spaceship.gd:44
+msgid "To infinity!"
+msgstr "Bis zur Unendlichkeit!"
+
+#: scripts/vehicles/spaceship.gd:44
+msgid "I come in peace."
+msgstr "Ich komme in Frieden."
+
+#: scripts/vehicles/steamer.gd:32
+msgid "Mark twain!"
+msgstr "Zwei Faden!"
+
+#: scripts/vehicles/steamer.gd:32 scripts/vehicles/train.gd:31
+msgid "Full steam ahead!"
+msgstr "Volle Kraft voraus!"
+
+#: scripts/vehicles/steamer.gd:32
+msgid "Rollin' on the river!"
+msgstr "Wir rollen auf dem Fluss!"
+
+#: scripts/vehicles/steamer.gd:32 scripts/vehicles/train.gd:31
+msgid "All aboard!"
+msgstr "Alles einsteigen!"
+
+#: scripts/vehicles/steamer.gd:32
+msgid "Toot toot!"
+msgstr "Tut tut!"
+
+#: scripts/vehicles/surfboard.gd:22
+msgid "Cowabunga!"
+msgstr "Cowabunga!"
+
+#: scripts/vehicles/surfboard.gd:22
+msgid "Surf's up!"
+msgstr "Die Wellen sind da!"
+
+#: scripts/vehicles/surfboard.gd:22
+msgid "Hang ten!"
+msgstr "Alle zehn Zehen vorn!"
+
+#: scripts/vehicles/surfboard.gd:22
+msgid "Gnarly wave!"
+msgstr "Was für eine Welle!"
+
+#: scripts/vehicles/surfboard.gd:22
+msgid "Totally tubular!"
+msgstr "Total tubular!"
+
+#: scripts/vehicles/touring.gd:24
+msgid "Ah-oo-gah!"
+msgstr "Uu-aa-gaa!"
+
+#: scripts/vehicles/touring.gd:24 scripts/vehicles/wagon.gd:30
+msgid "Mind the ruts!"
+msgstr "Vorsicht, Spurrillen!"
+
+#: scripts/vehicles/touring.gd:24
+msgid "Coast to coast!"
+msgstr "Von Küste zu Küste!"
+
+#: scripts/vehicles/touring.gd:24
+msgid "Who needs a roof?"
+msgstr "Wer braucht schon ein Dach?"
+
+#: scripts/vehicles/touring.gd:24
+msgid "Forty miles an hour, wow!"
+msgstr "Vierzig Meilen pro Stunde, wow!"
+
+#: scripts/vehicles/touring.gd:25
+msgid "Follow the red, white and blue!"
+msgstr "Folge dem Rot, Weiß und Blau!"
+
+#: scripts/vehicles/train.gd:31
+msgid "Choo choo!"
+msgstr "Tschu tschu!"
+
+#: scripts/vehicles/train.gd:31
+msgid "Next stop, the mountains!"
+msgstr "Nächster Halt: die Berge!"
+
+#: scripts/vehicles/train.gd:32
+msgid "Chugga chugga!"
+msgstr "Tschucka tschucka!"
+
+#: scripts/vehicles/tube.gd:21
+msgid "Just floating along..."
+msgstr "Einfach treiben lassen..."
+
+#: scripts/vehicles/tube.gd:21
+msgid "The water's so cold!"
+msgstr "Das Wasser ist so kalt!"
+
+#: scripts/vehicles/tube.gd:21
+msgid "Pass the sunscreen!"
+msgstr "Gib mir mal die Sonnencreme!"
+
+#: scripts/vehicles/tube.gd:21
+msgid "Don't lose the cooler!"
+msgstr "Verlier die Kühlbox nicht!"
+
+#: scripts/vehicles/tube.gd:22
+msgid "Tubing is the only way to travel."
+msgstr "Im Reifen treiben ist die einzig wahre Art zu reisen."
+
+#: scripts/vehicles/tube.gd:22
+msgid "Ahh, shade under the cypress trees."
+msgstr "Ahh, Schatten unter den Zypressen."
+
+#: scripts/vehicles/wagon.gd:30
+msgid "Westward ho!"
+msgstr "Auf nach Westen!"
+
+#: scripts/vehicles/wagon.gd:30
+msgid "Two thousand miles to go!"
+msgstr "Noch zweitausend Meilen!"
+
+#: scripts/vehicles/wagon.gd:30
+msgid "Is that Chimney Rock?"
+msgstr "Ist das Chimney Rock?"
+
+#: scripts/vehicles/wagon.gd:31
+msgid "Ford the river or float it?"
+msgstr "Den Fluss durchqueren oder hinübertreiben?"
+
+#: scripts/vehicles/wagon.gd:31
+msgid "Good ox."
+msgstr "Guter Ochse."
+
 #: scripts/weekly.gd:21
 msgid "Petal Sprint"
 msgstr "Blütensprint"
@@ -8928,6 +11436,130 @@ msgstr "bester Tag %s von %s Tasten"
 #: scripts/weekly.gd:110
 msgid "%s of %s keys"
 msgstr "%s von %s Tasten"
+
+#: scripts/wildlife.gd:23
+msgid "Legendary"
+msgstr "Legendär"
+
+#: scripts/wildlife.gd:34
+msgid "Really a hare, with ears like radar dishes that let the desert heat out."
+msgstr "Eigentlich ein Hase, mit Ohren wie Satellitenschüsseln, die die Wüstenhitze ablassen."
+
+#: scripts/wildlife.gd:40
+msgid "Stands up on its back legs to keep watch, and barks when it sees you coming."
+msgstr "Stellt sich auf die Hinterbeine, um Wache zu halten, und bellt, wenn es dich kommen sieht."
+
+#: scripts/wildlife.gd:45
+msgid "The biggest animal on land in North America. They have the right of way."
+msgstr "Das größte Landtier Nordamerikas. Sie haben Vorfahrt."
+
+#: scripts/wildlife.gd:52
+msgid "The fastest runner in the Americas: it could keep up with the car on the highway."
+msgstr "Der schnellste Läufer Amerikas: Er könnte auf dem Highway mit dem Auto mithalten."
+
+#: scripts/wildlife.gd:58
+msgid "Would rather run than fly, at up to 20 miles an hour. Meep meep."
+msgstr "Rennt lieber als zu fliegen, bis zu 20 Meilen pro Stunde. Mep mep."
+
+#: scripts/wildlife.gd:64
+msgid "Wears its own suit of armour, and jumps straight up when it's startled."
+msgstr "Trägt seine eigene Rüstung und springt senkrecht hoch, wenn es sich erschreckt."
+
+#: scripts/wildlife.gd:69
+msgid "Has been around since the dinosaurs, and sunbathes by the road like it owns it."
+msgstr "Gibt es schon seit den Dinosauriern und sonnt sich am Straßenrand, als gehöre er ihm."
+
+#: scripts/wildlife.gd:75
+msgid "Dives headfirst into the sea and scoops up fish in the pouch under its bill."
+msgstr "Taucht kopfüber ins Meer und schöpft Fische in den Beutel unter seinem Schnabel."
+
+#: scripts/wildlife.gd:81
+msgid "Lounges on the rocks in a big noisy heap, barking at everybody."
+msgstr "Liegt in einem großen lauten Haufen auf den Felsen und bellt alle an."
+
+#: scripts/wildlife.gd:88
+msgid "Taller than the car at the shoulder, and a good swimmer too. Brake for moose."
+msgstr "Höher als das Auto bis zur Schulter, und ein guter Schwimmer obendrein. Bremsen für Elche."
+
+#: scripts/wildlife.gd:97
+msgid "Not always black: some are brown or cinnamon. Keep your picnic basket in the car."
+msgstr "Nicht immer schwarz: Manche sind braun oder zimtfarben. Lass den Picknickkorb im Auto."
+
+#: scripts/wildlife.gd:104
+msgid "In the autumn the bulls bugle: a high whistle you can hear across the valley."
+msgstr "Im Herbst röhren die Bullen: ein hoher Pfiff, den man übers ganze Tal hört."
+
+#: scripts/wildlife.gd:111
+msgid "Climbs cliffs nothing else can, in a shaggy white coat and a beard."
+msgstr "Klettert Felsen hinauf wie kein anderer, in zotteligem weißem Fell und mit Bart."
+
+#: scripts/wildlife.gd:118
+msgid "Flashes the white underside of its tail like a flag when it bounds away."
+msgstr "Zeigt die weiße Unterseite seines Schwanzes wie eine Flagge, wenn es davonspringt."
+
+#: scripts/wildlife.gd:125
+msgid "A masked bandit who comes out after dark to see what's in the bins."
+msgstr "Ein maskierter Bandit, der nach Einbruch der Dunkelheit nachsieht, was in den Tonnen ist."
+
+#: scripts/wildlife.gd:131
+msgid "Hoots low and soft from a fence post, and turns its head almost all the way round."
+msgstr "Ruft tief und leise von einem Zaunpfahl und dreht den Kopf fast ganz herum."
+
+#: scripts/wildlife.gd:138
+msgid "A trickster in the old stories. Sings to the moon with its whole family."
+msgstr "Ein Schelm aus den alten Geschichten. Singt mit seiner ganzen Familie den Mond an."
+
+#: scripts/wildlife.gd:144
+msgid "The rams' curled horns can weigh as much as the rest of their bones put together."
+msgstr "Die gedrehten Hörner der Böcke können so viel wiegen wie alle anderen Knochen zusammen."
+
+#: scripts/wildlife.gd:150
+msgid "Spends most of the year underground, and can live to be eighty."
+msgstr "Verbringt fast das ganze Jahr unter der Erde und kann achtzig Jahre alt werden."
+
+#: scripts/wildlife.gd:155
+msgid "Hawaii's own goose, and its state bird. Walks more than it swims."
+msgstr "Hawaiis eigene Gans und sein Staatsvogel. Läuft mehr, als sie schwimmt."
+
+#: scripts/wildlife.gd:161
+msgid "Hauls out on the warm sand to snooze in the sun. Honu, in Hawaiian."
+msgstr "Kriecht auf den warmen Sand, um in der Sonne zu dösen. Honu, auf Hawaiisch."
+
+#: scripts/wildlife.gd:166
+msgid "A clown of a seabird, with a bill that goes bright orange in the summer."
+msgstr "Ein Clown von einem Seevogel, mit einem Schnabel, der im Sommer leuchtend orange wird."
+
+#: scripts/wildlife.gd:171
+msgid "The only deer where the cows grow antlers too. They travel farther than any other land animal."
+msgstr "Der einzige Hirsch, bei dem auch die Weibchen ein Geweih tragen. Sie wandern weiter als jedes andere Landtier."
+
+#: scripts/wildlife.gd:178
+msgid "Mustangs, and the Banker ponies on the Outer Banks: wild for hundreds of years."
+msgstr "Mustangs, und die Banker-Ponys auf den Outer Banks: seit Hunderten von Jahren wild."
+
+#: scripts/wildlife.gd:185
+msgid "Builds dams, and its own pond to go with them. Slaps its tail as a warning."
+msgstr "Baut Dämme, und gleich den eigenen Teich dazu. Klatscht zur Warnung mit dem Schwanz."
+
+#: scripts/wildlife.gd:190
+msgid "Pink as a flamingo, and sweeps its spoon-shaped bill through the shallows for shrimp."
+msgstr "Rosa wie ein Flamingo, und fegt mit seinem löffelförmigen Schnabel durchs flache Wasser nach Garnelen."
+
+#: scripts/wildlife.gd:196
+msgid "Not bald at all: \"balde\" used to mean white. Builds the biggest nest of any bird."
+msgstr "Gar nicht kahl: „balde“ bedeutete früher weiß. Baut das größte Nest aller Vögel."
+
+#: scripts/wildlife.gd:202
+msgid "Bright yellow and as long as your hand. Slow, but it gets there in the end, like us."
+msgstr "Leuchtend gelb und so lang wie deine Hand. Langsam, aber sie kommt am Ende an, wie wir."
+
+#: scripts/wildlife.gd:207
+msgid "A jackrabbit with antlers, said to sing in a cowboy's voice. You saw it. Nobody will believe you."
+msgstr "Ein Hase mit Geweih, der angeblich mit Cowboystimme singt. Du hast ihn gesehen. Niemand wird dir glauben."
+
+#: scripts/wildlife.gd:214
+msgid "Sasquatch! Eight feet tall and shy of cameras. You'll be telling people about this for years."
+msgstr "Sasquatch! Acht Fuß groß und kamerascheu. Davon wirst du noch jahrelang erzählen."
 
 msgid "Save a copy of your trip as a file, to keep or to take to another computer"
 msgstr "Speichere eine Kopie deiner Reise als Datei, zum Aufheben oder für einen anderen Computer"
@@ -8982,3 +11614,30 @@ msgstr "Herbst"
 
 msgid "autumn"
 msgstr "Herbst"
+
+msgid "wish"
+msgstr "Wunsch"
+
+msgid "wishes"
+msgstr "Wünsche"
+
+msgid "day"
+msgstr "Tag"
+
+msgid "days"
+msgstr "Tagen"
+
+msgid "stop"
+msgstr "Halt"
+
+msgid "stops"
+msgstr "Halte"
+
+msgid "once"
+msgstr "einmal"
+
+msgid "full"
+msgstr "voll"
+
+msgid "empty"
+msgstr "leer"

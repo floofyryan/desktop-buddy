@@ -1,0 +1,4850 @@
+# French translation of Desktop Buddy. See tools/translations.py.
+msgid ""
+msgstr ""
+"Language: fr\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: scripts/autostart.gd:22
+msgid "Start with Windows"
+msgstr "Démarrer avec Windows"
+
+#: scripts/autostart.gd:22
+msgid "Start when I log in"
+msgstr "Démarrer à l'ouverture de session"
+
+#: scripts/bingo.gd:51 scripts/buddy.gd:3036
+msgid "Take a photo"
+msgstr "Prendre une photo"
+
+#: scripts/breaks.gd:30
+msgid "We've been at it for %s. Time to stand up and stretch?"
+msgstr "Ça fait %s qu'on s'y met. On se lève pour s'étirer ?"
+
+#: scripts/breaks.gd:31
+msgid "%s without a break! Let's both rest our eyes for a minute."
+msgstr "%s sans pause ! Reposons nos yeux une minute."
+
+#: scripts/breaks.gd:32
+msgid "That's %s of typing. How about a glass of water? I'll mind the road."
+msgstr "Ça fait %s de frappe. Un verre d'eau ? Je surveille la route."
+
+#: scripts/breaks.gd:33
+msgid "%s straight! Roll your shoulders, wiggle your fingers. I'll wait."
+msgstr "%s d'affilée ! Roule des épaules, remue les doigts. Je t'attends."
+
+#: scripts/breaks.gd:36
+msgid "Still going? A short walk would do us good."
+msgstr "Toujours là ? Une petite marche nous ferait du bien."
+
+#: scripts/breaks.gd:37
+msgid "Look at something far away for twenty seconds. Doctor's orders!"
+msgstr "Regarde quelque chose au loin pendant vingt secondes. Ordre du médecin !"
+
+#: scripts/breaks.gd:38
+msgid "Psst. Break time. The road will still be here."
+msgstr "Psst. C'est la pause. La route sera toujours là."
+
+#: scripts/breaks.gd:39
+msgid "Even I take a pit stop now and then!"
+msgstr "Même moi, je fais un arrêt au stand de temps en temps !"
+
+#: scripts/breaks.gd:42
+msgid "Welcome back! Feeling fresher?"
+msgstr "Re-bonjour ! Plus frais ?"
+
+#: scripts/breaks.gd:43
+msgid "There you are! Ready to roll again?"
+msgstr "Te voilà ! Prêt à repartir ?"
+
+#: scripts/breaks.gd:44
+msgid "Good break? Let's get back on the road!"
+msgstr "Bonne pause ? Reprenons la route !"
+
+#: scripts/breaks.gd:47
+msgid "Focus time! I'll keep quiet for %s."
+msgstr "C'est l'heure de se concentrer ! Je me tais pendant %s."
+
+#: scripts/breaks.gd:48
+msgid "Heads down for %s. I won't say a word."
+msgstr "Tête baissée pendant %s. Je ne dis plus un mot."
+
+#: scripts/breaks.gd:51
+msgid "Focus session done! Take %s to stretch."
+msgstr "Séance de concentration terminée ! Prends %s pour t'étirer."
+
+#: scripts/breaks.gd:52
+msgid "Nice focus! Now a break for %s: stand up and look away from the screen."
+msgstr "Belle concentration ! Maintenant une pause de %s : lève-toi et regarde ailleurs que l'écran."
+
+#: scripts/breaks.gd:55
+msgid "Break's over. Ready for another round?"
+msgstr "La pause est finie. Prêt pour un autre tour ?"
+
+#: scripts/breaks.gd:56
+msgid "Back to it? Right-click me to start another focus session."
+msgstr "On s'y remet ? Clic droit sur moi pour lancer une autre séance de concentration."
+
+#: scripts/breaks.gd:167
+msgid "%d minute%s"
+msgstr "%d minute%s"
+
+#: scripts/breaks.gd:170
+msgid "an hour"
+msgstr "une heure"
+
+#: scripts/breaks.gd:170
+msgid "%d hours"
+msgstr "%d heures"
+
+#: scripts/breaks.gd:172
+msgid "1 hour"
+msgstr "1 heure"
+
+#: scripts/breaks.gd:172
+msgid " %d minutes"
+msgstr " %d minutes"
+
+#: scripts/breaks.gd:189
+msgid "Never"
+msgstr "Jamais"
+
+#: scripts/breaks.gd:189
+msgid "After %s of typing"
+msgstr "Après %s de frappe"
+
+#: scripts/breaks.gd:195
+msgid "Stop the focus session"
+msgstr "Arrêter la séance de concentration"
+
+#: scripts/breaks.gd:197
+msgid "Skip the break"
+msgstr "Sauter la pause"
+
+#: scripts/breaks.gd:198
+msgid "Start a %d-minute focus session"
+msgstr "Lancer une séance de concentration de %d minutes"
+
+#: scripts/buddy.gd:108
+msgid "Nice typing!"
+msgstr "Belle frappe !"
+
+#: scripts/buddy.gd:108
+msgid "Keep it up!"
+msgstr "Continue comme ça !"
+
+#: scripts/buddy.gd:108
+msgid "What are we working on?"
+msgstr "On travaille sur quoi ?"
+
+#: scripts/buddy.gd:108
+msgid "*hums*"
+msgstr "*fredonne*"
+
+#: scripts/buddy.gd:108
+msgid "Get your kicks on Route 66!"
+msgstr "En route sur la Route 66 !"
+
+#: scripts/buddy.gd:109
+msgid "Got any snacks?"
+msgstr "T'as des en-cas ?"
+
+#: scripts/buddy.gd:109
+msgid "Are we there yet?"
+msgstr "On est bientôt arrivés ?"
+
+#: scripts/buddy.gd:109
+msgid "Road trip!"
+msgstr "Road trip !"
+
+#: scripts/buddy.gd:274
+msgid " Double distance for %d keys!"
+msgstr " Distance doublée pendant %d touches !"
+
+#: scripts/buddy.gd:275
+msgid " +%s ft"
+msgstr " +%s pieds"
+
+#: scripts/buddy.gd:285
+msgid "Road works ahead! Slow going for a bit."
+msgstr "Travaux en vue ! Ça va rouler lentement un moment."
+
+#: scripts/buddy.gd:288
+msgid "Past the road works. Open road again!"
+msgstr "Fin des travaux. La route est à nous !"
+
+#: scripts/buddy.gd:293
+msgid "You've got mail! I wrote you a letter while you were away. It's in the mailbox in the garage."
+msgstr "Tu as du courrier ! Je t'ai écrit une lettre pendant ton absence. Elle est dans la boîte aux lettres du garage."
+
+#: scripts/buddy.gd:316
+msgid "Daily goal done! +%s ft"
+msgstr "Objectif du jour atteint ! +%s pieds"
+
+#: scripts/buddy.gd:318
+msgid " (%d days in a row!)"
+msgstr " (%d jours d'affilée !)"
+
+#: scripts/buddy.gd:322
+msgid "%s done! +%s ft"
+msgstr "%s réussi ! +%s pieds"
+
+#: scripts/buddy.gd:322
+msgid "Weekly challenge"
+msgstr "Défi de la semaine"
+
+#: scripts/buddy.gd:325
+msgid "New for the garage: %s!"
+msgstr "Nouveau pour le garage : %s !"
+
+#: scripts/buddy.gd:325
+msgid "%s and %d more"
+msgstr "%s et %d de plus"
+
+#: scripts/buddy.gd:337
+msgid "Desktop Buddy %s is out! The Garage's Settings has the link."
+msgstr "Desktop Buddy %s est sorti ! Les Réglages du Garage ont le lien."
+
+#: scripts/buddy.gd:480
+msgid "Hey, I was fishing!"
+msgstr "Hé, j'étais en train de pêcher !"
+
+#: scripts/buddy.gd:667 scripts/kites.gd:54
+msgid "Wheee!"
+msgstr "Youpiii !"
+
+#: scripts/buddy.gd:698
+msgid "I'm awake!"
+msgstr "Je suis réveillé !"
+
+#: scripts/buddy.gd:698
+msgid "Huh? What did I miss?"
+msgstr "Hein ? J'ai raté quoi ?"
+
+#: scripts/buddy.gd:698
+msgid "Five more minutes..."
+msgstr "Encore cinq minutes..."
+
+#: scripts/buddy.gd:807
+msgid "Marshmallow time!"
+msgstr "C'est l'heure des guimauves !"
+
+#: scripts/buddy.gd:807
+msgid "Ooh, one marshmallow, coming up."
+msgstr "Oh, une guimauve, ça arrive."
+
+#: scripts/buddy.gd:807
+msgid "Golden. I want golden."
+msgstr "Dorée. Je la veux dorée."
+
+#: scripts/buddy.gd:842
+msgid " That's %d in a row!"
+msgstr " Ça fait %d d'affilée !"
+
+#: scripts/buddy.gd:882
+msgid "Let's fix this %s first!"
+msgstr "Réparons d'abord ce %s !"
+
+#: scripts/buddy.gd:892
+msgid "Let me get down on the ground first!"
+msgstr "Laisse-moi d'abord descendre par terre !"
+
+#: scripts/buddy.gd:897
+msgid "%s Into %s it goes."
+msgstr "%s Et hop, dans %s."
+
+#: scripts/buddy.gd:940
+msgid "Wow, a rare one! "
+msgstr "Waouh, un rare ! "
+
+#: scripts/buddy.gd:942
+msgid "%sA %s, %d inches! New in the Fish log. +%s ft"
+msgstr "%sUn %s de %d pouces ! Nouveau dans le carnet de pêche. +%s pieds"
+
+#: scripts/buddy.gd:946
+msgid "%sA %d-inch %s: the biggest yet!"
+msgstr "%sUn %3$s de %2$d pouces : le plus gros jusqu'ici !"
+
+#: scripts/buddy.gd:949
+msgid "%sA %s, %d inches. Back you go, little one!"
+msgstr "%sUn %s de %d pouces. Retourne à l'eau, petit !"
+
+#: scripts/buddy.gd:964
+msgid "Got one! Reeling it in..."
+msgstr "Ça mord ! Je remonte..."
+
+#: scripts/buddy.gd:1087
+msgid "A shooting star! Quick, click it and make a wish!"
+msgstr "Une étoile filante ! Vite, clique dessus et fais un vœu !"
+
+#: scripts/buddy.gd:1097
+msgid "Look up! The northern lights!"
+msgstr "Regarde en haut ! Une aurore boréale !"
+
+#: scripts/buddy.gd:1100
+msgid "Full moon tonight: the %s!"
+msgstr "Pleine lune ce soir : la %s !"
+
+#: scripts/buddy.gd:1104
+msgid "It's the %s tonight! Watch for shooting stars."
+msgstr "Ce soir, ce sont les %s ! Guette les étoiles filantes."
+
+#: scripts/buddy.gd:1280
+msgid "Welcome to %s! %s"
+msgstr "Bienvenue à %s ! %s"
+
+#: scripts/buddy.gd:1293
+msgid "Maybe next time."
+msgstr "Ce sera pour la prochaine fois."
+
+#: scripts/buddy.gd:1295
+msgid "Time's up! It's %s."
+msgstr "Temps écoulé ! C'est %s."
+
+#: scripts/buddy.gd:1307
+msgid "Right! %s.%s +%s ft"
+msgstr "Bravo ! %s.%s +%s pieds"
+
+#: scripts/buddy.gd:1307
+msgid " (%d in a row!)"
+msgstr " (%d d'affilée !)"
+
+#: scripts/buddy.gd:1311
+msgid "Not quite: it's %s."
+msgstr "Pas tout à fait : c'est %s."
+
+#: scripts/buddy.gd:1389
+msgid "A ticket's %d Road Cash, and we've only got %d. Next time!"
+msgstr "Un ticket coûte %d Dollars de Route, et on n'en a que %d. La prochaine fois !"
+
+#: scripts/buddy.gd:1420
+msgid " (New ticket stub!)"
+msgstr " (Nouveau ticket !)"
+
+#: scripts/buddy.gd:1443
+msgid "NOW SHOWING"
+msgstr "À L'AFFICHE"
+
+#: scripts/buddy.gd:1452
+msgid "THE END"
+msgstr "FIN"
+
+#: scripts/buddy.gd:1493
+msgid "We're already sparkling! Maybe after a few more dusty miles."
+msgstr "On brille déjà ! Peut-être après quelques miles de poussière en plus."
+
+#: scripts/buddy.gd:1499
+msgid "A wash is %d Road Cash, and we've only got %d."
+msgstr "Un lavage coûte %d Dollars de Route, et on n'en a que %d."
+
+#: scripts/buddy.gd:1506
+msgid "Into the car wash! Scrub-a-dub-dub."
+msgstr "Direction la station de lavage ! Frotte, frotte."
+
+#: scripts/buddy.gd:1532
+msgid "Squeaky clean! Double distance for %d keys."
+msgstr "Tout propre ! Distance doublée pendant %d touches."
+
+#: scripts/buddy.gd:1533
+msgid "Squeaky clean!"
+msgstr "Tout propre !"
+
+#: scripts/buddy.gd:1552
+msgid "Hey! Someone wrote WASH in the dust on our ride. Rude. (But fair.)"
+msgstr "Hé ! Quelqu'un a écrit LAVE-MOI dans la poussière de notre véhicule. Malpoli. (Mais pas faux.)"
+
+#: scripts/buddy.gd:1555
+msgid "We're getting pretty dusty. Keep an eye out for a car wash!"
+msgstr "On devient bien poussiéreux. Garde l'œil ouvert pour une station de lavage !"
+
+#: scripts/buddy.gd:1586
+msgid "Just old magazines and a lamp with no shade. You've got all the good stuff already!"
+msgstr "Juste de vieux magazines et une lampe sans abat-jour. Tu as déjà tout ce qui est bien !"
+
+#: scripts/buddy.gd:1588
+msgid "Yard sale! %s %s, for %d Road Cash. (You've got %d.)"
+msgstr "Vide-grenier ! %s %s, pour %d Dollars de Route. (Tu en as %d.)"
+
+#: scripts/buddy.gd:1589
+msgid "Jackalope mount"
+msgstr "Tête de jackalope"
+
+#: scripts/buddy.gd:1589
+msgid "jackalope mount"
+msgstr "tête de jackalope"
+
+#: scripts/buddy.gd:1591
+msgid "Buy it"
+msgstr "L'acheter"
+
+#: scripts/buddy.gd:1591
+msgid "No thanks"
+msgstr "Non merci"
+
+#: scripts/buddy.gd:1600
+msgid "Not today, thanks!"
+msgstr "Pas aujourd'hui, merci !"
+
+#: scripts/buddy.gd:1603
+msgid "We're %d Road Cash short. Next time!"
+msgstr "Il nous manque %d Dollars de Route. La prochaine fois !"
+
+#: scripts/buddy.gd:1607
+msgid "Sold! %s It's going in the Knick-knacks cabinet."
+msgstr "Vendu ! %s Ça va dans la vitrine des bibelots."
+
+#: scripts/buddy.gd:1668
+msgid "I spy with my little eye... %s!"
+msgstr "Je vois, je vois... %s !"
+
+#: scripts/buddy.gd:1670
+msgid " Click it, by the road."
+msgstr " Clique dessus, au bord de la route."
+
+#: scripts/buddy.gd:1680
+msgid "Nope"
+msgstr "Non"
+
+#: scripts/buddy.gd:1680
+msgid "Not that"
+msgstr "Pas ça"
+
+#: scripts/buddy.gd:1680
+msgid "Close, but no"
+msgstr "Presque, mais non"
+
+#: scripts/buddy.gd:1680
+msgid "Uh-uh"
+msgstr "Nan"
+
+#: scripts/buddy.gd:1681
+msgid "%s, that's %s! Still %s."
+msgstr "%s, ça c'est %s ! Encore %s."
+
+#: scripts/buddy.gd:1690
+msgid " (I was thinking of %s, but that counts!)"
+msgstr " (Je pensais à %s, mais ça compte !)"
+
+#: scripts/buddy.gd:1692
+msgid "Yes! %s!%s +%s ft"
+msgstr "Oui ! %s !%s +%s pieds"
+
+#: scripts/buddy.gd:1696
+msgid "Time's up! I spied %s, right there."
+msgstr "Temps écoulé ! Je voyais %s, juste là."
+
+#: scripts/buddy.gd:1698
+msgid "Aw, it went by! It was %s."
+msgstr "Oh, c'est passé ! C'était %s."
+
+#: scripts/buddy.gd:1759
+msgid "Focus session stopped."
+msgstr "Séance de concentration arrêtée."
+
+#: scripts/buddy.gd:1759
+msgid "Break skipped. Back on the road!"
+msgstr "Pause sautée. En route !"
+
+#: scripts/buddy.gd:1775
+msgid "FOCUS "
+msgstr "CONCENTRATION "
+
+#: scripts/buddy.gd:1775
+msgid "BREAK "
+msgstr "PAUSE "
+
+#: scripts/buddy.gd:1808
+msgid "The plane dropped something! Click the parachute before it lands!"
+msgstr "L'avion a lâché quelque chose ! Clique sur le parachute avant qu'il n'atterrisse !"
+
+#: scripts/buddy.gd:1868
+msgid "A care package! Inside: a map with a shortcut on it. +%s ft"
+msgstr "Un colis surprise ! Dedans : une carte avec un raccourci. +%s pieds"
+
+#: scripts/buddy.gd:1870
+msgid "A care package! Inside: %d Road Cash for the gift shops."
+msgstr "Un colis surprise ! Dedans : %d Dollars de Route pour les boutiques de souvenirs."
+
+#: scripts/buddy.gd:1872
+msgid "A care package! Inside: a tailwind. The next %d keys go twice as far!"
+msgstr "Un colis surprise ! Dedans : un vent arrière. Les %d prochaines touches vont deux fois plus loin !"
+
+#: scripts/buddy.gd:1937
+msgid "Someone's hitching a ride! Click them to give them a lift to the next stop."
+msgstr "Quelqu'un fait du stop ! Clique dessus pour l'emmener jusqu'à la prochaine étape."
+
+#: scripts/buddy.gd:1954
+msgid "the next stop"
+msgstr "la prochaine étape"
+
+#: scripts/buddy.gd:1960
+msgid "%s: \"%s\" +%s ft. (They signed your Guestbook.)"
+msgstr "%s : « %s » +%s pieds. (Il a signé ton Livre d'or.)"
+
+#: scripts/buddy.gd:2015
+msgid "%s! That's on the bingo card."
+msgstr "%s ! C'est sur la carte de bingo."
+
+#: scripts/buddy.gd:2017
+msgid " One away from a line!"
+msgstr " Plus qu'une case pour une ligne !"
+
+#: scripts/buddy.gd:2023
+msgid "BINGO! +%s ft"
+msgstr "BINGO ! +%s pieds"
+
+#: scripts/buddy.gd:2025
+msgid "Double BINGO! +%s ft"
+msgstr "Double BINGO ! +%s pieds"
+
+#: scripts/buddy.gd:2025
+msgid "%d BINGOs! +%s ft"
+msgstr "%d BINGOS ! +%s pieds"
+
+#: scripts/buddy.gd:2027
+msgid "BLACKOUT! The whole card! +%s ft"
+msgstr "CARTON PLEIN ! Toute la carte ! +%s pieds"
+
+#: scripts/buddy.gd:2038
+msgid "Look, a %s by the road! Click it to put it in your field guide."
+msgstr "Regarde, un %s au bord de la route ! Clique dessus pour l'ajouter à ton guide nature."
+
+#: scripts/buddy.gd:2048
+msgid "A %s! That's a rare one. %s"
+msgstr "Un %s ! Celui-là est rare. %s"
+
+#: scripts/buddy.gd:2051
+msgid " (%d of %d in the field guide)"
+msgstr " (%d sur %d dans le guide nature)"
+
+#: scripts/buddy.gd:2069
+msgid "See that glint on the car? Click it to spot its licence plate!"
+msgstr "Tu vois ce reflet sur la voiture ? Clique dessus pour repérer sa plaque !"
+
+#: scripts/buddy.gd:2079
+msgid "%s plate! %s. (%d of %d on the board)"
+msgstr "Plaque de %s ! %s. (%d sur %d au tableau)"
+
+#: scripts/buddy.gd:2092
+msgid "%s The next %d keys go twice as far."
+msgstr "%s Les %d prochaines touches vont deux fois plus loin."
+
+#: scripts/buddy.gd:2109
+msgid "%s Here's to the road ahead: +%s ft"
+msgstr "%s À la route qui nous attend : +%s pieds"
+
+#: scripts/buddy.gd:2123
+msgid " Keep typing to fix it, or click me to help."
+msgstr " Continue de taper pour réparer, ou clique sur moi pour aider."
+
+#: scripts/buddy.gd:2130
+msgid "%s +%s ft"
+msgstr "%s +%s pieds"
+
+#: scripts/buddy.gd:2260
+msgid "Reeling in. Back on the road!"
+msgstr "Je remonte la ligne. En route !"
+
+#: scripts/buddy.gd:2276
+msgid "Cruising!"
+msgstr "On roule !"
+
+#: scripts/buddy.gd:2276
+msgid "Full throttle!"
+msgstr "À fond !"
+
+#: scripts/buddy.gd:2285
+msgid "Almost in %s!"
+msgstr "Presque à %s !"
+
+#: scripts/buddy.gd:2289
+msgid "Welcome to %s!"
+msgstr "Bienvenue à %s !"
+
+#: scripts/buddy.gd:2300
+msgid "We made it to %s! End of %s!"
+msgstr "On est arrivés à %s ! Fin de %s !"
+
+#: scripts/buddy.gd:2302
+msgid "Back in %s!"
+msgstr "De retour à %s !"
+
+#: scripts/buddy.gd:2304
+msgid " Unlocked: %s"
+msgstr " Débloqué : %s"
+
+#: scripts/buddy.gd:2307
+msgid ". Now %s ft per key!"
+msgstr ". Maintenant %s pieds par touche !"
+
+#: scripts/buddy.gd:2321 scripts/game_state.gd:725
+msgid "%s, %s to %s"
+msgstr "%s, de %s à %s"
+
+#: scripts/buddy.gd:2322
+msgid "Off on"
+msgstr "En route sur"
+
+#: scripts/buddy.gd:2322
+msgid "Back on"
+msgstr "De retour sur"
+
+#: scripts/buddy.gd:2354
+msgid "Next stop: %s!"
+msgstr "Prochaine étape : %s !"
+
+#: scripts/buddy.gd:2354
+msgid "%s miles to %s."
+msgstr "%s miles jusqu'à %s."
+
+#: scripts/buddy.gd:2355
+msgid "%s feet so far!"
+msgstr "%s pieds jusqu'ici !"
+
+#: scripts/buddy.gd:2359
+msgid "A souvenir from %s: %s!"
+msgstr "Un souvenir de %s : %s !"
+
+#: scripts/buddy.gd:2413
+msgid "*happy snore*"
+msgstr "*ronflement heureux*"
+
+#: scripts/buddy.gd:2415
+msgid "Hehe!"
+msgstr "Hihi !"
+
+#: scripts/buddy.gd:2415
+msgid "That tickles!"
+msgstr "Ça chatouille !"
+
+#: scripts/buddy.gd:2415
+msgid "Aww, thanks!"
+msgstr "Oh, merci !"
+
+#: scripts/buddy.gd:2415
+msgid "Best friends!"
+msgstr "Meilleurs amis !"
+
+#: scripts/buddy.gd:2415
+msgid "More pets please!"
+msgstr "Encore des câlins !"
+
+#: scripts/buddy.gd:2435
+msgid ""
+"Desktop Buddy is running inside Godot's Game tab, where it can't drive along your desktop and some of its buttons won't respond.\n"
+"\n"
+"To run it properly: in Godot's Game tab, click the menu next to the Embed button (three dots) and untick \"Embed Game on Next Play\", then press Run again. (Or Editor > Editor Settings > Run > Window Placement > Game Embed Mode: Disabled.)"
+msgstr ""
+"Desktop Buddy tourne dans l'onglet Game de Godot, où il ne peut pas rouler sur ton bureau et où certains boutons ne répondent pas.\n"
+"\n"
+"Pour le lancer correctement : dans l'onglet Game de Godot, clique sur le menu à côté du bouton Embed (trois points) et décoche « Embed Game on Next Play », puis appuie à nouveau sur Run. (Ou Editor > Editor Settings > Run > Window Placement > Game Embed Mode : Disabled.)"
+
+#: scripts/buddy.gd:2451
+msgid "Here I am!"
+msgstr "Me voilà !"
+
+#: scripts/buddy.gd:2521
+msgid "Up late, huh?"
+msgstr "Couché tard, hein ?"
+
+#: scripts/buddy.gd:2523
+msgid "Good morning!"
+msgstr "Bonjour !"
+
+#: scripts/buddy.gd:2525
+msgid "Good afternoon!"
+msgstr "Bon après-midi !"
+
+#: scripts/buddy.gd:2526
+msgid "Good evening!"
+msgstr "Bonsoir !"
+
+#: scripts/buddy.gd:2534
+msgid "Hey %s, look at that view!"
+msgstr "Hé %s, regarde cette vue !"
+
+#: scripts/buddy.gd:2534
+msgid "Thanks for the drive, %s!"
+msgstr "Merci pour la balade, %s !"
+
+#: scripts/buddy.gd:2535
+msgid "%s, you're the best co-pilot."
+msgstr "%s, tu es le meilleur copilote."
+
+#: scripts/buddy.gd:2537
+msgid "%s's on the road again!"
+msgstr "%s reprend la route !"
+
+#: scripts/buddy.gd:2540
+msgid "%s's having the best time back there."
+msgstr "%s s'éclate là derrière."
+
+#: scripts/buddy.gd:2549
+msgid "%s? I love it!"
+msgstr "%s ? J'adore !"
+
+#: scripts/buddy.gd:2549
+msgid "%s it is! That's me!"
+msgstr "Va pour %s ! C'est moi !"
+
+#: scripts/buddy.gd:2549
+msgid "Call me %s from now on!"
+msgstr "Appelle-moi %s désormais !"
+
+#: scripts/buddy.gd:2551
+msgid "Just plain buddy again? Okay!"
+msgstr "Juste copain, à nouveau ? D'accord !"
+
+#: scripts/buddy.gd:2554
+msgid "Nice to meet you, %s!"
+msgstr "Enchanté, %s !"
+
+#: scripts/buddy.gd:2560
+msgid "Say hello to %s!"
+msgstr "Dis bonjour à %s !"
+
+#: scripts/buddy.gd:2666
+msgid "POP. %s"
+msgstr "POP. %s"
+
+#: scripts/buddy.gd:2708 scripts/buddy.gd:3236
+msgid "Window"
+msgstr "Fenêtre"
+
+#: scripts/buddy.gd:2834
+msgid "Gulp!"
+msgstr "Glouglou !"
+
+#: scripts/buddy.gd:2850
+msgid "%s Good practice!"
+msgstr "%s Bon entraînement !"
+
+#: scripts/buddy.gd:2852
+msgid "%s Have another go any time."
+msgstr "%s Réessaie quand tu veux."
+
+#: scripts/buddy.gd:2852
+msgid " Next time!"
+msgstr " La prochaine fois !"
+
+#: scripts/buddy.gd:2852
+msgid " Next time."
+msgstr " La prochaine fois."
+
+#: scripts/buddy.gd:2852
+msgid " Next one!"
+msgstr " Au suivant !"
+
+#: scripts/buddy.gd:2856
+msgid "%s Your next %d keys count double!"
+msgstr "%s Tes %d prochaines touches comptent double !"
+
+#: scripts/buddy.gd:2869
+msgid "Practice: "
+msgstr "Entraînement : "
+
+#: scripts/buddy.gd:2871
+msgid "%d of %d keys · %ds"
+msgstr "%d sur %d touches · %ds"
+
+#: scripts/buddy.gd:2872
+msgid "keep going! %ds · no stopping"
+msgstr "continue ! %ds · sans t'arrêter"
+
+#: scripts/buddy.gd:2906
+msgid "Diner stop in %s: %s! Yum. It's on the menu board in the garage now."
+msgstr "Arrêt au diner de %s : %s ! Miam. C'est maintenant au menu du garage."
+
+#: scripts/buddy.gd:2910
+msgid "Back at the diner in %s: %s again!"
+msgstr "De retour au diner de %s : encore %s !"
+
+#: scripts/buddy.gd:2961
+msgid "Happy New Year! You typed your way into %d!"
+msgstr "Bonne année ! Tu es entré en %d en tapant !"
+
+#: scripts/buddy.gd:2976
+msgid "Your %d in review is ready! It's pinned to the calendar in the garage."
+msgstr "Ton bilan %d est prêt ! Il est épinglé au calendrier du garage."
+
+#: scripts/buddy.gd:2983
+msgid "%s is now your %s! It earned %s."
+msgstr "%s est maintenant ton %s ! Il a gagné %s."
+
+#: scripts/buddy.gd:2983
+msgid "Your "
+msgstr "Ton "
+
+#: scripts/buddy.gd:3035
+msgid "Garage…"
+msgstr "Garage…"
+
+#: scripts/buddy.gd:3037
+msgid "Practice a typing challenge"
+msgstr "S'entraîner à un défi de frappe"
+
+#: scripts/buddy.gd:3038 scripts/buddy.gd:3059
+msgid "Go fishing"
+msgstr "Aller pêcher"
+
+#: scripts/buddy.gd:3039
+msgid "Road bingo…"
+msgstr "Bingo de la route…"
+
+#: scripts/buddy.gd:3042
+msgid "Pause the trip"
+msgstr "Mettre le voyage en pause"
+
+#: scripts/buddy.gd:3043
+msgid "Mute sounds"
+msgstr "Couper les sons"
+
+#: scripts/buddy.gd:3044
+msgid "Engine sounds"
+msgstr "Bruit du moteur"
+
+#: scripts/buddy.gd:3048
+msgid "Quit"
+msgstr "Quitter"
+
+#: scripts/buddy.gd:3059
+msgid "Reel in"
+msgstr "Remonter la ligne"
+
+#: scripts/buddy.gd:3059
+msgid "Go fishing (no water here)"
+msgstr "Aller pêcher (pas d'eau ici)"
+
+#: scripts/buddy.gd:3123
+msgid "Couldn't save the photo, sorry."
+msgstr "Impossible d'enregistrer la photo, désolé."
+
+#: scripts/buddy.gd:3129
+msgid "Say cheese! Saved in your Pictures folder."
+msgstr "Ouistiti ! Enregistrée dans ton dossier Images."
+
+#: scripts/buddy.gd:3250
+msgid "Taking a break."
+msgstr "Je fais une pause."
+
+#: scripts/buddy.gd:3250
+msgid "Back on the road!"
+msgstr "De retour sur la route !"
+
+#: scripts/buddy.gd:3260
+msgid "Couldn't change that, sorry."
+msgstr "Impossible de changer ça, désolé."
+
+#: scripts/buddy.gd:3268
+msgid "Practice run! Just for fun."
+msgstr "Entraînement ! Juste pour le plaisir."
+
+#: scripts/buddy.gd:3273
+msgid "Reeling in. Maybe next time!"
+msgstr "Je remonte la ligne. Peut-être la prochaine fois !"
+
+#: scripts/buddy.gd:3293
+msgid "%s: %s ft travelled on %s. Next stop: %s"
+msgstr "%s : %s pieds parcourus sur %s. Prochaine étape : %s"
+
+#: scripts/buddy.gd:3597 scripts/garage.gd:4333
+msgid "%s ft"
+msgstr "%s pieds"
+
+#: scripts/buddy.gd:3601
+msgid "%s · %s mi to %s"
+msgstr "%s · encore %s mi jusqu'à %s"
+
+#: scripts/catalog.gd:14
+msgid "Walks along the taskbar."
+msgstr "Marche le long de la barre des tâches."
+
+#: scripts/catalog.gd:16
+msgid "Rolls along the taskbar. Double-click for an ollie."
+msgstr "Roule le long de la barre des tâches. Double-clic pour un ollie."
+
+#: scripts/catalog.gd:18
+msgid "Pedals along the taskbar. Double-click to ring the bell."
+msgstr "Pédale le long de la barre des tâches. Double-clic pour sonner."
+
+#: scripts/catalog.gd:20
+msgid "Drives along the taskbar. Honk with a double-click."
+msgstr "Roule le long de la barre des tâches. Klaxonne avec un double-clic."
+
+#: scripts/catalog.gd:22
+msgid "Sails its own little sea."
+msgstr "Navigue sur sa petite mer à lui."
+
+#: scripts/catalog.gd:24
+msgid "Rides its own wave along the taskbar. Double-click to hop."
+msgstr "Surfe sa propre vague le long de la barre des tâches. Double-clic pour sauter."
+
+#: scripts/catalog.gd:26
+msgid "Churns down its own little river, smoke puffing. Double-click for the whistle."
+msgstr "Descend sa petite rivière en crachant de la fumée. Double-clic pour le sifflet."
+
+#: scripts/catalog.gd:28
+msgid "Takes off, flies laps of your screen and does loops."
+msgstr "Décolle, fait le tour de ton écran et des loopings."
+
+#: scripts/catalog.gd:30
+msgid "Glides and swoops on a trail of sparkles."
+msgstr "Plane et pique sur une traînée d'étincelles."
+
+#: scripts/catalog.gd:32
+msgid "Zips along the taskbar throwing up snow. Double-click to rev."
+msgstr "Fonce le long de la barre des tâches en soulevant la neige. Double-clic pour faire vrombir."
+
+#: scripts/catalog.gd:34
+msgid "Hovers anywhere and visits your mouse. Double-click to warp."
+msgstr "Flotte n'importe où et rend visite à ta souris. Double-clic pour se téléporter."
+
+#: scripts/catalog.gd:36
+msgid "Skims across its own little swamp, its big fan roaring. Double-click to spin round."
+msgstr "Glisse sur son petit marais, sa grande hélice rugissante. Double-clic pour tourner sur place."
+
+#: scripts/catalog.gd:38
+msgid "Bounces along the taskbar kicking up red dust. Double-click to hop a rock."
+msgstr "Rebondit le long de la barre des tâches en soulevant de la poussière rouge. Double-clic pour sauter un rocher."
+
+#: scripts/catalog.gd:40
+msgid "Chugs across its own little harbour with traps stacked on deck. Double-click to toss out a buoy."
+msgstr "Traverse son petit port avec les casiers empilés sur le pont. Double-clic pour lancer une bouée."
+
+#: scripts/catalog.gd:42
+msgid "A little narrow-gauge engine that lays its own track along the taskbar. Double-click for the whistle."
+msgstr "Une petite locomotive à voie étroite qui pose ses propres rails le long de la barre des tâches. Double-clic pour le sifflet."
+
+#: scripts/catalog.gd:44
+msgid "A green-and-white car ferry, cars parked on deck, crossing its own little sound. Double-click for the horn."
+msgstr "Un ferry vert et blanc, des voitures garées sur le pont, qui traverse son petit bras de mer. Double-clic pour la corne."
+
+#: scripts/catalog.gd:46
+msgid "Floats lazily down its own little river in a big black inner tube, a cooler bobbing along behind. Double-click to splash."
+msgstr "Se laisse porter sur sa petite rivière dans une grosse chambre à air noire, une glacière flottant derrière. Double-clic pour éclabousser."
+
+#: scripts/catalog.gd:48
+msgid "A long Great Lakes ore boat, pilothouse up front and engines at the back, on its own little lake. Double-click for the whistle."
+msgstr "Un long minéralier des Grands Lacs, la timonerie à l'avant et les moteurs à l'arrière, sur son petit lac. Double-clic pour le sifflet."
+
+#: scripts/catalog.gd:50
+msgid "A trusty bay horse in a western saddle, trotting the trail through Big Sky Country. Double-click to rear up and whinny."
+msgstr "Un fidèle cheval bai avec une selle western, qui trotte sur la piste du Big Sky Country. Double-clic pour qu'il se cabre et hennisse."
+
+#: scripts/catalog.gd:52
+msgid "A biplane glider of spruce and cloth, like the first ones off the dunes at Kitty Hawk. No engine: it rides the sea breeze."
+msgstr "Un planeur biplan en épicéa et en toile, comme les premiers à décoller des dunes de Kitty Hawk. Sans moteur : il vole sur la brise de mer."
+
+#: scripts/catalog.gd:54
+msgid "An open touring car from the early days of motoring, with brass lamps, wooden spokes and a top folded back. Double-click for the bulb horn."
+msgstr "Une voiture de tourisme découverte des débuts de l'automobile, avec lanternes en laiton, rayons en bois et capote repliée. Double-clic pour la trompe."
+
+#: scripts/catalog.gd:56
+msgid "A prairie schooner with a white canvas top, pulled by a patient ox along the old trail. Double-click to crack on."
+msgstr "Un chariot bâché de prairie, tiré par un bœuf patient sur la vieille piste. Double-clic pour avancer."
+
+#: scripts/catalog.gd:58
+msgid "A birch sled on long runners, two huskies out front on the gangline and the buddy riding the back. Double-click to call \"Hike!\""
+msgstr "Un traîneau en bouleau sur de longs patins, deux huskies devant sur la ligne de trait et ton copain à l'arrière. Double-clic pour crier « Hike ! »"
+
+#: scripts/catalog.gd:60
+msgid "A long slim canoe with a float lashed on beside it and a lei on the bow, paddled along the Maui coast. Double-click to catch a wave."
+msgstr "Un long canoë fin avec un balancier attaché à côté et un lei sur la proue, pagayé le long de la côte de Maui. Double-clic pour prendre une vague."
+
+#: scripts/catalog.gd:62
+msgid "A tall coach on giant balloon tyres, built to drive up onto the Athabasca Glacier. Double-click to sound the horn."
+msgstr "Un grand autocar sur des pneus géants, fait pour monter sur le glacier Athabasca. Double-clic pour le klaxon."
+
+#: scripts/catalog.gd:64
+msgid "A little fibreglass buggy on fat sand tyres, for skipping over the Mesquite Flat dunes. Double-click to jump a dune."
+msgstr "Un petit buggy en fibre de verre aux gros pneus à sable, pour sauter les dunes de Mesquite Flat. Double-clic pour sauter une dune."
+
+#: scripts/catalog.gd:66
+msgid "Drifts on the breeze and floats over to visit your mouse. Double-click to fire the burner."
+msgstr "Dérive avec la brise et flotte jusqu'à ta souris. Double-clic pour allumer le brûleur."
+
+#: scripts/catalog.gd:68
+msgid "Flaps around and breathes fire when you type fast."
+msgstr "Bat des ailes et crache du feu quand tu tapes vite."
+
+#: scripts/challenges.gd:18
+msgid "Storm coming!"
+msgstr "Un orage arrive !"
+
+#: scripts/challenges.gd:18
+msgid "Type %d keys in %d seconds to beat the rain!"
+msgstr "Tape %d touches en %d secondes pour échapper à la pluie !"
+
+#: scripts/challenges.gd:19
+msgid "Beat the storm!"
+msgstr "Orage évité !"
+
+#: scripts/challenges.gd:19
+msgid "Caught in the rain! Next time."
+msgstr "Pris sous la pluie ! La prochaine fois."
+
+#: scripts/challenges.gd:20
+msgid "Steep hill!"
+msgstr "Côte raide !"
+
+#: scripts/challenges.gd:20
+msgid "%d keys in %d seconds to make it over the top!"
+msgstr "%d touches en %d secondes pour passer le sommet !"
+
+#: scripts/challenges.gd:21
+msgid "Over the top!"
+msgstr "Au sommet !"
+
+#: scripts/challenges.gd:21
+msgid "Rolled back down. Next time!"
+msgstr "Redescendu en arrière. La prochaine fois !"
+
+#: scripts/challenges.gd:22
+msgid "Sprint to the exit!"
+msgstr "Sprint jusqu'à la sortie !"
+
+#: scripts/challenges.gd:22
+msgid "%d keys in %d seconds to make the exit!"
+msgstr "%d touches en %d secondes pour prendre la sortie !"
+
+#: scripts/challenges.gd:23
+msgid "Made the exit!"
+msgstr "Sortie prise !"
+
+#: scripts/challenges.gd:23
+msgid "Missed the exit. Next one!"
+msgstr "Sortie ratée. À la prochaine !"
+
+#: scripts/challenges.gd:24
+msgid "Race the train!"
+msgstr "Fais la course avec le train !"
+
+#: scripts/challenges.gd:24
+msgid "%d keys in %d seconds to beat it to the crossing!"
+msgstr "%d touches en %d secondes pour arriver avant lui au passage à niveau !"
+
+#: scripts/challenges.gd:25
+msgid "Beat the train!"
+msgstr "Train battu !"
+
+#: scripts/challenges.gd:25
+msgid "Waited for the train. Next time!"
+msgstr "On a attendu le train. La prochaine fois !"
+
+#: scripts/challenges.gd:26
+msgid "Tunnel ahead!"
+msgstr "Tunnel en vue !"
+
+#: scripts/challenges.gd:26 scripts/challenges.gd:28
+msgid "Keep typing for %d seconds, no stopping (%d seconds at most)!"
+msgstr "Continue de taper pendant %d secondes, sans t'arrêter (%d secondes au maximum) !"
+
+#: scripts/challenges.gd:27
+msgid "Out the other side!"
+msgstr "Sortis de l'autre côté !"
+
+#: scripts/challenges.gd:27
+msgid "Stalled in the tunnel! Next time."
+msgstr "Calé dans le tunnel ! La prochaine fois."
+
+#: scripts/challenges.gd:28
+msgid "Keep up with the convoy!"
+msgstr "Suis le convoi !"
+
+#: scripts/challenges.gd:29
+msgid "Kept up with the convoy!"
+msgstr "Tu as suivi le convoi !"
+
+#: scripts/challenges.gd:29
+msgid "Lost the convoy. Next time!"
+msgstr "Convoi perdu. La prochaine fois !"
+
+#: scripts/companion.gd:10
+msgid "Woof!"
+msgstr "Ouaf !"
+
+#: scripts/companion.gd:10
+msgid "Mew!"
+msgstr "Miaou !"
+
+#: scripts/companion.gd:10
+msgid "Chitter!"
+msgstr "Tchic-tchic !"
+
+#: scripts/companion.gd:11
+msgid "Grrr-ah!"
+msgstr "Grrr-ah !"
+
+#: scripts/companion.gd:11
+msgid "Wheeet!"
+msgstr "Fiouuu !"
+
+#: scripts/companion.gd:11
+msgid "Thump thump!"
+msgstr "Boum boum !"
+
+#: scripts/companion.gd:12
+msgid "HONK!"
+msgstr "COIN !"
+
+#: scripts/companion.gd:12
+msgid "Squeak!"
+msgstr "Couic !"
+
+#: scripts/companion.gd:12
+msgid "Hssss!"
+msgstr "Hssss !"
+
+#: scripts/companion.gd:13
+msgid "Mrrph!"
+msgstr "Mrrph !"
+
+#: scripts/companion.gd:13
+msgid "Clack!"
+msgstr "Clac !"
+
+#: scripts/companion.gd:13
+msgid "Yip yip!"
+msgstr "Yip yip !"
+
+#: scripts/companion.gd:14
+msgid "Awooo!"
+msgstr "Ahouuu !"
+
+#: scripts/companion.gd:14
+msgid "Nay-nay!"
+msgstr "Hiii-hiii !"
+
+#: scripts/companion.gd:14
+msgid "Maa-aa-aa!"
+msgstr "Mèèè-èè-èè !"
+
+#: scripts/companion.gd:15
+msgid "Coo-coo-coo!"
+msgstr "Rou-rou-rou !"
+
+#: scripts/companion.gd:23
+msgid "*rolls over*"
+msgstr "*se roule par terre*"
+
+#: scripts/companion.gd:23
+msgid "*chases its tail*"
+msgstr "*court après sa queue*"
+
+#: scripts/companion.gd:23
+msgid "*washes its paws*"
+msgstr "*se lave les pattes*"
+
+#: scripts/companion.gd:24
+msgid "*flap flap flap*"
+msgstr "*flap flap flap*"
+
+#: scripts/companion.gd:24 scripts/companion.gd:27
+msgid "*pops down a hole*"
+msgstr "*plonge dans un trou*"
+
+#: scripts/companion.gd:24
+msgid "*boing!*"
+msgstr "*boing !*"
+
+#: scripts/companion.gd:25
+msgid "*HONK HONK HONK*"
+msgstr "*COIN COIN COIN*"
+
+#: scripts/companion.gd:25
+msgid "*floats on its back*"
+msgstr "*flotte sur le dos*"
+
+#: scripts/companion.gd:25
+msgid "*death roll!*"
+msgstr "*roulade mortelle !*"
+
+#: scripts/companion.gd:26
+msgid "*shakes off the dust*"
+msgstr "*s'ébroue*"
+
+#: scripts/companion.gd:26 scripts/companion.gd:51
+msgid "*scoops up a fish*"
+msgstr "*attrape un poisson*"
+
+#: scripts/companion.gd:27
+msgid "*mush! zooms off and back*"
+msgstr "*hue ! file et revient*"
+
+#: scripts/companion.gd:28
+msgid "*nay-nay! flap flap*"
+msgstr "*hiii-hiii ! flap flap*"
+
+#: scripts/companion.gd:28
+msgid "*hops up onto a rock*"
+msgstr "*saute sur un rocher*"
+
+#: scripts/companion.gd:29
+msgid "*zips off in a puff of dust, and back*"
+msgstr "*file dans un nuage de poussière, et revient*"
+
+#: scripts/companion.gd:51
+msgid "*splash!* Otter heaven!"
+msgstr "*plouf !* Le paradis des loutres !"
+
+#: scripts/companion.gd:52
+msgid "*dives for a fish*"
+msgstr "*plonge chercher un poisson*"
+
+#: scripts/companion.gd:52
+msgid "*splash!* HONK!"
+msgstr "*plouf !* COIN !"
+
+#: scripts/companion.gd:53
+msgid "*soaks up the sun*"
+msgstr "*se dore au soleil*"
+
+#: scripts/companion.gd:53
+msgid "*munch munch*"
+msgstr "*miam miam*"
+
+#: scripts/companion.gd:54
+msgid "*digs right in*"
+msgstr "*attaque son repas*"
+
+#: scripts/companion.gd:54
+msgid "Wheeeet! Mountains!"
+msgstr "Fiouuu ! Des montagnes !"
+
+#: scripts/companion.gd:55
+msgid "*zooms off and back*"
+msgstr "*file et revient*"
+
+#: scripts/companion.gd:55
+msgid "*rolls in the snow* Awooo!"
+msgstr "*se roule dans la neige* Ahouuu !"
+
+#: scripts/companion.gd:56
+msgid "*nibbles the ohelo berries*"
+msgstr "*grignote les baies d'ohelo*"
+
+#: scripts/companion.gd:56
+msgid "*scrambles straight up the rocks!*"
+msgstr "*escalade les rochers !*"
+
+#: scripts/companion.gd:57
+msgid "*races the buggy, and wins*"
+msgstr "*fait la course avec le buggy, et gagne*"
+
+#: scripts/companion.gd:63
+msgid "New friend"
+msgstr "Nouvel ami"
+
+#: scripts/companion.gd:64
+msgid "Pal"
+msgstr "Pote"
+
+#: scripts/companion.gd:64
+msgid "a blue collar with a gold tag"
+msgstr "un collier bleu avec une médaille dorée"
+
+#: scripts/companion.gd:65
+msgid "Good friend"
+msgstr "Bon ami"
+
+#: scripts/companion.gd:65
+msgid "a red bandana"
+msgstr "un bandana rouge"
+
+#: scripts/companion.gd:66
+msgid "Best friend"
+msgstr "Meilleur ami"
+
+#: scripts/companion.gd:66
+msgid "a pink bow"
+msgstr "un nœud rose"
+
+#: scripts/decor.gd:117
+msgid "Finish %d trips"
+msgstr "Termine %d voyages"
+
+#: scripts/decor.gd:119
+msgid "Do a weekly challenge"
+msgstr "Réussis un défi de la semaine"
+
+#: scripts/decor.gd:119
+msgid "Do %d weekly challenges"
+msgstr "Réussis %d défis de la semaine"
+
+#: scripts/fmt.gd:41 scripts/garage.gd:4870
+msgid "Jan"
+msgstr "janv."
+
+#: scripts/fmt.gd:41 scripts/garage.gd:4870
+msgid "Feb"
+msgstr "févr."
+
+#: scripts/fmt.gd:41 scripts/garage.gd:4870
+msgid "Mar"
+msgstr "mars"
+
+#: scripts/fmt.gd:41 scripts/garage.gd:4870
+msgid "Apr"
+msgstr "avr."
+
+#: scripts/fmt.gd:41 scripts/garage.gd:4870
+msgid "May"
+msgstr "mai"
+
+#: scripts/fmt.gd:41 scripts/garage.gd:4870
+msgid "Jun"
+msgstr "juin"
+
+#: scripts/fmt.gd:41 scripts/garage.gd:4870
+msgid "Jul"
+msgstr "juil."
+
+#: scripts/fmt.gd:41 scripts/garage.gd:4870
+msgid "Aug"
+msgstr "août"
+
+#: scripts/fmt.gd:41 scripts/garage.gd:4870
+msgid "Sep"
+msgstr "sept."
+
+#: scripts/fmt.gd:41 scripts/garage.gd:4870
+msgid "Oct"
+msgstr "oct."
+
+#: scripts/fmt.gd:41 scripts/garage.gd:4870
+msgid "Nov"
+msgstr "nov."
+
+#: scripts/fmt.gd:41 scripts/garage.gd:4870
+msgid "Dec"
+msgstr "déc."
+
+#: scripts/game_state.gd:137
+msgid "Cruising"
+msgstr "On roule"
+
+#: scripts/game_state.gd:137
+msgid "Full throttle"
+msgstr "À fond"
+
+#: scripts/game_state.gd:722
+msgid "%s backwards, %s to %s"
+msgstr "%s à l'envers, de %s à %s"
+
+#: scripts/game_state.gd:737
+msgid "%s%s, from %s to %s"
+msgstr "%s%s, de %s à %s"
+
+#: scripts/game_state.gd:737 scripts/garage.gd:4599
+msgid " backwards"
+msgstr " à l'envers"
+
+#: scripts/game_state.gd:1272
+msgid "On the road, %s"
+msgstr "Sur la route, %s"
+
+#: scripts/game_state.gd:1273
+msgid "At %s"
+msgstr "À %s"
+
+#: scripts/game_state.gd:1273
+msgid "Near %s"
+msgstr "Près de %s"
+
+#: scripts/game_state.gd:1502
+msgid "Unlocks in %s"
+msgstr "Se débloque à %s"
+
+#: scripts/game_state.gd:1505
+msgid "Achievement: %s"
+msgstr "Succès : %s"
+
+#: scripts/game_state.gd:1508
+msgid "From the gift shop on %s ($%d)"
+msgstr "De la boutique de souvenirs de %s (%d $)"
+
+#: scripts/game_state.gd:1646 scripts/game_state.gd:1769
+msgid "your buddy"
+msgstr "ton copain"
+
+#: scripts/game_state.gd:1699
+msgid "Not for sale"
+msgstr "Pas à vendre"
+
+#: scripts/game_state.gd:1701
+msgid "Bought"
+msgstr "Acheté"
+
+#: scripts/game_state.gd:1703
+msgid "Drive %s to visit this shop"
+msgstr "Fais %s pour visiter cette boutique"
+
+#: scripts/game_state.gd:1705
+msgid "$%d more Road Cash"
+msgstr "Encore %d $ de Dollars de Route"
+
+#: scripts/game_state.gd:2616
+msgid "That file isn't a Desktop Buddy save."
+msgstr "Ce fichier n'est pas une sauvegarde de Desktop Buddy."
+
+#: scripts/game_state.gd:2618
+msgid "That's the save you're already using."
+msgstr "C'est déjà la sauvegarde que tu utilises."
+
+#: scripts/game_state.gd:2630
+msgid "Couldn't copy the save into place."
+msgstr "Impossible de copier la sauvegarde à sa place."
+
+#: scripts/garage.gd:74
+msgid "Route 66 · 3 of 5 unlocked"
+msgstr "Route 66 · 3 sur 5 débloqués"
+
+#: scripts/garage.gd:83
+msgid "Nothing matches"
+msgstr "Aucun résultat"
+
+#: scripts/garage.gd:196 scripts/garage.gd:664
+msgid "Garage"
+msgstr "Garage"
+
+#: scripts/garage.gd:343 scripts/garage.gd:2170
+msgid "Search"
+msgstr "Rechercher"
+
+#: scripts/garage.gd:409
+msgid "Welcome to your garage!"
+msgstr "Bienvenue dans ton garage !"
+
+#: scripts/garage.gd:409
+msgid "Your buddy drives along the bottom of your screen, just above the taskbar, and every key you type, anywhere, moves you along the road. Everything starts here: click things in the garage to open them. Esc brings you back."
+msgstr "Ton copain roule en bas de ton écran, juste au-dessus de la barre des tâches, et chaque touche que tu tapes, n'importe où, te fait avancer sur la route. Tout commence ici : clique sur les objets du garage pour les ouvrir. Échap te ramène ici."
+
+#: scripts/garage.gd:412
+msgid "The map"
+msgstr "La carte"
+
+#: scripts/garage.gd:412
+msgid "Every trip, with the one you're on in red and your buddy's pin. Click a road to drive it next, or the map's corner for a big map with the stops ahead and your trip log."
+msgstr "Tous les voyages, avec celui en cours en rouge et l'épingle de ton copain. Clique sur une route pour la faire ensuite, ou sur le coin de la carte pour une grande carte avec les prochaines étapes et ton carnet de voyage."
+
+#: scripts/garage.gd:414
+msgid "Your ride"
+msgstr "Ton véhicule"
+
+#: scripts/garage.gd:414
+msgid "The ride you're on. Click the spot to pick another one you've unlocked; faster rides take you further for every key."
+msgstr "Le véhicule que tu conduis. Clique sur la place pour en choisir un autre que tu as débloqué ; les plus rapides t'emmènent plus loin à chaque touche."
+
+#: scripts/garage.gd:416
+msgid "The mirror"
+msgstr "Le miroir"
+
+#: scripts/garage.gd:416
+msgid "Change how your buddy looks: skin, hair, eyes, brows, mouth, beard and glasses. It's all free."
+msgstr "Change l'apparence de ton copain : peau, cheveux, yeux, sourcils, bouche, barbe et lunettes. Tout est gratuit."
+
+#: scripts/garage.gd:418
+msgid "The coat hooks"
+msgstr "Le portemanteau"
+
+#: scripts/garage.gd:418
+msgid "Hats, clothes and extras. A padlock means you haven't got it yet; the trips and awards unlock them."
+msgstr "Chapeaux, vêtements et accessoires. Un cadenas veut dire que tu ne l'as pas encore ; les voyages et les récompenses les débloquent."
+
+#: scripts/garage.gd:420
+msgid "The paint cans"
+msgstr "Les pots de peinture"
+
+#: scripts/garage.gd:420
+msgid "Paint jobs, decals and engine upgrades for your rides."
+msgstr "Peintures, autocollants et améliorations de moteur pour tes véhicules."
+
+#: scripts/garage.gd:421
+msgid "The shelves"
+msgstr "Les étagères"
+
+#: scripts/garage.gd:421
+msgid "Souvenirs from famous places along the road go here as you pass them; click for your postcards, road signs and photos too."
+msgstr "Les souvenirs des lieux célèbres de la route arrivent ici quand tu passes devant ; clique aussi pour tes cartes postales, panneaux routiers et photos."
+
+#: scripts/garage.gd:423
+msgid "The trophy board"
+msgstr "Le tableau des trophées"
+
+#: scripts/garage.gd:423
+msgid "Awards to earn, the nearest to done first. Some give bonus miles or new things to wear."
+msgstr "Des récompenses à gagner, les plus proches d'abord. Certaines donnent des miles en bonus ou de nouvelles choses à porter."
+
+#: scripts/garage.gd:425
+msgid "The calendar"
+msgstr "Le calendrier"
+
+#: scripts/garage.gd:425
+msgid "How much you've typed and how fast, your daily goal and a journal of the trip."
+msgstr "Combien tu as tapé et à quelle vitesse, ton objectif du jour et un journal du voyage."
+
+#: scripts/garage.gd:427
+msgid "The toolbox"
+msgstr "La boîte à outils"
+
+#: scripts/garage.gd:427
+msgid "Sounds, the trip, text size and colours (high contrast or colour-blind friendly) and your save. You can take this tour again from here."
+msgstr "Les sons, le voyage, la taille du texte et les couleurs (contraste élevé ou adapté au daltonisme) et ta sauvegarde. Tu peux refaire cette visite d'ici."
+
+#: scripts/garage.gd:497
+msgid "Skip"
+msgstr "Passer"
+
+#: scripts/garage.gd:498
+msgid "Skip the tour (you can take it again from the toolbox)"
+msgstr "Passer la visite (tu peux la refaire depuis la boîte à outils)"
+
+#: scripts/garage.gd:502
+msgid "Back"
+msgstr "Retour"
+
+#: scripts/garage.gd:524 scripts/plate_board.gd:71
+msgid "%d of %d"
+msgstr "%d sur %d"
+
+#: scripts/garage.gd:526 scripts/garage.gd:912
+msgid "Done"
+msgstr "Terminé"
+
+#: scripts/garage.gd:526 scripts/garage_room.gd:1586
+msgid "Next"
+msgstr "Suivant"
+
+#: scripts/garage.gd:615
+msgid "FEET TRAVELLED"
+msgstr "PIEDS PARCOURUS"
+
+#: scripts/garage.gd:621
+msgid "TRIP"
+msgstr "VOYAGE"
+
+#: scripts/garage.gd:622
+msgid "NEXT STOP"
+msgstr "PROCHAINE ÉTAPE"
+
+#: scripts/garage.gd:623
+msgid "TODAY"
+msgstr "AUJOURD'HUI"
+
+#: scripts/garage.gd:646
+msgid "‹  Back to the garage"
+msgstr "‹  Retour au garage"
+
+#: scripts/garage.gd:647
+msgid "Back to the garage (Esc)"
+msgstr "Retour au garage (Échap)"
+
+#: scripts/garage.gd:666 scripts/garage.gd:705
+msgid "Trip"
+msgstr "Voyage"
+
+#: scripts/garage.gd:668 scripts/garage.gd:1486
+msgid "Buddy"
+msgstr "Copain"
+
+#: scripts/garage.gd:669 scripts/garage.gd:705
+msgid "Outfits"
+msgstr "Tenues"
+
+#: scripts/garage.gd:670 scripts/garage.gd:2077
+msgid "Vehicles"
+msgstr "Véhicules"
+
+#: scripts/garage.gd:671 scripts/garage.gd:705
+msgid "Collection"
+msgstr "Collection"
+
+#: scripts/garage.gd:672 scripts/garage.gd:706
+msgid "Awards"
+msgstr "Récompenses"
+
+#: scripts/garage.gd:673 scripts/garage.gd:706
+msgid "Stats"
+msgstr "Statistiques"
+
+#: scripts/garage.gd:674 scripts/garage.gd:706
+msgid "Settings"
+msgstr "Réglages"
+
+#: scripts/garage.gd:687
+msgid "+10 miles (debug)"
+msgstr "+10 miles (débogage)"
+
+#: scripts/garage.gd:694
+msgid "Quit Desktop Buddy"
+msgstr "Quitter Desktop Buddy"
+
+#: scripts/garage.gd:705
+msgid "Your buddy's look"
+msgstr "L'apparence de ton copain"
+
+#: scripts/garage.gd:705
+msgid "Vehicles, paint and engines"
+msgstr "Véhicules, peinture et moteurs"
+
+#: scripts/garage.gd:743
+msgid "Hover over anything in the garage to see what it is; click to open it."
+msgstr "Survole n'importe quoi dans le garage pour voir ce que c'est ; clique pour l'ouvrir."
+
+#: scripts/garage.gd:753
+msgid "Where's my buddy?"
+msgstr "Où est mon copain ?"
+
+#: scripts/garage.gd:755
+msgid "Your buddy drives along the bottom of your screen; this makes it wave"
+msgstr "Ton copain roule en bas de ton écran ; ceci le fait saluer"
+
+#: scripts/garage.gd:761 scripts/garage.gd:2396
+msgid "Show in folder"
+msgstr "Afficher dans le dossier"
+
+#: scripts/garage.gd:765 scripts/garage.gd:808
+msgid "Decorate"
+msgstr "Décorer"
+
+#: scripts/garage.gd:767
+msgid "Change the walls, floor, shelves, rug, corners, lamps, curtains and pet bed, frame a picture and arrange your souvenirs"
+msgstr "Change les murs, le sol, les étagères, le tapis, les coins, les lampes, les rideaux et le panier, encadre une image et range tes souvenirs"
+
+#: scripts/garage.gd:778 scripts/garage.gd:2372
+msgid "Gift shop"
+msgstr "Boutique de souvenirs"
+
+#: scripts/garage.gd:780
+msgid "Spend Road Cash ($1 a mile) on pennants for the beam and special paints from the trips you've driven"
+msgstr "Dépense tes Dollars de Route (1 $ par mile) en fanions pour la poutre et en peintures spéciales des voyages que tu as faits"
+
+#: scripts/garage.gd:784
+msgid "Share my garage"
+msgstr "Partager mon garage"
+
+#: scripts/garage.gd:786
+msgid "Save a picture of your garage (the map, your vehicles and souvenirs) to share"
+msgstr "Enregistre une image de ton garage (la carte, tes véhicules et souvenirs) à partager"
+
+#: scripts/garage.gd:800
+msgid "Your buddy is driving along the bottom of your screen, just above the taskbar. Type anywhere to drive; right-click the buddy for its menu."
+msgstr "Ton copain roule en bas de ton écran, juste au-dessus de la barre des tâches. Tape n'importe où pour avancer ; clic droit sur ton copain pour son menu."
+
+#: scripts/garage.gd:808
+msgid "Decorate  ★ %d new"
+msgstr "Décorer  ★ %d nouveaux"
+
+#: scripts/garage.gd:843
+msgid "%d trips finished, %d weekly challenges done. %s"
+msgstr "%d voyages terminés, %d défis de la semaine réussis. %s"
+
+#: scripts/garage.gd:844
+msgid "The garage is clean as a whistle!"
+msgstr "Le garage est propre comme un sou neuf !"
+
+#: scripts/garage.gd:845
+msgid "The grime wears off as you travel: %d%% gone."
+msgstr "La crasse s'en va à mesure que tu voyages : %d%% partie."
+
+#: scripts/garage.gd:850
+msgid "Walls"
+msgstr "Murs"
+
+#: scripts/garage.gd:850
+msgid "Floor"
+msgstr "Sol"
+
+#: scripts/garage.gd:850
+msgid "Bench and shelves"
+msgstr "Établi et étagères"
+
+#: scripts/garage.gd:850
+msgid "Rug"
+msgstr "Tapis"
+
+#: scripts/garage.gd:851
+msgid "Left of the spot"
+msgstr "À gauche de la place"
+
+#: scripts/garage.gd:851
+msgid "Right of the spot"
+msgstr "À droite de la place"
+
+#: scripts/garage.gd:851
+msgid "Lamps"
+msgstr "Lampes"
+
+#: scripts/garage.gd:851
+msgid "Curtains"
+msgstr "Rideaux"
+
+#: scripts/garage.gd:852
+msgid "Pet bed"
+msgstr "Panier"
+
+#: scripts/garage.gd:867
+msgid "★ NEW  "
+msgstr "★ NOUVEAU  "
+
+#: scripts/garage.gd:869
+msgid "Just earned!"
+msgstr "Tout juste gagné !"
+
+#: scripts/garage.gd:873
+msgid "Picture frame"
+msgstr "Cadre photo"
+
+#: scripts/garage.gd:877
+msgid "Nothing in it"
+msgstr "Rien dedans"
+
+#: scripts/garage.gd:884
+msgid "Postcard: %s"
+msgstr "Carte postale : %s"
+
+#: scripts/garage.gd:889
+msgid "Photo: %s"
+msgstr "Photo : %s"
+
+#: scripts/garage.gd:889 scripts/garage.gd:5293
+msgid "on the road"
+msgstr "sur la route"
+
+#: scripts/garage.gd:897 scripts/garage.gd:2371
+msgid "Souvenirs"
+msgstr "Souvenirs"
+
+#: scripts/garage.gd:899
+msgid "Arrange souvenirs"
+msgstr "Ranger les souvenirs"
+
+#: scripts/garage.gd:900
+msgid "Click a souvenir in the garage, then the spot to move it to"
+msgstr "Clique sur un souvenir dans le garage, puis sur l'endroit où le mettre"
+
+#: scripts/garage.gd:904
+msgid "Put them back"
+msgstr "Tout remettre en place"
+
+#: scripts/garage.gd:905
+msgid "Every souvenir back where it started"
+msgstr "Chaque souvenir revient à sa place de départ"
+
+#: scripts/garage.gd:908
+msgid "New looks come from finishing trips and doing weekly challenges."
+msgstr "Les nouveaux styles s'obtiennent en terminant des voyages et en réussissant des défis de la semaine."
+
+#: scripts/garage.gd:933
+msgid "%s's look"
+msgstr "L'apparence de %s"
+
+#: scripts/garage.gd:1015
+msgid "%s map"
+msgstr "Carte de %s"
+
+#: scripts/garage.gd:1034
+msgid "Map"
+msgstr "Carte"
+
+#: scripts/garage.gd:1034 scripts/garage.gd:1077
+msgid "Stops"
+msgstr "Étapes"
+
+#: scripts/garage.gd:1034
+msgid "Next trip"
+msgstr "Prochain voyage"
+
+#: scripts/garage.gd:1034
+msgid "Trip log"
+msgstr "Carnet de voyage"
+
+#: scripts/garage.gd:1040
+msgid "Click for a bigger map"
+msgstr "Clique pour une carte plus grande"
+
+#: scripts/garage.gd:1055
+msgid "Open big map"
+msgstr "Ouvrir la grande carte"
+
+#: scripts/garage.gd:1086
+msgid "Trips"
+msgstr "Voyages"
+
+#: scripts/garage.gd:1095
+msgid "Take %s next"
+msgstr "Faire %s ensuite"
+
+#: scripts/garage.gd:1120
+msgid "Your own trip"
+msgstr "Ton propre voyage"
+
+#: scripts/garage.gd:1128
+msgid "Start at"
+msgstr "Partir de"
+
+#: scripts/garage.gd:1130
+msgid "The stop to set off from"
+msgstr "L'étape de départ"
+
+#: scripts/garage.gd:1132
+msgid "End at"
+msgstr "Arriver à"
+
+#: scripts/garage.gd:1134
+msgid "The stop to finish at"
+msgstr "L'étape d'arrivée"
+
+#: scripts/garage.gd:1137
+msgid "Whole trip"
+msgstr "Voyage complet"
+
+#: scripts/garage.gd:1138
+msgid "Drive the whole trip, start to end"
+msgstr "Faire tout le voyage, du début à la fin"
+
+#: scripts/garage.gd:1141
+msgid "Drive it backwards"
+msgstr "Le faire à l'envers"
+
+#: scripts/garage.gd:1142
+msgid "Set off from the far end and drive back to the start"
+msgstr "Partir de l'autre bout et revenir jusqu'au départ"
+
+#: scripts/garage.gd:1193
+msgid "Drive just part of %s: pick the stop to start at and the one to end at, or drive it backwards. You're on it now, so it starts at once."
+msgstr "Fais seulement une partie de %s : choisis l'étape de départ et celle d'arrivée, ou fais-le à l'envers. Tu es dessus, donc ça commence tout de suite."
+
+#: scripts/garage.gd:1194
+msgid "Drive just part of %s next: pick the stop to start at and the one to end at, or drive it backwards. Only the whole trip, either way, counts as driving it."
+msgstr "Fais seulement une partie de %s ensuite : choisis l'étape de départ et celle d'arrivée, ou fais-le à l'envers. Seul le voyage complet, dans un sens ou dans l'autre, compte comme fait."
+
+#: scripts/garage.gd:1204
+msgid "%s (mile %s)"
+msgstr "%s (mile %s)"
+
+#: scripts/garage.gd:1222
+msgid "You've just set off on %s. Click a trip to take it instead, in the first %d miles."
+msgstr "Tu viens de partir sur %s. Clique sur un voyage pour le faire à la place, pendant les %d premiers miles."
+
+#: scripts/garage.gd:1225
+msgid "After %s, you'll set off on %s. Click a trip to take it next instead."
+msgstr "Après %s, tu partiras sur %s. Clique sur un voyage pour le faire ensuite à la place."
+
+#: scripts/garage.gd:1253
+msgid "Driven once"
+msgstr "Fait une fois"
+
+#: scripts/garage.gd:1253
+msgid "Driven %d times"
+msgstr "Fait %d fois"
+
+#: scripts/garage.gd:1255
+msgid "part of it once"
+msgstr "en partie une fois"
+
+#: scripts/garage.gd:1255
+msgid "Part of it once"
+msgstr "En partie une fois"
+
+#: scripts/garage.gd:1256
+msgid "part of it %d times"
+msgstr "en partie %d fois"
+
+#: scripts/garage.gd:1256
+msgid "Part of it %d times"
+msgstr "En partie %d fois"
+
+#: scripts/garage.gd:1260
+msgid "in %s"
+msgstr "en %s"
+
+#: scripts/garage.gd:1260
+msgid "fastest in %s"
+msgstr "le plus rapide en %s"
+
+#: scripts/garage.gd:1262
+msgid "last finished %s"
+msgstr "terminé pour la dernière fois le %s"
+
+#: scripts/garage.gd:1264 scripts/look.gd:32
+msgid "Open"
+msgstr "Ouvrir"
+
+#: scripts/garage.gd:1267
+msgid "Finish a trip and it goes in the log here: when you drove it, how many days it took, your best day on it and what you picked up on the way."
+msgstr "Termine un voyage et il s'inscrit ici : quand tu l'as fait, combien de jours il a pris, ta meilleure journée et ce que tu as ramassé en chemin."
+
+#: scripts/garage.gd:1281 scripts/garage.gd:4474
+msgid "1 day"
+msgstr "1 jour"
+
+#: scripts/garage.gd:1281 scripts/garage.gd:4474
+msgid "%d days"
+msgstr "%d jours"
+
+#: scripts/garage.gd:1295
+msgid "Trip log: %s"
+msgstr "Carnet de voyage : %s"
+
+#: scripts/garage.gd:1327
+msgid "%d stops, %d of them big"
+msgstr "%d étapes, dont %d grandes"
+
+#: scripts/garage.gd:1330
+msgid "Fastest: %s"
+msgstr "Le plus rapide : %s"
+
+#: scripts/garage.gd:1336
+msgid "Best day: %s miles"
+msgstr "Meilleure journée : %s miles"
+
+#: scripts/garage.gd:1342
+msgid "Drives"
+msgstr "Trajets"
+
+#: scripts/garage.gd:1347 scripts/garage.gd:4625
+msgid "%s to %s"
+msgstr "De %s à %s"
+
+#: scripts/garage.gd:1354
+msgid "Best day: %s, %s miles."
+msgstr "Meilleure journée : %s, %s miles."
+
+#: scripts/garage.gd:1357
+msgid "Mostly by %s."
+msgstr "Surtout en %s."
+
+#: scripts/garage.gd:1363
+msgid "New on this drive: %s."
+msgstr "Nouveau sur ce trajet : %s."
+
+#: scripts/garage.gd:1364
+msgid "Finished."
+msgstr "Terminé."
+
+#: scripts/garage.gd:1371
+msgid "Save as a journal page"
+msgstr "Enregistrer comme page de journal"
+
+#: scripts/garage.gd:1372
+msgid "Save this drive as a page for your journal: the road, the days, your typing, photos and finds"
+msgstr "Enregistre ce trajet comme une page de ton journal : la route, les jours, ta frappe, photos et trouvailles"
+
+#: scripts/garage.gd:1378 scripts/garage.gd:3529
+msgid "Show"
+msgstr "Afficher"
+
+#: scripts/garage.gd:1385
+msgid "%s from before the trip log began."
+msgstr "%s d'avant le début du carnet de voyage."
+
+#: scripts/garage.gd:1385
+msgid "1 drive"
+msgstr "1 trajet"
+
+#: scripts/garage.gd:1385
+msgid "%d drives"
+msgstr "%d trajets"
+
+#: scripts/garage.gd:1386
+msgid "Driven before the trip log began: from now on, each drive is written up here."
+msgstr "Fait avant le début du carnet de voyage : désormais, chaque trajet est noté ici."
+
+#: scripts/garage.gd:1391
+msgid "Postcards (%d of %d)"
+msgstr "Cartes postales (%d sur %d)"
+
+#: scripts/garage.gd:1405
+msgid "Reach %s for this one"
+msgstr "Atteins %s pour celle-ci"
+
+#: scripts/garage.gd:1413
+msgid "Souvenirs (%d of %d)"
+msgstr "Souvenirs (%d sur %d)"
+
+#: scripts/garage.gd:1426 scripts/scrapbook.gd:433
+msgid "%s, from %s"
+msgstr "%s, de %s"
+
+#: scripts/garage.gd:1426
+msgid "??? from %s"
+msgstr "??? de %s"
+
+#: scripts/garage.gd:1430 scripts/garage.gd:2952
+msgid "Close"
+msgstr "Fermer"
+
+#: scripts/garage.gd:1449
+msgid "Stops on %s, %s to %s"
+msgstr "Étapes de %s, de %s à %s"
+
+#: scripts/garage.gd:1462
+msgid "%s · mile %s"
+msgstr "%s · mile %s"
+
+#: scripts/garage.gd:1467
+msgid " · Unlocks: "
+msgstr " · Débloque : "
+
+#: scripts/garage.gd:1498
+msgid "Click a picture to change your buddy. It's all free."
+msgstr "Clique sur une image pour changer ton copain. Tout est gratuit."
+
+#: scripts/garage.gd:1502
+msgid "Name"
+msgstr "Nom"
+
+#: scripts/garage.gd:1503 scripts/garage.gd:3882
+msgid "Your buddy"
+msgstr "Ton copain"
+
+#: scripts/garage.gd:1503
+msgid "What your buddy's called: on the postcards, the tray and in what they say"
+msgstr "Comment s'appelle ton copain : sur les cartes postales, dans la barre des tâches et dans ce qu'il dit"
+
+#: scripts/garage.gd:1505
+msgid "They call you"
+msgstr "Il t'appelle"
+
+#: scripts/garage.gd:1506
+msgid "You"
+msgstr "Toi"
+
+#: scripts/garage.gd:1506
+msgid "What your buddy calls you when they say hello"
+msgstr "Comment ton copain t'appelle quand il te dit bonjour"
+
+#: scripts/garage.gd:1509
+msgid "Surprise me"
+msgstr "Surprends-moi"
+
+#: scripts/garage.gd:1510
+msgid "A random skin, hair and face (your outfit stays)"
+msgstr "Une peau, des cheveux et un visage au hasard (ta tenue reste)"
+
+#: scripts/garage.gd:1516
+msgid "Back to the start"
+msgstr "Revenir au début"
+
+#: scripts/garage.gd:1517
+msgid "The look your buddy started with"
+msgstr "L'apparence de départ de ton copain"
+
+#: scripts/garage.gd:1530
+msgid "Skin"
+msgstr "Peau"
+
+#: scripts/garage.gd:1530
+msgid "Hair"
+msgstr "Cheveux"
+
+#: scripts/garage.gd:1530
+msgid "Hair colour"
+msgstr "Couleur des cheveux"
+
+#: scripts/garage.gd:1530
+msgid "Eyes"
+msgstr "Yeux"
+
+#: scripts/garage.gd:1530
+msgid "Brows"
+msgstr "Sourcils"
+
+#: scripts/garage.gd:1530
+msgid "Mouth"
+msgstr "Bouche"
+
+#: scripts/garage.gd:1530
+msgid "Beard"
+msgstr "Barbe"
+
+#: scripts/garage.gd:1530
+msgid "Glasses"
+msgstr "Lunettes"
+
+#: scripts/garage.gd:1533
+msgid "Skin %d"
+msgstr "Peau %d"
+
+#: scripts/garage.gd:1535
+msgid "Rosy cheeks"
+msgstr "Joues roses"
+
+#: scripts/garage.gd:1540 scripts/garage.gd:2048
+msgid "Colour %d"
+msgstr "Couleur %d"
+
+#: scripts/garage.gd:1546
+msgid "Beards are the hair colour."
+msgstr "La barbe est de la couleur des cheveux."
+
+#: scripts/garage.gd:1661
+msgid "Search outfits"
+msgstr "Rechercher des tenues"
+
+#: scripts/garage.gd:1672
+msgid "Hats"
+msgstr "Chapeaux"
+
+#: scripts/garage.gd:1672
+msgid "Clothes"
+msgstr "Vêtements"
+
+#: scripts/garage.gd:1672
+msgid "Extras"
+msgstr "Accessoires"
+
+#: scripts/garage.gd:1672
+msgid "Companions"
+msgstr "Compagnons"
+
+#: scripts/garage.gd:1680
+msgid "\"Any colour\" clothes come in the colour picked here:"
+msgstr "Les vêtements « toutes couleurs » sont de la couleur choisie ici :"
+
+#: scripts/garage.gd:1693
+msgid "A companion trots along behind your ride on the desktop and follows your buddy round the garage. Click it to say hello, or a few times quickly for a trick. The more miles you go together, the better friends you get, and it wears what it earns: a collar, then a bandana, then a bow."
+msgstr "Un compagnon trotte derrière ton véhicule sur le bureau et suit ton copain dans le garage. Clique dessus pour lui dire bonjour, ou plusieurs fois vite pour un tour. Plus vous faites de miles ensemble, plus vous devenez amis, et il porte ce qu'il gagne : un collier, puis un bandana, puis un nœud."
+
+#: scripts/garage.gd:1723
+msgid "Name it"
+msgstr "Lui donner un nom"
+
+#: scripts/garage.gd:1723
+msgid "Give your %s a name"
+msgstr "Donne un nom à ton %s"
+
+#: scripts/garage.gd:1726 scripts/garage.gd:1751
+msgid "Ride on your own."
+msgstr "Voyager seul."
+
+#: scripts/garage.gd:1748
+msgid "With you"
+msgstr "Avec toi"
+
+#: scripts/garage.gd:1748
+msgid "Bring along"
+msgstr "Emmener"
+
+#: scripts/garage.gd:1748 scripts/garage.gd:2037
+msgid "Locked"
+msgstr "Verrouillé"
+
+#: scripts/garage.gd:1766
+msgid "%s · %s of %s miles together to %s (%s)"
+msgstr "%s · %s sur %s miles ensemble jusqu'à %s (%s)"
+
+#: scripts/garage.gd:1769
+msgid "%s · %s miles together"
+msgstr "%s · %s miles ensemble"
+
+#: scripts/garage.gd:1782 scripts/garage.gd:2196
+msgid "To start with, and awards"
+msgstr "Au départ, et récompenses"
+
+#: scripts/garage.gd:1812
+msgid "%s · %d of %d"
+msgstr "%s · %d sur %d"
+
+#: scripts/garage.gd:1955
+msgid "Not yet: the %s isn't unlocked."
+msgstr "Pas encore : %s n'est pas débloqué."
+
+#: scripts/garage.gd:1959
+msgid "Not yet: the %s unlocks in %s."
+msgstr "Pas encore : %s se débloque à %s."
+
+#: scripts/garage.gd:1961
+msgid "Not yet: the %s comes with the %s award."
+msgstr "Pas encore : %s vient avec la récompense %s."
+
+#: scripts/garage.gd:1964
+msgid "Not yet unlocked. "
+msgstr "Pas encore débloqué. "
+
+#: scripts/garage.gd:1971
+msgid "Free"
+msgstr "Gratuit"
+
+#: scripts/garage.gd:1972 scripts/garage.gd:2196
+msgid "Unlocked"
+msgstr "Débloqué"
+
+#: scripts/garage.gd:1974
+msgid " · any colour"
+msgstr " · toutes couleurs"
+
+#: scripts/garage.gd:1988 scripts/garage_room.gd:2389
+msgid "Riding"
+msgstr "Conduit"
+
+#: scripts/garage.gd:1988
+msgid "Wearing"
+msgstr "Porté"
+
+#: scripts/garage.gd:2023
+msgid "Free, from the start."
+msgstr "Gratuit, dès le départ."
+
+#: scripts/garage.gd:2025
+msgid "%s %s, on %s."
+msgstr "%s %s, le %s."
+
+#: scripts/garage.gd:2025
+msgid "Picked up in"
+msgstr "Trouvé à"
+
+#: scripts/garage.gd:2025
+msgid "Unlocks in"
+msgstr "Se débloque à"
+
+#: scripts/garage.gd:2028
+msgid "%s the %s award: %s"
+msgstr "%s la récompense %s : %s"
+
+#: scripts/garage.gd:2028
+msgid "Came with"
+msgstr "Venu avec"
+
+#: scripts/garage.gd:2028
+msgid "Comes with"
+msgstr "Vient avec"
+
+#: scripts/garage.gd:2031
+msgid "Comes in any colour: pick it above the clothes."
+msgstr "Existe en toutes couleurs : choisis-la au-dessus des vêtements."
+
+#: scripts/garage.gd:2037
+msgid "Wearing it"
+msgstr "Tu le portes"
+
+#: scripts/garage.gd:2037
+msgid "Wear it"
+msgstr "Le porter"
+
+#: scripts/garage.gd:2072
+msgid "Search vehicles, paint and decals"
+msgstr "Rechercher véhicules, peinture et autocollants"
+
+#: scripts/garage.gd:2074
+msgid "Rides"
+msgstr "Véhicules"
+
+#: scripts/garage.gd:2074 scripts/garage.gd:2098
+msgid "Paint and decals"
+msgstr "Peinture et autocollants"
+
+#: scripts/garage.gd:2074
+msgid "Engine"
+msgstr "Moteur"
+
+#: scripts/garage.gd:2078
+msgid "Each key moves you as far as the best vehicle you've unlocked goes, whichever one you ride."
+msgstr "Chaque touche te fait avancer aussi loin que le meilleur véhicule que tu as débloqué, quel que soit celui que tu conduis."
+
+#: scripts/garage.gd:2092
+msgid "%s ft per key · %s"
+msgstr "%s pieds par touche · %s"
+
+#: scripts/garage.gd:2118
+msgid "Paint (every vehicle)"
+msgstr "Peinture (tous les véhicules)"
+
+#: scripts/garage.gd:2136
+msgid "Car decals"
+msgstr "Autocollants"
+
+#: scripts/garage.gd:2156
+msgid "Engine (speeds up every vehicle and multiplies feet per key)"
+msgstr "Moteur (accélère tous les véhicules et multiplie les pieds par touche)"
+
+#: scripts/garage.gd:2159
+msgid "%s · %s speed and feet per key"
+msgstr "%s · %s de vitesse et de pieds par touche"
+
+#: scripts/garage.gd:2180
+msgid "Show only some items"
+msgstr "N'afficher que certains objets"
+
+#: scripts/garage.gd:2196
+msgid "Everything"
+msgstr "Tout"
+
+#: scripts/garage.gd:2196
+msgid "Still locked"
+msgstr "Encore verrouillé"
+
+#: scripts/garage.gd:2203
+msgid "Gift shops"
+msgstr "Boutiques de souvenirs"
+
+#: scripts/garage.gd:2239
+msgid "Nothing matches. Try another word, or show everything."
+msgstr "Aucun résultat. Essaie un autre mot, ou affiche tout."
+
+#: scripts/garage.gd:2353
+msgid "%s paint · %s. Hover to try one on; faded ones unlock later."
+msgstr "Peinture %s · %s. Survole pour en essayer une ; les pâles se débloquent plus tard."
+
+#: scripts/garage.gd:2357
+msgid "Equipped"
+msgstr "Équipé"
+
+#: scripts/garage.gd:2362
+msgid "Road trip"
+msgstr "Road trip"
+
+#: scripts/garage.gd:2363
+msgid "Nature"
+msgstr "Nature"
+
+#: scripts/garage.gd:2364
+msgid "Keepsakes"
+msgstr "Souvenirs"
+
+#: scripts/garage.gd:2365
+msgid "Shops & games"
+msgstr "Boutiques et jeux"
+
+#: scripts/garage.gd:2371 scripts/garage.gd:5168
+msgid "Postcards"
+msgstr "Cartes postales"
+
+#: scripts/garage.gd:2371
+msgid "Road signs"
+msgstr "Panneaux routiers"
+
+#: scripts/garage.gd:2371 scripts/garage_room.gd:1758
+msgid "Photos"
+msgstr "Photos"
+
+#: scripts/garage.gd:2371
+msgid "Diner menu"
+msgstr "Menu du diner"
+
+#: scripts/garage.gd:2371
+msgid "Fish log"
+msgstr "Carnet de pêche"
+
+#: scripts/garage.gd:2371
+msgid "Night sky"
+msgstr "Ciel nocturne"
+
+#: scripts/garage.gd:2372
+msgid "Plates"
+msgstr "Plaques"
+
+#: scripts/garage.gd:2372
+msgid "Letters"
+msgstr "Lettres"
+
+#: scripts/garage.gd:2372
+msgid "Field guide"
+msgstr "Guide nature"
+
+#: scripts/garage.gd:2372
+msgid "Road bingo"
+msgstr "Bingo de la route"
+
+#: scripts/garage.gd:2372
+msgid "Guestbook"
+msgstr "Livre d'or"
+
+#: scripts/garage.gd:2372
+msgid "Knick-knacks"
+msgstr "Bibelots"
+
+#: scripts/garage.gd:2372
+msgid "Ticket stubs"
+msgstr "Tickets de cinéma"
+
+#: scripts/garage.gd:2372
+msgid "Cloud spotting"
+msgstr "Nuages"
+
+#: scripts/garage.gd:2372
+msgid "Kites"
+msgstr "Cerfs-volants"
+
+#: scripts/garage.gd:2372
+msgid "Shell box"
+msgstr "Boîte à coquillages"
+
+#: scripts/garage.gd:2384 scripts/garage.gd:3226
+msgid "Save as picture"
+msgstr "Enregistrer en image"
+
+#: scripts/garage.gd:2385
+msgid "Save your whole collection (postcards, souvenirs and totals) as one picture to share"
+msgstr "Enregistre toute ta collection (cartes postales, souvenirs et totaux) en une image à partager"
+
+#: scripts/garage.gd:2428
+msgid "Some of the big stops have a diner, and your buddy pulls in for a bite of what the place is known for. Every dish you've had is chalked up here; hover over one to read about it."
+msgstr "Certaines grandes étapes ont un diner, et ton copain s'y arrête pour goûter la spécialité du coin. Chaque plat que tu as goûté est noté ici à la craie ; survole-en un pour lire à son sujet."
+
+#: scripts/garage.gd:2441
+msgid "Right-click your buddy and pick Go fishing to cast a line into the water by the road. When the bobber goes under, click your buddy quickly to hook the fish. Each place has its own fish, and the rare ones (starred) don't bite often. Hover over one to read about it."
+msgstr "Clic droit sur ton copain et choisis Aller pêcher pour lancer une ligne dans l'eau au bord de la route. Quand le bouchon plonge, clique vite sur ton copain pour ferrer le poisson. Chaque endroit a ses poissons, et les rares (avec une étoile) ne mordent pas souvent. Survole-en un pour lire à son sujet."
+
+#: scripts/garage.gd:2454
+msgid "On clear nights a shooting star crosses the sky over your buddy now and then: click it to make a wish, and your next %d keys go twice as far. During a meteor shower there are many more, and a wish then logs the shower. Full moons and the northern lights are logged when you're out on a clear night."
+msgstr "Les nuits claires, une étoile filante traverse parfois le ciel au-dessus de ton copain : clique dessus pour faire un vœu, et tes %d prochaines touches vont deux fois plus loin. Pendant une pluie d'étoiles filantes, il y en a bien plus, et un vœu note alors la pluie. Les pleines lunes et les aurores boréales sont notées quand tu es dehors par une nuit claire."
+
+#: scripts/garage.gd:2473
+msgid "When you've been away a while (%d hours or more), %s writes you a letter about what they got up to at the stop they're at, and leaves it in the mailbox in the garage (its flag goes up). Every letter is kept here, newest first."
+msgstr "Quand tu as été absent un moment (%d heures ou plus), %s t'écrit une lettre sur ce qu'il a fait à l'étape où il se trouve, et la laisse dans la boîte aux lettres du garage (son drapeau se lève). Chaque lettre est gardée ici, les plus récentes d'abord."
+
+#: scripts/garage.gd:2493
+msgid "No letters yet. Come back after a break and there'll be one waiting."
+msgstr "Pas encore de lettres. Reviens après une pause et il y en aura une qui t'attend."
+
+#: scripts/garage.gd:2514
+msgid "  · NEW"
+msgstr "  · NOUVEAU"
+
+#: scripts/garage.gd:2533
+msgid "Keep an eye on the roadside: now and then an animal turns up, different ones in different places, and a few only come out after dark. One you haven't seen yet has a twinkle over it: click it before it's gone by to put it in the field guide. The starred ones are rare, and there are two legends of the road that hardly anybody sees. Hover over one to read about it."
+msgstr "Surveille le bord de la route : de temps en temps un animal apparaît, différent selon l'endroit, et certains ne sortent que la nuit. Un animal que tu n'as pas encore vu scintille : clique dessus avant qu'il ne disparaisse pour l'ajouter au guide nature. Ceux avec une étoile sont rares, et il y a deux légendes de la route que presque personne ne voit. Survole-en un pour lire à son sujet."
+
+#: scripts/garage.gd:2549
+msgid "Now and then someone stands by the road with their thumb out. Click them to give them a lift: they ride on the back to the next stop, chatting on the way, and leave you bonus feet and a line in the Guestbook. Different people hitch in different places, and one only comes out after dark."
+msgstr "De temps en temps, quelqu'un fait du stop au bord de la route. Clique dessus pour l'emmener : il voyage à l'arrière jusqu'à la prochaine étape en bavardant, et te laisse des pieds en bonus et un mot dans le Livre d'or. Des gens différents font du stop à des endroits différents, et l'un d'eux ne sort que la nuit."
+
+#: scripts/garage.gd:2564
+msgid "On the coasts and the Great Lakes, shells wash up along the road by day. Click one to pick it up: every kind you find goes in this box. Each coast has its own, and some are rare."
+msgstr "Sur les côtes et les Grands Lacs, des coquillages s'échouent le long de la route le jour. Clique sur l'un d'eux pour le ramasser : chaque sorte trouvée va dans cette boîte. Chaque côte a les siens, et certains sont rares."
+
+#: scripts/garage.gd:2578
+msgid "When the wind's up by day, your buddy flies a kite behind the ride: click it to loop the loop. Now and then a kite comes loose and blows by on a broken string: click it to catch it, and it's yours. Click a kite here to fly it."
+msgstr "Quand il y a du vent le jour, ton copain fait voler un cerf-volant derrière le véhicule : clique dessus pour faire un looping. Parfois un cerf-volant détaché passe avec sa ficelle cassée : clique dessus pour l'attraper, et il est à toi. Clique ici sur un cerf-volant pour le faire voler."
+
+#: scripts/garage.gd:2593
+msgid "On fair days clouds drift over the road, and now and then one looks like something. Click it before it drifts away to spot it: every shape you find goes in this log."
+msgstr "Les beaux jours, des nuages passent au-dessus de la route, et parfois l'un d'eux ressemble à quelque chose. Clique dessus avant qu'il ne s'éloigne pour le repérer : chaque forme trouvée va dans ce carnet."
+
+#: scripts/garage.gd:2607
+msgid "After dark you'll sometimes pass a drive-in by the road, its marquee lit up. Click it to buy a ticket for %d Road Cash and watch the film on a screen in the sky; your buddy brings the popcorn and gives "
+msgstr "La nuit, tu passeras parfois devant un drive-in au bord de la route, son enseigne allumée. Clique dessus pour acheter un ticket à %d Dollars de Route et regarder le film sur un écran dans le ciel ; ton copain apporte le pop-corn et donne "
+
+#: scripts/garage.gd:2609
+msgid "it a review after. Every film you see leaves a ticket stub here."
+msgstr "son avis après. Chaque film vu laisse un ticket ici."
+
+#: scripts/garage.gd:2624
+msgid "By day you'll sometimes pass a yard sale by the road. Click the table to have a rummage: there's always one knick-knack you haven't got, for a few Road Cash. Everything you buy goes in this cabinet."
+msgstr "Le jour, tu passeras parfois devant un vide-grenier au bord de la route. Clique sur la table pour fouiller : il y a toujours un bibelot que tu n'as pas, pour quelques Dollars de Route. Tout ce que tu achètes va dans cette vitrine."
+
+#: scripts/garage.gd:2640
+msgid "Every day there's a new bingo card of things to spot on the road ahead and things to do. Squares mark themselves as you go: a windmill going by, a red car, a plate, an animal, a stop reached. Get five in a row (across, down or corner to corner) for a BINGO, worth %s keys' worth of feet, and mark the whole card for a blackout, worth %s more. Cars and plates are only on the card with Traffic on."
+msgstr "Chaque jour, il y a une nouvelle carte de bingo avec des choses à repérer sur la route et des choses à faire. Les cases se cochent toutes seules en chemin : une éolienne qui passe, une voiture rouge, une plaque, un animal, une étape atteinte. Aligne-en cinq (en ligne, en colonne ou en diagonale) pour un BINGO, qui vaut les pieds de %s touches, et coche toute la carte pour un carton plein, qui vaut %s de plus. Les voitures et les plaques ne sont sur la carte qu'avec la Circulation activée."
+
+#: scripts/garage.gd:2654
+msgid "Now and then a car coming the other way has a plate you can make out. If it's one you haven't got, it glints: click the car before it's gone to spot it, and it goes up on the board. Most are from where you're driving or along the trip; Alaska and Hawaii plates are rare a long way from home. Hover over a plate to read about it. (Turn on Traffic in Settings to see the cars.)"
+msgstr "De temps en temps, une voiture venant en face a une plaque lisible. Si c'est une que tu n'as pas, elle brille : clique sur la voiture avant qu'elle ne passe pour la repérer, et elle va sur le tableau. La plupart viennent de là où tu roules ou du voyage ; les plaques d'Alaska et d'Hawaï sont rares loin de chez elles. Survole une plaque pour lire à son sujet. (Active la Circulation dans les Réglages pour voir les voitures.)"
+
+#: scripts/garage.gd:2674
+msgid "Every mile your buddy drives earns $1 of Road Cash. Each trip has a gift shop, open once you've driven that trip: buy its felt pennant to hang along the garage's beam, and a paint job with a special finish you can't get anywhere else. Spending Road Cash never takes away miles."
+msgstr "Chaque mile parcouru par ton copain rapporte 1 $ de Dollars de Route. Chaque voyage a une boutique de souvenirs, ouverte une fois le voyage fait : achète son fanion en feutre pour l'accrocher à la poutre du garage, et une peinture avec une finition spéciale introuvable ailleurs. Dépenser des Dollars de Route ne retire jamais de miles."
+
+#: scripts/garage.gd:2689
+msgid "%s gift shop"
+msgstr "Boutique de souvenirs de %s"
+
+#: scripts/garage.gd:2710
+msgid "Pennant"
+msgstr "Fanion"
+
+#: scripts/garage.gd:2710
+msgid "%s paint"
+msgstr "Peinture %s"
+
+#: scripts/garage.gd:2716
+msgid "Buy $%d"
+msgstr "Acheter %d $"
+
+#: scripts/garage.gd:2737
+msgid "Road Cash: $%d"
+msgstr "Dollars de Route : %d $"
+
+#: scripts/garage.gd:2748
+msgid "Bought ✓"
+msgstr "Acheté ✓"
+
+#: scripts/garage.gd:2748
+msgid "Hanging in the garage ✓"
+msgstr "Accroché dans le garage ✓"
+
+#: scripts/garage.gd:2773
+msgid "Snap your buddy on the road where they are now (also on the buddy's right-click menu)"
+msgstr "Prends ton copain en photo sur la route là où il est (aussi dans le menu du clic droit)"
+
+#: scripts/garage.gd:2780
+msgid "Open folder"
+msgstr "Ouvrir le dossier"
+
+#: scripts/garage.gd:2781
+msgid "Open the folder your photos are saved in"
+msgstr "Ouvre le dossier où sont enregistrées tes photos"
+
+#: scripts/garage.gd:2788
+msgid "Save these pages"
+msgstr "Enregistrer ces pages"
+
+#: scripts/garage.gd:2789
+msgid "Save the two pages open in the scrapbook as a picture in your Pictures folder"
+msgstr "Enregistre les deux pages ouvertes de l'album en image dans ton dossier Images"
+
+#: scripts/garage.gd:2822
+msgid "Your scrapbook. Press Take a photo (or right-click your buddy) to snap them on the road; each one is taped in under its trip, and saved in your Pictures folder, under Desktop Buddy."
+msgstr "Ton album. Appuie sur Prendre une photo (ou clic droit sur ton copain) pour le photographier sur la route ; chaque photo est collée sous son voyage et enregistrée dans ton dossier Images, sous Desktop Buddy."
+
+#: scripts/garage.gd:2825
+msgid "%d photo%s, taped in by trip. Turn the pages with the arrows; click a photo to open it, or under it to write a caption."
+msgstr "%d photo%s, collées par voyage. Tourne les pages avec les flèches ; clique sur une photo pour l'ouvrir, ou en dessous pour écrire une légende."
+
+#: scripts/garage.gd:2844
+msgid "%s, on %s"
+msgstr "%s, le %s"
+
+#: scripts/garage.gd:2844 scripts/journal.gd:131
+msgid " and "
+msgstr " et "
+
+#: scripts/garage.gd:2961
+msgid "Souvenir from %s"
+msgstr "Souvenir de %s"
+
+#: scripts/garage.gd:2966
+msgid "%s, mile %s"
+msgstr "%s, mile %s"
+
+#: scripts/garage.gd:2971
+msgid "Picked up in %s on %s."
+msgstr "Trouvé à %s le %s."
+
+#: scripts/garage.gd:2971
+msgid "Picked up in %s."
+msgstr "Trouvé à %s."
+
+#: scripts/garage.gd:2973
+msgid "Drive past %s to pick this one up."
+msgstr "Passe par %s pour récupérer celui-ci."
+
+#: scripts/garage.gd:2974
+msgid "On the road: "
+msgstr "Sur la route : "
+
+#: scripts/garage.gd:2990
+msgid " or "
+msgstr " ou "
+
+#: scripts/garage.gd:2992
+msgid ""
+"%s\n"
+"Drive past %s on %s to pick this one up."
+msgstr ""
+"%s\n"
+"Passe par %s sur %s pour récupérer celui-ci."
+
+#: scripts/garage.gd:2994
+msgid "%d of %d souvenirs. Pick one up each time the road takes you past a famous place; hover over one to see where it's from, or click it for a closer look."
+msgstr "%d souvenirs sur %d. Récupères-en un chaque fois que la route te fait passer devant un lieu célèbre ; survole-en un pour voir d'où il vient, ou clique dessus pour le voir de près."
+
+#: scripts/garage.gd:3007
+msgid "%d of %d roads driven. Each road's sign goes in colour the first time you drive on it; hover over one to see which trips take it."
+msgstr "%d routes parcourues sur %d. Le panneau de chaque route passe en couleur la première fois que tu la prends ; survole-en un pour voir quels voyages l'empruntent."
+
+#: scripts/garage.gd:3017
+msgid "Reach %s · mile %s of %s"
+msgstr "Atteindre %s · mile %s sur %s"
+
+#: scripts/garage.gd:3022
+msgid "%s · collected %s"
+msgstr "%s · obtenue le %s"
+
+#: scripts/garage.gd:3025
+msgid "%d of %d postcards. Reach each big stop on the trip to get its postcard; click one to see it big."
+msgstr "%d cartes postales sur %d. Atteins chaque grande étape du voyage pour avoir sa carte postale ; clique sur l'une d'elles pour la voir en grand."
+
+#: scripts/garage.gd:3036
+msgid "Saved as"
+msgstr "Enregistrée sous"
+
+#: scripts/garage.gd:3062 scripts/garage.gd:3463
+msgid "Save image"
+msgstr "Enregistrer l'image"
+
+#: scripts/garage.gd:3083
+msgid "Postcard from %s"
+msgstr "Carte postale de %s"
+
+#: scripts/garage.gd:3085
+msgid "Mile %s of %s."
+msgstr "Mile %s sur %s."
+
+#: scripts/garage.gd:3086
+msgid "Collected %s · "
+msgstr "Obtenue le %s · "
+
+#: scripts/garage.gd:3101
+msgid "Dear %s, we're off! %s starts right here. %s."
+msgstr "Cher %s, c'est parti ! %s commence ici même. %s."
+
+#: scripts/garage.gd:3101
+msgid "What a view"
+msgstr "Quelle vue"
+
+#: scripts/garage.gd:3103
+msgid "Dear %s, we made it all the way along %s! %s. Love, %s"
+msgstr "Cher %s, on a fait %s de bout en bout ! %s. Bises, %s"
+
+#: scripts/garage.gd:3105
+msgid "Dear %s, greetings from %s! %s. Wish you were here. Love, %s"
+msgstr "Cher %s, bons baisers de %s ! %s. J'aimerais que tu sois là. Bises, %s"
+
+#: scripts/garage.gd:3172 scripts/garage.gd:3194
+msgid "Saved as %s"
+msgstr "Enregistré sous %s"
+
+#: scripts/garage.gd:3179 scripts/garage.gd:3190
+msgid "Couldn't save it to %s, sorry."
+msgstr "Impossible d'enregistrer dans %s, désolé."
+
+#: scripts/garage.gd:3187
+msgid "Road-trip journal.txt"
+msgstr "Journal de voyage.txt"
+
+#: scripts/garage.gd:3221
+msgid "Passport"
+msgstr "Passeport"
+
+#: scripts/garage.gd:3227
+msgid "Save your passport as a picture in your Pictures folder"
+msgstr "Enregistre ton passeport en image dans ton dossier Images"
+
+#: scripts/garage.gd:3243
+msgid "Sticker book"
+msgstr "Album d'autocollants"
+
+#: scripts/garage.gd:3251
+msgid "Still to earn"
+msgstr "À gagner"
+
+#: scripts/garage.gd:3252
+msgid "Earned"
+msgstr "Gagnées"
+
+#: scripts/garage.gd:3254
+msgid "+%s ft"
+msgstr "+%s pieds"
+
+#: scripts/garage.gd:3279
+msgid "%s · Reward: %s"
+msgstr "%s · Récompense : %s"
+
+#: scripts/garage.gd:3329
+msgid "Done!"
+msgstr "Fait !"
+
+#: scripts/garage.gd:3333
+msgid " (not yet)"
+msgstr " (pas encore)"
+
+#: scripts/garage.gd:3338
+msgid "%d of %d awards earned."
+msgstr "%d récompenses gagnées sur %d."
+
+#: scripts/garage.gd:3341
+msgid " Closest: %s."
+msgstr " La plus proche : %s."
+
+#: scripts/garage.gd:3360 scripts/garage.gd:3570
+msgid "Today"
+msgstr "Aujourd'hui"
+
+#: scripts/garage.gd:3360 scripts/garage.gd:3430
+msgid "Last 14 days"
+msgstr "14 derniers jours"
+
+#: scripts/garage.gd:3360
+msgid "Calendar"
+msgstr "Calendrier"
+
+#: scripts/garage.gd:3360 scripts/garage.gd:3458
+msgid "Where I've been"
+msgstr "Où je suis allé"
+
+#: scripts/garage.gd:3360 scripts/garage.gd:3361
+msgid "Year"
+msgstr "Année"
+
+#: scripts/garage.gd:3360
+msgid "Journal"
+msgstr "Journal"
+
+#: scripts/garage.gd:3367
+msgid "Daily goal"
+msgstr "Objectif du jour"
+
+#: scripts/garage.gd:3373 scripts/garage.gd:4634
+msgid "%s keys"
+msgstr "%s touches"
+
+#: scripts/garage.gd:3374
+msgid "How many keys you'd like to type each day"
+msgstr "Combien de touches tu aimerais taper chaque jour"
+
+#: scripts/garage.gd:3390
+msgid "This week's challenge"
+msgstr "Le défi de la semaine"
+
+#: scripts/garage.gd:3401
+msgid "Totals"
+msgstr "Totaux"
+
+#: scripts/garage.gd:3407 scripts/garage.gd:4443
+msgid "Keys today"
+msgstr "Touches aujourd'hui"
+
+#: scripts/garage.gd:3407 scripts/garage.gd:4444
+msgid "Best day"
+msgstr "Meilleure journée"
+
+#: scripts/garage.gd:3407 scripts/garage.gd:4445
+msgid "Streak"
+msgstr "Série"
+
+#: scripts/garage.gd:3407 scripts/garage.gd:4446
+msgid "All-time keys"
+msgstr "Touches au total"
+
+#: scripts/garage.gd:3407 scripts/garage.gd:4447
+msgid "Typing speed today"
+msgstr "Vitesse de frappe aujourd'hui"
+
+#: scripts/garage.gd:3407 scripts/garage.gd:4448
+msgid "Typing speed this week"
+msgstr "Vitesse de frappe cette semaine"
+
+#: scripts/garage.gd:3407 scripts/garage.gd:4449
+msgid "Fastest minute"
+msgstr "Minute la plus rapide"
+
+#: scripts/garage.gd:3407 scripts/garage.gd:4450
+msgid "Feet per key"
+msgstr "Pieds par touche"
+
+#: scripts/garage.gd:3407 scripts/garage.gd:4451
+msgid "Feet travelled"
+msgstr "Pieds parcourus"
+
+#: scripts/garage.gd:3407 scripts/garage.gd:4452
+msgid "Miles travelled"
+msgstr "Miles parcourus"
+
+#: scripts/garage.gd:3407 scripts/garage.gd:4453
+msgid "Trips completed"
+msgstr "Voyages terminés"
+
+#: scripts/garage.gd:3407 scripts/garage.gd:4454
+msgid "Top speed"
+msgstr "Vitesse maximale"
+
+#: scripts/garage.gd:3408 scripts/garage.gd:4455
+msgid "Throws"
+msgstr "Lancers"
+
+#: scripts/garage.gd:3408 scripts/garage.gd:4456
+msgid "Roadside stops"
+msgstr "Arrêts en chemin"
+
+#: scripts/garage.gd:3408 scripts/garage.gd:4457
+msgid "Challenges won"
+msgstr "Défis gagnés"
+
+#: scripts/garage.gd:3408 scripts/garage.gd:4458
+msgid "Focus sessions"
+msgstr "Séances de concentration"
+
+#: scripts/garage.gd:3408 scripts/garage.gd:4459
+msgid "Items unlocked"
+msgstr "Objets débloqués"
+
+#: scripts/garage.gd:3408 scripts/garage.gd:4460
+msgid "Achievements"
+msgstr "Succès"
+
+#: scripts/garage.gd:3432 scripts/garage.gd:5163
+msgid "Keys typed"
+msgstr "Touches tapées"
+
+#: scripts/garage.gd:3433
+msgid "Words per minute"
+msgstr "Mots par minute"
+
+#: scripts/garage.gd:3434
+msgid "What the chart shows"
+msgstr "Ce que montre le graphique"
+
+#: scripts/garage.gd:3449
+msgid "A year of typing"
+msgstr "Une année de frappe"
+
+#: scripts/garage.gd:3464
+msgid "Save this map as a picture in your Pictures folder"
+msgstr "Enregistre cette carte en image dans ton dossier Images"
+
+#: scripts/garage.gd:3480
+msgid "Year in review"
+msgstr "Bilan de l'année"
+
+#: scripts/garage.gd:3485
+msgid "Which year to look back on"
+msgstr "Quelle année revoir"
+
+#: scripts/garage.gd:3492
+msgid "Save this card as a picture in your Pictures folder"
+msgstr "Enregistre cette fiche en image dans ton dossier Images"
+
+#: scripts/garage.gd:3496
+msgid "Save as postcard"
+msgstr "Enregistrer en carte postale"
+
+#: scripts/garage.gd:3497
+msgid "Save the year as a postcard of your favourite stop, handy for sharing"
+msgstr "Enregistre l'année en carte postale de ton étape préférée, pratique à partager"
+
+#: scripts/garage.gd:3513
+msgid "Road-trip journal"
+msgstr "Journal de voyage"
+
+#: scripts/garage.gd:3518
+msgid "Save as text"
+msgstr "Enregistrer en texte"
+
+#: scripts/garage.gd:3519
+msgid "Save the whole journal as a text file in your Pictures folder"
+msgstr "Enregistre tout le journal en fichier texte dans ton dossier Images"
+
+#: scripts/garage.gd:3524
+msgid "Save the last week of the journal as a picture in your Pictures folder"
+msgstr "Enregistre la dernière semaine du journal en image dans ton dossier Images"
+
+#: scripts/garage.gd:3535
+msgid "Type to get going: each day's drive is written up here."
+msgstr "Tape pour te mettre en route : le trajet de chaque jour est noté ici."
+
+#: scripts/garage.gd:3552
+msgid "Your average speed each day, counting 5 keys as a word and only the time you were typing (pauses over %d seconds don't count). Hover a bar for the day's fastest minute."
+msgstr "Ta vitesse moyenne de chaque jour, en comptant 5 touches pour un mot et seulement le temps où tu tapais (les pauses de plus de %d secondes ne comptent pas). Survole une barre pour la minute la plus rapide du jour."
+
+#: scripts/garage.gd:3554
+msgid "Green days met your daily goal (the dashed line). Days with %d+ keys keep your streak going."
+msgstr "Les jours en vert ont atteint ton objectif du jour (la ligne en pointillés). Les jours à %d+ touches entretiennent ta série."
+
+#: scripts/garage.gd:3572 scripts/garage.gd:3573
+msgid "Yesterday"
+msgstr "Hier"
+
+#: scripts/garage.gd:3573
+msgid "%s · %s mi"
+msgstr "%s · %s mi"
+
+#: scripts/garage.gd:3585 scripts/garage.gd:3692
+msgid "Match the screen"
+msgstr "Adapter à l'écran"
+
+#: scripts/garage.gd:3585
+msgid "Small"
+msgstr "Petit"
+
+#: scripts/garage.gd:3585 scripts/look.gd:31
+msgid "Normal"
+msgstr "Normal"
+
+#: scripts/garage.gd:3585 scripts/look.gd:30
+msgid "Big"
+msgstr "Grand"
+
+#: scripts/garage.gd:3585
+msgid "Huge"
+msgstr "Énorme"
+
+#: scripts/garage.gd:3589
+msgid "Buddy and trip"
+msgstr "Copain et voyage"
+
+#: scripts/garage.gd:3589
+msgid "Sizes and colours"
+msgstr "Tailles et couleurs"
+
+#: scripts/garage.gd:3589
+msgid "Updates and save"
+msgstr "Mises à jour et sauvegarde"
+
+#: scripts/garage.gd:3591
+msgid "Sound"
+msgstr "Son"
+
+#: scripts/garage.gd:3592
+msgid "Mute all sounds"
+msgstr "Couper tous les sons"
+
+#: scripts/garage.gd:3593
+msgid "Engine sounds while you type"
+msgstr "Bruit du moteur pendant la frappe"
+
+#: scripts/garage.gd:3598
+msgid "Volume"
+msgstr "Volume"
+
+#: scripts/garage.gd:3606
+msgid "How loud the sounds are"
+msgstr "Le volume des sons"
+
+#: scripts/garage.gd:3624 scripts/garage.gd:3859
+msgid "The trip"
+msgstr "Le voyage"
+
+#: scripts/garage.gd:3629
+msgid "Daily goal…"
+msgstr "Objectif du jour…"
+
+#: scripts/garage.gd:3630
+msgid "Set how many keys a day to aim for, in Stats"
+msgstr "Choisis combien de touches viser par jour, dans Statistiques"
+
+#: scripts/garage.gd:3635
+msgid "Breaks and focus"
+msgstr "Pauses et concentration"
+
+#: scripts/garage.gd:3636
+msgid "Remind me to take a break"
+msgstr "Me rappeler de faire une pause"
+
+#: scripts/garage.gd:3638
+msgid "Your buddy suggests a stretch after this long without a break (5 minutes away from the keyboard counts as one)"
+msgstr "Ton copain te propose de t'étirer après autant de temps sans pause (5 minutes loin du clavier comptent comme une pause)"
+
+#: scripts/garage.gd:3640
+msgid "Focus sessions last"
+msgstr "Les séances de concentration durent"
+
+#: scripts/garage.gd:3641 scripts/garage.gd:4820
+msgid "%d minutes"
+msgstr "%d minutes"
+
+#: scripts/garage.gd:3642
+msgid "Right-click your buddy to start one: it keeps quiet and holds off typing challenges, then tells you when to take a short break"
+msgstr "Clic droit sur ton copain pour en lancer une : il se tait et repousse les défis de frappe, puis te dit quand faire une courte pause"
+
+#: scripts/garage.gd:3648
+msgid "Put these back as they were"
+msgstr "Remettre comme avant"
+
+#: scripts/garage.gd:3649
+msgid "Sound, the road and your buddy's settings go back to how they start (your trip and things are kept)"
+msgstr "Les réglages du son, de la route et de ton copain reviennent à ceux du départ (ton voyage et tes objets sont conservés)"
+
+#: scripts/garage.gd:3656
+msgid "Language"
+msgstr "Langue"
+
+#: scripts/garage.gd:3668
+msgid "The language of the Garage, the menus and what your buddy says. Anything not translated yet stays in English."
+msgstr "La langue du Garage, des menus et de ce que dit ton copain. Ce qui n'est pas encore traduit reste en anglais."
+
+#: scripts/garage.gd:3673
+msgid "Buddy size"
+msgstr "Taille du copain"
+
+#: scripts/garage.gd:3682
+msgid "How big your buddy is on your desktop, with the road and everything along it. Match the screen makes it bigger on a high-resolution screen, along with the text in its speech bubbles."
+msgstr "La taille de ton copain sur le bureau, avec la route et tout ce qu'il y a dessus. Adapter à l'écran l'agrandit sur un écran haute résolution, ainsi que le texte de ses bulles."
+
+#: scripts/garage.gd:3686
+msgid "Text size"
+msgstr "Taille du texte"
+
+#: scripts/garage.gd:3695
+msgid "How big the text and buttons are in the Garage and the big map. Pick a bigger size if the words are hard to read."
+msgstr "La taille du texte et des boutons dans le Garage et la grande carte. Choisis une taille plus grande si les mots sont difficiles à lire."
+
+#: scripts/garage.gd:3699
+msgid "Colours"
+msgstr "Couleurs"
+
+#: scripts/garage.gd:3700
+msgid "High contrast: near-black panels, white text and bright edges"
+msgstr "Contraste élevé : panneaux presque noirs, texte blanc et bords vifs"
+
+#: scripts/garage.gd:3702
+msgid "Colour-blind friendly: \"done\" is shown in blue instead of green, so it can't be mixed up with gold"
+msgstr "Adapté au daltonisme : « fait » s'affiche en bleu au lieu de vert, pour ne pas le confondre avec le doré"
+
+#: scripts/garage.gd:3703
+msgid "The Garage redraws itself straight away in the new colours."
+msgstr "Le Garage se redessine tout de suite avec les nouvelles couleurs."
+
+#: scripts/garage.gd:3704
+msgid "Help"
+msgstr "Aide"
+
+#: scripts/garage.gd:3709
+msgid "Show me around"
+msgstr "Fais-moi visiter"
+
+#: scripts/garage.gd:3712
+msgid "A quick tour of the Garage. Keyboard: in the garage, the arrow keys move between things and Enter opens one; on a page, Ctrl+[ and Ctrl+] change page, Tab moves between buttons, Enter or Space picks, and Esc goes back to the garage (and from the garage, closes it)."
+msgstr "Une visite rapide du Garage. Clavier : dans le garage, les flèches passent d'un objet à l'autre et Entrée en ouvre un ; sur une page, Ctrl+[ et Ctrl+] changent de page, Tab passe d'un bouton à l'autre, Entrée ou Espace choisit, et Échap revient au garage (et depuis le garage, le ferme)."
+
+#: scripts/garage.gd:3719
+msgid "Updates"
+msgstr "Mises à jour"
+
+#: scripts/garage.gd:3720
+msgid "Check GitHub once a day for a new version (it only asks for the version number)"
+msgstr "Chercher une nouvelle version sur GitHub une fois par jour (seul le numéro de version est demandé)"
+
+#: scripts/garage.gd:3725
+msgid "Check now"
+msgstr "Vérifier maintenant"
+
+#: scripts/garage.gd:3731
+msgid "Get it"
+msgstr "La télécharger"
+
+#: scripts/garage.gd:3732
+msgid "Open the download page"
+msgstr "Ouvre la page de téléchargement"
+
+#: scripts/garage.gd:3740 scripts/trip_map.gd:206
+msgid "Save"
+msgstr "Enregistrer"
+
+#: scripts/garage.gd:3745
+msgid "Open save folder"
+msgstr "Ouvrir le dossier de sauvegarde"
+
+#: scripts/garage.gd:3749
+msgid "Export save…"
+msgstr "Exporter la sauvegarde…"
+
+#: scripts/garage.gd:3750
+msgid "Save a copy of your trip and your photos as one file, to keep or to take to another computer"
+msgstr "Enregistre une copie de ton voyage et de tes photos dans un seul fichier, à garder ou à emporter sur un autre ordinateur"
+
+#: scripts/garage.gd:3754
+msgid "Import save…"
+msgstr "Importer une sauvegarde…"
+
+#: scripts/garage.gd:3755
+msgid "Carry on from a save exported on another computer"
+msgstr "Reprends à partir d'une sauvegarde exportée sur un autre ordinateur"
+
+#: scripts/garage.gd:3786
+msgid "Export your save"
+msgstr "Exporter ta sauvegarde"
+
+#: scripts/garage.gd:3787
+msgid "Desktop Buddy save %s.zip"
+msgstr "Sauvegarde Desktop Buddy %s.zip"
+
+#: scripts/garage.gd:3790
+msgid "Saved a copy as %s"
+msgstr "Copie enregistrée sous %s"
+
+#: scripts/garage.gd:3790
+msgid "Couldn't save to %s, sorry."
+msgstr "Impossible d'enregistrer dans %s, désolé."
+
+#: scripts/garage.gd:3795
+msgid "Import a save"
+msgstr "Importer une sauvegarde"
+
+#: scripts/garage.gd:3806
+msgid "%s isn't a Desktop Buddy save."
+msgstr "%s n'est pas une sauvegarde de Desktop Buddy."
+
+#: scripts/garage.gd:3809
+msgid "Import this save?"
+msgstr "Importer cette sauvegarde ?"
+
+#: scripts/garage.gd:3813
+msgid " · last typed %s"
+msgstr " · dernière frappe le %s"
+
+#: scripts/garage.gd:3814
+msgid ""
+"\n"
+"%s go in your Pictures folder."
+msgstr ""
+"\n"
+"%s vont dans ton dossier Images."
+
+#: scripts/garage.gd:3814
+msgid "1 photo"
+msgstr "1 photo"
+
+#: scripts/garage.gd:3814
+msgid "%d photos"
+msgstr "%d photos"
+
+#: scripts/garage.gd:3817
+msgid "Import and restart"
+msgstr "Importer et redémarrer"
+
+#: scripts/garage.gd:3843
+msgid "Checking…"
+msgstr "Vérification…"
+
+#: scripts/garage.gd:3845
+msgid "Version %s is out! You have %s."
+msgstr "La version %s est sortie ! Tu as la %s."
+
+#: scripts/garage.gd:3849
+msgid "You have version %s, the latest."
+msgstr "Tu as la version %s, la plus récente."
+
+#: scripts/garage.gd:3851
+msgid "You have version %s."
+msgstr "Tu as la version %s."
+
+#: scripts/garage.gd:3860
+msgid "Pause the trip (typing doesn't move you)"
+msgstr "Mettre le voyage en pause (taper ne te fait pas avancer)"
+
+#: scripts/garage.gd:3862 scripts/photo.gd:55
+msgid "On the road"
+msgstr "Sur la route"
+
+#: scripts/garage.gd:3863
+msgid "Roadside adventures: wildlife, views and treats that give you a few free feet or a burst of speed"
+msgstr "Aventures en chemin : animaux, panoramas et gourmandises qui te donnent quelques pieds gratuits ou un coup d'accélérateur"
+
+#: scripts/garage.gd:3864
+msgid "Typing challenges now and then (win one and your next keys count double)"
+msgstr "Des défis de frappe de temps en temps (gagne-en un et tes prochaines touches comptent double)"
+
+#: scripts/garage.gd:3865
+msgid "Traffic, hitchhikers and farm stands along the road"
+msgstr "Circulation, auto-stoppeurs et stands de ferme le long de la route"
+
+#: scripts/garage.gd:3866
+msgid "Weather on the road (rain, snow in winter, desert heat)"
+msgstr "La météo sur la route (pluie, neige en hiver, chaleur du désert)"
+
+#: scripts/garage.gd:3867
+msgid "Mishaps now and then (a flat tire, an empty tank) that your typing fixes, with a bonus"
+msgstr "Des pépins de temps en temps (un pneu crevé, un réservoir vide) que ta frappe répare, avec un bonus"
+
+#: scripts/garage.gd:3869
+msgid "Little things along the way"
+msgstr "Petites choses en chemin"
+
+#: scripts/garage.gd:3870
+msgid "Clouds to spot, rainbows and banner planes in the sky"
+msgstr "Des nuages à repérer, des arcs-en-ciel et des avions à banderole dans le ciel"
+
+#: scripts/garage.gd:3871
+msgid "Kites on breezy days, and stray kites to catch"
+msgstr "Des cerfs-volants les jours de brise, et des cerfs-volants perdus à attraper"
+
+#: scripts/garage.gd:3872
+msgid "Shells to pick up along the coasts"
+msgstr "Des coquillages à ramasser sur les côtes"
+
+#: scripts/garage.gd:3873
+msgid "Fireflies to catch on summer nights"
+msgstr "Des lucioles à attraper les nuits d'été"
+
+#: scripts/garage.gd:3874
+msgid "Yard sales and car washes by day, drive-in movies at night (and road dirt)"
+msgstr "Vide-greniers et stations de lavage le jour, drive-in la nuit (et poussière de la route)"
+
+#: scripts/garage.gd:3875
+msgid "Road games: I Spy, and a quiz at state lines"
+msgstr "Jeux de route : Je vois, et un quiz aux frontières des États"
+
+#: scripts/garage.gd:3877
+msgid "Cards, signs and maps"
+msgstr "Fiches, panneaux et cartes"
+
+#: scripts/garage.gd:3878
+msgid "Show a card by the buddy at each stop (postcard, unlocks, the road ahead)"
+msgstr "Afficher une fiche près du copain à chaque étape (carte postale, déblocages, la route à venir)"
+
+#: scripts/garage.gd:3879
+msgid "Show a town's sign as you pass through it"
+msgstr "Afficher le panneau d'une ville quand tu la traverses"
+
+#: scripts/garage.gd:3880
+msgid "Terrain map: the land from above, with its forests, deserts, mountains and water"
+msgstr "Carte du relief : le terrain vu d'en haut, avec ses forêts, déserts, montagnes et eaux"
+
+#: scripts/garage.gd:3883
+msgid "Chat now and then, and point things out (it still talks about stops and rewards)"
+msgstr "Bavarder de temps en temps et montrer des choses (il parle toujours des étapes et des récompenses)"
+
+#: scripts/garage.gd:3884
+msgid "Play with the mouse pointer: follow it with their eyes, boop it when it rests by their head, and let your companion pounce on it"
+msgstr "Jouer avec le pointeur de la souris : il le suit des yeux, lui fait boop quand il s'arrête près de sa tête, et ton compagnon lui saute dessus"
+
+#: scripts/garage.gd:3885
+msgid "Open the Garage when Desktop Buddy starts"
+msgstr "Ouvrir le Garage au démarrage de Desktop Buddy"
+
+#: scripts/garage.gd:3886
+msgid "Hide and go quiet while a game, film or slideshow is full screen (keys still count)"
+msgstr "Se cacher et se taire quand un jeu, un film ou un diaporama est en plein écran (les touches comptent toujours)"
+
+#: scripts/garage.gd:3944
+msgid "Now %s keys a day."
+msgstr "Maintenant %s touches par jour."
+
+#: scripts/garage.gd:4320
+msgid "%s ft travelled"
+msgstr "%s pieds parcourus"
+
+#: scripts/garage.gd:4323 scripts/trip_map.gd:432
+msgid "Mile %s"
+msgstr "Mile %s"
+
+#: scripts/garage.gd:4325
+msgid "of %s · %s"
+msgstr "sur %s · %s"
+
+#: scripts/garage.gd:4326
+msgid "Mile %s of %s on %s"
+msgstr "Mile %s sur %s sur %s"
+
+#: scripts/garage.gd:4328
+msgid "%s ft to go"
+msgstr "Encore %s pieds"
+
+#: scripts/garage.gd:4329
+msgid "Next stop: %s, %s ft to go"
+msgstr "Prochaine étape : %s, encore %s pieds"
+
+#: scripts/garage.gd:4336
+msgid "Daily goal met!"
+msgstr "Objectif du jour atteint !"
+
+#: scripts/garage.gd:4336
+msgid "Daily goal: %d%%"
+msgstr "Objectif du jour : %d%%"
+
+#: scripts/garage.gd:4341
+msgid "Double distance: %s keys left"
+msgstr "Distance doublée : encore %s touches"
+
+#: scripts/garage.gd:4346
+msgid "Every key you type, anywhere, moves you %s ft along %s (%s). Unlock faster rides to go farther per key."
+msgstr "Chaque touche que tu tapes, n'importe où, te fait avancer de %s pieds sur %s (%s). Débloque des véhicules plus rapides pour aller plus loin à chaque touche."
+
+#: scripts/garage.gd:4350
+msgid "The trip is paused (right-click the buddy to set off again)."
+msgstr "Le voyage est en pause (clic droit sur le copain pour repartir)."
+
+#: scripts/garage.gd:4352
+msgid "Key counter isn't connected, so typing won't move you along. See README.md."
+msgstr "Le compteur de touches n'est pas connecté, donc taper ne te fera pas avancer. Voir README.md."
+
+#: scripts/garage.gd:4368
+msgid "Not on this drive"
+msgstr "Pas sur ce trajet"
+
+#: scripts/garage.gd:4371
+msgid "Start"
+msgstr "Départ"
+
+#: scripts/garage.gd:4371
+msgid "Visited"
+msgstr "Visitée"
+
+#: scripts/garage.gd:4374
+msgid "%s mi to go"
+msgstr "Encore %s mi"
+
+#: scripts/garage.gd:4399
+msgid "Installed"
+msgstr "Installé"
+
+#: scripts/garage.gd:4408
+msgid "Today: %s / %s keys%s"
+msgstr "Aujourd'hui : %s / %s touches%s"
+
+#: scripts/garage.gd:4408 scripts/garage.gd:4422
+msgid " · Done!"
+msgstr " · Fait !"
+
+#: scripts/garage.gd:4414
+msgid "Goal streak: %s. "
+msgstr "Série d'objectifs : %s. "
+
+#: scripts/garage.gd:4415
+msgid "Tomorrow's goal is worth +%s ft."
+msgstr "L'objectif de demain vaut +%s pieds."
+
+#: scripts/garage.gd:4415
+msgid "Reaching it today is worth +%s ft."
+msgstr "L'atteindre aujourd'hui vaut +%s pieds."
+
+#: scripts/garage.gd:4416
+msgid " Every day in a row adds 10% more, up to double."
+msgstr " Chaque jour d'affilée ajoute 10 pour cent de plus, jusqu'au double."
+
+#: scripts/garage.gd:4427
+msgid "So far: %s. "
+msgstr "Jusqu'ici : %s. "
+
+#: scripts/garage.gd:4429
+msgid "Done this week, for +%s ft. "
+msgstr "Fait cette semaine, pour +%s pieds. "
+
+#: scripts/garage.gd:4431
+msgid "%s left, worth +%s ft. "
+msgstr "Encore %s, vaut +%s pieds. "
+
+#: scripts/garage.gd:4435
+msgid "Your first one this %s earns the %s paint. "
+msgstr "Ton premier défi de la saison (%s) gagne la peinture %s. "
+
+#: scripts/garage.gd:4436
+msgid "A new challenge every Monday. Weekly challenges done: %d."
+msgstr "Un nouveau défi chaque lundi. Défis de la semaine réussis : %d."
+
+#: scripts/garage.gd:4470 scripts/garage.gd:5164
+msgid "%d words a minute"
+msgstr "%d mots par minute"
+
+#: scripts/garage.gd:4548
+msgid "MILE %s"
+msgstr "MILE %s"
+
+#: scripts/garage.gd:4558
+msgid "To: You"
+msgstr "À : Toi"
+
+#: scripts/garage.gd:4558
+msgid "At your desk"
+msgstr "À ton bureau"
+
+#: scripts/garage.gd:4558
+msgid "Wherever you type"
+msgstr "Partout où tu tapes"
+
+#: scripts/garage.gd:4592
+msgid "Drive %d"
+msgstr "Trajet %d"
+
+#: scripts/garage.gd:4598
+msgid "Drive %d, backwards"
+msgstr "Trajet %d, à l'envers"
+
+#: scripts/garage.gd:4599
+msgid "Your own trip%s, %s to %s"
+msgstr "Ton propre voyage%s, de %s à %s"
+
+#: scripts/garage.gd:4626
+msgid "When"
+msgstr "Quand"
+
+#: scripts/garage.gd:4627
+msgid "Miles"
+msgstr "Miles"
+
+#: scripts/garage.gd:4629
+msgid "%s, %s miles"
+msgstr "%s, %s miles"
+
+#: scripts/garage.gd:4632
+msgid "Mostly by"
+msgstr "Surtout en"
+
+#: scripts/garage.gd:4636
+msgid ", up to %d words a minute"
+msgstr ", jusqu'à %d mots par minute"
+
+#: scripts/garage.gd:4637
+msgid "Typed"
+msgstr "Tapé"
+
+#: scripts/garage.gd:4639
+msgid "Met"
+msgstr "Atteint"
+
+#: scripts/garage.gd:4641
+msgid "Ate"
+msgstr "Mangé"
+
+#: scripts/garage.gd:4647
+msgid "New"
+msgstr "Nouveau"
+
+#: scripts/garage.gd:4667 scripts/trip_map.gd:900
+msgid "%s · %s to %s"
+msgstr "%s · de %s à %s"
+
+#: scripts/garage.gd:4707
+msgid "No photos on this drive. (Right-click your buddy to take one next time!)"
+msgstr "Pas de photos sur ce trajet. (Clic droit sur ton copain pour en prendre une la prochaine fois !)"
+
+#: scripts/garage.gd:4713
+msgid "Found:"
+msgstr "Trouvé :"
+
+#: scripts/garage.gd:4720
+msgid "Desktop Buddy road-trip journal"
+msgstr "Journal de voyage de Desktop Buddy"
+
+#: scripts/garage.gd:4772 scripts/garage.gd:4774
+msgid "Greetings from"
+msgstr "Bons baisers de"
+
+#: scripts/garage.gd:4788
+msgid "Not collected yet"
+msgstr "Pas encore obtenue"
+
+#: scripts/garage.gd:4816
+msgid "%s: not enough typing to tell"
+msgstr "%s : pas assez de frappe pour le dire"
+
+#: scripts/garage.gd:4819
+msgid "%s: %d words a minute on average over %s of typing%s"
+msgstr "%s : %d mots par minute en moyenne sur %s de frappe%s"
+
+#: scripts/garage.gd:4820
+msgid "1 minute"
+msgstr "1 minute"
+
+#: scripts/garage.gd:4821
+msgid ", %d in the fastest minute"
+msgstr ", %d pendant la minute la plus rapide"
+
+#: scripts/garage.gd:4823
+msgid "%s: %s keys%s"
+msgstr "%s : %s touches%s"
+
+#: scripts/garage.gd:4823 scripts/garage.gd:4938
+msgid ", goal met"
+msgstr ", objectif atteint"
+
+#: scripts/garage.gd:4854
+msgid "%sk"
+msgstr "%sk"
+
+#: scripts/garage.gd:4855
+msgid "%dk"
+msgstr "%dk"
+
+#: scripts/garage.gd:4911
+msgid "Each square is a day. Type and they fill in green, full green on days you meet your daily goal."
+msgstr "Chaque case est un jour. Tape et elles se remplissent de vert, tout vert les jours où tu atteins ton objectif."
+
+#: scripts/garage.gd:4912
+msgid "%s typed in the last year, %s on goal · longest streak %s · streak now %s (%s+ keys a day)"
+msgstr "%s tapées l'an dernier, %s avec l'objectif atteint · plus longue série %s · série actuelle %s (%s+ touches par jour)"
+
+#: scripts/garage.gd:4916
+msgid "%s days"
+msgstr "%s jours"
+
+#: scripts/garage.gd:4937
+msgid "no typing"
+msgstr "pas de frappe"
+
+#: scripts/garage.gd:4948
+msgid "Mon"
+msgstr "lun"
+
+#: scripts/garage.gd:4948
+msgid "Wed"
+msgstr "mer"
+
+#: scripts/garage.gd:4948
+msgid "Fri"
+msgstr "ven"
+
+#: scripts/garage.gd:4971
+msgid "Less"
+msgstr "Moins"
+
+#: scripts/garage.gd:4976
+msgid "Goal met"
+msgstr "Objectif atteint"
+
+#: scripts/garage.gd:4979
+msgid "Your streak"
+msgstr "Ta série"
+
+#: scripts/garage.gd:5020
+msgid "My road-trip collection"
+msgstr "Ma collection de voyage"
+
+#: scripts/garage.gd:5022
+msgid "Desktop Buddy · %s · %d of %d trips · %s · %s"
+msgstr "Desktop Buddy · %s · %d voyages sur %d · %s · %s"
+
+#: scripts/garage.gd:5031
+msgid "Postcards  %d of %d"
+msgstr "Cartes postales  %d sur %d"
+
+#: scripts/garage.gd:5054
+msgid "Souvenirs  %d of %d"
+msgstr "Souvenirs  %d sur %d"
+
+#: scripts/garage.gd:5065
+msgid "Awards: %d of %d · Road signs: %d of %d"
+msgstr "Récompenses : %d sur %d · Panneaux routiers : %d sur %d"
+
+#: scripts/garage.gd:5105 scripts/journal.gd:93
+msgid "My road-trip journal"
+msgstr "Mon journal de voyage"
+
+#: scripts/garage.gd:5106
+msgid "Desktop Buddy · %s"
+msgstr "Desktop Buddy · %s"
+
+#: scripts/garage.gd:5111
+msgid "Nothing yet: type to get going!"
+msgstr "Rien pour l'instant : tape pour te mettre en route !"
+
+#: scripts/garage.gd:5128
+msgid "JFMAMJJASOND"
+msgstr "JFMAMJJASOND"
+
+#: scripts/garage.gd:5129 scripts/journal.gd:7
+msgid "January"
+msgstr "janvier"
+
+#: scripts/garage.gd:5129 scripts/journal.gd:7
+msgid "February"
+msgstr "février"
+
+#: scripts/garage.gd:5129 scripts/journal.gd:7
+msgid "March"
+msgstr "mars"
+
+#: scripts/garage.gd:5129 scripts/journal.gd:7
+msgid "April"
+msgstr "avril"
+
+#: scripts/garage.gd:5129 scripts/journal.gd:7
+msgid "June"
+msgstr "juin"
+
+#: scripts/garage.gd:5129 scripts/journal.gd:7
+msgid "July"
+msgstr "juillet"
+
+#: scripts/garage.gd:5129 scripts/journal.gd:7
+msgid "August"
+msgstr "août"
+
+#: scripts/garage.gd:5129 scripts/journal.gd:7
+msgid "September"
+msgstr "septembre"
+
+#: scripts/garage.gd:5130 scripts/journal.gd:8
+msgid "October"
+msgstr "octobre"
+
+#: scripts/garage.gd:5130 scripts/journal.gd:8
+msgid "November"
+msgstr "novembre"
+
+#: scripts/garage.gd:5130 scripts/journal.gd:8
+msgid "December"
+msgstr "décembre"
+
+#: scripts/garage.gd:5156
+msgid "My %d road trip"
+msgstr "Mon road trip %d"
+
+#: scripts/garage.gd:5157
+msgid "Desktop Buddy · year in review"
+msgstr "Desktop Buddy · bilan de l'année"
+
+#: scripts/garage.gd:5160
+msgid "%s keys, %s"
+msgstr "%s touches, %s"
+
+#: scripts/garage.gd:5165
+msgid "Miles on the road"
+msgstr "Miles sur la route"
+
+#: scripts/garage.gd:5166
+msgid "Towns passed"
+msgstr "Villes traversées"
+
+#: scripts/garage.gd:5167
+msgid "Trips finished"
+msgstr "Voyages terminés"
+
+#: scripts/garage.gd:5167
+msgid ", %d new"
+msgstr ", %d nouveaux"
+
+#: scripts/garage.gd:5169
+msgid "Souvenirs · photos"
+msgstr "Souvenirs · photos"
+
+#: scripts/garage.gd:5170
+msgid "Longest streak"
+msgstr "Plus longue série"
+
+#: scripts/garage.gd:5172
+msgid "Favourite ride"
+msgstr "Véhicule préféré"
+
+#: scripts/garage.gd:5199
+msgid "Busiest month: %s"
+msgstr "Mois le plus chargé : %s"
+
+#: scripts/garage.gd:5200
+msgid "Nothing typed yet this year. Off we go!"
+msgstr "Rien de tapé cette année pour l'instant. En route !"
+
+#: scripts/garage.gd:5205
+msgid "First time on: "
+msgstr "Première fois sur : "
+
+#: scripts/garage.gd:5213
+msgid "%s, %s mi"
+msgstr "%s, %s mi"
+
+#: scripts/garage.gd:5274
+msgid "Greetings from the road!"
+msgstr "Bons baisers de la route !"
+
+#: scripts/garage.gd:5277
+msgid "Pictured: %s · my %d with Desktop Buddy"
+msgstr "Sur la photo : %s · mon %d avec Desktop Buddy"
+
+#: scripts/garage.gd:5290
+msgid "road trip"
+msgstr "road trip"
+
+#: scripts/garage.gd:5295
+msgid " finished"
+msgstr " terminés"
+
+#: scripts/garage.gd:5296
+msgid " picked up"
+msgstr " ramassés"
+
+#: scripts/garage.gd:5297
+msgid "favourite ride"
+msgstr "véhicule préféré"
+
+#: scripts/garage.gd:5376
+msgid "You're on it"
+msgstr "Tu es dessus"
+
+#: scripts/garage.gd:5376
+msgid "Up next"
+msgstr "Le suivant"
+
+#: scripts/garage.gd:5390
+msgid "%s to %s · %s mi"
+msgstr "De %s à %s · %s mi"
+
+#: scripts/garage.gd:5403
+msgid "not driven yet"
+msgstr "pas encore fait"
+
+#: scripts/garage.gd:5403
+msgid "driven once"
+msgstr "fait une fois"
+
+#: scripts/garage.gd:5403
+msgid "driven %d times"
+msgstr "fait %d fois"
+
+#: scripts/garage.gd:5404
+msgid "%d of %d rewards · %s"
+msgstr "%d récompenses sur %d · %s"
+
+#: scripts/garage.gd:5461
+msgid "My road trips"
+msgstr "Mes road trips"
+
+#: scripts/garage.gd:5463
+msgid "%s · %d of %d trips · %s · %s · %s · %s"
+msgstr "%s · %d voyages sur %d · %s · %s · %s · %s"
+
+#: scripts/garage.gd:5474
+msgid "travel %s %s"
+msgstr "voyage %s %s"
+
+#: scripts/garage.gd:5509 scripts/garage_room.gd:1588
+msgid "Driven"
+msgstr "Parcouru"
+
+#: scripts/garage.gd:5511 scripts/garage_room.gd:1590
+msgid "Still to drive"
+msgstr "Reste à parcourir"
+
+#: scripts/garage.gd:5513
+msgid "Postcard"
+msgstr "Carte postale"
+
+#: scripts/garage.gd:5516
+msgid "You are here"
+msgstr "Tu es ici"
+
+#: scripts/garage.gd:5672
+msgid "Still to try: served at the diner in %s (%s)."
+msgstr "À goûter : servi au diner de %s (%s)."
+
+#: scripts/garage.gd:5674
+msgid ""
+"%s\n"
+"%s\n"
+"First had in %s on %s%s."
+msgstr ""
+"%s\n"
+"%s\n"
+"Goûté pour la première fois à %s le %s%s."
+
+#: scripts/garage.gd:5675
+msgid ", %d times since"
+msgstr ", %d fois depuis"
+
+#: scripts/garage.gd:5693
+msgid "~ DINER MENU ~"
+msgstr "~ MENU DU DINER ~"
+
+#: scripts/garage.gd:5694
+msgid "%d of %d tried"
+msgstr "%d sur %d goûtés"
+
+#: scripts/garage_room.gd:124
+msgid "*tightens a few bolts in the toolbox*"
+msgstr "*resserre quelques boulons dans la boîte à outils*"
+
+#: scripts/garage_room.gd:125
+msgid "*dusts the souvenirs*"
+msgstr "*dépoussière les souvenirs*"
+
+#: scripts/garage_room.gd:126
+msgid "*traces a sunny-day drive on the map*"
+msgstr "*trace un trajet ensoleillé sur la carte*"
+
+#: scripts/garage_room.gd:127
+msgid "*tunes the radio to the weather*"
+msgstr "*règle la radio sur la météo*"
+
+#: scripts/garage_room.gd:128
+msgid "*makes a list of places to go*"
+msgstr "*fait une liste d'endroits où aller*"
+
+#: scripts/garage_room.gd:338
+msgid "*counts the seconds after the lightning*"
+msgstr "*compte les secondes après l'éclair*"
+
+#: scripts/garage_room.gd:338
+msgid "*watches the snow come down*"
+msgstr "*regarde tomber la neige*"
+
+#: scripts/garage_room.gd:339
+msgid "*watches the rain run down the glass*"
+msgstr "*regarde la pluie couler sur la vitre*"
+
+#: scripts/garage_room.gd:343
+msgid "*mops up the drips from the roof*"
+msgstr "*éponge les gouttes du toit*"
+
+#: scripts/garage_room.gd:344
+msgid "*gives the %s a good wash*"
+msgstr "*lave bien le %s*"
+
+#: scripts/garage_room.gd:634
+msgid "Calendar: your %d in review is ready! Click to look back on your year"
+msgstr "Calendrier : ton bilan %d est prêt ! Clique pour revoir ton année"
+
+#: scripts/garage_room.gd:635
+msgid "Calendar: your typing stats, daily goal, journal and year in review"
+msgstr "Calendrier : tes statistiques de frappe, ton objectif du jour, ton journal et ton bilan de l'année"
+
+#: scripts/garage_room.gd:636
+msgid "Trophy board: the awards you've earned and the ones to go for"
+msgstr "Tableau des trophées : les récompenses gagnées et celles à décrocher"
+
+#: scripts/garage_room.gd:637
+msgid "Mirror: change how your buddy looks"
+msgstr "Miroir : change l'apparence de ton copain"
+
+#: scripts/garage_room.gd:638
+msgid "Coat hooks: hats, outfits and extras to wear"
+msgstr "Portemanteau : chapeaux, tenues et accessoires à porter"
+
+#: scripts/garage_room.gd:639
+msgid "Photos you've taken on the road"
+msgstr "Les photos que tu as prises sur la route"
+
+#: scripts/garage_room.gd:640
+msgid "Toolbox: settings (sound, text size, colours, your save)"
+msgstr "Boîte à outils : réglages (son, taille du texte, couleurs, ta sauvegarde)"
+
+#: scripts/garage_room.gd:641
+msgid "Trip planner: pick your next trip, where to start and end, or drive it backwards"
+msgstr "Planificateur : choisis ton prochain voyage, où partir et arriver, ou fais-le à l'envers"
+
+#: scripts/garage_room.gd:642
+msgid "Paint cans: paint colours, decals and engine upgrades"
+msgstr "Pots de peinture : couleurs, autocollants et améliorations de moteur"
+
+#: scripts/garage_room.gd:643
+msgid "A picture frame: put a postcard or a photo in it with Decorate"
+msgstr "Un cadre photo : mets-y une carte postale ou une photo avec Décorer"
+
+#: scripts/garage_room.gd:644
+msgid "Radio: tunes for the road while you're in the Garage"
+msgstr "Radio : de la musique pour la route quand tu es dans le Garage"
+
+#: scripts/garage_room.gd:653
+msgid "Mailbox: %s from %s! Click to read it."
+msgstr "Boîte aux lettres : %s de %s ! Clique pour la lire."
+
+#: scripts/garage_room.gd:653
+msgid "a letter"
+msgstr "une lettre"
+
+#: scripts/garage_room.gd:653
+msgid "%d letters"
+msgstr "%d lettres"
+
+#: scripts/garage_room.gd:656
+msgid "Mailbox: your buddy writes you a letter when you've been away a while (%d hours or more)"
+msgstr "Boîte aux lettres : ton copain t'écrit une lettre quand tu as été absent un moment (%d heures ou plus)"
+
+#: scripts/garage_room.gd:657
+msgid "Mailbox: the letters from %s (%d). Click to read them again."
+msgstr "Boîte aux lettres : les lettres de %s (%d). Clique pour les relire."
+
+#: scripts/garage_room.gd:686
+msgid ""
+"A %s pennant from its gift shop.\n"
+msgstr ""
+"Un fanion %s de sa boutique de souvenirs.\n"
+
+#: scripts/garage_room.gd:687
+msgid "Click for the Gift shop (Road Cash: $%d)."
+msgstr "Clique pour la boutique de souvenirs (Dollars de Route : %d $)."
+
+#: scripts/garage_room.gd:727 scripts/garage_room.gd:812
+msgid "Shelves: your souvenirs. Click for your whole Collection (postcards, road signs, photos)"
+msgstr "Étagères : tes souvenirs. Clique pour toute ta Collection (cartes postales, panneaux routiers, photos)"
+
+#: scripts/garage_room.gd:743
+msgid ""
+"%s.\n"
+"Click to do up the garage."
+msgstr ""
+"%s.\n"
+"Clique pour retaper le garage."
+
+#: scripts/garage_room.gd:746
+msgid ""
+"\n"
+"Next to earn: %s (%s)."
+msgstr ""
+"\n"
+"Prochain à gagner : %s (%s)."
+
+#: scripts/garage_room.gd:851
+msgid "Arranging: click a souvenir, then the spot to put it"
+msgstr "Rangement : clique sur un souvenir, puis sur l'endroit où le mettre"
+
+#: scripts/garage_room.gd:852
+msgid "Now click where it goes (it swaps with anything there)"
+msgstr "Clique maintenant où il va (il s'échange avec ce qui s'y trouve)"
+
+#: scripts/garage_room.gd:867
+msgid "Arrows move · Enter picks"
+msgstr "Flèches pour bouger · Entrée pour choisir"
+
+#: scripts/garage_room.gd:1036
+msgid "%s: %s to %s, %s miles"
+msgstr "%s : de %s à %s, %s miles"
+
+#: scripts/garage_room.gd:1040
+msgid ""
+"\n"
+"Driven %s"
+msgstr ""
+"\n"
+"Fait %s"
+
+#: scripts/garage_room.gd:1040 scripts/garage_room.gd:1660
+msgid "%d times"
+msgstr "%d fois"
+
+#: scripts/garage_room.gd:1042
+msgid ""
+"\n"
+"You're on it now. Click for the trip map."
+msgstr ""
+"\n"
+"Tu es dessus. Clique pour la carte du voyage."
+
+#: scripts/garage_room.gd:1044
+msgid ""
+"\n"
+"Your next trip."
+msgstr ""
+"\n"
+"Ton prochain voyage."
+
+#: scripts/garage_room.gd:1045
+msgid ""
+"\n"
+"Click to make it your next trip."
+msgstr ""
+"\n"
+"Clique pour en faire ton prochain voyage."
+
+#: scripts/garage_room.gd:1048
+msgid ""
+"Calendar: your stats, daily goal, journal and year in review.\n"
+"This week's %s: %s (%s%s)\n"
+"Click for your stats."
+msgstr ""
+"Calendrier : tes statistiques, ton objectif du jour, ton journal et ton bilan de l'année.\n"
+"%s de la semaine : %s (%s%s)\n"
+"Clique pour tes statistiques."
+
+#: scripts/garage_room.gd:1049
+msgid ", done!"
+msgstr ", fait !"
+
+#: scripts/garage_room.gd:1052
+msgid ""
+"Trophy board: a ribbon for each trip you've finished (%d of %d) and your awards (%d of %d).\n"
+msgstr ""
+"Tableau des trophées : un ruban pour chaque voyage terminé (%d sur %d) et tes récompenses (%d sur %d).\n"
+
+#: scripts/garage_room.gd:1054
+msgid "Click for the awards."
+msgstr "Clique pour les récompenses."
+
+#: scripts/garage_room.gd:1056
+msgid ""
+"Every trip: driven roads solid, the rest dotted, your next trip in gold.\n"
+"Click a road to drive it next, or here for the trip map."
+msgstr ""
+"Tous les voyages : routes faites en trait plein, les autres en pointillés, ton prochain voyage en doré.\n"
+"Clique sur une route pour la faire ensuite, ou ici pour la carte du voyage."
+
+#: scripts/garage_room.gd:1059
+msgid ""
+"Postcard from %s, %s\n"
+"Click to see it."
+msgstr ""
+"Carte postale de %s, %s\n"
+"Clique pour la voir."
+
+#: scripts/garage_room.gd:1064
+msgid ""
+"%s, from %s\n"
+"Click for a closer look."
+msgstr ""
+"%s, de %s\n"
+"Clique pour le voir de près."
+
+#: scripts/garage_room.gd:1066
+msgid ""
+"A souvenir still to find, on %s\n"
+"Click for your Collection."
+msgstr ""
+"Un souvenir encore à trouver, sur %s\n"
+"Clique pour ta Collection."
+
+#: scripts/garage_room.gd:1068
+msgid "a souvenir still to find"
+msgstr "un souvenir encore à trouver"
+
+#: scripts/garage_room.gd:1070
+msgid "Put it here"
+msgstr "Le mettre ici"
+
+#: scripts/garage_room.gd:1070
+msgid ", swapping with %s"
+msgstr ", en l'échangeant avec %s"
+
+#: scripts/garage_room.gd:1071
+msgid "Click to pick up %s and move it"
+msgstr "Clique pour prendre %s et le déplacer"
+
+#: scripts/garage_room.gd:1071
+msgid "An empty spot"
+msgstr "Une place vide"
+
+#: scripts/garage_room.gd:1075
+msgid ""
+"The radio's off.\n"
+"Click to turn it on: it plays the station for where you are."
+msgstr ""
+"La radio est éteinte.\n"
+"Clique pour l'allumer : elle joue la station de l'endroit où tu es."
+
+#: scripts/garage_room.gd:1076
+msgid " (your local station)"
+msgstr " (ta station locale)"
+
+#: scripts/garage_room.gd:1078
+msgid ""
+"\n"
+"Tuning in..."
+msgstr ""
+"\n"
+"Recherche de la station..."
+
+#: scripts/garage_room.gd:1080
+msgid ""
+"\n"
+"Click for "
+msgstr ""
+"\n"
+"Clique pour "
+
+#: scripts/garage_room.gd:1084
+msgid ""
+"Your framed postcard from %s.\n"
+"Click to see it; change it with Decorate."
+msgstr ""
+"Ta carte postale de %s encadrée.\n"
+"Clique pour la voir ; change-la avec Décorer."
+
+#: scripts/garage_room.gd:1086
+msgid ""
+"Your framed photo.\n"
+"Click for your photos; change it with Decorate."
+msgstr ""
+"Ta photo encadrée.\n"
+"Clique pour tes photos ; change-la avec Décorer."
+
+#: scripts/garage_room.gd:1087
+msgid ""
+"An empty picture frame.\n"
+"Click to choose a postcard or photo to put in it."
+msgstr ""
+"Un cadre photo vide.\n"
+"Clique pour choisir une carte postale ou une photo à y mettre."
+
+#: scripts/garage_room.gd:1091
+msgid ""
+"Your parking spot, empty while you're on foot.\n"
+"Click to pick a ride."
+msgstr ""
+"Ta place de parking, vide quand tu es à pied.\n"
+"Clique pour choisir un véhicule."
+
+#: scripts/garage_room.gd:1092
+msgid ""
+"%s · %s ft per key\n"
+"Click to pick a different ride."
+msgstr ""
+"%s · %s pieds par touche\n"
+"Clique pour choisir un autre véhicule."
+
+#: scripts/garage_room.gd:1096
+msgid ""
+"An empty spot, for a ride still to unlock.\n"
+"%s"
+msgstr ""
+"Une place vide, pour un véhicule encore à débloquer.\n"
+"%s"
+
+#: scripts/garage_room.gd:1097
+msgid "%s · %s ft per key"
+msgstr "%s · %s pieds par touche"
+
+#: scripts/garage_room.gd:1099
+msgid ""
+"\n"
+"You're riding it."
+msgstr ""
+"\n"
+"Tu le conduis."
+
+#: scripts/garage_room.gd:1100
+msgid ""
+"\n"
+"Click to ride it."
+msgstr ""
+"\n"
+"Clique pour le conduire."
+
+#: scripts/garage_room.gd:1102
+msgid "Close (Esc)"
+msgstr "Fermer (Échap)"
+
+#: scripts/garage_room.gd:1104
+msgid "Page %d of %d"
+msgstr "Page %d sur %d"
+
+#: scripts/garage_room.gd:1106
+msgid "Every vehicle with how to unlock it, and paint, decals and engines"
+msgstr "Tous les véhicules et comment les débloquer, et peinture, autocollants et moteurs"
+
+#: scripts/garage_room.gd:1517
+msgid "Where to next?"
+msgstr "On va où ensuite ?"
+
+#: scripts/garage_room.gd:1520
+msgid "Next: "
+msgstr "Ensuite : "
+
+#: scripts/garage_room.gd:1536 scripts/garage_room.gd:1541
+msgid "room "
+msgstr "pièce "
+
+#: scripts/garage_room.gd:1584
+msgid "This trip"
+msgstr "Ce voyage"
+
+#: scripts/garage_room.gd:1608
+msgid "NEXT TRIP SET"
+msgstr "PROCHAIN VOYAGE CHOISI"
+
+#: scripts/garage_room.gd:1640 scripts/stop_card.gd:109
+msgid "%s miles"
+msgstr "%s miles"
+
+#: scripts/garage_room.gd:1649
+msgid "%d of %d rewards"
+msgstr "%d récompenses sur %d"
+
+#: scripts/garage_room.gd:1658
+msgid "Click to drive it next"
+msgstr "Clique pour le faire ensuite"
+
+#: scripts/garage_room.gd:1660
+msgid "Driven %s · %s"
+msgstr "Fait %s · %s"
+
+#: scripts/garage_room.gd:1757
+msgid "Look"
+msgstr "Style"
+
+#: scripts/garage_room.gd:1758
+msgid "Mail"
+msgstr "Courrier"
+
+#: scripts/garage_room.gd:1761
+msgid "Plan"
+msgstr "Plan"
+
+#: scripts/garage_room.gd:1762
+msgid "Paint"
+msgstr "Peinture"
+
+#: scripts/garage_room.gd:1763
+msgid "Radio"
+msgstr "Radio"
+
+#: scripts/garage_room.gd:1893
+msgid "%d IN REVIEW"
+msgstr "BILAN %d"
+
+#: scripts/garage_room.gd:2026
+msgid "half full"
+msgstr "à moitié pleine"
+
+#: scripts/garage_room.gd:2026
+msgid "nearly empty"
+msgstr "presque vide"
+
+#: scripts/garage_room.gd:2028
+msgid ""
+"The food bowl: %s.\n"
+"Click to fill it up%s."
+msgstr ""
+"La gamelle : %s.\n"
+"Clique pour la remplir%s."
+
+#: scripts/garage_room.gd:2029
+msgid ", and %s comes over to eat"
+msgstr ", et %s vient manger"
+
+#: scripts/garage_room.gd:2159
+msgid "Yum!"
+msgstr "Miam !"
+
+#: scripts/garage_room.gd:2270
+msgid "ON FOOT"
+msgstr "À PIED"
+
+#: scripts/garage_room.gd:2270
+msgid "Click to pick a ride"
+msgstr "Clique pour choisir un véhicule"
+
+#: scripts/garage_room.gd:2295
+msgid "%s ft per key"
+msgstr "%s pieds par touche"
+
+#: scripts/garage_room.gd:2342
+msgid "Pick a ride"
+msgstr "Choisis un véhicule"
+
+#: scripts/garage_room.gd:2344
+msgid "%d of %d unlocked"
+msgstr "%d sur %d débloqués"
+
+#: scripts/garage_room.gd:2393
+msgid "Finish trips and weekly challenges to unlock more rides · Esc closes"
+msgstr "Termine des voyages et des défis de la semaine pour débloquer d'autres véhicules · Échap pour fermer"
+
+#: scripts/garage_room.gd:2411
+msgid "Paint, decals and engines  ›"
+msgstr "Peinture, autocollants et moteurs  ›"
+
+#: scripts/journal.gd:9
+msgid "Sunday"
+msgstr "dimanche"
+
+#: scripts/journal.gd:9
+msgid "Monday"
+msgstr "lundi"
+
+#: scripts/journal.gd:9
+msgid "Tuesday"
+msgstr "mardi"
+
+#: scripts/journal.gd:9
+msgid "Wednesday"
+msgstr "mercredi"
+
+#: scripts/journal.gd:9
+msgid "Thursday"
+msgstr "jeudi"
+
+#: scripts/journal.gd:9
+msgid "Friday"
+msgstr "vendredi"
+
+#: scripts/journal.gd:9
+msgid "Saturday"
+msgstr "samedi"
+
+#: scripts/journal.gd:13
+msgid "Rain on the windscreen for a while."
+msgstr "De la pluie sur le pare-brise pendant un moment."
+
+#: scripts/journal.gd:14
+msgid "A thunderstorm rolled over, lightning and all."
+msgstr "Un orage est passé, éclairs compris."
+
+#: scripts/journal.gd:15
+msgid "Snow on the road."
+msgstr "De la neige sur la route."
+
+#: scripts/journal.gd:16
+msgid "Hot enough for the road to shimmer."
+msgstr "Assez chaud pour que la route ondule."
+
+#: scripts/journal.gd:38
+msgid " on foot"
+msgstr " à pied"
+
+#: scripts/journal.gd:38
+msgid " by "
+msgstr " en "
+
+#: scripts/journal.gd:40
+msgid "A quiet day, parked%s."
+msgstr "Une journée tranquille, garés%s."
+
+#: scripts/journal.gd:40
+msgid " in %s"
+msgstr " à %s"
+
+#: scripts/journal.gd:42
+msgid "%s miles%s."
+msgstr "%s miles%s."
+
+#: scripts/journal.gd:44
+msgid "%s miles%s around %s."
+msgstr "%s miles%s autour de %s."
+
+#: scripts/journal.gd:46
+msgid "%s miles%s, from %s to %s."
+msgstr "%s miles%s, de %s à %s."
+
+#: scripts/journal.gd:55
+msgid "And %d more %s after that."
+msgstr "Et %d %s de plus après."
+
+#: scripts/journal.gd:58
+msgid "Made it to %s, the end of %s! %s"
+msgstr "Arrivés à %s, la fin de %s ! %s"
+
+#: scripts/journal.gd:60
+msgid "Stopped in %s. %s"
+msgstr "Arrêt à %s. %s"
+
+#: scripts/journal.gd:69
+msgid "Unlocked %s."
+msgstr "Débloqué : %s."
+
+#: scripts/journal.gd:74
+msgid "a %s from %s"
+msgstr "un %s de %s"
+
+#: scripts/journal.gd:76
+msgid "Picked up %s."
+msgstr "Trouvé : %s."
+
+#: scripts/journal.gd:85
+msgid "%s keys typed."
+msgstr "%s touches tapées."
+
+#: scripts/journal.gd:116
+msgid "the %s paint"
+msgstr "la peinture %s"
+
+#: scripts/journal.gd:118
+msgid "the %s decal"
+msgstr "l'autocollant %s"
+
+#: scripts/lang.gd:19
+msgid "Match my computer"
+msgstr "Comme mon ordinateur"
+
+#: scripts/look.gd:26
+msgid "Short"
+msgstr "Courts"
+
+#: scripts/look.gd:26
+msgid "Buzz cut"
+msgstr "Rasés"
+
+#: scripts/look.gd:26
+msgid "Spiky"
+msgstr "En pétard"
+
+#: scripts/look.gd:26
+msgid "Mohawk"
+msgstr "Iroquoise"
+
+#: scripts/look.gd:26
+msgid "Side part"
+msgstr "Raie sur le côté"
+
+#: scripts/look.gd:27
+msgid "Curly"
+msgstr "Bouclés"
+
+#: scripts/look.gd:27
+msgid "Afro"
+msgstr "Afro"
+
+#: scripts/look.gd:27
+msgid "Bob"
+msgstr "Carré"
+
+#: scripts/look.gd:27
+msgid "Long"
+msgstr "Longs"
+
+#: scripts/look.gd:27
+msgid "Long waves"
+msgstr "Longs ondulés"
+
+#: scripts/look.gd:27
+msgid "Ponytail"
+msgstr "Queue de cheval"
+
+#: scripts/look.gd:28
+msgid "Pigtails"
+msgstr "Couettes"
+
+#: scripts/look.gd:28
+msgid "Side braid"
+msgstr "Tresse sur le côté"
+
+#: scripts/look.gd:28
+msgid "Pixie cut"
+msgstr "Coupe garçonne"
+
+#: scripts/look.gd:28
+msgid "Top knot"
+msgstr "Chignon haut"
+
+#: scripts/look.gd:28
+msgid "Space buns"
+msgstr "Deux chignons"
+
+#: scripts/look.gd:29
+msgid "Bald"
+msgstr "Chauve"
+
+#: scripts/look.gd:30
+msgid "Bright"
+msgstr "Brillants"
+
+#: scripts/look.gd:30 scripts/look.gd:34
+msgid "Round"
+msgstr "Ronds"
+
+#: scripts/look.gd:30
+msgid "Wide"
+msgstr "Grands ouverts"
+
+#: scripts/look.gd:30
+msgid "Happy"
+msgstr "Joyeux"
+
+#: scripts/look.gd:30
+msgid "Sleepy"
+msgstr "Endormis"
+
+#: scripts/look.gd:30
+msgid "Lashes"
+msgstr "Cils"
+
+#: scripts/look.gd:31
+msgid "Thick"
+msgstr "Épais"
+
+#: scripts/look.gd:31
+msgid "Arched"
+msgstr "Arqués"
+
+#: scripts/look.gd:31
+msgid "Serious"
+msgstr "Sérieux"
+
+#: scripts/look.gd:31 scripts/look.gd:33
+msgid "None"
+msgstr "Aucun"
+
+#: scripts/look.gd:32
+msgid "Smile"
+msgstr "Sourire"
+
+#: scripts/look.gd:32
+msgid "Grin"
+msgstr "Grand sourire"
+
+#: scripts/look.gd:32
+msgid "Smirk"
+msgstr "Sourire en coin"
+
+#: scripts/look.gd:32
+msgid "Neutral"
+msgstr "Neutre"
+
+#: scripts/look.gd:32
+msgid "Lips"
+msgstr "Lèvres"
+
+#: scripts/look.gd:33
+msgid "Stubble"
+msgstr "Barbe de trois jours"
+
+#: scripts/look.gd:33
+msgid "Mustache"
+msgstr "Moustache"
+
+#: scripts/look.gd:33
+msgid "Goatee"
+msgstr "Bouc"
+
+#: scripts/look.gd:33
+msgid "Full beard"
+msgstr "Barbe fournie"
+
+#: scripts/look.gd:34
+msgid "Square"
+msgstr "Carrées"
+
+#: scripts/look.gd:34
+msgid "Shades"
+msgstr "Lunettes de soleil"
+
+#: scripts/parts/pointer_part.gd:7
+msgid "Boop!"
+msgstr "Boop !"
+
+#: scripts/parts/pointer_part.gd:7
+msgid "Got your nose!"
+msgstr "J'ai ton nez !"
+
+#: scripts/parts/pointer_part.gd:7
+msgid "Hehe, gotcha!"
+msgstr "Hihi, je t'ai eu !"
+
+#: scripts/parts/pointer_part.gd:7
+msgid "Boop! You're it!"
+msgstr "Boop ! C'est toi le chat !"
+
+#: scripts/parts/pointer_part.gd:7
+msgid "*boop*"
+msgstr "*boop*"
+
+#: scripts/parts/pointer_part.gd:10
+msgid "Whoa!"
+msgstr "Ouah !"
+
+#: scripts/parts/pointer_part.gd:10
+msgid "Eep!"
+msgstr "Ouille !"
+
+#: scripts/parts/pointer_part.gd:10
+msgid "Zoom!"
+msgstr "Zoum !"
+
+#: scripts/parts/pointer_part.gd:10
+msgid "Watch it!"
+msgstr "Attention !"
+
+#: scripts/parts/pointer_part.gd:52
+msgid "boop!"
+msgstr "boop !"
+
+#: scripts/photo.gd:101
+msgid " · with %s"
+msgstr " · avec %s"
+
+#: scripts/radio.gd:130
+msgid "Radio song"
+msgstr "Chanson de radio"
+
+#: scripts/scrapbook.gd:184
+msgid "No photos yet!"
+msgstr "Pas encore de photos !"
+
+#: scripts/scrapbook.gd:184
+msgid "Press Take a photo, or right-click"
+msgstr "Appuie sur Prendre une photo, ou clic droit"
+
+#: scripts/scrapbook.gd:184
+msgid "your buddy on the road, and"
+msgstr "sur ton copain sur la route, et"
+
+#: scripts/scrapbook.gd:184
+msgid "they'll be taped in here."
+msgstr "elles seront collées ici."
+
+#: scripts/scrapbook.gd:197
+msgid "to be continued..."
+msgstr "à suivre..."
+
+#: scripts/scrapbook.gd:236
+msgid " (cont.)"
+msgstr " (suite)"
+
+#: scripts/scrapbook.gd:270
+msgid "+ write a caption"
+msgstr "+ écrire une légende"
+
+#: scripts/scrapbook.gd:281
+msgid "(room for your next photo)"
+msgstr "(place pour ta prochaine photo)"
+
+#: scripts/scrapbook.gd:351
+msgid "Write a caption…"
+msgstr "Écris une légende…"
+
+#: scripts/scrapbook.gd:385
+msgid "Road Trip"
+msgstr "Road Trip"
+
+#: scripts/scrapbook.gd:387
+msgid "Scrapbook"
+msgstr "Album"
+
+#: scripts/scrapbook.gd:425
+msgid "Turn back a page"
+msgstr "Revenir une page en arrière"
+
+#: scripts/scrapbook.gd:427
+msgid "Turn to the next page"
+msgstr "Passer à la page suivante"
+
+#: scripts/scrapbook.gd:430
+msgid "Click to write a caption"
+msgstr "Clique pour écrire une légende"
+
+#: scripts/scrapbook.gd:434
+msgid "Open this photo"
+msgstr "Ouvrir cette photo"
+
+#: scripts/stop_card.gd:41
+msgid "Stop"
+msgstr "Étape"
+
+#: scripts/stop_card.gd:87
+msgid "End of %s!"
+msgstr "Fin de %s !"
+
+#: scripts/stop_card.gd:89
+msgid "Mile %s of %s"
+msgstr "Mile %s sur %s"
+
+#: scripts/stop_card.gd:102
+msgid "A postcard for your album!"
+msgstr "Une carte postale pour ton album !"
+
+#: scripts/stop_card.gd:108
+msgid "Your trip"
+msgstr "Ton voyage"
+
+#: scripts/stop_card.gd:111
+msgid " in %d day%s"
+msgstr " en %d jour%s"
+
+#: scripts/stop_card.gd:112
+msgid "%d of %d postcards"
+msgstr "%d cartes postales sur %d"
+
+#: scripts/stop_card.gd:114
+msgid "%d of %d souvenirs"
+msgstr "%d souvenirs sur %d"
+
+#: scripts/stop_card.gd:137
+msgid "%s, from %s to %s"
+msgstr "%s, de %s à %s"
+
+#: scripts/stop_card.gd:148
+msgid "Next stop: %s, %s miles"
+msgstr "Prochaine étape : %s, %s miles"
+
+#: scripts/stop_card.gd:163
+msgid "Choose another trip"
+msgstr "Choisir un autre voyage"
+
+#: scripts/stop_card.gd:171 scripts/stop_card.gd:195
+msgid "Click to close"
+msgstr "Clique pour fermer"
+
+#: scripts/stop_card.gd:209
+msgid "A souvenir from %s!"
+msgstr "Un souvenir de %s !"
+
+#: scripts/stop_card.gd:232
+msgid "Souvenir: "
+msgstr "Souvenir : "
+
+#: scripts/stop_card.gd:313
+msgid " (a new vehicle!)"
+msgstr " (un nouveau véhicule !)"
+
+#: scripts/trip_map.gd:182
+msgid "Follow me"
+msgstr "Suis-moi"
+
+#: scripts/trip_map.gd:184
+msgid "Keep your buddy in the middle of the map"
+msgstr "Garde ton copain au centre de la carte"
+
+#: scripts/trip_map.gd:195
+msgid "Terrain"
+msgstr "Relief"
+
+#: scripts/trip_map.gd:197
+msgid "Show the land from above: forests, deserts, mountains and water"
+msgstr "Montre le terrain vu d'en haut : forêts, déserts, montagnes et eaux"
+
+#: scripts/trip_map.gd:207
+msgid "Save the map as you see it as a picture in your Pictures folder"
+msgstr "Enregistre la carte telle que tu la vois en image dans ton dossier Images"
+
+#: scripts/trip_map.gd:212
+msgid "Zoom in"
+msgstr "Zoomer"
+
+#: scripts/trip_map.gd:212
+msgid "Zoom out"
+msgstr "Dézoomer"
+
+#: scripts/trip_map.gd:212
+msgid "Reset"
+msgstr "Réinitialiser"
+
+#: scripts/trip_map.gd:212
+msgid "Show the whole trip"
+msgstr "Montrer tout le voyage"
+
+#: scripts/trip_map.gd:427
+msgid "Sight near the road"
+msgstr "Site près de la route"
+
+#: scripts/trip_map.gd:435
+msgid " · visited"
+msgstr " · visitée"
+
+#: scripts/trip_map.gd:437
+msgid " · not on this drive"
+msgstr " · pas sur ce trajet"
+
+#: scripts/trip_map.gd:439
+msgid " · next stop, %s miles to go"
+msgstr " · prochaine étape, encore %s miles"
+
+#: scripts/trip_map.gd:441
+msgid " · %s miles ahead"
+msgstr " · %s miles plus loin"
+
+#: scripts/trip_map.gd:446
+msgid "Unlocked: "
+msgstr "Débloqué : "
+
+#: scripts/trip_map.gd:446
+msgid "Unlocks: "
+msgstr "Débloque : "
+
+#: scripts/trip_map.gd:706 scripts/trip_map.gd:708
+msgid "Scroll or double-click to zoom · drag to move around"
+msgstr "Molette ou double-clic pour zoomer · fais glisser pour te déplacer"
+
+#: scripts/trip_map.gd:893
+msgid " · drive %d"
+msgstr " · trajet %d"
+
+#: scripts/trip_map.gd:1416
+msgid ""
+"Lake\n"
+"Michigan"
+msgstr ""
+"Lac\n"
+"Michigan"
+
+#: scripts/trip_map.gd:1484
+msgid "Fork"
+msgstr "Bifurcation"
+
+#: scripts/trip_map.gd:1503
+msgid ""
+"%s\n"
+"%s ft"
+msgstr ""
+"%s\n"
+"%s pieds"
+
+#: scripts/updates.gd:72
+msgid "Couldn't ask GitHub (%s)."
+msgstr "Impossible d'interroger GitHub (%s)."
+
+#: scripts/updates.gd:80
+msgid "Couldn't reach GitHub. Are you online?"
+msgstr "Impossible de joindre GitHub. Es-tu en ligne ?"
+
+#: scripts/updates.gd:82
+msgid "GitHub didn't say (error %d)."
+msgstr "GitHub n'a pas répondu (erreur %d)."
+
+#: scripts/weekly.gd:21
+msgid "Petal Sprint"
+msgstr "Sprint des pétales"
+
+#: scripts/weekly.gd:22
+msgid "Fair Tickets"
+msgstr "Tickets de foire"
+
+#: scripts/weekly.gd:23
+msgid "Leaf Pile"
+msgstr "Tas de feuilles"
+
+#: scripts/weekly.gd:24
+msgid "Snow Day"
+msgstr "Jour de neige"
+
+#: scripts/weekly.gd:72
+msgid "Type %s keys this week"
+msgstr "Tape %s touches cette semaine"
+
+#: scripts/weekly.gd:74
+msgid "Reach your daily goal on %d days this week"
+msgstr "Atteins ton objectif du jour %d jours cette semaine"
+
+#: scripts/weekly.gd:77
+msgid "Type %d keys or more on %d days this week"
+msgstr "Tape %d touches ou plus %d jours cette semaine"
+
+#: scripts/weekly.gd:81
+msgid "Type %s keys in one day this week (twice your daily goal)"
+msgstr "Tape %s touches en un jour cette semaine (le double de ton objectif du jour)"
+
+#: scripts/weekly.gd:107
+msgid "%d of %d days"
+msgstr "%d jours sur %d"
+
+#: scripts/weekly.gd:109
+msgid "best day %s of %s keys"
+msgstr "meilleure journée %s sur %s touches"
+
+#: scripts/weekly.gd:110
+msgid "%s of %s keys"
+msgstr "%s sur %s touches"
+
+msgid "Save a copy of your trip as a file, to keep or to take to another computer"
+msgstr "Enregistre une copie de ton voyage dans un fichier, à garder ou à emporter sur un autre ordinateur"
+
+msgid "Jan %d"
+msgstr "%d janv."
+
+msgid "Feb %d"
+msgstr "%d févr."
+
+msgid "Mar %d"
+msgstr "%d mars"
+
+msgid "Apr %d"
+msgstr "%d avr."
+
+msgid "May %d"
+msgstr "%d mai"
+
+msgid "Jun %d"
+msgstr "%d juin"
+
+msgid "Jul %d"
+msgstr "%d juil."
+
+msgid "Aug %d"
+msgstr "%d août"
+
+msgid "Sep %d"
+msgstr "%d sept."
+
+msgid "Oct %d"
+msgstr "%d oct."
+
+msgid "Nov %d"
+msgstr "%d nov."
+
+msgid "Dec %d"
+msgstr "%d déc."
+
+msgid "winter"
+msgstr "hiver"
+
+msgid "spring"
+msgstr "printemps"
+
+msgid "summer"
+msgstr "été"
+
+msgid "fall"
+msgstr "automne"
+
+msgid "autumn"
+msgstr "automne"
+
+msgid "Same as the size"
+msgstr "Comme la taille"
+
+msgid "Width"
+msgstr "Largeur"
+
+msgid "Height"
+msgstr "Hauteur"
+
+msgid "Give your buddy a width or height of its own to make it wider, narrower, taller or shorter."
+msgstr "Donne à ton copain une largeur ou une hauteur à lui pour le rendre plus large, plus étroit, plus grand ou plus petit."

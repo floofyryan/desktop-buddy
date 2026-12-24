@@ -163,6 +163,7 @@ var _setting_boxes := {}
 var _size_picker: OptionButton
 var _buddy_size_picker: OptionButton
 var _buddy_shape_pickers := {}  ## buddy_width and buddy_height -> their OptionButton
+var _language_picker: OptionButton
 var _break_picker: OptionButton
 var _focus_picker: OptionButton
 var _save_note: Label
@@ -3655,6 +3656,23 @@ func _build_settings_tab(tab: VBoxContainer) -> void:
 			GameState.set_setting(key, fresh[key]))
 	reset_row.add_child(reset)
 	list = pages[1]
+	_add_heading(list, "Language")
+	var language_row := HBoxContainer.new()
+	language_row.add_theme_constant_override("separation", 12)
+	list.add_child(language_row)
+	_language_picker = OptionButton.new()
+	for language in Lang.LANGUAGES:
+		_language_picker.add_item(language[1])
+	# Each language is named in itself, so it can be found in any language.
+	_language_picker.get_popup().auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	_language_picker.set_item_text(0, tr(Lang.LANGUAGES[0][1]))
+	_language_picker.item_selected.connect(func(index): GameState.set_setting("language", Lang.LANGUAGES[index][0]))
+	language_row.add_child(_language_picker)
+	var language_note := _dim_label("The language of the Garage, the menus and what your buddy says. "
+			+ "Anything not translated yet stays in English.")
+	language_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	language_note.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	language_row.add_child(language_note)
 	_add_heading(list, "Buddy size")
 	var buddy_size_row := HBoxContainer.new()
 	buddy_size_row.add_theme_constant_override("separation", 12)
@@ -3948,6 +3966,10 @@ func _refresh_settings() -> void:
 	_buddy_size_picker.select(maxi(0, GameState.BUDDY_SCALES.find(GameState.settings.buddy_scale)))
 	for key in _buddy_shape_pickers:
 		_buddy_shape_pickers[key].select(maxi(0, GameState.BUDDY_SCALES.find(GameState.settings[key])))
+	if _language_picker:
+		for i in Lang.LANGUAGES.size():
+			if Lang.LANGUAGES[i][0] == GameState.settings.language:
+				_language_picker.select(i)
 	if _break_picker:
 		_break_picker.select(maxi(0, Breaks.BREAK_CHOICES.find(GameState.settings.break_every)))
 		_focus_picker.select(maxi(0, Breaks.FOCUS_CHOICES.find(GameState.settings.focus_minutes)))
@@ -4140,8 +4162,10 @@ func _add_sections(section_bar: HFlowContainer, bar: HFlowContainer, pages: Arra
 	show_section.call(0)
 
 
+## What the Garage was built for: its colours, and the language (so text the
+## Garage puts together itself is built again in a new one).
 static func _palette_key() -> String:
-	return "%s %s" % [UiTheme.high_contrast, UiTheme.colour_blind]
+	return "%s %s %s" % [UiTheme.high_contrast, UiTheme.colour_blind, TranslationServer.get_locale()]
 
 
 ## Lets the keyboard use a clickable picture as well as the mouse: Tab moves

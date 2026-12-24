@@ -1711,7 +1711,7 @@ func _draw_ispy_tag() -> void:
 	if _ispy.is_empty() or _taking_photo:
 		return
 	var font: Font = FONT
-	var text := ISpy.tag_text(_ispy.clue)
+	var text := tr(ISpy.tag_text(_ispy.clue))
 	var width := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
 	var box := Rect2(Vector2(6, 6), Vector2(width + 14.0, 22.0))
 	draw_rect(box.grow(1.0), Color(0.15, 0.1, 0.2, 0.85))
@@ -2497,7 +2497,7 @@ func is_out_of_the_way() -> bool:
 
 
 func say(text: String, seconds := 3.5) -> void:
-	_speech = text
+	_speech = tr(text)
 	_speech_time = seconds
 
 
@@ -2873,10 +2873,10 @@ func _draw_challenge() -> void:
 	var font: Font = FONT
 	var now := Time.get_ticks_msec() / 1000.0
 	var left := maxi(0, ceili(GameState.challenge.ends - now))
-	var title: String = (("Practice: " if GameState.challenge.get("practice", false) else "") + it.title).to_upper()
+	var title: String = ((tr("Practice: ") if GameState.challenge.get("practice", false) else "") + tr(it.title)).to_upper()
 	var keys: int = GameState.challenge.get("keys", it.keys)
-	var detail := "%d of %d keys · %ds" % [GameState.challenge.done, keys, left] if keys > 0 \
-			else "keep going! %ds · no stopping" % left
+	var detail := tr("%d of %d keys · %ds") % [GameState.challenge.done, keys, left] if keys > 0 \
+			else tr("keep going! %ds · no stopping") % left
 	var width := maxf(font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x,
 			font.get_string_size(detail, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x) + 20.0
 	var window_width := view_size().x

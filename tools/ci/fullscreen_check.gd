@@ -39,12 +39,17 @@ func _run() -> void:
 		OS.execute("powershell", ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", script, "-buddy", str(hwnd),
 				"-out", OS.get_environment("FSCHECK_OUT")], _out, true))
 	var last := false
-	while _thread.is_alive():
+	var started := Time.get_ticks_msec()
+	while _thread.is_alive() and Time.get_ticks_msec() - started < 120000:
 		await get_tree().create_timer(0.25).timeout
 		var now: bool = buddy.is_out_of_the_way() if buddy else false
 		if now != last:
 			last = now
 			_log("buddy out of the way: %s (quiet: %s)" % [now, GameState.quiet()])
+	if _thread.is_alive():
+		_log("RESULT the check script didn't finish; see results.txt in the artifact")
+		get_tree().quit()
+		return
 	_thread.wait_to_finish()
 	for chunk in _out:
 		for line in str(chunk).split("\n"):

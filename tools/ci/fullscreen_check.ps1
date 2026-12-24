@@ -17,8 +17,10 @@ New-Item -ItemType Directory -Force -Path $out | Out-Null
 function Report($what) {
   $fg = [W]::GetForegroundWindow()
   $cls = New-Object Text.StringBuilder 128; [W]::GetClassName($fg, $cls, 128) | Out-Null
-  $title = New-Object Text.StringBuilder 128; [W]::GetWindowText($fg, $title, 128) | Out-Null
-  "RESULT $what : buddy_visible=$([W]::IsWindowVisible($b)) foreground_is_buddy=$($fg -eq $b) foreground='$cls' '$title'"
+  $line = "RESULT $what : buddy_visible=$([W]::IsWindowVisible($b)) foreground_is_buddy=$($fg -eq $b) foreground='$cls'"
+  Add-Content -Path (Join-Path $out "results.txt") -Value $line
+  [Console]::Error.WriteLine($line)
+  $line
 }
 function Shot($name) {
   $s = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
@@ -72,6 +74,8 @@ $form2.Show()
 Front $form2.Handle
 Pump 4000
 Report "4 full screen again"
+Add-Content -Path (Join-Path $out "results.txt") -Value "step 5 starting"
+$small.Activate()
 Front $small.Handle
 Pump 4000
 Report "5 switched to a small window"
@@ -79,14 +83,16 @@ Shot "5_switched"
 $form2.Close(); $small.Close()
 Pump 1000
 
-# A maximised ordinary window leaves the buddy be.
-$p = Start-Process notepad -WindowStyle Maximized -PassThru
-for ($i = 0; $i -lt 40 -and $p.MainWindowHandle -eq 0; $i++) { Start-Sleep -Milliseconds 250; $p.Refresh() }
-Front $p.MainWindowHandle
+# A maximised ordinary window (with a title bar) leaves the buddy be.
+Add-Content -Path (Join-Path $out "results.txt") -Value "step 6 starting"
+$max = New-Object System.Windows.Forms.Form
+$max.Text = 'Maximised window'
+$max.WindowState = 'Maximized'
+$max.Show()
+Front $max.Handle
 Pump 4000
-Report "6 maximised notepad"
+Report "6 maximised window"
 Shot "6_maximised"
-Stop-Process -Id $p.Id -ErrorAction SilentlyContinue
-Get-Process notepad -ErrorAction SilentlyContinue | Stop-Process -ErrorAction SilentlyContinue
+$max.Close()
 Pump 2000
 Report "7 end"

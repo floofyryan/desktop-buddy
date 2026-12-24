@@ -30,7 +30,8 @@ const TRICKS := {
 }
 ## How long each move takes, in seconds.
 const MOVE_TIME := {roll = 0.9, spin = 1.0, wiggle = 0.8, leap = 0.8, flap = 0.9, float = 2.2, scoop = 1.5,
-		hole = 1.8, dive = 1.8, bask = 2.6, graze = 2.4, dash = 1.3}
+		hole = 1.8, dive = 1.8, bask = 2.6, graze = 2.4, dash = 1.3, pounce = 1.3,
+		pounce_back = 1.3}
 
 ## Places (Scenery.REGIONS) by what they're like, for how a companion takes to them.
 const WATERSIDE := ["coast", "pacific", "gulf", "keys", "seacoast", "outerbanks", "lowcountry", "lakeshore",
@@ -141,6 +142,26 @@ static func shape(move: String, p: float) -> Dictionary:
 			it.scale = Vector2(1.0 + sin(p * TAU * 2.0) * 0.03, 1.0 - sin(p * TAU * 2.0) * 0.03)
 		"graze":
 			it.turn = 0.32 + sin(p * TAU * 4.0) * 0.1
+		"pounce", "pounce_back":
+			# At the mouse pointer (PointerPlay): a crouch with a wiggle, a leap
+			# forward (or, for pounce_back, turned round and back), and a trot
+			# back to its spot.
+			var way := 1.0 if move == "pounce" else -1.0
+			if p < 0.45:
+				it.scale = Vector2(1.1 * (1.0 if way > 0.0 else -1.0), 0.85)
+				it.nudge = sin(p * TAU * 6.0) * 0.3
+			elif p < 0.8:
+				var q := (p - 0.45) / 0.35
+				it.pose = "run1"
+				it.lift = sin(q * PI) * 6.0
+				it.nudge = q * 7.0 * way
+				it.scale = Vector2((1.0 - sin(q * PI) * 0.1) * way, 1.0 + sin(q * PI) * 0.12)
+			else:
+				var q := (p - 0.8) / 0.2
+				it.pose = "run%d" % (int(p * 24.0) % 4)
+				it.nudge = (1.0 - q) * 7.0 * way
+				it.scale.x = -way
+				it.lift = absf(sin(q * PI * 2.0)) * 0.8
 		"dash":
 			# Off at a run back down the road, round and back again.
 			it.pose = "run%d" % (int(p * 24.0) % 4)

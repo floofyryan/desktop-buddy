@@ -14,7 +14,7 @@ extends Node2D
 ##   Right-click    menu (also on the tray icon)
 
 enum State { ACTIVE, DRAG, ASLEEP }
-enum MenuItem { GARAGE, PAUSE, MUTE, ENGINE, AUTOSTART, QUIT, PHOTO, PRACTICE, FISH, BINGO }
+enum MenuItem { GARAGE, PAUSE, MUTE, ENGINE, AUTOSTART, QUIT, PHOTO, PRACTICE, FISH, BINGO, FOCUS }
 
 ## 1 art pixel = SCALE screen pixels. The window is ART_SIZE art pixels.
 ## Vehicles are laid out on a 48x48 grid; DESIGN_OFFSET centres that grid in
@@ -235,6 +235,7 @@ func _ready() -> void:
 	var clock := Timer.new()
 	clock.wait_time = 1.0
 	clock.timeout.connect(_check_countdown)
+	clock.timeout.connect(_check_breaks)
 	add_child(clock)
 	clock.start()
 	var garage_timer := Timer.new()
@@ -770,9 +771,11 @@ var _clouds_part := CloudsPart.new(self)
 var _kite_part := KitePart.new(self)
 var _shells_part := ShellsPart.new(self)
 var _firefly_part := FireflyPart.new(self)
+var _pointer_part := PointerPart.new(self)
 ## In the order they're drawn, back to front; a click goes to the front-most
 ## thing under the pointer, so they're asked the other way round.
-@onready var _parts: Array[BuddyPart] = [_rainbow_part, _clouds_part, _kite_part, _firefly_part, _shells_part]
+@onready var _parts: Array[BuddyPart] = [_rainbow_part, _clouds_part, _kite_part, _firefly_part, _shells_part,
+		_pointer_part]
 
 
 # --- Roasting marshmallows ----------------------------------------------------
@@ -1703,6 +1706,77 @@ func _draw_ispy_tag() -> void:
 	draw_rect(Rect2(box.position + Vector2(0, box.size.y - 3.0), Vector2(box.size.x * share, 3.0)), Color("e8763a"))
 
 
+# --- Breaks and focus sessions ---------------------------------------------------
+
+## Break reminders and focus sessions (see Breaks).
+var _breaks := Breaks.new()
+var _focus_style := StyleBoxFlat.new()
+
+
+## A steady clock for Breaks, in seconds.
+static func _seconds() -> float:
+	return Time.get_ticks_msec() / 1000.0
+
+
+## Every second: a reminder to take a break, or the end of a focus session
+## or of its break.
+func _check_breaks() -> void:
+	var every: int = GameState.settings.break_every
+	match _breaks.tick(_seconds(), every):
+		"remind":
+			if state != State.ASLEEP and _quiz.is_empty():
+				say(GameState.to_you(_breaks.reminder_text(every)), 7.0)
+				squash(-0.35)  # a stretch
+				Sfx.play("yawn")
+		"focus_done":
+			GameState.focus_session_done()
+			_celebrate(Breaks.FOCUS_DONE.pick_random() % Breaks.minutes_text(
+					int(Breaks.break_length(_breaks.focus_length) / 60.0)), "achievement")
+			_speech_time = 7.0
+			_refresh_menu()
+		"break_over":
+			say(Breaks.BREAK_OVER.pick_random(), 6.0)
+			Sfx.play("horn")
+			_refresh_menu()
+	if _breaks.focusing() or _breaks.on_break():
+		queue_redraw()
+
+
+## Starts a focus session from the menu, or stops the one on (or its break).
+func _toggle_focus() -> void:
+	if _breaks.focusing() or _breaks.on_break():
+		var was_focusing := _breaks.focusing()
+		_breaks.stop_focus()
+		GameState.focusing = false
+		say("Focus session stopped." if was_focusing else "Break skipped. Back on the road!", 3.0)
+	else:
+		var minutes: int = GameState.settings.focus_minutes
+		_breaks.start_focus(_seconds(), minutes)
+		GameState.focusing = true
+		say(Breaks.FOCUS_START.pick_random() % Breaks.minutes_text(minutes), 3.5)
+		Sfx.play("coin")
+	_refresh_menu()
+
+
+## The countdown of a focus session or its break, top right.
+func _draw_focus_tag() -> void:
+	if _taking_photo or not (_breaks.focusing() or _breaks.on_break()):
+		return
+	var now := _seconds()
+	var font: Font = FONT
+	var text := ("FOCUS " if _breaks.focusing() else "BREAK ") + Breaks.clock(_breaks.left(now))
+	var width := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
+	var box := Rect2(Vector2(view_size().x - width - 20.0, 6), Vector2(width + 14.0, 22.0))
+	_focus_style.bg_color = Color(OUTLINE, 0.9)
+	_focus_style.border_color = UiTheme.GOLD if _breaks.focusing() else UiTheme.GREEN
+	_focus_style.set_border_width_all(2)
+	_focus_style.set_corner_radius_all(6)
+	draw_style_box(_focus_style, box)
+	draw_string(font, box.position + Vector2(7, 15), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, ODOMETER_TEXT)
+	var bar := Rect2(box.position + Vector2(3, box.size.y - 4.0), Vector2((box.size.x - 6.0) * _breaks.progress(now), 2.0))
+	draw_rect(bar, _focus_style.border_color)
+
+
 # --- Banner planes ---------------------------------------------------------------
 
 ## The banner plane in the sky ({} for none): {x, y (art px, its top-left),
@@ -2168,6 +2242,10 @@ func _draw_mishap() -> void:
 
 func _on_keys_counted(keys: int) -> void:
 	_idle_time = 0.0
+	var back := _breaks.typed(_seconds()) == "back"
+	if back:
+		# After the buddy's own nap, if it was asleep: welcome back, not "I'm awake!".
+		get_tree().create_timer(0.1).timeout.connect(func(): say(GameState.to_you(Breaks.WELCOME_BACK.pick_random()), 4.0))
 	if _line and _line.phase != "reel":
 		_line_keys += keys
 		if _line_keys > FISHING_KEYS:
@@ -2382,7 +2460,7 @@ const REMARK_GAP := 45.0
 ## else is being said or asked, and it's been a while. True if it was said.
 func remark(text: String, seconds := 3.0) -> bool:
 	if not GameState.settings.chatty or _speech_time > 0.0 or not _quiz.is_empty() or not _movie.is_empty() \
-			or _since_remark < REMARK_GAP or state == State.ASLEEP:
+			or _breaks.focusing() or _since_remark < REMARK_GAP or state == State.ASLEEP:
 		return false
 	_since_remark = 0.0
 	say(text, seconds)
@@ -2914,6 +2992,7 @@ func _build_menu() -> void:
 	_menu.add_item("Practice a typing challenge", MenuItem.PRACTICE)
 	_menu.add_item("Go fishing", MenuItem.FISH)
 	_menu.add_item("Road bingo…", MenuItem.BINGO)
+	_menu.add_item(_breaks.menu_text(GameState.settings.focus_minutes), MenuItem.FOCUS)
 	_menu.add_separator()
 	_menu.add_check_item("Pause the trip", MenuItem.PAUSE)
 	_menu.add_check_item("Mute sounds", MenuItem.MUTE)
@@ -2934,6 +3013,7 @@ func _refresh_menu() -> void:
 	var fish_item := _menu.get_item_index(MenuItem.FISH)
 	_menu.set_item_text(fish_item, "Reel in" if _line else ("Go fishing" if water else "Go fishing (no water here)"))
 	_menu.set_item_disabled(fish_item, water == "" and _line == null)
+	_menu.set_item_text(_menu.get_item_index(MenuItem.FOCUS), _breaks.menu_text(GameState.settings.focus_minutes))
 	_menu.set_item_checked(_menu.get_item_index(MenuItem.PAUSE), GameState.settings.paused)
 	_menu.set_item_checked(_menu.get_item_index(MenuItem.MUTE), GameState.settings.muted)
 	_menu.set_item_checked(_menu.get_item_index(MenuItem.ENGINE), GameState.settings.engine_sounds)
@@ -3141,6 +3221,8 @@ func _on_menu_item(id: int) -> void:
 		MenuItem.PRACTICE:
 			if GameState.start_practice():
 				say("Practice run! Just for fun.", 2.5)
+		MenuItem.FOCUS:
+			_toggle_focus()
 		MenuItem.FISH:
 			if _line:
 				_stop_fishing("Reeling in. Maybe next time!")
@@ -3219,6 +3301,7 @@ func _draw() -> void:
 	else:
 		_draw_odometer()
 	_draw_ispy_tag()
+	_draw_focus_tag()
 	_draw_speech()
 	_draw_quiz()
 	# The film's titles are on the drive-in's screen, so they grow with the buddy.
@@ -3274,7 +3357,8 @@ func draw_pilot(at: Vector2, body: Texture2D = null) -> void:
 	var worn := at + Vector2(0, 1.0 / ART_RES) if breathe else at
 	var frame: Texture2D = body if body else (PILOT_BREATHE if breathe else PILOT_IDLE)
 	Look.draw_pilot(draw_art, GameState.look, frame, at, worn, _blink > 0.0 or (state != State.ACTIVE and _roast.is_empty() and _smore_time <= 0.0),
-			_outfit, vehicle.hold_up if vehicle and not _drawing_camp else Vector2.ZERO)
+			_outfit, vehicle.hold_up if vehicle and not _drawing_camp else Vector2.ZERO,
+			_pointer_part.glance() if body == null and not _drawing_camp else Vector2.ZERO)
 
 
 ## Your companion, on the ground just behind your ride: sitting, trotting

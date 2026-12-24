@@ -163,6 +163,8 @@ var _setting_boxes := {}
 var _size_picker: OptionButton
 var _buddy_size_picker: OptionButton
 var _language_picker: OptionButton
+var _break_picker: OptionButton
+var _focus_picker: OptionButton
 var _save_note: Label
 var _update_label: Label
 var _update_get: Button
@@ -3403,7 +3405,7 @@ func _build_stats_tab(tab: VBoxContainer) -> void:
 	tiles.add_theme_constant_override("v_separation", 8)
 	list.add_child(tiles)
 	for key in ["Keys today", "Best day", "Streak", "All-time keys", "Typing speed today", "Typing speed this week", "Fastest minute", "Feet per key", "Feet travelled", "Miles travelled", "Trips completed", "Top speed",
-			"Throws", "Roadside stops", "Challenges won", "Items unlocked", "Achievements"]:
+			"Throws", "Roadside stops", "Challenges won", "Focus sessions", "Items unlocked", "Achievements"]:
 		var tile := PanelContainer.new()
 		tile.add_theme_stylebox_override("panel", UiTheme.cubby(false, true, false))
 		tile.custom_minimum_size = Vector2(196, 0)
@@ -3628,6 +3630,15 @@ func _build_settings_tab(tab: VBoxContainer) -> void:
 			goal_row.add_child(goal)
 			_goal_setting_note = _dim_label("")
 			goal_row.add_child(_goal_setting_note)
+	_add_heading(list, "Breaks and focus")
+	_break_picker = _choice_row(list, "Remind me to take a break",
+			Breaks.BREAK_CHOICES.map(Breaks.choice_text),
+			"Your buddy suggests a stretch after this long without a break (5 minutes away from the keyboard counts as one)",
+			func(index): GameState.set_setting("break_every", Breaks.BREAK_CHOICES[index]))
+	_focus_picker = _choice_row(list, "Focus sessions last",
+			Breaks.FOCUS_CHOICES.map(func(minutes): return "%d minutes" % minutes),
+			"Right-click your buddy to start one: it keeps quiet and holds off typing challenges, then tells you when to take a short break",
+			func(index): GameState.set_setting("focus_minutes", Breaks.FOCUS_CHOICES[index]))
 	var reset_row := HBoxContainer.new()
 	reset_row.add_theme_constant_override("separation", 12)
 	list.add_child(reset_row)
@@ -3734,7 +3745,7 @@ func _build_settings_tab(tab: VBoxContainer) -> void:
 	save_row.add_child(folder)
 	var export := Button.new()
 	export.text = "Export save…"
-	export.tooltip_text = "Save a copy of your trip as a file, to keep or to take to another computer"
+	export.tooltip_text = "Save a copy of your trip and your photos as one file, to keep or to take to another computer"
 	export.pressed.connect(_export_save)
 	save_row.add_child(export)
 	var import := Button.new()
@@ -3743,7 +3754,7 @@ func _build_settings_tab(tab: VBoxContainer) -> void:
 	import.pressed.connect(_pick_import)
 	save_row.add_child(import)
 	var save_note := _dim_label("save.json is your trip; save.json.bak is the save before it, kept in case. "
-			+ "To move to another computer, export here, then import it there.")
+			+ "To move to another computer, export here (your photos come too), then import it there.")
 	save_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	list.add_child(save_note)
 	_save_note = _dim_label("")
@@ -3759,7 +3770,7 @@ func _save_dialog(mode: FileDialog.FileMode, title_text: String) -> FileDialog:
 	dialog.file_mode = mode
 	dialog.access = FileDialog.ACCESS_FILESYSTEM
 	dialog.use_native_dialog = true
-	dialog.filters = PackedStringArray(["*.json ; Desktop Buddy saves"])
+	dialog.filters = PackedStringArray(["*.zip, *.json ; Desktop Buddy saves"])
 	var documents := OS.get_system_dir(OS.SYSTEM_DIR_DOCUMENTS)
 	dialog.current_dir = documents if documents else ProjectSettings.globalize_path("user://")
 	dialog.size = Vector2i(Vector2(720, 480) * content_scale_factor)
@@ -3771,7 +3782,7 @@ func _save_dialog(mode: FileDialog.FileMode, title_text: String) -> FileDialog:
 
 func _export_save() -> void:
 	var dialog := _save_dialog(FileDialog.FILE_MODE_SAVE_FILE, "Export your save")
-	dialog.current_file = "Desktop Buddy save %s.json" % GameState.today()
+	dialog.current_file = "Desktop Buddy save %s.zip" % GameState.today()
 	dialog.file_selected.connect(func(path: String):
 		dialog.queue_free()
 		_show_save_note("Saved a copy as %s" % path if GameState.export_save(path) else "Couldn't save to %s, sorry." % path))
@@ -3794,10 +3805,12 @@ func _confirm_import(path: String) -> void:
 		return
 	var confirm := ConfirmationDialog.new()
 	confirm.title = "Import this save?"
-	confirm.dialog_text = ("%s\n\nOn %s · %s mi travelled · %s keys%s\n\nIt replaces the trip you're on now, which is kept as "
+	confirm.dialog_text = ("%s\n\nOn %s · %s mi travelled · %s keys%s%s\n\nIt replaces the trip you're on now, which is kept as "
 			+ "save.json.before-import in the save folder. Desktop Buddy restarts to load it.") % [
 			path.get_file(), about.trip, Fmt.with_commas(about.miles), Fmt.with_commas(about.keys),
-			" · last typed %s" % _date_text(about.day) if about.day else ""]
+			" · last typed %s" % _date_text(about.day) if about.day else "",
+			"\n%s go in your Pictures folder." % ("1 photo" if about.photos == 1 else "%d photos" % about.photos)
+			if about.photos else ""]
 	confirm.dialog_autowrap = true
 	confirm.ok_button_text = "Import and restart"
 	confirm.content_scale_factor = content_scale_factor
@@ -3865,6 +3878,7 @@ const SETTING_GROUPS := [
 	]],
 	["Your buddy", [
 		["chatty", "Chat now and then, and point things out (it still talks about stops and rewards)"],
+		["pointer_play", "Play with the mouse pointer: follow it with their eyes, boop it when it rests by their head, and let your companion pounce on it"],
 		["garage_at_start", "Open the Garage when Desktop Buddy starts"],
 		["autostart", ""],
 	]],
@@ -3872,7 +3886,24 @@ const SETTING_GROUPS := [
 ## What "Put these back" resets: everything on the first Settings page.
 const SETTINGS_RESET := ["muted", "engine_sounds", "volume", "paused", "roadside", "challenges", "traffic", "weather",
 		"stop_card", "town_signs", "terrain_map", "chatty", "garage_at_start", "mishaps", "sky_show", "kites",
-		"beachcombing", "fireflies", "stands", "road_games"]
+		"beachcombing", "fireflies", "stands", "road_games", "pointer_play", "break_every", "focus_minutes"]
+
+
+## A label and a drop-down of `choices` on a row; `picked` gets the index.
+func _choice_row(list: VBoxContainer, text: String, choices: Array, tip: String, picked: Callable) -> OptionButton:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 12)
+	list.add_child(row)
+	var label := Label.new()
+	label.text = text
+	row.add_child(label)
+	var picker := OptionButton.new()
+	for choice in choices:
+		picker.add_item(choice)
+	picker.tooltip_text = tip
+	picker.item_selected.connect(picked)
+	row.add_child(picker)
+	return picker
 
 
 func _setting_box(list: VBoxContainer, key: String, text: String) -> void:
@@ -3913,6 +3944,9 @@ func _refresh_settings() -> void:
 		for i in Lang.LANGUAGES.size():
 			if Lang.LANGUAGES[i][0] == GameState.settings.language:
 				_language_picker.select(i)
+	if _break_picker:
+		_break_picker.select(maxi(0, Breaks.BREAK_CHOICES.find(GameState.settings.break_every)))
+		_focus_picker.select(maxi(0, Breaks.FOCUS_CHOICES.find(GameState.settings.focus_minutes)))
 	if _volume_slider:
 		_volume_slider.set_value_no_signal(roundf(GameState.settings.volume * 100.0))
 		_volume_text.text = "%d%%" % int(_volume_slider.value)
@@ -4417,6 +4451,7 @@ func _refresh_stats() -> void:
 		"Throws": Fmt.with_commas(GameState.stats.throws),
 		"Roadside stops": Fmt.with_commas(GameState.stats.roadside),
 		"Challenges won": Fmt.with_commas(GameState.stats.challenges),
+		"Focus sessions": Fmt.with_commas(GameState.stats.focus_sessions),
 		"Items unlocked": str(GameState.stat_value("items_owned")),
 		"Achievements": "%d / %d" % [GameState.achievements.size(), Catalog.ACHIEVEMENTS.size()],
 	}

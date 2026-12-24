@@ -59,9 +59,10 @@ func _gauge(row: HBoxContainer, caption: String, with_bar: bool) -> Dictionary:
 		bar = _progress_bar()
 		bar.custom_minimum_size.y = 14
 		box.add_child(bar)
+	# Wraps rather than being cut off when the gauges are narrow (a tall
+	# screen, or longer words in another language).
 	var detail := _dim_label("")
-	detail.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	detail.clip_text = true
+	detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(detail)
 	return {value = value, detail = detail, bar = bar, box = box}
 var _summary_label: Label
@@ -257,11 +258,33 @@ func _refresh_now() -> void:
 
 
 func _process(_delta: float) -> void:
+	if visible and current_screen != _screen_seen:
+		_moved_screen()
 	if visible and _stale and Time.get_ticks_msec() - _refreshed_ms >= REFRESH_EVERY_MS:
 		_refresh()
 	if visible and (Catalog.paint_moves(GameState.equipped("paint").color)
 			or _paint_try != null and Catalog.paint_moves(Catalog.find_any(_paint_try).get("color", ""))):
 		_update_paint_previews()
+
+
+## The screen the Garage was last on (-1 before it first opens).
+var _screen_seen := -1
+
+
+## Dragged onto another screen: if that screen's scale is different (a
+## laptop at 200% and a monitor at 100%, say), the Garage takes the new
+## screen's size, staying where it was put.
+func _moved_screen() -> void:
+	var was := _screen_seen
+	_screen_seen = current_screen
+	if was < 0 or is_equal_approx(UiTheme.ui_scale(was), UiTheme.ui_scale(current_screen)):
+		return
+	var at := position
+	UiTheme.fit_window(self, BASE_SIZE, BASE_MIN_SIZE)
+	_keep_wide_enough()
+	var usable := DisplayServer.screen_get_usable_rect(current_screen)
+	position = at.clamp(usable.position, (usable.end - size).max(usable.position))
+	_shown_scale = UiTheme.ui_scale(current_screen)
 
 
 func open() -> void:
@@ -275,6 +298,7 @@ func open() -> void:
 	_keep_wide_enough()
 	show()
 	move_to_center()
+	_screen_seen = current_screen
 	_keep_clear_of_buddy()
 	grab_focus()
 	if not GameState.settings.tour_done:
@@ -335,9 +359,9 @@ func _keep_wide_enough() -> void:
 		min_size.x = needed
 	if size.x < needed:
 		size.x = needed
-		# Grown past the screen's right edge: slide back onto it.
-		if visible and position.x + size.x > usable.end.x:
-			position.x = maxi(usable.position.x, usable.end.x - size.x)
+	# Grown past the screen's edge: slide back onto it.
+	if visible and position.x + size.x > usable.end.x:
+		position.x = maxi(usable.position.x, usable.end.x - size.x)
 
 
 var _width_queued := false
@@ -1030,11 +1054,15 @@ func _refresh_holiday() -> void:
 
 ## The trip map in its own big window, sized to the screen, with room for
 ## more names and sharper detail. It can be resized or maximised.
+## The big map's smallest size at 1x.
+const BIG_MAP_MIN := Vector2(640, 340)
+
+
 func _open_big_map() -> void:
 	if _big_map == null:
 		_big_map = Window.new()
 		_big_map.theme = theme
-		_big_map.min_size = Vector2i(640, 340)
+		_big_map.min_size = Vector2i(BIG_MAP_MIN)
 		_big_map.close_requested.connect(_big_map.hide)
 		var background := Panel.new()
 		background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -1051,7 +1079,8 @@ func _open_big_map() -> void:
 		add_child(_big_map)
 	_big_map.title = "%s map" % GameState.trip().name
 	var screen := DisplayServer.screen_get_usable_rect(DisplayServer.window_get_current_screen(get_window_id()))
-	var scale := UiTheme.ui_scale(DisplayServer.window_get_current_screen(get_window_id()))
+	var scale := UiTheme.fit_scale(UiTheme.ui_scale(DisplayServer.window_get_current_screen(get_window_id())),
+			BIG_MAP_MIN, screen.size)
 	var width := mini(int(screen.size.x * 0.9), int(1800 * scale))
 	var height := mini(int(width * 0.5), int(screen.size.y * 0.9))
 	if Route.map_aspect(GameState.trip()) < 1.2:
@@ -1059,9 +1088,10 @@ func _open_big_map() -> void:
 		width = mini(width, int(height * 1.25))
 	# On a high-DPI screen the same share of the screen, with its contents scaled.
 	_big_map.content_scale_factor = scale
-	_big_map.min_size = Vector2i(Vector2(640, 340) * scale)
+	_big_map.min_size = Vector2i((BIG_MAP_MIN * scale).min(Vector2(screen.size) * 0.9))
 	_big_map.size = Vector2i(width, height)
 	_big_map.show()
+	_big_map.move_to_center()
 	Sfx.play("paper")
 	_big_map.move_to_center()
 	_big_map.grab_focus()
@@ -1633,7 +1663,9 @@ func _look_tile(part: String, value, title: String) -> PanelContainer:
 	name_label.add_theme_font_size_override("font_size", 13)
 	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	name_label.custom_minimum_size.x = 76
-	name_label.clip_text = true
+	# Wraps onto a second line rather than being cut off (longer names in
+	# French, Spanish and German, like "Barbe de trois jours").
+	name_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(name_label)
 	_ignore_mouse(box)
 	var row := {tile = tile, part = part, value = value, hover = false}

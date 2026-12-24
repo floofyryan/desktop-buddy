@@ -775,6 +775,18 @@ Images are drawn at **2x detail**: one pixel in `art/` is 2 screen pixels, and t
 
 **Hand-drawn art:** you can draw over any PNG in `art/` (e.g. in Aseprite), keeping its canvas size and position, and stop running the generator, or delete just that item's function from it. Keep paint layers to the five paint greys.
 
+## Languages
+
+Pick a language in the Garage's toolbox, under **Settings → Sizes and colours → Language** (or **Match my computer**). Spanish, French and German cover the Garage, the menus and what your buddy says so far; anything not translated yet stays in English.
+
+The game's text is written in English in the scripts, and Godot translates it as it's shown, from `translations/<language>.po` (gettext files, with the English as `msgid`). Text the game puts together from a pattern, such as `Now %s keys a day.`, is translated from the pattern, so new text needs no code change, just an entry in the `.po` file (a translation can reorder the gaps with `%1$s`, `%2$d`). Text the game draws itself goes through `tr()`. `scripts/lang.gd` does the looking up.
+
+```
+python tools/translations.py pot          # every piece of text, in translations/messages.pot
+python tools/translations.py check es     # how much is in Spanish, file by file (--missing lists it)
+python tools/translations.py lint         # translations whose %s and %d don't match the English
+```
+
 ## Adding content
 
 - **Hat, suit or extra:** add a function that draws it to `HATS`, `SUITS` or `EXTRAS` in `tools/make_sprites.py` (or draw a 32×44 PNG lined up with `art/pilot_idle.png`, with only the new pixels), and add an entry to `HATS`, `SUITS` or `EXTRAS` in `scripts/catalog.gd`.

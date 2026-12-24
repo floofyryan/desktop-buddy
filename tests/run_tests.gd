@@ -25,7 +25,7 @@ func _initialize() -> void:
 		"test_choose_next_trip", "test_long_jump_over_trips", "test_migrate_old_save", "test_remap_after_miles_change", "test_save_round_trip",
 		"test_backup_recovery", "test_rewards_from_earlier_stops", "test_daily_goal_once_a_day",
 		"test_roadside_event", "test_every_trip_is_sound", "test_weather", "test_holidays", "test_year_review",
-		"test_see_the_usa_needs_every_trip", "test_garage_filter", "test_travel_map", "test_states", "test_passport", "test_camp", "test_road_signs", "test_stop_card", "test_change_trip", "test_journal", "test_key_calendar", "test_roads_and_towns", "test_town_signs", "test_award_order", "test_souvenirs", "test_terrain", "test_catalog_unique", "test_held_extras", "test_trip_runs", "test_export_import", "test_export_import_photos", "test_versions", "test_typing_speed", "test_palette", "test_own_trip", "test_backwards", "test_award_badges", "test_card_maps", "test_garage_room", "test_saved_postcard", "test_trip_page", "test_settings_checkup", "test_autostart_files", "test_volume_setting", "test_buddy_size", "test_photos", "test_scrapbook", "test_weekly", "test_decor", "test_odometer", "test_companions", "test_radio", "test_fishing", "test_night_sky", "test_names", "test_gift_shop", "test_plates", "test_mishaps", "test_birthday", "test_letters", "test_wildlife", "test_bingo", "test_hitchhikers", "test_banner_planes", "test_i_spy", "test_state_quiz", "test_yard_sales", "test_car_wash", "test_drive_in", "test_clouds", "test_rainbows", "test_marshmallows", "test_firefly_jar", "test_kites", "test_seashells", "test_collection_sections", "test_little_things_settings", "test_every_item_obtainable", "test_buddy_look", "test_pointer_play", "test_breaks", "test_out_of_the_way",
+		"test_see_the_usa_needs_every_trip", "test_garage_filter", "test_travel_map", "test_states", "test_passport", "test_camp", "test_road_signs", "test_stop_card", "test_change_trip", "test_journal", "test_key_calendar", "test_roads_and_towns", "test_town_signs", "test_award_order", "test_souvenirs", "test_terrain", "test_catalog_unique", "test_held_extras", "test_trip_runs", "test_export_import", "test_export_import_photos", "test_versions", "test_typing_speed", "test_palette", "test_own_trip", "test_backwards", "test_award_badges", "test_card_maps", "test_garage_room", "test_saved_postcard", "test_trip_page", "test_settings_checkup", "test_autostart_files", "test_volume_setting", "test_buddy_size", "test_photos", "test_scrapbook", "test_weekly", "test_decor", "test_odometer", "test_companions", "test_radio", "test_fishing", "test_night_sky", "test_names", "test_gift_shop", "test_plates", "test_mishaps", "test_birthday", "test_letters", "test_wildlife", "test_bingo", "test_hitchhikers", "test_banner_planes", "test_i_spy", "test_state_quiz", "test_yard_sales", "test_car_wash", "test_drive_in", "test_clouds", "test_rainbows", "test_marshmallows", "test_firefly_jar", "test_kites", "test_seashells", "test_collection_sections", "test_little_things_settings", "test_every_item_obtainable", "test_buddy_look", "test_pointer_play", "test_breaks", "test_out_of_the_way", "test_languages",
 	]:
 		_test = test
 		var started := Time.get_ticks_msec()
@@ -3571,3 +3571,63 @@ func test_breaks() -> void:
 	state.free()
 	loaded.free()
 	_cleanup()
+
+
+func test_languages() -> void:
+	var placeholder := RegEx.create_from_string("%(?:\\d+\\$)?[-+ 0]*\\d*(?:\\.\\d+)?([sdif])")
+	var kinds := func(text: String) -> Array:
+		var found := placeholder.search_all(text).map(func(m): return "d" if m.get_string(1) == "i" else m.get_string(1))
+		found.sort()
+		return found
+	for language in Lang.LANGUAGES:
+		if language[0] in ["", "en"]:
+			continue
+		var path := "res://translations/%s.po" % language[0]
+		check(ResourceLoader.exists(path), "%s has a translation file" % language[1])
+		var file: Translation = load(path)
+		check(file.locale == language[0], "%s's file says which language it is" % language[1])
+		for english in file.get_message_list():
+			var translated := String(file.get_message(english))
+			check(translated == "" or kinds.call(String(english)) == kinds.call(translated),
+					"%s fills in the same gaps as the English: %s" % [language[1], english])
+	var es := Lang.wrap(load("res://translations/es.po"))
+	check(es._get_message(&"Garage", &"") == &"Garaje", "a piece of text is translated")
+	check(es._get_message(&"Nothing like this is in the file", &"") == &"", "text that isn't translated is left as it is")
+	check(es._get_message(&"Now 2,500 keys a day.", &"") == &"Ahora 2,500 teclas al día.",
+			"text built from a pattern is translated, with its number")
+	check(es._get_message(&"Daily goal done! +1,200 ft", &"") == &"¡Meta diaria cumplida! +1,200 pies", "a pattern ending in a number")
+	check(es._get_message(&"Next stop: Joliet, IL!", &"") == &"Próxima parada: ¡Joliet, IL!", "a name in a pattern stays as it is")
+	check(es._get_message(&"Today: 300 / 2,500 keys · Done!", &"") == &"Hoy: 300 / 2,500 teclas · ¡Hecho!",
+			"a piece put into a pattern is translated too")
+	check(Lang.fill("%2$s, %1$s", ["a", "b"]) == "b, a", "a translation can put the gaps in another order")
+	check(Lang.fill("%s¡Un %3$s de %2$d!", ["", 9, "pez"]) == "¡Un pez de 9!", "numbered gaps after one in order")
+	check(es._get_message(&"Postcard from Tulsa, Mar 4\nClick to see it.", &"") == &"Postal desde Tulsa, 4 mar\nHaz clic para verla.",
+			"a date in a pattern is translated")
+	check(es._get_message(&"Shelves: your souvenirs. Click for your whole Collection (postcards, road signs, photos)\nDriven 3 times",
+			&"").begins_with("Estanterías"), "text put together from lines is translated a line at a time")
+	check(es._get_message(&"1,200", &"") == &"" and es._get_message(&"Tulsa to Joliet", &"") != &"",
+			"only text with words goes through the patterns")
+	var state := fresh()
+	check(state.settings.language == "", "a new save speaks the computer's language")
+	state.set_setting("language", "es")
+	check(TranslationServer.translate("Garage") == "Garaje", "picking a language switches to it")
+	state.save_game()
+	var loaded := fresh()
+	loaded.load_game()
+	check(loaded.settings.language == "es", "the language is saved")
+	for bad in ["xx", 3]:
+		var file := FileAccess.open(TEST_SAVE, FileAccess.READ)
+		var data: Dictionary = JSON.parse_string(file.get_as_text())
+		file.close()
+		data.settings.language = bad
+		file = FileAccess.open(TEST_SAVE, FileAccess.WRITE)
+		file.store_string(JSON.stringify(data))
+		file.close()
+		loaded.free()
+		loaded = fresh()
+		loaded.load_game()
+		check(loaded.settings.language == "", "a language that isn't offered (%s) goes back to the computer's" % str(bad))
+	state.set_setting("language", "en")
+	check(TranslationServer.translate("Garage") == "Garage" and Lang.showing() == "en", "back to English")
+	state.free()
+	loaded.free()

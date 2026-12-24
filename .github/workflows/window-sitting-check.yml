@@ -122,19 +122,20 @@ jobs:
           printf '[autoload]\n\nCiDriver="*res://ci_tmp/driver.gd"\n' > override.cfg
           mkdir -p shots
           cp tools/key_counter.py . 2>/dev/null || true
+      - name: Real Notepad window (Python)
+        shell: bash
+        run: python -m unittest tests.test_key_counter.LedgesOnARealWindow -v
       - name: Run the game
         shell: pwsh
         run: |
           ./godot/Godot_v4.4.1-stable_win64_console.exe --path . --import --headless 2>&1 | Out-Null
-          $code = 1
-          foreach ($driver in @(@(), @("--rendering-driver", "d3d12"), @("--rendering-method", "gl_compatibility", "--rendering-driver", "opengl3"))) {
-            Write-Host "=== try: $driver"
-            $out = & ./godot/Godot_v4.4.1-stable_win64_console.exe --path . @driver 2>&1
-            $code = $LASTEXITCODE
-            $out | Select-String -Pattern "PASS|FAIL|RESULT|connected|screen usable|ERROR|rror" | ForEach-Object { Write-Host $_ }
-            if ($out -match "RESULT") { break }
-          }
-          exit $code
+          $p = Start-Process -FilePath ./godot/Godot_v4.4.1-stable_win64_console.exe -PassThru -NoNewWindow `
+              -ArgumentList "--path", ".", "--rendering-driver", "d3d12" `
+              -RedirectStandardOutput out.txt -RedirectStandardError err.txt
+          if (-not $p.WaitForExit(180000)) { Write-Host "Timed out"; ./ci_tmp/win.ps1 shot 9-timeout; $p.Kill() }
+          Get-Content out.txt | Select-String -Pattern "PASS|FAIL|RESULT|connected|screen usable|ERROR|Key counter|D3D12|Direct3D" | ForEach-Object { Write-Host $_ }
+          Write-Host "--- stderr"; Get-Content err.txt -Tail 40
+          if (-not (Select-String -Path out.txt -Pattern "RESULT OK" -Quiet)) { exit 1 }
       - uses: actions/upload-artifact@v4
         if: always()
         with:

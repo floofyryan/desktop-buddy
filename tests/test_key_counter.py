@@ -8,6 +8,7 @@ Windows calls themselves are only tried on a real Windows desktop).
 
 import importlib.util
 import os
+import time
 import unittest
 from unittest import mock
 
@@ -183,6 +184,70 @@ class SessionWindows(unittest.TestCase):
         session.command("watch_windows 1234")
         self.assertEqual(session.windows_news([(1, 0, 100, 50)]), b"ledges 1,0,100,50\n",
                          "told again after starting over")
+
+
+@unittest.skipUnless(key_counter.sys.platform == "win32", "needs a Windows desktop")
+class LedgesOnARealWindow(unittest.TestCase):
+    """Opens Notepad and checks its top edge is seen, follows it when it
+    moves, and goes when it's minimised (run on CI's Windows runner)."""
+
+    def setUp(self):
+        import ctypes
+        import subprocess
+        from ctypes import wintypes
+        self.user32 = ctypes.windll.user32
+        self.user32.SetWindowPos.argtypes = [wintypes.HWND, wintypes.HWND] + [ctypes.c_int] * 4 + [wintypes.UINT]
+        self.user32.ShowWindow.argtypes = [wintypes.HWND, ctypes.c_int]
+        key_counter.windows_on_desktop(0)  # sets up real pixels first, as the helper does
+        self.notepad = subprocess.Popen(["notepad.exe"])
+        self.addCleanup(self.notepad.kill)
+        self.hwnd = None
+        for _ in range(50):
+            self.hwnd = self._find_window()
+            if self.hwnd:
+                break
+            time.sleep(0.2)
+        self.assertTrue(self.hwnd, "Notepad's window opened")
+
+    def _find_window(self):
+        import ctypes
+        from ctypes import wintypes
+        found = []
+
+        @ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+        def each(hwnd, _):
+            pid = wintypes.DWORD()
+            self.user32.GetWindowThreadProcessId(hwnd, ctypes.byref(pid))
+            if pid.value == self.notepad.pid and self.user32.IsWindowVisible(hwnd):
+                found.append(hwnd)
+            return True
+
+        self.user32.EnumWindows(each, 0)
+        return found[0] if found else None
+
+    def _place(self, x, y):
+        HWND_TOPMOST, SWP_SHOWWINDOW = -1, 0x40
+        self.user32.SetWindowPos(self.hwnd, HWND_TOPMOST, x, y, 700, 400, SWP_SHOWWINDOW)
+        time.sleep(0.5)
+
+    def _edge(self):
+        ledges = key_counter.visible_ledges(key_counter.windows_on_desktop(0))
+        return [ledge for ledge in ledges if ledge[0] == self.hwnd]
+
+    def test_seen_followed_and_gone(self):
+        self._place(200, 150)
+        edge = self._edge()
+        self.assertEqual(len(edge), 1, "Notepad's top edge is seen: %r" % (edge,))
+        _, left, right, y = edge[0]
+        self.assertLessEqual(abs(y - 150), 2)
+        self.assertLessEqual(abs(left - 200), 10)
+        self.assertGreater(right - left, 600)
+        self._place(450, 320)
+        _, left2, _, y2 = self._edge()[0]
+        self.assertEqual((left2 - left, y2 - y), (250, 170), "it moved with the window")
+        self.user32.ShowWindow(self.hwnd, 6)  # SW_MINIMIZE
+        time.sleep(0.5)
+        self.assertEqual(self._edge(), [], "minimised, it's gone")
 
 
 if __name__ == "__main__":

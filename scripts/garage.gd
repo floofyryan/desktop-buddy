@@ -3614,6 +3614,8 @@ func _build_settings_tab(tab: VBoxContainer) -> void:
 	for group in SETTING_GROUPS:
 		_add_heading(list, group[0])
 		for entry in group[1]:
+			if entry[0] == "fullscreen_hide" and OS.get_name() != "Windows":
+				continue
 			if entry[0] != "autostart":
 				_setting_box(list, entry[0], entry[1])
 			elif Autostart.is_supported():
@@ -3833,7 +3835,8 @@ func _refresh_updates() -> void:
 
 ## The on/off settings on the first Settings page, in groups: [heading,
 ## [[setting, what it does], ...]] ("autostart" says it in its own words,
-## and shows only where Desktop Buddy can start with the computer).
+## and shows only where Desktop Buddy can start with the computer;
+## "fullscreen_hide" shows only on Windows, the one place it works).
 const SETTING_GROUPS := [
 	["The trip", [
 		["paused", "Pause the trip (typing doesn't move you)"],
@@ -3862,12 +3865,13 @@ const SETTING_GROUPS := [
 		["chatty", "Chat now and then, and point things out (it still talks about stops and rewards)"],
 		["pointer_play", "Play with the mouse pointer: follow it with their eyes, boop it when it rests by their head, and let your companion pounce on it"],
 		["garage_at_start", "Open the Garage when Desktop Buddy starts"],
+		["fullscreen_hide", "Hide and go quiet while a game, film or slideshow is full screen (keys still count)"],
 		["autostart", ""],
 	]],
 ]
 ## What "Put these back" resets: everything on the first Settings page.
 const SETTINGS_RESET := ["muted", "engine_sounds", "volume", "paused", "roadside", "challenges", "traffic", "weather",
-		"stop_card", "town_signs", "terrain_map", "chatty", "garage_at_start", "mishaps", "sky_show", "kites",
+		"stop_card", "town_signs", "terrain_map", "chatty", "garage_at_start", "fullscreen_hide", "mishaps", "sky_show", "kites",
 		"beachcombing", "fireflies", "stands", "road_games", "pointer_play", "break_every", "focus_minutes"]
 
 

@@ -102,7 +102,7 @@ func _process(delta: float) -> void:
 		if _task == -1:
 			set_process(false)
 		return
-	var muted: bool = GameState.settings.muted
+	var muted: bool = GameState.quiet()
 	_player.stream_paused = muted
 	if muted or _player.playing:
 		return

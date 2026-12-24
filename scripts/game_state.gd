@@ -173,12 +173,17 @@ var engine_level := 0
 var history := {}  # "YYYY-MM-DD" -> keys typed that day
 var achievements := {}  # achievement id -> true
 var stats := {throws = 0, max_combo = 0, pets = 0, roadside = 0, challenges = 0, wishes = 0, bingos = 0, blackouts = 0, packages = 0, ispy = 0, quiz_right = 0, quiz_streak = 0, quiz_best = 0, washes = 0, filthy = 0, rainbows = 0, doubles = 0, moonbows = 0, marshmallows = 0, smores = 0, burnt = 0, roast_streak = 0, roast_best = 0, fireflies = 0, jars = 0, strays = 0, kite_tricks = 0, shells = 0}
-## ui_scale 0 means "match the screen" (see UiTheme.ui_scale).
+## ui_scale 0 means "match the screen" (see UiTheme.ui_scale). buddy_scale is
+## how big the buddy is: screen pixels per art pixel (Buddy.SCALE), one of
+## BUDDY_SCALES, or 0 to match the screen (see Buddy.wanted_scale). The art
+## has two pixels per art pixel, so only even sizes keep every pixel the same
+## size on screen.
+const BUDDY_SCALES := [0.0, 2.0, 4.0, 6.0, 8.0]
 var settings := _DEFAULT_SETTINGS.duplicate()
 const _DEFAULT_SETTINGS := {muted = false, paused = false, autostart = false, daily_goal = 2500, engine_sounds = true,
 		chatty = true, roadside = true, challenges = true, traffic = true, weather = true, stop_card = true, town_signs = true, terrain_map = false,
 		ui_scale = 0.0, volume = 1.0, check_updates = true, high_contrast = false, colour_blind = false, tour_done = false,
-		radio = "", garage_at_start = true, mishaps = true, fullscreen_hide = true,
+		radio = "", garage_at_start = true, mishaps = true, buddy_scale = 0.0, fullscreen_hide = true,
 		sky_show = true, kites = true, beachcombing = true, fireflies = true, stands = true, road_games = true}
 var last_bonus_day := ""
 ## Postcards from the big stops: stop id -> the day it was collected ("" if unknown).
@@ -2947,6 +2952,8 @@ func load_game() -> void:
 			settings[key] = bool(value)
 	if not settings.daily_goal in DAILY_GOALS:
 		settings.daily_goal = 2500
+	if not settings.buddy_scale in BUDDY_SCALES:
+		settings.buddy_scale = _DEFAULT_SETTINGS.buddy_scale
 	if settings.radio not in ["", "local"] and RadioSongs.find(settings.radio).is_empty():
 		settings.radio = ""
 	for day in data.get("goal_days", []):

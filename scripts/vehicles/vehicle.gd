@@ -170,11 +170,14 @@ func drive(_delta: float) -> void:
 
 
 func fall(delta: float) -> void:
-	buddy.velocity.y += GRAVITY * delta
+	# Falls, bounces and jumps are as high as ever next to the buddy,
+	# whatever its size, and take as long.
+	var size := Buddy.size_ratio()
+	buddy.velocity.y += GRAVITY * size * delta
 	buddy.pos += buddy.velocity * delta
 	if keep_on_screen():
-		landed(buddy.velocity.y)
-		if buddy.velocity.y > MIN_BOUNCE_SPEED:
+		landed(buddy.velocity.y / size)
+		if buddy.velocity.y > MIN_BOUNCE_SPEED * size:
 			buddy.velocity.y = -buddy.velocity.y * BOUNCE
 			buddy.velocity.x *= 0.7
 		else:
@@ -203,13 +206,13 @@ func keep_on_screen() -> bool:
 
 
 func jump(sound := "jump") -> void:
-	buddy.velocity = Vector2(JUMP_VELOCITY.x * buddy.facing, JUMP_VELOCITY.y)
+	buddy.velocity = Vector2(JUMP_VELOCITY.x * buddy.facing, JUMP_VELOCITY.y) * Buddy.size_ratio()
 	buddy.squash(-0.18)
 	set_motion(Motion.FALL)
 	Sfx.play(sound)
 
 
-## Hit the ground at `impact` px/s.
+## Hit the ground at `impact` px/s (at the usual size).
 func landed(impact: float) -> void:
 	if impact < 150.0:
 		return

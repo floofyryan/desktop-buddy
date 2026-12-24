@@ -25,7 +25,7 @@ func _initialize() -> void:
 		"test_choose_next_trip", "test_long_jump_over_trips", "test_migrate_old_save", "test_remap_after_miles_change", "test_save_round_trip",
 		"test_backup_recovery", "test_rewards_from_earlier_stops", "test_daily_goal_once_a_day",
 		"test_roadside_event", "test_every_trip_is_sound", "test_weather", "test_holidays", "test_year_review",
-		"test_see_the_usa_needs_every_trip", "test_garage_filter", "test_travel_map", "test_states", "test_passport", "test_camp", "test_road_signs", "test_stop_card", "test_change_trip", "test_journal", "test_key_calendar", "test_roads_and_towns", "test_town_signs", "test_award_order", "test_souvenirs", "test_terrain", "test_catalog_unique", "test_held_extras", "test_trip_runs", "test_export_import", "test_versions", "test_typing_speed", "test_palette", "test_own_trip", "test_backwards", "test_award_badges", "test_card_maps", "test_garage_room", "test_saved_postcard", "test_trip_page", "test_settings_checkup", "test_autostart_files", "test_volume_setting", "test_photos", "test_scrapbook", "test_weekly", "test_decor", "test_odometer", "test_companions", "test_radio", "test_fishing", "test_night_sky", "test_names", "test_gift_shop", "test_plates", "test_mishaps", "test_birthday", "test_letters", "test_wildlife", "test_bingo", "test_hitchhikers", "test_banner_planes", "test_i_spy", "test_state_quiz", "test_yard_sales", "test_car_wash", "test_drive_in", "test_clouds", "test_rainbows", "test_marshmallows", "test_firefly_jar", "test_kites", "test_seashells", "test_collection_sections", "test_little_things_settings", "test_every_item_obtainable", "test_buddy_look", "test_out_of_the_way",
+		"test_see_the_usa_needs_every_trip", "test_garage_filter", "test_travel_map", "test_states", "test_passport", "test_camp", "test_road_signs", "test_stop_card", "test_change_trip", "test_journal", "test_key_calendar", "test_roads_and_towns", "test_town_signs", "test_award_order", "test_souvenirs", "test_terrain", "test_catalog_unique", "test_held_extras", "test_trip_runs", "test_export_import", "test_versions", "test_typing_speed", "test_palette", "test_own_trip", "test_backwards", "test_award_badges", "test_card_maps", "test_garage_room", "test_saved_postcard", "test_trip_page", "test_settings_checkup", "test_autostart_files", "test_volume_setting", "test_buddy_size", "test_photos", "test_scrapbook", "test_weekly", "test_decor", "test_odometer", "test_companions", "test_radio", "test_fishing", "test_night_sky", "test_names", "test_gift_shop", "test_plates", "test_mishaps", "test_birthday", "test_letters", "test_wildlife", "test_bingo", "test_hitchhikers", "test_banner_planes", "test_i_spy", "test_state_quiz", "test_yard_sales", "test_car_wash", "test_drive_in", "test_clouds", "test_rainbows", "test_marshmallows", "test_firefly_jar", "test_kites", "test_seashells", "test_collection_sections", "test_little_things_settings", "test_every_item_obtainable", "test_buddy_look", "test_out_of_the_way",
 	]:
 		_test = test
 		var started := Time.get_ticks_msec()
@@ -1564,6 +1564,48 @@ func test_volume_setting() -> void:
 	loaded = fresh()
 	loaded.load_game()
 	check(loaded.settings.volume == 1.0, "a volume out of range is kept in range")
+	state.free()
+	loaded.free()
+
+
+func test_buddy_size() -> void:
+	var scales: Array = _game_state.BUDDY_SCALES
+	check(Buddy.DEFAULT_SCALE == 4.0 and Buddy.DEFAULT_SCALE in scales, "the usual buddy size is the one it always was")
+	check(scales[0] == 0.0, "the first buddy size is Match the screen")
+	check(scales.all(func(scale): return fmod(scale, Buddy.ART_RES) == 0.0), "every buddy size keeps the art's pixels whole")
+	check(load("res://scripts/garage.gd").BUDDY_SIZE_NAMES.size() == scales.size(), "every buddy size has a name")
+	check(Vector2(Buddy.PHOTO_SIZE) == Buddy.ART_SIZE * Buddy.DEFAULT_SCALE, "photos are the size of the usual window")
+	var state := fresh()
+	check(state.settings.buddy_scale == 0.0, "a new save matches the screen")
+	state.set_setting("buddy_scale", 6.0)
+	state.save_game()
+	var loaded := fresh()
+	loaded.load_game()
+	check(loaded.settings.buddy_scale == 6.0 and loaded.settings.buddy_scale is float, "the buddy size is saved")
+	for bad in [5, 3.0, 100.0, "big"]:
+		var file := FileAccess.open(TEST_SAVE, FileAccess.READ)
+		var data: Dictionary = JSON.parse_string(file.get_as_text())
+		file.close()
+		data.settings.buddy_scale = bad
+		file = FileAccess.open(TEST_SAVE, FileAccess.WRITE)
+		file.store_string(JSON.stringify(data))
+		file.close()
+		loaded.free()
+		loaded = fresh()
+		loaded.load_game()
+		check(loaded.settings.buddy_scale == 0.0, "a buddy size that isn't offered (%s) goes back to matching the screen" % str(bad))
+	# A shot at size 6 shrinks to a photo with every half art pixel 2 pixels wide.
+	var shot := Image.create(int(Buddy.ART_SIZE.x * 6), int(Buddy.ART_SIZE.y * 6), false, Image.FORMAT_RGBA8)
+	for x in shot.get_width():
+		var on := int(x / 3) % 2 == 0
+		for y in shot.get_height():
+			shot.set_pixel(x, y, Color.WHITE if on else Color.BLACK)
+	shot.resize(Buddy.PHOTO_SIZE.x, Buddy.PHOTO_SIZE.y, Image.INTERPOLATE_NEAREST)
+	var even := true
+	for x in shot.get_width():
+		if (shot.get_pixel(x, 0) == Color.WHITE) != (int(x / 2) % 2 == 0):
+			even = false
+	check(even, "a Big buddy's photo stays crisp")
 	state.free()
 	loaded.free()
 

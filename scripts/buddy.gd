@@ -19,7 +19,13 @@ enum MenuItem { GARAGE, PAUSE, MUTE, ENGINE, AUTOSTART, QUIT, PHOTO, PRACTICE, F
 ## 1 art pixel = SCALE screen pixels. The window is ART_SIZE art pixels.
 ## Vehicles are laid out on a 48x48 grid; DESIGN_OFFSET centres that grid in
 ## the wider window, leaving room for things like the dragon's fire breath.
-const SCALE := 4.0
+## SCALE is the buddy size setting (GameState.settings.buddy_scale, one of
+## GameState.BUDDY_SCALES).
+static var SCALE := 4.0
+const DEFAULT_SCALE := 4.0
+## The size photos are taken at (the window at DEFAULT_SCALE), whatever the
+## buddy's size, so every photo in the album is the same size.
+const PHOTO_SIZE := Vector2i(448, 192)
 ## A companion runs in this many frames (art/pets/<kind>_run0.png on), this fast.
 const PET_RUN_FRAMES := 4
 const PET_RUN_FPS := 11.0
@@ -27,7 +33,7 @@ const ART_SIZE := Vector2(112, 48)
 ## Images in art/ have ART_RES pixels per art pixel (see tools/make_sprites.py).
 const ART_RES := 2.0
 const DESIGN_OFFSET := Vector2((ART_SIZE.x - 48.0) / 2.0, 0)
-## How far in from each side (screen pixels) the scenery fades in.
+## How far in from each side (screen pixels, at DEFAULT_SCALE) the scenery fades in.
 const EDGE_FADE := 72.0
 const EDGE_FADE_SHADER := """
 shader_type canvas_item;
@@ -196,8 +202,9 @@ func _ready() -> void:
 	var fade := ShaderMaterial.new()
 	fade.shader = Shader.new()
 	fade.shader.code = EDGE_FADE_SHADER
-	fade.set_shader_parameter("width", ART_SIZE.x * SCALE)
 	_scenery_layer.material = fade
+	SCALE = wanted_scale()
+	_fit_window_to_scale()
 	_scenery_layer.draw.connect(_draw_scenery)
 	add_child(_scenery_layer)
 	_glow.fill = GradientTexture2D.FILL_RADIAL
@@ -251,6 +258,7 @@ func _ready() -> void:
 	GameState.loadout_changed.connect(_update_tray_icon)
 	GameState.look_changed.connect(_update_tray_icon)
 	GameState.settings_changed.connect(_refresh_menu)
+	GameState.settings_changed.connect(_check_scale)
 	GameState.settings_changed.connect(_update_out_of_the_way)
 	KeyCounter.fullscreen_changed.connect(func(_on): _update_out_of_the_way())
 	GameState.keys_counted.connect(_on_keys_counted)
@@ -472,7 +480,7 @@ func _input(event: InputEvent) -> void:
 		elif state == State.DRAG:
 			_release()
 	elif mb.button_index == MOUSE_BUTTON_RIGHT:
-		_menu.popup(Rect2i(DisplayServer.mouse_get_position(), Vector2i.ZERO))
+		_popup_menu(DisplayServer.mouse_get_position())
 
 
 func is_dragged() -> bool:
@@ -518,6 +526,97 @@ func _update_tray_icon() -> void:
 
 func _outfit_now() -> Dictionary:
 	return Look.outfit_of([GameState.equipped("hat"), GameState.equipped("suit"), GameState.equipped("extra")])
+
+
+## The buddy size setting changed: grow or shrink, keeping the bottom
+## centre of what's on screen in place (so a buddy on the road stays on it).
+func _check_scale() -> void:
+	var wanted := wanted_scale()
+	if wanted == SCALE:
+		queue_redraw()  # the text size may have changed
+		return
+	var body := vehicle.body
+	body.position += DESIGN_OFFSET
+	var anchor := pos + Vector2(body.get_center().x, body.end.y) * SCALE
+	var was_on_floor := on_floor()
+	SCALE = wanted
+	_fit_window_to_scale()
+	pos = anchor - Vector2(body.get_center().x, body.end.y) * SCALE
+	var bounds := bounds()
+	pos = pos.clamp(bounds.position, bounds.end)
+	if was_on_floor:
+		pos.y = bounds.end.y
+	apply_position()
+	_update_passthrough()
+	queue_redraw()
+	_scenery_layer.queue_redraw()
+
+
+## Sizes the window and the scenery's edge fade for SCALE.
+func _fit_window_to_scale() -> void:
+	_window.size = Vector2i(ART_SIZE * SCALE)
+	var fade := _scenery_layer.material as ShaderMaterial
+	fade.set_shader_parameter("width", ART_SIZE.x * SCALE)
+	fade.set_shader_parameter("fade", EDGE_FADE * SCALE / DEFAULT_SCALE)
+
+
+## The size the buddy should be (Buddy.SCALE): the buddy size setting, or
+## with "Match the screen" (0) the usual size times the screen's scale (the
+## Garage's Text size), in even steps so the art's pixels stay square: 4 at
+## 100%, 6 at 150%, 8 (the biggest, Huge) from 200%.
+func wanted_scale() -> float:
+	var chosen: float = GameState.settings.buddy_scale
+	if chosen > 0.0:
+		return chosen
+	var ui := UiTheme.ui_scale(_window.current_screen if _window else 0)
+	return clampf(roundf(DEFAULT_SCALE * ui / 2.0) * 2.0, DEFAULT_SCALE, GameState.BUDDY_SCALES.max())
+
+
+## How much bigger than at 100% the text by the buddy (speech bubbles, the
+## odometer, signs, the quiz) is drawn: the screen's scale (the Garage's Text
+## size), but never more than the buddy has grown, so it still fits the
+## window. Text functions lay out in text units: the window is view_size().
+func text_scale() -> float:
+	return clampf(UiTheme.ui_scale(_window.current_screen), 1.0, maxf(size_ratio(), 1.0))
+
+
+## The window's size in text units (see text_scale).
+func view_size() -> Vector2:
+	return ART_SIZE * SCALE / text_scale()
+
+
+## Where the buddy's head is, in text units.
+func _head_in_view() -> Vector2:
+	return _head_position() * SCALE / text_scale()
+
+
+## A rect in text units as art pixels, for hit tests.
+func _view_to_art(rect: Rect2) -> Rect2:
+	var k := text_scale() / SCALE
+	return Rect2(rect.position * k, rect.size * k)
+
+
+## Opens the right-click menu at `at` (screen px), sized for the screen.
+func _popup_menu(at: Vector2i) -> void:
+	var scale := UiTheme.ui_scale(DisplayServer.get_screen_from_rect(Rect2(at, Vector2.ONE)))
+	_menu.popup(Rect2i(at, Vector2i.ZERO))
+	# Set after popup(), which gives a popup its parent window's scale (1).
+	_menu.content_scale_factor = scale
+	_menu.reset_size()
+	# It grew, so keep it on the screen (opening up or left of the pointer).
+	var usable := DisplayServer.screen_get_usable_rect(DisplayServer.get_screen_from_rect(Rect2(at, Vector2.ONE)))
+	var place := Vector2i(at)
+	if place.x + _menu.size.x > usable.end.x:
+		place.x -= _menu.size.x
+	if place.y + _menu.size.y > usable.end.y:
+		place.y -= _menu.size.y
+	_menu.position = place.clamp(usable.position, (usable.end - _menu.size).max(usable.position))
+
+
+## How big the buddy is next to the usual size (1.0), for things measured in
+## screen pixels that should grow and shrink with it, like a jump's height.
+static func size_ratio() -> float:
+	return SCALE / DEFAULT_SCALE
 
 
 # --- Movement helpers (used by vehicles) --------------------------------------
@@ -1032,7 +1131,7 @@ func _sky_boxes() -> Array:
 			out.append(thing.box)
 	if not _quiz.is_empty():
 		for chip in _quiz_layout().chips:
-			out.append(Rect2(chip.rect.position / SCALE, chip.rect.size / SCALE))
+			out.append(_view_to_art(chip.rect))
 	if _line:
 		out.append(Rect2(_bobber_at() - Vector2(4, 5), Vector2(8, 7)))
 	return out
@@ -1092,7 +1191,7 @@ func _click_sky() -> bool:
 	if not _quiz.is_empty():
 		var chips: Array = _quiz_layout().chips
 		for i in chips.size():
-			if Rect2(chips[i].rect.position / SCALE, chips[i].rect.size / SCALE).has_point(mouse):
+			if _view_to_art(chips[i].rect).has_point(mouse):
 				_answer_quiz(i)
 				return true
 	if not _ispy.is_empty():
@@ -1210,11 +1309,11 @@ func _answer_quiz(index: int) -> void:
 		Sfx.play("nope")
 
 
-## Where the quiz card and its answers go (screen px): {panel, lines, chips:
+## Where the quiz card and its answers go (text units, see text_scale): {panel, lines, chips:
 ## [{text, rect}]}. The answers flow in rows under the question.
 func _quiz_layout() -> Dictionary:
 	var font: Font = FONT
-	var width := ART_SIZE.x * SCALE - 16.0
+	var width := view_size().x - 16.0
 	var lines := _wrap(_quiz.text, font, QUIZ_FONT, width - 14.0)
 	var top := 8.0 + 4.0 + lines.size() * 14.0 + 6.0
 	var chips := []
@@ -1242,7 +1341,7 @@ func _draw_quiz() -> void:
 	for i in layout.lines.size():
 		draw_string(font, panel.position + Vector2(7.0, 4.0 + QUIZ_FONT + i * 14.0), layout.lines[i],
 				HORIZONTAL_ALIGNMENT_LEFT, -1, QUIZ_FONT, OUTLINE)
-	var mouse := Vector2(DisplayServer.mouse_get_position() - _window.position)
+	var mouse := Vector2(DisplayServer.mouse_get_position() - _window.position) / text_scale()
 	for chip in layout.chips:
 		var rect: Rect2 = chip.rect
 		var hover := rect.has_point(mouse)
@@ -1332,7 +1431,7 @@ func _draw_movie_screen() -> void:
 func _draw_movie_words() -> void:
 	if _movie.is_empty() or _taking_photo:
 		return
-	var screen := Rect2(DriveIn.SCREEN.position * SCALE, DriveIn.SCREEN.size * SCALE)
+	var screen := Rect2(DriveIn.SCREEN.position * DEFAULT_SCALE, DriveIn.SCREEN.size * DEFAULT_SCALE)
 	var font: Font = FONT
 	var time: float = _movie.time
 	match DriveIn.part(time):
@@ -2490,9 +2589,9 @@ func _draw_town_sign() -> void:
 	var name_width := font.get_string_size(name, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
 	var pop_width := font.get_string_size(population, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x
 	var size := Vector2(maxf(name_width, pop_width) + 16.0, 34.0 if population != "" else 22.0)
-	var window_width := ART_SIZE.x * SCALE
+	var window_width := view_size().x
 	size.x = minf(size.x, window_width - 4.0)
-	var head := _head_position() * SCALE
+	var head := _head_in_view()
 	var box := Rect2(Vector2(clampf(head.x - size.x / 2.0, 2.0, window_width - size.x - 2.0),
 			maxf(head.y - size.y - 30.0 - (1.0 - clampf(shown * 4.0, 0.0, 1.0)) * 8.0, 2.0)), size)
 	_town_style.bg_color = Color(TOWN_SIGN_GREEN, 0.95 * alpha)
@@ -2695,9 +2794,9 @@ func _draw_challenge() -> void:
 			else "keep going! %ds · no stopping" % left
 	var width := maxf(font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x,
 			font.get_string_size(detail, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x) + 20.0
-	var window_width := ART_SIZE.x * SCALE
+	var window_width := view_size().x
 	var size := Vector2(minf(maxf(width, 150.0), window_width - 4.0), 40.0)
-	var head := _head_position() * SCALE
+	var head := _head_in_view()
 	# Up at the top of the window, clear of anything your buddy says.
 	var box := Rect2(Vector2(clampf(head.x - size.x / 2.0, 2.0, window_width - size.x - 2.0), 4.0), size)
 	# Hurry: it flashes in its last five seconds.
@@ -2904,6 +3003,10 @@ func take_photo() -> Dictionary:
 	_taking_photo = false
 	queue_redraw()
 	shot.convert(Image.FORMAT_RGBA8)
+	# Every size is drawn on a grid of half art pixels, so this keeps them
+	# crisp: at 6, each 3 screen pixels become 2.
+	if shot.get_size() != PHOTO_SIZE:
+		shot.resize(PHOTO_SIZE.x, PHOTO_SIZE.y, Image.INTERPOLATE_NEAREST)
 	var now := Time.get_datetime_dict_from_system()
 	var photo := {file = "", day = GameState.today(), time = "%02d:%02d" % [now.hour, now.minute],
 			trip = GameState.trip().name, place = GameState.place_now()}
@@ -3097,7 +3200,7 @@ func _on_tray_pressed(button: int, at: Vector2i) -> void:
 	if button == MOUSE_BUTTON_LEFT:
 		open_garage()
 	else:
-		_menu.popup(Rect2i(at, Vector2i.ZERO))
+		_popup_menu(at)
 
 
 func _update_tray(delta: float) -> void:
@@ -3147,9 +3250,13 @@ func _draw() -> void:
 		return  # just the buddy and the road in a photo
 	if _flash > 0.0:
 		draw_rect(Rect2(Vector2.ZERO, ART_SIZE * SCALE), Color(1, 1, 1, 0.55 * _flash))
-	_draw_text_particles()
 	_draw_dish()
 	_draw_caught()
+	# Text from here on is drawn in text units (see text_scale), so it's as
+	# big as the Garage's on a high-DPI screen.
+	var text_size := text_scale()
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2(text_size, text_size))
+	_draw_text_particles()
 	if not GameState.challenge.is_empty():
 		_draw_challenge()  # in the odometer's place
 	elif _town_sign_time > 0.0:
@@ -3157,9 +3264,12 @@ func _draw() -> void:
 	else:
 		_draw_odometer()
 	_draw_ispy_tag()
-	_draw_movie_words()
 	_draw_speech()
 	_draw_quiz()
+	# The film's titles are on the drive-in's screen, so they grow with the buddy.
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2(size_ratio(), size_ratio()))
+	_draw_movie_words()
+	draw_set_transform_matrix(Transform2D.IDENTITY)
 
 
 func _draw_scenery() -> void:
@@ -3387,7 +3497,7 @@ func _draw_text_particles() -> void:
 	for p in _particles:
 		if p.has("text"):
 			var t: float = p.age / p.life
-			var at: Vector2 = p.pos * SCALE
+			var at: Vector2 = p.pos * SCALE / text_scale()
 			draw_string_outline(font, at, p.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, 3, Color(1, 1, 1, 1.0 - t))
 			draw_string(font, at, p.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(OUTLINE, 1.0 - t))
 
@@ -3405,13 +3515,13 @@ func _draw_odometer() -> void:
 	var to_go := GameState.feet_to(next)
 	if to_go > 0:
 		var with_next := "%s · %s mi to %s" % [text, Fmt.miles_text(to_go), next.name]
-		if font.get_string_size(with_next, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x < ART_SIZE.x * SCALE - 40.0:
+		if font.get_string_size(with_next, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x < view_size().x - 40.0:
 			text = with_next
 	var text_width := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
 	var icon_width := FOOTPRINTS[0].length() * 2.0
 	var size := Vector2(icon_width + text_width + 18.0, 20.0)
-	var head := _head_position() * SCALE
-	var box := Rect2(Vector2(clampf(head.x - size.x / 2.0, 2.0, ART_SIZE.x * SCALE - size.x - 2.0),
+	var head := _head_in_view()
+	var box := Rect2(Vector2(clampf(head.x - size.x / 2.0, 2.0, view_size().x - size.x - 2.0),
 			maxf(head.y - 32.0 - _odometer_bump * 2.0, 2.0)), size)
 	_odometer_style.bg_color = Color(OUTLINE, 0.9 * alpha)
 	_odometer_style.border_color = Color(ODOMETER_ICON, alpha)
@@ -3431,14 +3541,14 @@ func _draw_speech() -> void:
 	var font: Font = FONT
 	var font_size := 12
 	var line_height := 14.0
-	var lines := _wrap(_speech, font, font_size, ART_SIZE.x * SCALE - 24.0)
+	var lines := _wrap(_speech, font, font_size, view_size().x - 24.0)
 	var text_width := 0.0
 	for line in lines:
 		text_width = maxf(text_width, font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x)
 
 	var size := Vector2(text_width + 12.0, lines.size() * line_height + 8.0)
-	var head := _head_position() * SCALE
-	var window_width := ART_SIZE.x * SCALE
+	var head := _head_in_view()
+	var window_width := view_size().x
 	var box := Rect2(Vector2(clampf(head.x - size.x / 2.0, 2.0, window_width - size.x - 2.0),
 			maxf(head.y - size.y - (56.0 if _odometer_time > 0.0 else 30.0), 2.0)), size)
 	var tail_x := clampf(head.x, box.position.x + 8.0, box.end.x - 8.0)

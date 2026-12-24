@@ -49,4 +49,7 @@ textures/vram_compression/import_etc2_astc=true
 textures/canvas_textures/default_texture_filter=0
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
+renderer/rendering_method.windows="mobile"
+rendering_device/driver.windows="d3d12"
+rendering_device/fallback_to_opengl3=true
 viewport/transparent_background=true

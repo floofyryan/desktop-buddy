@@ -21,7 +21,7 @@ jobs:
         shell: bash
         run: |
           curl -sSfL -o godot.zip "https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_win64.exe.zip"
-          unzip -q godot.zip -d godot
+          7z x -y -ogodot godot.zip > /dev/null
           ls godot
           python -m pip install -r tools/requirements.txt
       - name: Write the driver

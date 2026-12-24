@@ -98,11 +98,12 @@ static func stickers_for(pages: Array, found: Dictionary) -> Dictionary:
 ## at the top (`first`).
 static func pages_for(photos: Array) -> Array:
 	var pages: Array = [{trip = "", first = false, photos = [], title = true}]
-	var trip := "\u0000"
+	var trip := ""
 	for photo in photos:
 		var name: String = photo.get("trip", "")
-		if name != trip or pages[-1].photos.size() >= PER_PAGE:
-			pages.append({trip = name, first = name != trip, photos = []})
+		var new_trip := name != trip or pages.size() == 1
+		if new_trip or pages[-1].photos.size() >= PER_PAGE:
+			pages.append({trip = name, first = new_trip, photos = []})
 			trip = name
 		pages[-1].photos.append(photo)
 	return pages

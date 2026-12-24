@@ -218,13 +218,33 @@ func _ready() -> void:
 	# Typing moves you along with every key: while the Garage is hidden that
 	# only marks it out of date, and while it's open it catches up a few
 	# times a second, so it never slows the typing down.
-	GameState.feet_changed.connect(_queue_refresh)
-	GameState.achievement_unlocked.connect(func(_a): _queue_refresh())
-	KeyCounter.connection_changed.connect(func(_c): _queue_refresh())
-	GameState.loadout_changed.connect(_refresh_now)
-	GameState.settings_changed.connect(_refresh_now)
-	GameState.look_changed.connect(_refresh_look)
+	_listen(GameState.feet_changed, _queue_refresh)
+	_listen(GameState.achievement_unlocked, func(_a): _queue_refresh())
+	_listen(KeyCounter.connection_changed, func(_c): _queue_refresh())
+	_listen(GameState.loadout_changed, _refresh_now)
+	_listen(GameState.settings_changed, _refresh_now)
+	_listen(GameState.look_changed, _refresh_look)
 	_refresh()
+
+
+## Signals of the game's autoloads this Garage listens to, as [signal,
+## callable]: let go of when it's freed (see _notification). A lambda that
+## doesn't use the Garage itself isn't let go of by Godot, so without this
+## an old Garage's pages went on being refreshed, with errors, on every key.
+var _listening := []
+
+
+func _listen(on: Signal, callable: Callable) -> void:
+	on.connect(callable)
+	_listening.append([on, callable])
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE:
+		for each in _listening:
+			if each[0].is_connected(each[1]):
+				each[0].disconnect(each[1])
+		_listening.clear()
 
 
 ## Gives a button in the Garage its sound: a click for a switch, a soft
@@ -737,7 +757,7 @@ func _build_ui() -> void:
 	tabs.tab_changed.connect(func(index):
 		_back_bar.visible = index != TAB_ROOM
 		_page_title.text = _page_title_for(index))
-	GameState.name_changed.connect(func(who):
+	_listen(GameState.name_changed, func(who):
 		if who == "buddy" and tabs.current_tab == TAB_BUDDY:
 			_page_title.text = _page_title_for(TAB_BUDDY))
 
@@ -830,7 +850,7 @@ func _build_room(holder: VBoxContainer) -> void:
 	row.add_child(decorate)
 	_decorate_button = decorate
 	_update_decorate_button()
-	GameState.decor_earned.connect(func(_keys): _update_decorate_button())
+	_listen(GameState.decor_earned, func(_keys): _update_decorate_button())
 	decorate.toggled.connect(_show_decor)
 	_room.decorate_requested.connect(func(part: String):
 		decorate.button_pressed = true
@@ -1632,7 +1652,7 @@ func _name_box(placeholder: String, tip: String, current: Callable, apply: Calla
 			box.text = current.call()
 			box.release_focus()
 			box.accept_event())
-	GameState.name_changed.connect(func(_who):
+	_listen(GameState.name_changed, func(_who):
 		if not box.has_focus():
 			box.text = current.call())
 	return box
@@ -1838,11 +1858,11 @@ func _add_companions(list: Container) -> void:
 			else:
 				row.friends.text = "%s · %s miles together" % [Companion.LEVELS[level].name, Fmt.with_commas(miles)]
 	refresh.call()
-	GameState.companion_befriended.connect(func(_p, _l): refresh.call())
+	_listen(GameState.companion_befriended, func(_p, _l): refresh.call())
 	list.visibility_changed.connect(func(): if list.is_visible_in_tree(): refresh.call())
-	GameState.feet_changed.connect(func(): if list.is_visible_in_tree(): refresh.call())
-	GameState.loadout_changed.connect(refresh)
-	GameState.item_unlocked.connect(func(_i): refresh.call())
+	_listen(GameState.feet_changed, func(): if list.is_visible_in_tree(): refresh.call())
+	_listen(GameState.loadout_changed, refresh)
+	_listen(GameState.item_unlocked, func(_i): refresh.call())
 
 
 ## Items grouped by where they come from: [title, items], first what you
@@ -2503,7 +2523,7 @@ func _build_menu_page(page: VBoxContainer) -> void:
 	board.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	page.add_child(FitBox.wrap(board))
 	page.visibility_changed.connect(board.queue_redraw)
-	GameState.dish_eaten.connect(func(_d, _f): board.queue_redraw())
+	_listen(GameState.dish_eaten, func(_d, _f): board.queue_redraw())
 
 
 ## The Fish log page of the Collection tab: every kind of fish there is to catch.
@@ -2552,7 +2572,7 @@ func _build_letters_page(page: VBoxContainer) -> void:
 		if page.is_visible_in_tree():
 			_fill_letters()
 			GameState.read_letters())
-	GameState.letter_arrived.connect(func(_letter): if page.is_visible_in_tree(): _fill_letters())
+	_listen(GameState.letter_arrived, func(_letter): if page.is_visible_in_tree(): _fill_letters())
 	_fill_letters()
 
 
@@ -2797,8 +2817,8 @@ func _build_shop_page(page: VBoxContainer) -> void:
 			line.add_child(status)
 			_shop_rows.append({item = item, swatch = swatch, button = button, note = status})
 	page.visibility_changed.connect(_update_shop)
-	GameState.gift_bought.connect(func(_item): _update_shop())
-	GameState.feet_changed.connect(func():
+	_listen(GameState.gift_bought, func(_item): _update_shop())
+	_listen(GameState.feet_changed, func():
 		if page.is_visible_in_tree():
 			_update_shop())
 	_update_shop()
@@ -2882,7 +2902,7 @@ func _build_photos(list: VBoxContainer) -> void:
 		copy.editable = false
 		_save_image(copy, Vector2(Scrapbook.WIDTH, Scrapbook.HEIGHT),
 				"Scrapbook pages %d-%d.png" % [_album.spread * 2, _album.spread * 2 + 1], pages_note, pages_show))
-	GameState.photo_taken.connect(func(_photo): _refresh_photos())
+	_listen(GameState.photo_taken, func(_photo): _refresh_photos())
 	_refresh_photos()
 
 

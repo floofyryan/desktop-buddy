@@ -84,6 +84,22 @@ jobs:
           name: game-macos
           path: build/macos/DesktopBuddy.zip
 
+  tests-newer-godot:
+    # Ryan plays from the Godot 4.8 editor, so the tests run there too.
+    name: Tests on Godot 4.8
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run the tests
+        run: |
+          curl -sSfL -o godot.zip "https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_linux.x86_64.zip"
+          unzip -q godot.zip -d ~/godot48
+          godot=~/godot48/Godot_v4.8-stable_linux.x86_64
+          $godot --headless --path . --import || true
+          set -o pipefail
+          $godot --headless --path . --script res://tests/run_tests.gd 2>&1 | tee tests.log
+          echo "### Tests on Godot 4.8: $(grep -E '^[0-9]+ checks' tests.log | tail -1)" >> "$GITHUB_STEP_SUMMARY"
+
   build-key-counter:
     name: Build key_counter.exe
     runs-on: windows-latest

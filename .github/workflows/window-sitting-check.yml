@@ -58,9 +58,13 @@ jobs:
           var buddy: Buddy
           var ok := true
           func ps(args: Array) -> void:
-          	OS.execute("powershell", ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", ProjectSettings.globalize_path("res://ci_tmp/win.ps1")] + args)
+          	var th := Thread.new()
+          	th.start(func(): OS.execute("powershell", ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", ProjectSettings.globalize_path("res://ci_tmp/win.ps1")] + args))
+          	while th.is_alive():
+          		await get_tree().create_timer(0.1).timeout
+          	th.wait_to_finish()
           func shot(name: String) -> void:
-          	ps(["shot", name])
+          	await ps(["shot", name])
           func check(cond: bool, what: String) -> void:
           	print(("PASS " if cond else "FAIL ") + what)
           	ok = ok and cond
@@ -71,19 +75,17 @@ jobs:
           		if absf(l.y - target_y) < 40 and l.left < target_x + 100 and l.right > target_x + 300:
           			return l
           	return {}
-          var target_x := 400.0
+          var target_x := 100.0
           var target_y := 300.0
           func _ready() -> void:
           	run.call_deferred()
           func run() -> void:
           	await wait(2.0)
-          	for n in get_tree().root.get_children():
-          		if n is Buddy:
-          			buddy = n
+          	buddy = get_tree().root.get_node("Buddy")
           	print("screen usable ", DisplayServer.screen_get_usable_rect(), " scale ", DisplayServer.screen_get_scale())
           	OS.create_process("notepad.exe", [])
           	await wait(3.0)
-          	ps(["move", str(int(target_x)), str(int(target_y))])
+          	await ps(["move", str(int(target_x)), str(int(target_y))])
           	var t := 0.0
           	while (not KeyCounter.connected or notepad_ledge().is_empty()) and t < 60.0:
           		await wait(0.5)
@@ -92,7 +94,7 @@ jobs:
           	var ledge := notepad_ledge()
           	check(not ledge.is_empty(), "the key counter sees Notepad's top edge")
           	if ledge.is_empty():
-          		shot("0-no-ledge"); get_tree().quit(1); return
+          		await shot("0-no-ledge"); get_tree().quit(1); return
           	# Drop the buddy above the middle of it.
           	var mid: float = (ledge.left + ledge.right) / 2.0
           	buddy.pos.x += mid - buddy.feet_x()
@@ -100,42 +102,40 @@ jobs:
           	buddy.apply_position()
           	buddy.vehicle.on_release(Vector2.ZERO)
           	await wait(2.5)
-          	shot("1-landed")
+          	await shot("1-landed")
           	check(buddy.ledge.get("id", -1) == ledge.id, "landed on Notepad (%s)" % [buddy.ledge])
           	check(absf(buddy._feet_y(buddy.pos) - ledge.y) < 2.0 and buddy.on_floor(), "standing on its edge: feet %s, edge %s" % [buddy._feet_y(buddy.pos), ledge.y])
           	var feet_before: float = buddy.feet_x()
-          	ps(["move", str(int(target_x + 200)), str(int(target_y + 120))])
+          	await ps(["move", str(int(target_x + 200)), str(int(target_y + 120))])
           	await wait(1.5)
-          	shot("2-moved")
+          	await shot("2-moved")
           	var moved := notepad_ledge()
           	check(absf(buddy._feet_y(buddy.pos) - (ledge.y + 120.0)) < 2.0, "rode down with it: feet %s, edge now %s" % [buddy._feet_y(buddy.pos), buddy.ledge])
           	check(absf(buddy.feet_x() - feet_before - 200.0) < 2.0, "and across: %s -> %s" % [feet_before, buddy.feet_x()])
-          	ps(["min"])
+          	await ps(["min"])
           	await wait(3.0)
-          	shot("3-minimised")
+          	await shot("3-minimised")
           	check(buddy.ledge.is_empty(), "off the window once it's minimised")
           	check(buddy.on_floor() and absf(buddy.pos.y - buddy.road_bounds().end.y) < 1.0, "back down on the road")
           	print("RESULT ", "OK" if ok else "FAILED")
           	get_tree().quit(0 if ok else 1)
           EOF
           sed -i 's/^          //' ci_tmp/win.ps1 ci_tmp/driver.gd
-          printf '[autoload]\n\nCiDriver="*res://ci_tmp/driver.gd"\n' > override.cfg
+          sed -i 's|^Updates=.*|&\nCiDriver="*res://ci_tmp/driver.gd"|' project.godot
+          grep -n CiDriver project.godot
           mkdir -p shots
           cp tools/key_counter.py . 2>/dev/null || true
       - name: Real Notepad window (Python)
         shell: bash
         run: python -m unittest tests.test_key_counter.LedgesOnARealWindow -v
       - name: Run the game
-        shell: pwsh
+        shell: bash
+        env:
+          DESKTOP_BUDDY_NO_UPDATES: "1"
         run: |
-          ./godot/Godot_v4.4.1-stable_win64_console.exe --path . --import --headless 2>&1 | Out-Null
-          $p = Start-Process -FilePath ./godot/Godot_v4.4.1-stable_win64_console.exe -PassThru -NoNewWindow `
-              -ArgumentList "--path", ".", "--rendering-driver", "d3d12" `
-              -RedirectStandardOutput out.txt -RedirectStandardError err.txt
-          if (-not $p.WaitForExit(180000)) { Write-Host "Timed out"; ./ci_tmp/win.ps1 shot 9-timeout; $p.Kill() }
-          Get-Content out.txt | Select-String -Pattern "PASS|FAIL|RESULT|connected|screen usable|ERROR|Key counter|D3D12|Direct3D" | ForEach-Object { Write-Host $_ }
-          Write-Host "--- stderr"; Get-Content err.txt -Tail 40
-          if (-not (Select-String -Path out.txt -Pattern "RESULT OK" -Quiet)) { exit 1 }
+          ./godot/Godot_v4.4.1-stable_win64_console.exe --headless --path . --import > /dev/null 2>&1 || true
+          timeout 300 ./godot/Godot_v4.4.1-stable_win64_console.exe --path . 2>&1 | grep -v "^$" | tee out.txt | grep -E "PASS|FAIL|RESULT|connected|screen usable|ERROR" || true
+          grep -q "RESULT OK" out.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:

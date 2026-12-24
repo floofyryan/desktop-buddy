@@ -13,9 +13,557 @@ msgstr "Iniciar con Windows"
 msgid "Start when I log in"
 msgstr "Iniciar al entrar en mi sesión"
 
+#: scripts/banner_planes.gd:44
+msgid "PIE - 5 MILES"
+msgstr "TARTA - 5 MILLAS"
+
+#: scripts/banner_planes.gd:44
+msgid "MOTEL: VACANCY!"
+msgstr "MOTEL: ¡HAY HABITACIONES!"
+
+#: scripts/banner_planes.gd:44
+msgid "HONK IF YOU LOVE PIE"
+msgstr "PITA SI TE GUSTA LA TARTA"
+
+#: scripts/banner_planes.gd:44
+msgid "WORLD'S BIGGEST BALL OF TWINE?"
+msgstr "¿LA BOLA DE CORDEL MÁS GRANDE DEL MUNDO?"
+
+#: scripts/banner_planes.gd:45
+msgid "SEE THE MYSTERY SPOT"
+msgstr "VISITA EL LUGAR MISTERIOSO"
+
+#: scripts/banner_planes.gd:45
+msgid "FREE ICE WATER"
+msgstr "AGUA CON HIELO GRATIS"
+
+#: scripts/banner_planes.gd:45
+msgid "EAT HERE, GET GAS"
+msgstr "COMA AQUÍ, ECHE GASOLINA"
+
+#: scripts/banner_planes.gd:45
+msgid "BEST JERKY IN THE STATE"
+msgstr "LA MEJOR CECINA DEL ESTADO"
+
+#: scripts/banner_planes.gd:46
+msgid "TRY OUR FAMOUS CHILI"
+msgstr "PRUEBE NUESTRO FAMOSO CHILI"
+
+#: scripts/banner_planes.gd:46
+msgid "ARE WE THERE YET?"
+msgstr "¿FALTA MUCHO?"
+
+#: scripts/banner_planes.gd:46
+msgid "SNACKS AHEAD"
+msgstr "TENTEMPIÉS MÁS ADELANTE"
+
+#: scripts/banner_planes.gd:46
+msgid "KEEP ON TRUCKIN'"
+msgstr "SIGUE RODANDO"
+
+#: scripts/banner_planes.gd:47
+msgid "WATCH FOR MOOSE"
+msgstr "CUIDADO CON LOS ALCES"
+
+#: scripts/banner_planes.gd:47
+msgid "STAY CURIOUS"
+msgstr "SIGUE CURIOSEANDO"
+
+#: scripts/banner_planes.gd:47
+msgid "SMILE! YOU'RE ON A ROAD TRIP"
+msgstr "¡SONRÍE! ESTÁS DE VIAJE"
+
+#: scripts/banner_planes.gd:47
+msgid "SODA FOUNTAIN NEXT EXIT"
+msgstr "HELADERÍA EN LA PRÓXIMA SALIDA"
+
+#: scripts/banner_planes.gd:61 scripts/banner_planes.gd:66
+msgid "GO %s GO!"
+msgstr "¡VAMOS, %s!"
+
+#: scripts/banner_planes.gd:62
+msgid "%s, YOU'RE DOING GREAT!"
+msgstr "¡%s, LO ESTÁS HACIENDO GENIAL!"
+
+#: scripts/banner_planes.gd:64
+msgid "%s + %s ROAD TRIP"
+msgstr "VIAJE DE %s + %s"
+
+#: scripts/banner_planes.gd:69
+msgid "%s: %d MILE%s"
+msgstr "%s: %d MILLA%s"
+
+#: scripts/banner_planes.gd:70
+msgid "%s: ALMOST THERE!"
+msgstr "%s: ¡CASI HEMOS LLEGADO!"
+
+#: scripts/banner_planes.gd:73
+msgid "%s KEYS TO TODAY'S GOAL"
+msgstr "%s TECLAS PARA LA META DE HOY"
+
+#: scripts/banner_planes.gd:75
+msgid "GOAL MET TODAY. NICE!"
+msgstr "META DE HOY CUMPLIDA. ¡BIEN!"
+
+#: scripts/banner_planes.gd:77
+msgid "BINGO: ONE TO GO!"
+msgstr "BINGO: ¡FALTA UNA!"
+
+#: scripts/banner_planes.gd:79
+msgid "WELCOME ABOARD, %s!"
+msgstr "¡BIENVENIDO A BORDO, %s!"
+
+#: scripts/bingo.gd:23
+msgid "A shade tree"
+msgstr "Un árbol con sombra"
+
+#: scripts/bingo.gd:23
+msgid "A fence"
+msgstr "Una valla"
+
+#: scripts/bingo.gd:23
+msgid "A cornfield"
+msgstr "Un maizal"
+
+#: scripts/bingo.gd:23
+msgid "Hay bales"
+msgstr "Pacas de heno"
+
+#: scripts/bingo.gd:23
+msgid "A red barn"
+msgstr "Un granero rojo"
+
+#: scripts/bingo.gd:24
+msgid "A silo"
+msgstr "Un silo"
+
+#: scripts/bingo.gd:24
+msgid "A windmill"
+msgstr "Un molino"
+
+#: scripts/bingo.gd:24
+msgid "An oil pumpjack"
+msgstr "Una bomba de petróleo"
+
+#: scripts/bingo.gd:24
+msgid "A saguaro"
+msgstr "Un saguaro"
+
+#: scripts/bingo.gd:24
+msgid "A mesa"
+msgstr "Una mesa"
+
+#: scripts/bingo.gd:25
+msgid "A barrel cactus"
+msgstr "Un cactus barril"
+
+#: scripts/bingo.gd:25
+msgid "A tumbleweed"
+msgstr "Una planta rodadora"
+
+#: scripts/bingo.gd:25
+msgid "A palm tree"
+msgstr "Una palmera"
+
+#: scripts/bingo.gd:25
+msgid "A lighthouse"
+msgstr "Un faro"
+
+#: scripts/bingo.gd:26
+msgid "A fir tree"
+msgstr "Un abeto"
+
+#: scripts/bingo.gd:26
+msgid "Ferns"
+msgstr "Helechos"
+
+#: scripts/bingo.gd:26
+msgid "A birch tree"
+msgstr "Un abedul"
+
+#: scripts/bingo.gd:26
+msgid "A cypress"
+msgstr "Un ciprés"
+
+#: scripts/bingo.gd:26
+msgid "A log cabin"
+msgstr "Una cabaña de troncos"
+
+#: scripts/bingo.gd:27
+msgid "A waterfall"
+msgstr "Una cascada"
+
+#: scripts/bingo.gd:27
+msgid "A spruce"
+msgstr "Una pícea"
+
+#: scripts/bingo.gd:27
+msgid "Sagebrush"
+msgstr "Artemisa"
+
+#: scripts/bingo.gd:27
+msgid "A ponderosa pine"
+msgstr "Un pino ponderosa"
+
+#: scripts/bingo.gd:28
+msgid "Aspens"
+msgstr "Álamos temblones"
+
+#: scripts/bingo.gd:28
+msgid "A stone wall"
+msgstr "Un muro de piedra"
+
+#: scripts/bingo.gd:28
+msgid "A juniper"
+msgstr "Un enebro"
+
+#: scripts/bingo.gd:28
+msgid "A sand dune"
+msgstr "Una duna de arena"
+
+#: scripts/bingo.gd:28
+msgid "A maple"
+msgstr "Un arce"
+
+#: scripts/bingo.gd:29
+msgid "Mangroves"
+msgstr "Manglares"
+
+#: scripts/bingo.gd:29
+msgid "A volcano"
+msgstr "Un volcán"
+
+#: scripts/bingo.gd:29
+msgid "Fireweed"
+msgstr "Epilobio"
+
+#: scripts/bingo.gd:29
+msgid "A big peak"
+msgstr "Un gran pico"
+
+#: scripts/bingo.gd:29
+msgid "A yucca"
+msgstr "Una yuca"
+
+#: scripts/bingo.gd:30
+msgid "Wildflowers"
+msgstr "Flores silvestres"
+
+#: scripts/bingo.gd:30
+msgid "A covered wagon"
+msgstr "Una carreta cubierta"
+
+#: scripts/bingo.gd:30
+msgid "A covered bridge"
+msgstr "Un puente cubierto"
+
+#: scripts/bingo.gd:31
+msgid "A cider stand"
+msgstr "Un puesto de sidra"
+
+#: scripts/bingo.gd:31
+msgid "A country church"
+msgstr "Una iglesia de campo"
+
+#: scripts/bingo.gd:31
+msgid "A fruit stand"
+msgstr "Un puesto de fruta"
+
+#: scripts/bingo.gd:32
+msgid "A peach stand"
+msgstr "Un puesto de melocotones"
+
+#: scripts/bingo.gd:32
+msgid "Banana trees"
+msgstr "Bananos"
+
+#: scripts/bingo.gd:32
+msgid "Lava rock"
+msgstr "Roca volcánica"
+
+#: scripts/bingo.gd:32
+msgid "Rabbitbrush"
+msgstr "Rabbitbrush"
+
+#: scripts/bingo.gd:33
+msgid "A snow fence"
+msgstr "Una valla para la nieve"
+
+#: scripts/bingo.gd:33
+msgid "A shack"
+msgstr "Una chabola"
+
+#: scripts/bingo.gd:33
+msgid "A one-lane bridge"
+msgstr "Un puente de un carril"
+
+#: scripts/bingo.gd:33
+msgid "An icefield"
+msgstr "Un campo de hielo"
+
+#: scripts/bingo.gd:34
+msgid "A beach umbrella"
+msgstr "Una sombrilla de playa"
+
+#: scripts/bingo.gd:34
+msgid "A stump"
+msgstr "Un tocón"
+
+#: scripts/bingo.gd:34
+msgid "A food cache"
+msgstr "Una despensa elevada"
+
+#: scripts/bingo.gd:34
+msgid "Tufa towers"
+msgstr "Torres de toba"
+
+#: scripts/bingo.gd:35
+msgid "Lobster traps"
+msgstr "Nasas de langosta"
+
+#: scripts/bingo.gd:35
+msgid "Taro fields"
+msgstr "Campos de taro"
+
+#: scripts/bingo.gd:35
+msgid "A signpost forest"
+msgstr "Un bosque de señales"
+
+#: scripts/bingo.gd:35
+msgid "A shrimp boat"
+msgstr "Un barco camaronero"
+
+#: scripts/bingo.gd:36
+msgid "Sea oats"
+msgstr "Avena de mar"
+
+#: scripts/bingo.gd:36
+msgid "An ocotillo"
+msgstr "Un ocotillo"
+
+#: scripts/bingo.gd:36
+msgid "A pipeline"
+msgstr "Un oleoducto"
+
+#: scripts/bingo.gd:36
+msgid "A channel marker"
+msgstr "Una baliza"
+
+#: scripts/bingo.gd:37
+msgid "A live oak"
+msgstr "Un roble perenne"
+
+#: scripts/bingo.gd:37
+msgid "A Joshua tree"
+msgstr "Un árbol de Josué"
+
+#: scripts/bingo.gd:37
+msgid "A hoodoo"
+msgstr "Una chimenea de hada"
+
+#: scripts/bingo.gd:37 scripts/i_spy.gd:36
+msgid "Half Dome"
+msgstr "Half Dome"
+
+#: scripts/bingo.gd:38
+msgid "A eucalyptus"
+msgstr "Un eucalipto"
+
+#: scripts/bingo.gd:38
+msgid "Cotton"
+msgstr "Algodón"
+
+#: scripts/bingo.gd:38
+msgid "Chimney Rock"
+msgstr "Chimney Rock"
+
+#: scripts/bingo.gd:38
+msgid "A cherry tree"
+msgstr "Un cerezo"
+
+#: scripts/bingo.gd:39
+msgid "Bamboo"
+msgstr "Bambú"
+
+#: scripts/bingo.gd:39
+msgid "A rock arch"
+msgstr "Un arco de roca"
+
+#: scripts/bingo.gd:39
+msgid "A geyser"
+msgstr "Un géiser"
+
+#: scripts/bingo.gd:39
+msgid "A pasty shack"
+msgstr "Un puesto de empanadas"
+
+#: scripts/bingo.gd:40
+msgid "A route sign"
+msgstr "Una señal de ruta"
+
+#: scripts/bingo.gd:43
+msgid "A pickup"
+msgstr "Una camioneta"
+
+#: scripts/bingo.gd:43
+msgid "A van"
+msgstr "Una furgoneta"
+
+#: scripts/bingo.gd:43
+msgid "An RV"
+msgstr "Una autocaravana"
+
+#: scripts/bingo.gd:43
+msgid "A big rig"
+msgstr "Un camión enorme"
+
+#: scripts/bingo.gd:43
+msgid "A motorcycle"
+msgstr "Una moto"
+
+#: scripts/bingo.gd:44
+msgid "A logging truck"
+msgstr "Un camión maderero"
+
+#: scripts/bingo.gd:45
+msgid "A red car"
+msgstr "Un coche rojo"
+
+#: scripts/bingo.gd:45
+msgid "A blue car"
+msgstr "Un coche azul"
+
+#: scripts/bingo.gd:45
+msgid "A yellow car"
+msgstr "Un coche amarillo"
+
+#: scripts/bingo.gd:45
+msgid "A green car"
+msgstr "Un coche verde"
+
+#: scripts/bingo.gd:45
+msgid "A purple car"
+msgstr "Un coche morado"
+
+#: scripts/bingo.gd:46
+msgid "A white car"
+msgstr "Un coche blanco"
+
+#: scripts/bingo.gd:49
+msgid "Reach a stop"
+msgstr "Llegar a una parada"
+
+#: scripts/bingo.gd:49
+msgid "Pass a town"
+msgstr "Pasar por un pueblo"
+
+#: scripts/bingo.gd:49
+msgid "Hit today's goal"
+msgstr "Cumplir la meta de hoy"
+
+#: scripts/bingo.gd:49
+msgid "Pet your buddy"
+msgstr "Acariciar a tu compi"
+
+#: scripts/bingo.gd:50
+msgid "Type 1,000 keys"
+msgstr "Escribir 1.000 teclas"
+
+#: scripts/bingo.gd:50
+msgid "Type 5,000 keys"
+msgstr "Escribir 5.000 teclas"
+
+#: scripts/bingo.gd:50
+msgid "A roadside surprise"
+msgstr "Una sorpresa en el camino"
+
+#: scripts/bingo.gd:51
+msgid "Catch a fish"
+msgstr "Pescar un pez"
+
 #: scripts/bingo.gd:51 scripts/buddy.gd:3036
 msgid "Take a photo"
 msgstr "Hacer una foto"
+
+#: scripts/bingo.gd:51
+msgid "Fix a mishap"
+msgstr "Arreglar un percance"
+
+#: scripts/bingo.gd:51
+msgid "Give someone a ride"
+msgstr "Llevar a alguien"
+
+#: scripts/bingo.gd:52
+msgid "Catch a care package"
+msgstr "Atrapar un paquete sorpresa"
+
+#: scripts/bingo.gd:52
+msgid "Win a game of I Spy"
+msgstr "Ganar una partida de Veo veo"
+
+#: scripts/bingo.gd:53
+msgid "Ace a state line quiz"
+msgstr "Acertar un concurso de frontera"
+
+#: scripts/bingo.gd:53
+msgid "Buy at a yard sale"
+msgstr "Comprar en un mercadillo"
+
+#: scripts/bingo.gd:53
+msgid "Get a car wash"
+msgstr "Pasar por el túnel de lavado"
+
+#: scripts/bingo.gd:53
+msgid "Spot a shape in the clouds"
+msgstr "Ver una forma en las nubes"
+
+#: scripts/bingo.gd:53
+msgid "Loop the loop with a kite"
+msgstr "Hacer un rizo con la cometa"
+
+#: scripts/bingo.gd:53
+msgid "Pick up a seashell"
+msgstr "Recoger una concha"
+
+#: scripts/bingo.gd:76
+msgid "FREE"
+msgstr "LIBRE"
+
+#: scripts/bingo.gd:92
+msgid "A car"
+msgstr "Un coche"
+
+#: scripts/bingo.gd:94
+msgid "A %s plate"
+msgstr "Una matrícula de %s"
+
+#: scripts/bingo.gd:201
+msgid "BINGO"
+msgstr "BINGO"
+
+#: scripts/bingo_card.gd:25
+msgid "Road bingo for %s"
+msgstr "Bingo de carretera de %s"
+
+#: scripts/bingo_card.gd:29
+msgid "%d of %d marked · %s"
+msgstr "%d de %d marcadas · %s"
+
+#: scripts/bingo_card.gd:30
+msgid "no lines yet"
+msgstr "aún sin líneas"
+
+#: scripts/bingo_card.gd:30
+msgid "%d line%s"
+msgstr "%d línea%s"
+
+#: scripts/bingo_card.gd:32
+msgid "BLACKOUT! Every square marked."
+msgstr "¡PLENO! Todas las casillas marcadas."
+
+#: scripts/bingo_card.gd:35
+msgid "A new card every day. Lines so far: %s"
+msgstr "Un cartón nuevo cada día. Líneas hasta ahora: %s"
 
 #: scripts/breaks.gd:30
 msgid "We've been at it for %s. Time to stand up and stretch?"
@@ -855,6 +1403,50 @@ msgstr "%s pies"
 msgid "%s · %s mi to %s"
 msgstr "%s · faltan %s mi hasta %s"
 
+#: scripts/camp.gd:24
+msgid "Let's camp here for the night."
+msgstr "Acampemos aquí esta noche."
+
+#: scripts/camp.gd:24
+msgid "Time to pitch the tent!"
+msgstr "¡A montar la tienda!"
+
+#: scripts/camp.gd:24
+msgid "Campfire time!"
+msgstr "¡Hora de la hoguera!"
+
+#: scripts/camp.gd:25
+msgid "I'll get a fire going."
+msgstr "Voy a encender el fuego."
+
+#: scripts/camp.gd:25
+msgid "Under the stars tonight."
+msgstr "Esta noche, bajo las estrellas."
+
+#: scripts/camp.gd:26
+msgid "Packing up camp!"
+msgstr "¡Recogiendo el campamento!"
+
+#: scripts/camp.gd:26
+msgid "Morning already? Let's roll!"
+msgstr "¿Ya es de día? ¡En marcha!"
+
+#: scripts/camp.gd:26
+msgid "Fire's out, back on the road!"
+msgstr "Fuego apagado, ¡de vuelta a la carretera!"
+
+#: scripts/camp.gd:27
+msgid "Rolling up the tent!"
+msgstr "¡Enrollando la tienda!"
+
+#: scripts/car_wash.gd:110 scripts/car_wash.gd:115
+msgid "WASH ME"
+msgstr "LÁVAME"
+
+#: scripts/car_wash.gd:110
+msgid "WASH"
+msgstr "LÁVAME"
+
 #: scripts/catalog.gd:14
 msgid "Walks along the taskbar."
 msgstr "Camina por la barra de tareas."
@@ -1058,6 +1650,94 @@ msgstr "¡Has seguido al convoy!"
 #: scripts/challenges.gd:29
 msgid "Lost the convoy. Next time!"
 msgstr "Convoy perdido. ¡La próxima vez!"
+
+#: scripts/cloud_log.gd:41
+msgid "CLOUD SPOTTING"
+msgstr "NUBES"
+
+#: scripts/cloud_log.gd:42
+msgid "%d of %d shapes spotted"
+msgstr "%d de %d formas vistas"
+
+#: scripts/cloud_log.gd:64
+msgid " · seen %d times"
+msgstr " · vista %d veces"
+
+#: scripts/clouds.gd:27
+msgid "a duck"
+msgstr "un pato"
+
+#: scripts/clouds.gd:38
+msgid "a bunny"
+msgstr "un conejito"
+
+#: scripts/clouds.gd:52
+msgid "a whale"
+msgstr "una ballena"
+
+#: scripts/clouds.gd:64
+msgid "a sheep"
+msgstr "una oveja"
+
+#: scripts/clouds.gd:75
+msgid "a heart"
+msgstr "un corazón"
+
+#: scripts/clouds.gd:86
+msgid "an elephant"
+msgstr "un elefante"
+
+#: scripts/clouds.gd:98
+msgid "a teapot"
+msgstr "una tetera"
+
+#: scripts/clouds.gd:109
+msgid "an ice cream cone"
+msgstr "un cucurucho de helado"
+
+#: scripts/clouds.gd:123
+msgid "a mushroom"
+msgstr "una seta"
+
+#: scripts/clouds.gd:133
+msgid "a turtle"
+msgstr "una tortuga"
+
+#: scripts/clouds.gd:143
+msgid "a fish"
+msgstr "un pez"
+
+#: scripts/clouds.gd:154
+msgid "a cat"
+msgstr "un gato"
+
+#: scripts/clouds.gd:165
+msgid "a car"
+msgstr "un coche"
+
+#: scripts/clouds.gd:175
+msgid "an airplane"
+msgstr "un avión"
+
+#: scripts/clouds.gd:190
+msgid "a dinosaur"
+msgstr "un dinosaurio"
+
+#: scripts/clouds.gd:203
+msgid "a snail"
+msgstr "un caracol"
+
+#: scripts/clouds.gd:213
+msgid "a bird"
+msgstr "un pájaro"
+
+#: scripts/clouds.gd:220
+msgid "a cowboy boot"
+msgstr "una bota vaquera"
+
+#: scripts/clouds.gd:230
+msgid "a crown"
+msgstr "una corona"
 
 #: scripts/companion.gd:10
 msgid "Woof!"
@@ -1270,6 +1950,1006 @@ msgstr "Haz un reto semanal"
 #: scripts/decor.gd:119
 msgid "Do %d weekly challenges"
 msgstr "Haz %d retos semanales"
+
+#: scripts/diners.gd:9
+msgid "Deep-dish pizza"
+msgstr "Pizza de molde"
+
+#: scripts/diners.gd:9
+msgid "A slice as tall as a pie, from a booth on Route 66's first mile."
+msgstr "Una porción tan alta como una tarta, en un reservado de la primera milla de la Ruta 66."
+
+#: scripts/diners.gd:10
+msgid "Green chile stew"
+msgstr "Guiso de chile verde"
+
+#: scripts/diners.gd:10
+msgid "Roasted Hatch chiles, pork and potatoes. Red or green? Green."
+msgstr "Chiles Hatch asados, cerdo y patatas. ¿Rojo o verde? Verde."
+
+#: scripts/diners.gd:11
+msgid "Chowder in a sourdough bowl"
+msgstr "Crema de almejas en pan de masa madre"
+
+#: scripts/diners.gd:11
+msgid "Clam chowder, and you eat the bowl after."
+msgstr "Crema de almejas, y luego te comes el cuenco."
+
+#: scripts/diners.gd:12
+msgid "Fish and chips"
+msgstr "Pescado con patatas"
+
+#: scripts/diners.gd:12
+msgid "Fried cod in a paper boat, down on the waterfront."
+msgstr "Bacalao frito en un barquito de papel, junto al puerto."
+
+#: scripts/diners.gd:13
+msgid "Juicy Lucy"
+msgstr "Juicy Lucy"
+
+#: scripts/diners.gd:13
+msgid "A burger with the cheese melted inside. Careful, it's hot."
+msgstr "Una hamburguesa con el queso fundido dentro. Cuidado, que quema."
+
+#: scripts/diners.gd:14
+msgid "Beignets"
+msgstr "Beignets"
+
+#: scripts/diners.gd:14
+msgid "Three hot doughnuts under a snowdrift of powdered sugar."
+msgstr "Tres buñuelos calientes bajo una nevada de azúcar glas."
+
+#: scripts/diners.gd:15
+msgid "Boston cream pie"
+msgstr "Pastel Boston cream"
+
+#: scripts/diners.gd:15
+msgid "Really a cake: custard in the middle, chocolate on top."
+msgstr "En realidad es una tarta: crema en el medio, chocolate por encima."
+
+#: scripts/diners.gd:16
+msgid "Buffalo wings"
+msgstr "Alitas Buffalo"
+
+#: scripts/diners.gd:16
+msgid "Where the wings were first tossed in hot sauce, with celery and blue cheese."
+msgstr "Donde por primera vez se rebozaron las alitas en salsa picante, con apio y queso azul."
+
+#: scripts/diners.gd:17
+msgid "Biscuits and gravy"
+msgstr "Biscuits con salsa"
+
+#: scripts/diners.gd:17
+msgid "Mountain breakfast: fluffy biscuits under peppery sausage gravy."
+msgstr "Desayuno de montaña: biscuits esponjosos bajo salsa de salchicha con pimienta."
+
+#: scripts/diners.gd:18
+msgid "Nashville hot chicken"
+msgstr "Pollo picante de Nashville"
+
+#: scripts/diners.gd:18
+msgid "Fried chicken painted with cayenne, on white bread with a pickle."
+msgstr "Pollo frito pintado de cayena, sobre pan blanco con un pepinillo."
+
+#: scripts/diners.gd:19
+msgid "Gumbo"
+msgstr "Gumbo"
+
+#: scripts/diners.gd:19
+msgid "Dark roux, okra, shrimp and sausage, with a scoop of rice."
+msgstr "Roux oscuro, quimbombó, gambas y salchicha, con una cucharada de arroz."
+
+#: scripts/diners.gd:20
+msgid "Key lime pie"
+msgstr "Tarta de lima de los Cayos"
+
+#: scripts/diners.gd:20
+msgid "Tart little Key limes, with a cloud of cream on top."
+msgstr "Limas de los Cayos ácidas, con una nube de nata encima."
+
+#: scripts/diners.gd:21
+msgid "Shrimp cocktail"
+msgstr "Cóctel de gambas"
+
+#: scripts/diners.gd:21
+msgid "A classic of the old Strip, in a tall glass with lemon."
+msgstr "Un clásico del viejo Strip, en copa alta con limón."
+
+#: scripts/diners.gd:22
+msgid "Navajo fry bread"
+msgstr "Pan frito navajo"
+
+#: scripts/diners.gd:22
+msgid "Puffy and golden, with a drizzle of honey."
+msgstr "Hinchado y dorado, con un chorrito de miel."
+
+#: scripts/diners.gd:23
+msgid "New York cheesecake"
+msgstr "Tarta de queso de Nueva York"
+
+#: scripts/diners.gd:23
+msgid "Dense, creamy, and topped with strawberries."
+msgstr "Densa, cremosa y con fresas por encima."
+
+#: scripts/diners.gd:24
+msgid "Lobster roll"
+msgstr "Bocadillo de langosta"
+
+#: scripts/diners.gd:24
+msgid "Lobster in a buttered, toasted bun. That's it, that's all it needs."
+msgstr "Langosta en un pan tostado con mantequilla. Y ya está, no necesita más."
+
+#: scripts/diners.gd:25
+msgid "Denver omelette"
+msgstr "Tortilla Denver"
+
+#: scripts/diners.gd:25
+msgid "Ham, peppers and onions, folded over."
+msgstr "Jamón, pimientos y cebolla, doblada."
+
+#: scripts/diners.gd:26
+msgid "Summit doughnut"
+msgstr "Dónut de la cumbre"
+
+#: scripts/diners.gd:26
+msgid "Made at 14,115 feet: the only doughnuts that rise that high."
+msgstr "Hecho a 14.115 pies: los únicos dónuts que suben tan alto."
+
+#: scripts/diners.gd:27
+msgid "Cedar-plank salmon"
+msgstr "Salmón a la tabla de cedro"
+
+#: scripts/diners.gd:27
+msgid "Roasted on a plank of cedar, the Pacific Northwest way."
+msgstr "Asado sobre una tabla de cedro, al estilo del Noroeste del Pacífico."
+
+#: scripts/diners.gd:28
+msgid "Marionberry pie"
+msgstr "Tarta de marionberry"
+
+#: scripts/diners.gd:28
+msgid "Oregon's own blackberry, under a lattice crust."
+msgstr "La mora propia de Oregón, bajo una celosía de masa."
+
+#: scripts/diners.gd:29
+msgid "Smoked brisket"
+msgstr "Pecho de ternera ahumado"
+
+#: scripts/diners.gd:29
+msgid "Twelve hours in the smoker, sliced on butcher paper with pickles."
+msgstr "Doce horas en el ahumador, en lonchas sobre papel de carnicero con pepinillos."
+
+#: scripts/diners.gd:30
+msgid "Peach cobbler"
+msgstr "Cobbler de melocotón"
+
+#: scripts/diners.gd:30
+msgid "Hill Country peaches under a crumbly crust, with ice cream."
+msgstr "Melocotones de Hill Country bajo una masa crujiente, con helado."
+
+#: scripts/diners.gd:31
+msgid "Cherry pie"
+msgstr "Tarta de cerezas"
+
+#: scripts/diners.gd:31
+msgid "From the cherry capital of the world, still warm."
+msgstr "De la capital mundial de la cereza, todavía caliente."
+
+#: scripts/diners.gd:32
+msgid "Pasty"
+msgstr "Pasty"
+
+#: scripts/diners.gd:32
+msgid "The miners' lunch of the Upper Peninsula: meat and potato in pastry."
+msgstr "El almuerzo de los mineros de la Península Superior: carne y patata en masa."
+
+#: scripts/diners.gd:33
+msgid "Runza"
+msgstr "Runza"
+
+#: scripts/diners.gd:33
+msgid "Beef and cabbage baked in a bun, a Nebraska favourite."
+msgstr "Ternera y repollo horneados en un pan, un clásico de Nebraska."
+
+#: scripts/diners.gd:34
+msgid "Idaho baked potato"
+msgstr "Patata asada de Idaho"
+
+#: scripts/diners.gd:34
+msgid "Big as your hand, with butter and sour cream."
+msgstr "Grande como tu mano, con mantequilla y nata agria."
+
+#: scripts/diners.gd:35
+msgid "Bison burger"
+msgstr "Hamburguesa de bisonte"
+
+#: scripts/diners.gd:35
+msgid "Lean and rich, with a view of the Tetons."
+msgstr "Magra y sabrosa, con vistas a los Tetons."
+
+#: scripts/diners.gd:36
+msgid "Huckleberry ice cream"
+msgstr "Helado de arándano huckleberry"
+
+#: scripts/diners.gd:36
+msgid "Wild mountain huckleberries, bright purple."
+msgstr "Arándanos silvestres de montaña, de un morado intenso."
+
+#: scripts/diners.gd:37
+msgid "Shrimp and grits"
+msgstr "Gambas con sémola"
+
+#: scripts/diners.gd:37
+msgid "Lowcountry shrimp over creamy stone-ground grits."
+msgstr "Gambas del Lowcountry sobre sémola de maíz cremosa molida a la piedra."
+
+#: scripts/diners.gd:38
+msgid "Pralines"
+msgstr "Pralinés"
+
+#: scripts/diners.gd:38
+msgid "Pecans and brown sugar, still warm from the shop on River Street."
+msgstr "Pacanas y azúcar moreno, aún calientes de la tienda de River Street."
+
+#: scripts/diners.gd:39
+msgid "Shoofly pie"
+msgstr "Tarta shoofly"
+
+#: scripts/diners.gd:39
+msgid "Gooey molasses under a crumb top, from a Pennsylvania Dutch farm stand."
+msgstr "Melaza pegajosa bajo una cobertura de migas, de un puesto de granja amish."
+
+#: scripts/diners.gd:40
+msgid "Pierogies"
+msgstr "Pierogi"
+
+#: scripts/diners.gd:40
+msgid "Potato-and-cheese dumplings fried in butter with onions."
+msgstr "Empanadillas de patata y queso fritas en mantequilla con cebolla."
+
+#: scripts/diners.gd:41
+msgid "Giant cinnamon bun"
+msgstr "Rollo de canela gigante"
+
+#: scripts/diners.gd:41
+msgid "As big as a plate, sticky with icing: the highway lodges are famous for them."
+msgstr "Grande como un plato, pegajoso de glaseado: los albergues de la carretera son famosos por ellos."
+
+#: scripts/diners.gd:42
+msgid "Reindeer dog"
+msgstr "Perrito de reno"
+
+#: scripts/diners.gd:42
+msgid "A smoky reindeer sausage in a bun, with grilled onions, from a cart by the river."
+msgstr "Una salchicha ahumada de reno en un pan, con cebolla a la plancha, de un carrito junto al río."
+
+#: scripts/diners.gd:43
+msgid "Shave ice"
+msgstr "Hielo raspado"
+
+#: scripts/diners.gd:43
+msgid "Fluffy as snow, soaked in lilikoi, guava and coconut syrups, with ice cream at the bottom."
+msgstr "Esponjoso como la nieve, empapado en siropes de maracuyá, guayaba y coco, con helado en el fondo."
+
+#: scripts/diners.gd:44
+msgid "Saskatoon berry pie"
+msgstr "Tarta de bayas de Saskatoon"
+
+#: scripts/diners.gd:44
+msgid "The prairies' own purple berry, sweeter than a blueberry, in a pie with cream."
+msgstr "La baya morada de las praderas, más dulce que el arándano, en tarta con nata."
+
+#: scripts/diners.gd:45
+msgid "Poutine"
+msgstr "Poutine"
+
+#: scripts/diners.gd:45
+msgid "Fries, squeaky cheese curds and hot gravy: what you want after a day in the mountains."
+msgstr "Patatas fritas, queso en grano que chirría y salsa caliente: justo lo que apetece tras un día en la montaña."
+
+#: scripts/diners.gd:46
+msgid "Sheepherder bread"
+msgstr "Pan de pastor"
+
+#: scripts/diners.gd:46
+msgid "A round crusty loaf from the Basque bakery on Main Street, still warm."
+msgstr "Una hogaza redonda y crujiente de la panadería vasca de Main Street, aún caliente."
+
+#: scripts/diners.gd:47
+msgid "Fish tacos"
+msgstr "Tacos de pescado"
+
+#: scripts/diners.gd:47
+msgid "From the famous diner in a gas station at the top of the Tioga road."
+msgstr "Del famoso diner dentro de una gasolinera en lo alto de la carretera de Tioga."
+
+#: scripts/diners.gd:48
+msgid "Banana bread"
+msgstr "Pan de plátano"
+
+#: scripts/diners.gd:48
+msgid "Still warm from Aunty's oven at the stand by the taro patches: the best on the whole road."
+msgstr "Recién salido del horno de la tía en el puesto junto a los campos de taro: el mejor de toda la carretera."
+
+#: scripts/drive_in.gd:28
+msgid "The cheese monster was scary. And a bit smelly, somehow."
+msgstr "El monstruo de queso daba miedo. Y olía un poco raro, no sé por qué."
+
+#: scripts/drive_in.gd:30
+msgid "The cow was the real star. Robbed at the Oscars."
+msgstr "La vaca era la verdadera estrella. Le robaron el Óscar."
+
+#: scripts/drive_in.gd:32
+msgid "A lot of squinting. A LOT of squinting."
+msgstr "Mucho entrecerrar los ojos. MUCHO entrecerrar los ojos."
+
+#: scripts/drive_in.gd:34
+msgid "Planet Plaid looked cozy. I'd visit."
+msgstr "El Planeta Cuadros parecía acogedor. Lo visitaría."
+
+#: scripts/drive_in.gd:36
+msgid "Pretty sure there aren't sharks in Lake Erie. Pretty sure."
+msgstr "Estoy casi seguro de que no hay tiburones en el lago Erie. Casi seguro."
+
+#: scripts/drive_in.gd:38
+msgid "I'm not crying, there's popcorn in my eye."
+msgstr "No estoy llorando, es que tengo palomitas en el ojo."
+
+#: scripts/drive_in.gd:40
+msgid "Toast-y. Not my favourite. Still ate all the popcorn."
+msgstr "Muy tostada. No es mi favorita. Aun así me comí todas las palomitas."
+
+#: scripts/drive_in.gd:42
+msgid "I'm never staying in a motel again. (I'll stay in a motel again.)"
+msgstr "Nunca volveré a dormir en un motel. (Volveré a dormir en un motel.)"
+
+#: scripts/drive_in.gd:44
+msgid "Would order the Brontoburger. Would not order the volcano."
+msgstr "Pediría la Brontoburger. No pediría el volcán."
+
+#: scripts/drive_in.gd:46
+msgid "It just kept growing! Like my popcorn bill."
+msgstr "¡No paraba de crecer! Como mi cuenta de palomitas."
+
+#: scripts/drive_in.gd:48
+msgid "Bigfoot can really hang ten. Who knew?"
+msgstr "Bigfoot surfea de maravilla. ¿Quién lo iba a decir?"
+
+#: scripts/drive_in.gd:50
+msgid "Never use your blinker. Wait, no. Always use your blinker."
+msgstr "Nunca pongas el intermitente. Espera, no. Pon siempre el intermitente."
+
+#: scripts/field_guide.gd:42
+msgid "Not seen yet (%s%s). Look along %s."
+msgstr "Aún no visto (%s%s). Mira por %s."
+
+#: scripts/field_guide.gd:42
+msgid ", out after dark"
+msgstr ", sale de noche"
+
+#: scripts/field_guide.gd:44
+msgid ""
+"%s (%s)\n"
+"%s\n"
+"First seen on %s."
+msgstr ""
+"%s (%s)\n"
+"%s\n"
+"Visto por primera vez el %s."
+
+#: scripts/field_guide.gd:69
+msgid "FIELD GUIDE"
+msgstr "GUÍA DE CAMPO"
+
+#: scripts/field_guide.gd:71
+msgid "%d of %d animals seen"
+msgstr "%d de %d animales vistos"
+
+#: scripts/field_guide.gd:97
+msgid " · at night"
+msgstr " · de noche"
+
+#: scripts/firefly_jar.gd:21
+msgid "Got one!"
+msgstr "¡Tengo una!"
+
+#: scripts/firefly_jar.gd:21
+msgid "Gotcha, little light!"
+msgstr "¡Te pillé, lucecita!"
+
+#: scripts/firefly_jar.gd:21
+msgid "Into the jar you go!"
+msgstr "¡Al tarro contigo!"
+
+#: scripts/firefly_jar.gd:21
+msgid "Blink blink!"
+msgstr "¡Parpadea, parpadea!"
+
+#: scripts/firefly_jar.gd:21
+msgid "Caught it!"
+msgstr "¡Atrapada!"
+
+#: scripts/firefly_jar.gd:22
+msgid "Fly free, little lights!"
+msgstr "¡Volad libres, lucecitas!"
+
+#: scripts/firefly_jar.gd:22
+msgid "Off you go! Thanks for glowing."
+msgstr "¡Hala, a volar! Gracias por brillar."
+
+#: scripts/firefly_jar.gd:22
+msgid "Ten fireflies, back to the night!"
+msgstr "¡Diez luciérnagas, de vuelta a la noche!"
+
+#: scripts/firefly_jar.gd:23
+msgid "Look at them go!"
+msgstr "¡Míralas volar!"
+
+#: scripts/fish_log.gd:45 scripts/wildlife.gd:322
+msgid " and more"
+msgstr " y más"
+
+#: scripts/fish_log.gd:54
+msgid "Not caught yet (%s). Try %s."
+msgstr "Aún no pescado (%s). Prueba en %s."
+
+#: scripts/fish_log.gd:56
+msgid ""
+"%s (%s)\n"
+"%s\n"
+"First caught on %s. Biggest: %d inches%s."
+msgstr ""
+"%s (%s)\n"
+"%s\n"
+"Pescado por primera vez el %s. El más grande: %d pulgadas%s."
+
+#: scripts/fish_log.gd:58
+msgid ", %d caught in all"
+msgstr ", %d pescados en total"
+
+#: scripts/fish_log.gd:93
+msgid "FISH LOG"
+msgstr "REGISTRO DE PECES"
+
+#: scripts/fish_log.gd:95
+msgid "%d of %d kinds caught"
+msgstr "%d de %d tipos pescados"
+
+#: scripts/fish_log.gd:120
+msgid "Biggest: %d in"
+msgstr "El más grande: %d pulg."
+
+#: scripts/fishing.gd:15
+msgid "a farm pond"
+msgstr "un estanque de granja"
+
+#: scripts/fishing.gd:15
+msgid "a stock pond"
+msgstr "un abrevadero"
+
+#: scripts/fishing.gd:15 scripts/fishing.gd:27
+msgid "the Colorado River"
+msgstr "el río Colorado"
+
+#: scripts/fishing.gd:15
+msgid "the harbour"
+msgstr "el puerto"
+
+#: scripts/fishing.gd:16
+msgid "a redwood creek"
+msgstr "un arroyo entre secuoyas"
+
+#: scripts/fishing.gd:16 scripts/fishing.gd:25
+msgid "a mountain stream"
+msgstr "un arroyo de montaña"
+
+#: scripts/fishing.gd:16
+msgid "the Gulf"
+msgstr "el Golfo"
+
+#: scripts/fishing.gd:16
+msgid "a tidal creek"
+msgstr "un estero"
+
+#: scripts/fishing.gd:17
+msgid "the Pacific surf"
+msgstr "las olas del Pacífico"
+
+#: scripts/fishing.gd:17
+msgid "a creek by the Trace"
+msgstr "un arroyo junto al Trace"
+
+#: scripts/fishing.gd:17
+msgid "Lake Superior"
+msgstr "el lago Superior"
+
+#: scripts/fishing.gd:17
+msgid "a reservoir"
+msgstr "un embalse"
+
+#: scripts/fishing.gd:18
+msgid "a millpond"
+msgstr "una balsa de molino"
+
+#: scripts/fishing.gd:18
+msgid "a spring-fed river"
+msgstr "un río de manantial"
+
+#: scripts/fishing.gd:18 scripts/fishing.gd:21
+msgid "a mountain lake"
+msgstr "un lago de montaña"
+
+#: scripts/fishing.gd:19
+msgid "the Mississippi"
+msgstr "el Misisipi"
+
+#: scripts/fishing.gd:19
+msgid "a north-woods lake"
+msgstr "un lago de los bosques del norte"
+
+#: scripts/fishing.gd:19
+msgid "a beaver pond"
+msgstr "un estanque de castores"
+
+#: scripts/fishing.gd:20 scripts/fishing.gd:26
+msgid "the Snake River"
+msgstr "el río Snake"
+
+#: scripts/fishing.gd:20
+msgid "a trout stream"
+msgstr "un arroyo truchero"
+
+#: scripts/fishing.gd:20
+msgid "a glacier lake"
+msgstr "un lago glaciar"
+
+#: scripts/fishing.gd:21
+msgid "a desert reservoir"
+msgstr "un embalse del desierto"
+
+#: scripts/fishing.gd:21
+msgid "a blue-ribbon river"
+msgstr "un río de primera"
+
+#: scripts/fishing.gd:22
+msgid "the Platte"
+msgstr "el Platte"
+
+#: scripts/fishing.gd:22
+msgid "the sea below the road"
+msgstr "el mar bajo la carretera"
+
+#: scripts/fishing.gd:22
+msgid "the surf"
+msgstr "las olas"
+
+#: scripts/fishing.gd:23 scripts/fishing.gd:28
+msgid "an alpine lake"
+msgstr "un lago alpino"
+
+#: scripts/fishing.gd:23
+msgid "the Yellowstone River"
+msgstr "el río Yellowstone"
+
+#: scripts/fishing.gd:23
+msgid "a Sierra creek"
+msgstr "un arroyo de Sierra Nevada"
+
+#: scripts/fishing.gd:24
+msgid "the Rio Grande"
+msgstr "el río Bravo"
+
+#: scripts/fishing.gd:24 scripts/seashells.gd:98
+msgid "Lake Michigan"
+msgstr "el lago Míchigan"
+
+#: scripts/fishing.gd:24
+msgid "the flats"
+msgstr "los bajíos"
+
+#: scripts/fishing.gd:24 scripts/fishing.gd:26
+msgid "the reef"
+msgstr "el arrecife"
+
+#: scripts/fishing.gd:25
+msgid "a meadow creek"
+msgstr "un arroyo de pradera"
+
+#: scripts/fishing.gd:25
+msgid "the Tanana River"
+msgstr "el río Tanana"
+
+#: scripts/fishing.gd:26
+msgid "a glacier-fed lake"
+msgstr "un lago de deshielo"
+
+#: scripts/fishing.gd:26
+msgid "a Yukon lake"
+msgstr "un lago del Yukón"
+
+#: scripts/fishing.gd:27
+msgid "the Columbia"
+msgstr "el Columbia"
+
+#: scripts/fishing.gd:27
+msgid "the mangroves"
+msgstr "los manglares"
+
+#: scripts/fishing.gd:27
+msgid "the Bow River"
+msgstr "el río Bow"
+
+#: scripts/fishing.gd:28
+msgid "a boreal lake"
+msgstr "un lago boreal"
+
+#: scripts/fishing.gd:28
+msgid "the Athabasca River"
+msgstr "el río Athabasca"
+
+#: scripts/fishing.gd:29
+msgid "the Peace River"
+msgstr "el río Peace"
+
+#: scripts/fishing.gd:29
+msgid "Kluane Lake"
+msgstr "el lago Kluane"
+
+#: scripts/fishing.gd:29
+msgid "the pier"
+msgstr "el muelle"
+
+#: scripts/fishing.gd:30
+msgid "a prairie reservoir"
+msgstr "un embalse de pradera"
+
+#: scripts/fishing.gd:35 scripts/wildlife.gd:23
+msgid "Common"
+msgstr "Común"
+
+#: scripts/fishing.gd:35 scripts/wildlife.gd:23
+msgid "Uncommon"
+msgstr "Poco común"
+
+#: scripts/fishing.gd:35 scripts/wildlife.gd:23
+msgid "Rare"
+msgstr "Raro"
+
+#: scripts/fishing.gd:42
+msgid "Bluegill"
+msgstr "Pez sol"
+
+#: scripts/fishing.gd:44
+msgid "The first fish half of America ever caught, off a dock with a worm."
+msgstr "El primer pez que ha pescado media América, desde un muelle con una lombriz."
+
+#: scripts/fishing.gd:45
+msgid "Largemouth Bass"
+msgstr "Lubina negra"
+
+#: scripts/fishing.gd:47
+msgid "Big mouth, big jump: it shakes its head out of the water to throw the hook."
+msgstr "Boca grande, gran salto: sacude la cabeza fuera del agua para soltarse del anzuelo."
+
+#: scripts/fishing.gd:48
+msgid "Channel Catfish"
+msgstr "Bagre de canal"
+
+#: scripts/fishing.gd:50
+msgid "Whiskers like a cat, and it finds its supper by smell in muddy water. Best fried."
+msgstr "Bigotes de gato, y encuentra la cena por el olor en el agua turbia. Mejor frito."
+
+#: scripts/fishing.gd:51
+msgid "Common Carp"
+msgstr "Carpa común"
+
+#: scripts/fishing.gd:53
+msgid "Big golden scales and a little moustache. Strong enough to pull your buddy in."
+msgstr "Grandes escamas doradas y un bigotito. Lo bastante fuerte para tirar de tu compi al agua."
+
+#: scripts/fishing.gd:54
+msgid "Crappie"
+msgstr "Crappie"
+
+#: scripts/fishing.gd:56
+msgid "Silvery and speckled; they school round sunken trees in the spring."
+msgstr "Plateado y moteado; en primavera se agrupan alrededor de árboles hundidos."
+
+#: scripts/fishing.gd:57
+msgid "Yellow Perch"
+msgstr "Perca amarilla"
+
+#: scripts/fishing.gd:59
+msgid "Gold with dark bars and orange fins. A Friday fish fry favourite round the Great Lakes."
+msgstr "Dorada con franjas oscuras y aletas naranjas. Favorita de las frituras de los viernes en los Grandes Lagos."
+
+#: scripts/fishing.gd:60
+msgid "Smallmouth Bass"
+msgstr "Lubina de boca chica"
+
+#: scripts/fishing.gd:62
+msgid "Bronze and full of fight, from rocky rivers and clear lakes."
+msgstr "Bronceada y muy luchadora, de ríos pedregosos y lagos claros."
+
+#: scripts/fishing.gd:63
+msgid "Guadalupe Bass"
+msgstr "Lubina de Guadalupe"
+
+#: scripts/fishing.gd:65
+msgid "Found only in the Hill Country's spring-fed rivers. The state fish of Texas."
+msgstr "Solo vive en los ríos de manantial de Hill Country. El pez del estado de Texas."
+
+#: scripts/fishing.gd:66
+msgid "Walleye"
+msgstr "Lucioperca americana"
+
+#: scripts/fishing.gd:68
+msgid "Named for its big glassy eyes, which see in the dark. Minnesota's state fish."
+msgstr "Debe su nombre a sus grandes ojos vidriosos, que ven en la oscuridad. El pez del estado de Minnesota."
+
+#: scripts/fishing.gd:69
+msgid "Northern Pike"
+msgstr "Lucio"
+
+#: scripts/fishing.gd:71
+msgid "All teeth. It lies still in the weeds, then strikes like lightning."
+msgstr "Todo dientes. Se queda quieto entre las algas y ataca como un rayo."
+
+#: scripts/fishing.gd:72
+msgid "Muskellunge"
+msgstr "Muskellunge"
+
+#: scripts/fishing.gd:74
+msgid "The fish of ten thousand casts. Catch one and you'll never stop talking about it."
+msgstr "El pez de los diez mil lances. Pesca uno y no dejarás de hablar de ello."
+
+#: scripts/fishing.gd:75
+msgid "Lake Trout"
+msgstr "Trucha de lago"
+
+#: scripts/fishing.gd:77
+msgid "Lives deep in cold northern lakes, and can live longer than you."
+msgstr "Vive en lo hondo de los lagos fríos del norte, y puede vivir más que tú."
+
+#: scripts/fishing.gd:78
+msgid "Rainbow Trout"
+msgstr "Trucha arcoíris"
+
+#: scripts/fishing.gd:81
+msgid "A pink stripe down silver sides, and it leaps when it's hooked."
+msgstr "Una franja rosa en los costados plateados, y salta cuando pica."
+
+#: scripts/fishing.gd:82
+msgid "Brook Trout"
+msgstr "Trucha de arroyo"
+
+#: scripts/fishing.gd:84
+msgid "Green back, red-dotted sides, orange belly: the jewel of the eastern streams."
+msgstr "Lomo verde, costados con puntos rojos, vientre naranja: la joya de los arroyos del este."
+
+#: scripts/fishing.gd:85
+msgid "Cutthroat Trout"
+msgstr "Trucha degollada"
+
+#: scripts/fishing.gd:87
+msgid "Named for the red slash under its jaw. Yellowstone's own trout."
+msgstr "Debe su nombre al corte rojo bajo la mandíbula. La trucha de Yellowstone."
+
+#: scripts/fishing.gd:88
+msgid "Golden Trout"
+msgstr "Trucha dorada"
+
+#: scripts/fishing.gd:90
+msgid "California's state fish, found only in the highest Sierra lakes. Gold, with a red belly."
+msgstr "El pez del estado de California, solo en los lagos más altos de Sierra Nevada. Dorada, con el vientre rojo."
+
+#: scripts/fishing.gd:91
+msgid "Apache Trout"
+msgstr "Trucha apache"
+
+#: scripts/fishing.gd:93
+msgid "Arizona's own trout, golden and spotted, back from the brink in mountain creeks."
+msgstr "La trucha de Arizona, dorada y moteada, recuperada al borde de la extinción en arroyos de montaña."
+
+#: scripts/fishing.gd:94
+msgid "Arctic Grayling"
+msgstr "Tímalo ártico"
+
+#: scripts/fishing.gd:96
+msgid "A sail of a back fin, speckled purple. Lives where the rivers run clear and cold."
+msgstr "Una aleta dorsal como una vela, moteada de morado. Vive donde los ríos son claros y fríos."
+
+#: scripts/fishing.gd:97
+msgid "Dolly Varden"
+msgstr "Dolly Varden"
+
+#: scripts/fishing.gd:99
+msgid "Named for a girl in a pink-spotted dress in a Charles Dickens novel."
+msgstr "Debe su nombre a una chica con un vestido de lunares rosas de una novela de Charles Dickens."
+
+#: scripts/fishing.gd:100
+msgid "Bull Trout"
+msgstr "Trucha toro"
+
+#: scripts/fishing.gd:102
+msgid "A char of glacier-fed rivers, rare now. Pale pink spots on olive. Let it go gently."
+msgstr "Un salvelino de ríos de deshielo, ahora raro. Puntos rosa pálido sobre oliva. Suéltalo con cuidado."
+
+#: scripts/fishing.gd:103
+msgid "Chinook Salmon"
+msgstr "Salmón real"
+
+#: scripts/fishing.gd:105
+msgid "The king salmon: the biggest of them, home from the sea to the river it was born in."
+msgstr "El rey de los salmones: el más grande, de vuelta del mar al río donde nació."
+
+#: scripts/fishing.gd:106
+msgid "Sockeye Salmon"
+msgstr "Salmón rojo"
+
+#: scripts/fishing.gd:108
+msgid "Bright red with a green head when it swims upriver to spawn."
+msgstr "Rojo intenso con la cabeza verde cuando remonta el río para desovar."
+
+#: scripts/fishing.gd:109
+msgid "Steelhead"
+msgstr "Trucha steelhead"
+
+#: scripts/fishing.gd:111
+msgid "A rainbow trout that went to sea, and came back big."
+msgstr "Una trucha arcoíris que se fue al mar y volvió enorme."
+
+#: scripts/fishing.gd:112
+msgid "Lingcod"
+msgstr "Bacalao lingo"
+
+#: scripts/fishing.gd:114
+msgid "Big head, lots of teeth, and sometimes blue-green inside."
+msgstr "Cabeza grande, muchos dientes y a veces verdiazul por dentro."
+
+#: scripts/fishing.gd:115
+msgid "Calico Bass"
+msgstr "Lubina calicó"
+
+#: scripts/fishing.gd:117
+msgid "Checkered like calico, from the kelp beds off Southern California."
+msgstr "A cuadros como el calicó, de los bosques de algas del sur de California."
+
+#: scripts/fishing.gd:118
+msgid "Striped Bass"
+msgstr "Lubina rayada"
+
+#: scripts/fishing.gd:120
+msgid "Seven dark stripes. They run up the coast every spring."
+msgstr "Siete rayas oscuras. Suben por la costa cada primavera."
+
+#: scripts/fishing.gd:121
+msgid "Atlantic Mackerel"
+msgstr "Caballa del Atlántico"
+
+#: scripts/fishing.gd:123
+msgid "Wavy black bars on green-blue. They come in schools off the Maine coast."
+msgstr "Rayas negras onduladas sobre verdiazul. Llegan en bancos a la costa de Maine."
+
+#: scripts/fishing.gd:124
+msgid "Red Drum"
+msgstr "Corvina roja"
+
+#: scripts/fishing.gd:126
+msgid "Copper-red, with a black spot by its tail to fool the birds into grabbing the wrong end."
+msgstr "Rojo cobre, con una mancha negra junto a la cola para engañar a los pájaros y que piquen el extremo equivocado."
+
+#: scripts/fishing.gd:127
+msgid "Speckled Trout"
+msgstr "Corvina pinta"
+
+#: scripts/fishing.gd:129
+msgid "Not really a trout at all: a spotted drum of the salt marshes."
+msgstr "En realidad no es una trucha: es una corvina moteada de las marismas."
+
+#: scripts/fishing.gd:130
+msgid "Snook"
+msgstr "Róbalo"
+
+#: scripts/fishing.gd:132
+msgid "A black line down its side. It hides in the mangrove roots."
+msgstr "Una línea negra por el costado. Se esconde entre las raíces del manglar."
+
+#: scripts/fishing.gd:133
+msgid "Bonefish"
+msgstr "Macabí"
+
+#: scripts/fishing.gd:135
+msgid "The grey ghost of the shallow flats. Fast as anything."
+msgstr "El fantasma gris de los bajíos. Rapidísimo."
+
+#: scripts/fishing.gd:136
+msgid "Tarpon"
+msgstr "Sábalo"
+
+#: scripts/fishing.gd:138
+msgid "The silver king: scales like coins, and it jumps as high as a house."
+msgstr "El rey de plata: escamas como monedas, y salta tan alto como una casa."
+
+#: scripts/fishing.gd:139
+msgid "Alligator Gar"
+msgstr "Pejelagarto caimán"
+
+#: scripts/fishing.gd:141
+msgid "A living fossil with a snout like a gator's. Bigger than your buddy."
+msgstr "Un fósil viviente con hocico de caimán. Más grande que tu compi."
+
+#: scripts/fishing.gd:142
+msgid "White Sturgeon"
+msgstr "Esturión blanco"
+
+#: scripts/fishing.gd:144
+msgid "Its kind is older than the dinosaurs, and it's the biggest fish in North America's rivers."
+msgstr "Su especie es más antigua que los dinosaurios, y es el pez más grande de los ríos de Norteamérica."
+
+#: scripts/fishing.gd:145
+msgid "Papio"
+msgstr "Papio"
+
+#: scripts/fishing.gd:147
+msgid "A young trevally, caught off the rocks. Grown up, it's an ulua."
+msgstr "Un jurel joven, pescado desde las rocas. De mayor es un ulua."
+
+#: scripts/fishing.gd:148
+msgid "Mahi-mahi"
+msgstr "Dorado"
+
+#: scripts/fishing.gd:150
+msgid "Gold, green and blue. 'Strong-strong' in Hawaiian, and it is."
+msgstr "Dorado, verde y azul. \"Fuerte-fuerte\" en hawaiano, y vaya si lo es."
+
+#: scripts/fishing.gd:203
+msgid "Let's see what's biting!"
+msgstr "¡A ver qué pica!"
+
+#: scripts/fishing.gd:203
+msgid "Casting off!"
+msgstr "¡Allá va el sedal!"
+
+#: scripts/fishing.gd:203
+msgid "Gone fishin'!"
+msgstr "¡Me fui a pescar!"
+
+#: scripts/fishing.gd:203
+msgid "Here, fishy fishy..."
+msgstr "Ven, pececito, pececito..."
+
+#: scripts/fishing.gd:204
+msgid "Aw, it got away!"
+msgstr "¡Oh, se ha escapado!"
+
+#: scripts/fishing.gd:204
+msgid "Too slow! It took the worm."
+msgstr "¡Muy lento! Se llevó la lombriz."
+
+#: scripts/fishing.gd:204
+msgid "Missed it! Watch the bobber..."
+msgstr "¡Fallado! Mira el corcho..."
+
+#: scripts/fishing.gd:205
+msgid "Not yet! Wait for the bobber to go under, then click."
+msgstr "¡Aún no! Espera a que se hunda el corcho y luego haz clic."
+
+#: scripts/fishing.gd:206
+msgid "They're not biting today."
+msgstr "Hoy no pican."
+
+#: scripts/fishing.gd:206
+msgid "Nothing doing. Maybe later!"
+msgstr "Nada de nada. ¡Quizá luego!"
+
+#: scripts/fishing.gd:207
+msgid "Not a drop of water round here to fish in!"
+msgstr "¡No hay ni una gota de agua por aquí para pescar!"
+
+#: scripts/fishing.gd:207
+msgid "No fish out here, just sand and sky."
+msgstr "Aquí no hay peces, solo arena y cielo."
 
 #: scripts/fmt.gd:41 scripts/garage.gd:4870
 msgid "Jan"
@@ -4202,6 +5882,330 @@ msgstr "Termina viajes y retos semanales para desbloquear más vehículos · Esc
 #: scripts/garage_room.gd:2411
 msgid "Paint, decals and engines  ›"
 msgstr "Pintura, calcomanías y motores  ›"
+
+#: scripts/gift_shop.gd:16
+msgid "Neon Motel"
+msgstr "Motel de neón"
+
+#: scripts/gift_shop.gd:16
+msgid "Pink to teal and back, like a VACANCY sign buzzing at dusk."
+msgstr "Del rosa al turquesa y vuelta, como un cartel de HABITACIONES zumbando al anochecer."
+
+#: scripts/gift_shop.gd:17
+msgid "Abalone"
+msgstr "Abulón"
+
+#: scripts/gift_shop.gd:17
+msgid "The shimmer inside a shell off Big Sur."
+msgstr "El brillo del interior de una concha de Big Sur."
+
+#: scripts/gift_shop.gd:18
+msgid "Riverboat Brass"
+msgstr "Latón de barco fluvial"
+
+#: scripts/gift_shop.gd:18
+msgid "Polished like the bell on a paddle steamer."
+msgstr "Pulido como la campana de un barco de vapor."
+
+#: scripts/gift_shop.gd:19
+msgid "Chrome Bumper"
+msgstr "Parachoques cromado"
+
+#: scripts/gift_shop.gd:19
+msgid "Bright as a bumper on a summer road trip."
+msgstr "Brillante como un parachoques en un viaje de verano."
+
+#: scripts/gift_shop.gd:20
+msgid "Firefly"
+msgstr "Luciérnaga"
+
+#: scripts/gift_shop.gd:20
+msgid "Glows after dark, like the fireflies over the hollows."
+msgstr "Brilla de noche, como las luciérnagas sobre las hondonadas."
+
+#: scripts/gift_shop.gd:21
+msgid "Mother of Pearl"
+msgstr "Nácar"
+
+#: scripts/gift_shop.gd:21
+msgid "Soft and shimmering, from the shell shops on the Keys."
+msgstr "Suave y tornasolado, de las tiendas de conchas de los Cayos."
+
+#: scripts/gift_shop.gd:22
+msgid "Desert Heat"
+msgstr "Calor del desierto"
+
+#: scripts/gift_shop.gd:22
+msgid "Red rock to gold, the way the canyon walls change all day."
+msgstr "De roca roja a dorado, como cambian las paredes del cañón durante el día."
+
+#: scripts/gift_shop.gd:23
+msgid "Fall Foliage"
+msgstr "Hojas de otoño"
+
+#: scripts/gift_shop.gd:23
+msgid "Turns from maple red to gold and back."
+msgstr "Pasa del rojo arce al dorado y vuelta."
+
+#: scripts/gift_shop.gd:24
+msgid "Pay Dirt"
+msgstr "Filón"
+
+#: scripts/gift_shop.gd:24
+msgid "Glints like a nugget in a pan."
+msgstr "Brilla como una pepita en la batea."
+
+#: scripts/gift_shop.gd:25
+msgid "Lava Flow"
+msgstr "Colada de lava"
+
+#: scripts/gift_shop.gd:25
+msgid "Glows like a volcano after dark."
+msgstr "Brilla como un volcán de noche."
+
+#: scripts/gift_shop.gd:26
+msgid "Bluebonnet Pearl"
+msgstr "Perla bluebonnet"
+
+#: scripts/gift_shop.gd:26
+msgid "The blue of the spring wildflowers, with a shimmer."
+msgstr "El azul de las flores silvestres de primavera, con un brillo."
+
+#: scripts/gift_shop.gd:27
+msgid "Lighthouse Lamp"
+msgstr "Luz de faro"
+
+#: scripts/gift_shop.gd:27
+msgid "Lights up the road after dark."
+msgstr "Ilumina la carretera de noche."
+
+#: scripts/gift_shop.gd:28
+msgid "Prairie Twilight"
+msgstr "Crepúsculo en la pradera"
+
+#: scripts/gift_shop.gd:28
+msgid "Sunset peach to dusk purple over the open plains."
+msgstr "Del melocotón del atardecer al morado del anochecer sobre las llanuras."
+
+#: scripts/gift_shop.gd:29
+msgid "Geyser Basin"
+msgstr "Cuenca de géiseres"
+
+#: scripts/gift_shop.gd:29
+msgid "The blue and gold rings of Yellowstone's biggest hot spring."
+msgstr "Los anillos azules y dorados de la mayor fuente termal de Yellowstone."
+
+#: scripts/gift_shop.gd:30
+msgid "Bioluminescence"
+msgstr "Bioluminiscencia"
+
+#: scripts/gift_shop.gd:30
+msgid "Glows in the dark like the waves on a summer night."
+msgstr "Brilla en la oscuridad como las olas en una noche de verano."
+
+#: scripts/gift_shop.gd:31
+msgid "Times Square"
+msgstr "Times Square"
+
+#: scripts/gift_shop.gd:31
+msgid "Flashes between the colours of the signs."
+msgstr "Destella entre los colores de los carteles."
+
+#: scripts/gift_shop.gd:32
+msgid "Dancing Lights"
+msgstr "Luces danzantes"
+
+#: scripts/gift_shop.gd:32
+msgid "Green to violet, like the northern lights."
+msgstr "Del verde al violeta, como la aurora boreal."
+
+#: scripts/gift_shop.gd:33
+msgid "Hibiscus Pearl"
+msgstr "Perla de hibisco"
+
+#: scripts/gift_shop.gd:33
+msgid "Pink as the flowers by the waterfalls, with a shimmer."
+msgstr "Rosa como las flores junto a las cascadas, con un brillo."
+
+#: scripts/gift_shop.gd:34
+msgid "Ice Pearl"
+msgstr "Perla de hielo"
+
+#: scripts/gift_shop.gd:34
+msgid "Pale glacier blue that shimmers."
+msgstr "Azul glaciar pálido y tornasolado."
+
+#: scripts/gift_shop.gd:35
+msgid "Granite Flake"
+msgstr "Escama de granito"
+
+#: scripts/gift_shop.gd:35
+msgid "Speckled and glinting like the face of Half Dome."
+msgstr "Moteado y reluciente como la cara de Half Dome."
+
+#: scripts/gift_shop.gd:46
+msgid "A felt pennant to hang along the garage's beam."
+msgstr "Un banderín de fieltro para colgar en la viga del garaje."
+
+#: scripts/guestbook.gd:45
+msgid "GUESTBOOK"
+msgstr "LIBRO DE VISITAS"
+
+#: scripts/guestbook.gd:46
+msgid "%d of %d riders"
+msgstr "%d de %d viajeros"
+
+#: scripts/guestbook.gd:62
+msgid "Not met yet."
+msgstr "Aún no conocido."
+
+#: scripts/guestbook.gd:62
+msgid " Only out after dark."
+msgstr " Solo sale de noche."
+
+#: scripts/guestbook.gd:68
+msgid "Rode from %s to %s"
+msgstr "Viajó de %s a %s"
+
+#: scripts/guestbook.gd:68
+msgid "Rode along"
+msgstr "Viajó con nosotros"
+
+#: scripts/guestbook.gd:70
+msgid " (%d rides)"
+msgstr " (%d viajes)"
+
+#: scripts/guestbook.gd:76
+msgid "First ride %s"
+msgstr "Primer viaje el %s"
+
+#: scripts/hitchhikers.gd:87
+msgid "Well, thank you, sugar! I'm only going as far as %s."
+msgstr "¡Vaya, gracias, cariño! Solo voy hasta %s."
+
+#: scripts/hitchhikers.gd:88
+msgid "Back in my trucking days I'd have done this whole road before lunch."
+msgstr "En mis tiempos de camionera me habría hecho toda esta carretera antes de comer."
+
+#: scripts/hitchhikers.gd:88
+msgid "Breaker breaker, this is Big Dot riding shotgun."
+msgstr "Breik, breik, aquí Big Dot de copiloto."
+
+#: scripts/hitchhikers.gd:89
+msgid "Best pie on any road is at a truck stop. Remember that."
+msgstr "La mejor tarta de cualquier carretera está en un área de camioneros. Recuérdalo."
+
+#: scripts/hitchhikers.gd:89
+msgid "You keep it steady, now. Steady wins."
+msgstr "Tú con calma, ¿eh? La calma gana."
+
+#: scripts/hitchhikers.gd:90
+msgid "Here's for the gas. Keep the shiny side up!"
+msgstr "Esto para la gasolina. ¡Que no vuelque!"
+
+#: scripts/hitchhikers.gd:94
+msgid "Oh, a ride! My feet thank you. Could you drop me at %s?"
+msgstr "¡Oh, alguien me lleva! Mis pies te lo agradecen. ¿Me dejas en %s?"
+
+#: scripts/hitchhikers.gd:95
+msgid "I've walked four hundred miles so far. Riding is cheating, but just this once."
+msgstr "Llevo cuatrocientas millas andando. Ir en coche es trampa, pero solo por esta vez."
+
+#: scripts/hitchhikers.gd:96
+msgid "Everyone says the stars are better out here. They're right."
+msgstr "Todo el mundo dice que aquí las estrellas son mejores. Tienen razón."
+
+#: scripts/hitchhikers.gd:96
+msgid "I keep a list of every town I've slept in. It's long."
+msgstr "Llevo una lista de todos los pueblos donde he dormido. Es larga."
+
+#: scripts/hitchhikers.gd:97
+msgid "Have you ever just stopped to listen? The road hums."
+msgstr "¿Alguna vez te has parado solo a escuchar? La carretera zumba."
+
+#: scripts/hitchhikers.gd:98
+msgid "Thank you, friend! Take this, I owe you one."
+msgstr "¡Gracias, amigo! Toma esto, te debo una."
+
+#: scripts/hitchhikers.gd:103
+msgid "Much obliged, partner. My horse took off toward %s, so that's where I'm headed."
+msgstr "Muy agradecido, compañero. Mi caballo salió corriendo hacia %s, así que allá voy."
+
+#: scripts/hitchhikers.gd:104
+msgid "That horse of mine has a mind of her own. Name's Trouble, for a reason."
+msgstr "Esa yegua mía tiene sus propias ideas. Se llama Problemas, por algo será."
+
+#: scripts/hitchhikers.gd:105
+msgid "See that sky? Big enough to get lost in."
+msgstr "¿Ves ese cielo? Tan grande que te puedes perder en él."
+
+#: scripts/hitchhikers.gd:105
+msgid "Never trust a man who doesn't like chili."
+msgstr "Nunca te fíes de alguien a quien no le guste el chili."
+
+#: scripts/hitchhikers.gd:106
+msgid "Yonder's a good word. We should say it more."
+msgstr "«Allende» es una buena palabra. Deberíamos decirla más."
+
+#: scripts/hitchhikers.gd:107
+msgid "There she is, the rascal! Thank you kindly, partner."
+msgstr "¡Ahí está la muy pilla! Muchas gracias, compañero."
+
+#: scripts/hitchhikers.gd:113
+msgid "Gracias! The wedding is in %s and I can't be late."
+msgstr "¡Gracias! La boda es en %s y no puedo llegar tarde."
+
+#: scripts/hitchhikers.gd:114
+msgid "Want to hear a song? Ay-ay-ay-ay..."
+msgstr "¿Quieres oír una canción? Ay, ay, ay, ay..."
+
+#: scripts/hitchhikers.gd:114
+msgid "The trumpet player is my cousin. He's always late."
+msgstr "El trompetista es mi primo. Siempre llega tarde."
+
+#: scripts/hitchhikers.gd:115
+msgid "A good song is like a good road. It takes you somewhere."
+msgstr "Una buena canción es como una buena carretera. Te lleva a algún sitio."
+
+#: scripts/hitchhikers.gd:115
+msgid "I've played a hundred weddings. I cry at every one."
+msgstr "He tocado en cien bodas. Lloro en todas."
+
+#: scripts/hitchhikers.gd:116
+msgid "You saved the wedding! A song for you, and this."
+msgstr "¡Has salvado la boda! Una canción para ti, y esto."
+
+#: scripts/hitchhikers.gd:121
+msgid "Duuude, thanks! Surf's up at %s, I hear."
+msgstr "¡Tíooo, gracias! Dicen que hay buenas olas en %s."
+
+#: scripts/hitchhikers.gd:122
+msgid "Riding a wave is like typing. You just gotta find the flow."
+msgstr "Coger una ola es como escribir. Solo tienes que encontrar el ritmo."
+
+#: scripts/hitchhikers.gd:122
+msgid "I lost a board to a sea lion once. True story."
+msgstr "Una vez un león marino me quitó una tabla. Es verdad."
+
+#: scripts/hitchhikers.gd:123
+msgid "Smell that? Salt air. Best smell there is."
+msgstr "¿Hueles eso? Aire salado. El mejor olor que hay."
+
+#: scripts/hitchhikers.gd:123
+msgid "Gnarly ride you've got here."
+msgstr "Qué pasada de vehículo tienes."
+
+#: scripts/hitchhikers.gd:124
+msgid "Stoked! Here, catch."
+msgstr "¡Qué guay! Toma, cógelo."
+
+#: scripts/hitchhikers.gd:128
+msgid "Aren't you a dear! My grandkids are in %s. Cookie?"
+msgstr "¡Qué amable eres! Mis nietos están en %s. ¿Una galleta?"
+
+#: scripts/hitchhikers.gd:129
+msgid "Have you eaten? You look thin. Have a cookie."
+msgstr "¿Has comido? Te veo delgado. Toma una galleta."
 
 #: scripts/journal.gd:9
 msgid "Sunday"

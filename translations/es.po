@@ -13,6 +13,10 @@ msgstr "Iniciar con Windows"
 msgid "Start when I log in"
 msgstr "Iniciar al entrar en mi sesión"
 
+#: scripts/bingo.gd:51 scripts/buddy.gd:2913
+msgid "Take a photo"
+msgstr "Hacer una foto"
+
 #: scripts/buddy.gd:108
 msgid "Nice typing!"
 msgstr "¡Qué bien escribes!"
@@ -2925,7 +2929,7 @@ msgstr "Quedan %s, vale +%s pies. "
 
 #: scripts/garage.gd:4397
 msgid "Your first one this %s earns the %s paint. "
-msgstr "El primero de este %s gana la pintura %s. "
+msgstr "Tu primer reto de %s gana la pintura %s. "
 
 #: scripts/garage.gd:4398
 msgid "A new challenge every Monday. Weekly challenges done: %d."
@@ -4401,3 +4405,18 @@ msgstr "%d nov"
 
 msgid "Dec %d"
 msgstr "%d dic"
+
+msgid "winter"
+msgstr "invierno"
+
+msgid "spring"
+msgstr "primavera"
+
+msgid "summer"
+msgstr "verano"
+
+msgid "fall"
+msgstr "otoño"
+
+msgid "autumn"
+msgstr "otoño"

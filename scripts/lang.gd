@@ -16,7 +16,7 @@ extends Translation
 
 ## [code, name]: the languages to pick from, each named in itself. "" is
 ## whatever language the computer is set to.
-const LANGUAGES := [["", "Match my computer"], ["en", "English"], ["es", "Español"]]
+const LANGUAGES := [["", "Match my computer"], ["en", "English"], ["es", "Español"], ["fr", "Français"], ["de", "Deutsch"]]
 
 ## A pattern needs at least this many letters of its own, so that one like
 ## "%s %s" can't match just anything.

@@ -7194,6 +7194,14 @@ msgstr ""
 msgid "Español"
 msgstr ""
 
+#: scripts/lang.gd:19
+msgid "Français"
+msgstr ""
+
+#: scripts/lang.gd:19
+msgid "Deutsch"
+msgstr ""
+
 #: scripts/letters.gd:18
 msgid "a few hours"
 msgstr ""

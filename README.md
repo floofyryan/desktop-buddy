@@ -772,7 +772,7 @@ Images are drawn at **2x detail**: one pixel in `art/` is 2 screen pixels, and t
 
 ## Languages
 
-Pick a language in the Garage's toolbox, under **Settings → Sizes and colours → Language** (or **Match my computer**). Spanish covers the Garage, the menus and what your buddy says so far; anything not translated yet stays in English.
+Pick a language in the Garage's toolbox, under **Settings → Sizes and colours → Language** (or **Match my computer**). Spanish, French and German cover the Garage, the menus and what your buddy says so far; anything not translated yet stays in English.
 
 The game's text is written in English in the scripts, and Godot translates it as it's shown, from `translations/<language>.po` (gettext files, with the English as `msgid`). Text the game puts together from a pattern, such as `Now %s keys a day.`, is translated from the pattern, so new text needs no code change, just an entry in the `.po` file (a translation can reorder the gaps with `%1$s`, `%2$d`). Text the game draws itself goes through `tr()`. `scripts/lang.gd` does the looking up.
 

@@ -144,6 +144,8 @@ var _trip_log_list: VBoxContainer
 var _trip_log_key := ""
 var _trip_log_window: Window
 var _root: Control
+var _scroll: ScrollContainer  # everything in the window, which scrolls if it must
+var _layout: VBoxContainer  # what's in _scroll
 var _header: VBoxContainer
 var _souvenir_art: TextureRect
 var _souvenir_title: Label
@@ -310,12 +312,39 @@ func _keep_clear_of_buddy() -> void:
 
 ## Never lets the window get narrower than its widest page (the tiles two
 ## across), so nothing is cut off at the right; it can be as short as you like.
+## It's checked whenever what's shown needs more room (a page or the Decorate
+## panel opening), not only when the Garage opens. It never grows past the
+## screen: on a screen too narrow for a page, everything is drawn smaller,
+## and only below 1x does the page scroll sideways.
 func _keep_wide_enough() -> void:
-	var needed := int(ceil(_root.get_combined_minimum_size().x * content_scale_factor))
+	_width_queued = false
+	var bar := _scroll.get_v_scroll_bar().get_combined_minimum_size().x if _scroll.get_v_scroll_bar().visible else 0.0
+	var inside := _layout.get_combined_minimum_size().x + bar + _root.get_combined_minimum_size().x - _scroll.get_combined_minimum_size().x
+	var usable := DisplayServer.screen_get_usable_rect(current_screen)
+	# On a screen too narrow for it at this size (a tall screen at 200%, say),
+	# everything is drawn a little smaller rather than cut off; never smaller
+	# than 1x. Opening the Garage again starts from the usual size.
+	if inside * content_scale_factor > usable.size.x and content_scale_factor > 1.0:
+		content_scale_factor = maxf(1.0, floorf(usable.size.x / inside * 20.0) / 20.0)
+	var needed := mini(int(ceil(inside * content_scale_factor)), usable.size.x)
 	if min_size.x < needed:
 		min_size.x = needed
 	if size.x < needed:
 		size.x = needed
+		# Grown past the screen's right edge: slide back onto it.
+		if visible and position.x + size.x > usable.end.x:
+			position.x = maxi(usable.position.x, usable.end.x - size.x)
+
+
+var _width_queued := false
+
+
+## Checks the width (see _keep_wide_enough) once things have settled, when
+## what's shown in the open Garage needs more room.
+func _queue_keep_wide_enough() -> void:
+	if visible and not _width_queued:
+		_width_queued = true
+		_keep_wide_enough.call_deferred()
 
 
 ## The Garage's keys (see KeyShortcuts). Returns true if it used the key.
@@ -570,15 +599,20 @@ func _build_ui() -> void:
 
 	# If the window is shorter than everything in it (a short screen, or
 	# big text), the whole Garage scrolls rather than losing its bottom.
+	# The window widens itself for its widest page (see _keep_wide_enough),
+	# so it only scrolls sideways on a screen too narrow for that page.
 	var scroll := ScrollContainer.new()
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
 	scroll.follow_focus = true
 	margin.add_child(scroll)
+	_scroll = scroll
 	var layout := VBoxContainer.new()
 	layout.add_theme_constant_override("separation", 6)
 	layout.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	layout.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.add_child(layout)
+	_layout = layout
+	layout.minimum_size_changed.connect(_queue_keep_wide_enough)
 
 	# The lines above the tabs. Their text changes as you drive (and wraps
 	# onto more or fewer lines), so they keep their tallest height while the

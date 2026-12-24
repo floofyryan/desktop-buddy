@@ -174,7 +174,9 @@ func fall(delta: float) -> void:
 	# whatever its size, and take as long.
 	var size := Buddy.size_ratio().y
 	buddy.velocity.y += GRAVITY * size * delta
+	var from := buddy.pos
 	buddy.pos += buddy.velocity * delta
+	buddy.catch_ledge(from)  # onto another window's top edge, if it passes one
 	if keep_on_screen():
 		landed(buddy.velocity.y / size)
 		if buddy.velocity.y > MIN_BOUNCE_SPEED * size:
@@ -187,7 +189,8 @@ func fall(delta: float) -> void:
 	buddy.apply_position()
 
 
-## Bounces off the screen edges and ceiling. Returns true if it hit the floor.
+## Bounces off the screen edges and ceiling. Returns true if it hit the floor
+## (the road, or the top of the window it's landed on).
 func keep_on_screen() -> bool:
 	var bounds := buddy.bounds()
 	if buddy.pos.x < bounds.position.x:

@@ -370,7 +370,7 @@ func _draw_label(sc: Scenery, text: String, center: Vector2, alpha: float) -> vo
 	sc._canvas.draw_set_transform_matrix(Transform2D.IDENTITY)
 	sc._canvas.draw_string(font, Vector2(roundf(screen.x - size.x / 2.0), roundf(screen.y + font_size * 0.35)), text,
 			HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, sc._lit(Color("7a2a20"), alpha))
-	sc._canvas.draw_set_transform_matrix(Transform2D(0.0, Vector2(Buddy.SCALE, Buddy.SCALE), 0.0, Vector2.ZERO))
+	sc._canvas.draw_set_transform_matrix(Transform2D(0.0, Buddy.SCALE, 0.0, Vector2.ZERO))
 
 
 ## Someone by the road with their thumb out, a backpack at their feet and a

@@ -6207,6 +6207,378 @@ msgstr "Que tu es gentil ! Mes petits-enfants sont à %s. Un biscuit ?"
 msgid "Have you eaten? You look thin. Have a cookie."
 msgstr "Tu as mangé ? Tu as l'air maigre. Prends un biscuit."
 
+#: scripts/hitchhikers.gd:129
+msgid "When I was your age we didn't have any of these keyboards."
+msgstr "Quand j'avais ton âge, on n'avait pas tous ces claviers."
+
+#: scripts/hitchhikers.gd:130
+msgid "My grandson types so fast. Not as fast as you, mind."
+msgstr "Mon petit-fils tape si vite. Pas aussi vite que toi, remarque."
+
+#: scripts/hitchhikers.gd:130
+msgid "Call your mother, dear. She worries."
+msgstr "Appelle ta mère, mon petit. Elle s'inquiète."
+
+#: scripts/hitchhikers.gd:131
+msgid "Thank you, sweetheart. Take the whole tin, and this."
+msgstr "Merci, mon trésor. Prends toute la boîte, et ceci."
+
+#: scripts/hitchhikers.gd:137
+msgid "Splendid! I have rocks to look at in %s."
+msgstr "Splendide ! J'ai des roches à étudier à %s."
+
+#: scripts/hitchhikers.gd:138
+msgid "That layer there? About two hundred million years old. Give or take."
+msgstr "Cette couche-là ? Environ deux cents millions d'années. À peu près."
+
+#: scripts/hitchhikers.gd:139
+msgid "People think rocks are boring. People are wrong."
+msgstr "Les gens trouvent les roches ennuyeuses. Les gens ont tort."
+
+#: scripts/hitchhikers.gd:139
+msgid "Erosion is just patience, really."
+msgstr "L'érosion, c'est juste de la patience."
+
+#: scripts/hitchhikers.gd:140
+msgid "I named my dog Basalt. She's very solid."
+msgstr "J'ai appelé ma chienne Basalte. Elle est très solide."
+
+#: scripts/hitchhikers.gd:141
+msgid "Thank you! Here, a fossil for your trouble. And this."
+msgstr "Merci ! Tiens, un fossile pour ta peine. Et ceci."
+
+#: scripts/hitchhikers.gd:146
+msgid "Thanks, little buddy! %s, if it's on your way."
+msgstr "Merci, petit copain ! %s, si c'est sur ta route."
+
+#: scripts/hitchhikers.gd:147
+msgid "I've counted the rings on a tree older than this country."
+msgstr "J'ai compté les cernes d'un arbre plus vieux que ce pays."
+
+#: scripts/hitchhikers.gd:147
+msgid "Flapjacks. That's what I want. A mountain of flapjacks."
+msgstr "Des pancakes. Voilà ce que je veux. Une montagne de pancakes."
+
+#: scripts/hitchhikers.gd:148
+msgid "The woods are quiet, but they're never silent."
+msgstr "La forêt est calme, mais jamais silencieuse."
+
+#: scripts/hitchhikers.gd:148
+msgid "Timberrr! Sorry. Habit."
+msgstr "Attention, ça tombe ! Pardon. L'habitude."
+
+#: scripts/hitchhikers.gd:149
+msgid "You're a good egg. Here, for the road."
+msgstr "T'es quelqu'un de bien. Tiens, pour la route."
+
+#: scripts/hitchhikers.gd:154
+msgid "You're a lifesaver. I've got a gig in %s tonight."
+msgstr "Tu me sauves la vie. J'ai un concert à %s ce soir."
+
+#: scripts/hitchhikers.gd:155
+msgid "Every road has a song in it. You just have to listen for it."
+msgstr "Chaque route a une chanson dedans. Il suffit de l'écouter."
+
+#: scripts/hitchhikers.gd:155
+msgid "I wrote a song about a flat tyre once. Big hit."
+msgstr "J'ai écrit une chanson sur un pneu crevé, une fois. Gros succès."
+
+#: scripts/hitchhikers.gd:156
+msgid "The blues were born on roads like this one."
+msgstr "Le blues est né sur des routes comme celle-ci."
+
+#: scripts/hitchhikers.gd:156
+msgid "Hum along if you know it."
+msgstr "Fredonne si tu la connais."
+
+#: scripts/hitchhikers.gd:157
+msgid "I'll put you in a song. Promise. And here."
+msgstr "Je te mettrai dans une chanson. Promis. Et tiens."
+
+#: scripts/hitchhikers.gd:162
+msgid "Grounded, can you believe it? Fly me to %s. Well, drive me."
+msgstr "Cloué au sol, tu te rends compte ? Emmène-moi en vol à %s. Enfin, en voiture."
+
+#: scripts/hitchhikers.gd:163
+msgid "From up there this road looks like a piece of string."
+msgstr "De là-haut, cette route ressemble à un bout de ficelle."
+
+#: scripts/hitchhikers.gd:163
+msgid "I've landed on lakes, glaciers and once a highway."
+msgstr "J'ai atterri sur des lacs, des glaciers et une fois sur une autoroute."
+
+#: scripts/hitchhikers.gd:164
+msgid "Wind's from the northwest. I can feel it."
+msgstr "Le vent vient du nord-ouest. Je le sens."
+
+#: scripts/hitchhikers.gd:164
+msgid "Ground travel. Charming. Slow, but charming."
+msgstr "Voyager par la route. Charmant. Lent, mais charmant."
+
+#: scripts/hitchhikers.gd:165
+msgid "Thanks for the lift! Next time it's on me, up in the air."
+msgstr "Merci de m'avoir emmené ! La prochaine fois, c'est moi qui régale, là-haut."
+
+#: scripts/hitchhikers.gd:169
+msgid "A ride! How lovely. I'm off to %s for some chowder."
+msgstr "Quelqu'un s'arrête ! Que c'est gentil. Je vais à %s manger une chaudrée."
+
+#: scripts/hitchhikers.gd:170
+msgid "I've kept the light burning for thirty years. Not one ship lost."
+msgstr "J'entretiens la lumière depuis trente ans. Pas un bateau perdu."
+
+#: scripts/hitchhikers.gd:170
+msgid "Fog's the worst. You can't see a thing."
+msgstr "Le brouillard, c'est le pire. On ne voit rien."
+
+#: scripts/hitchhikers.gd:171
+msgid "There are three hundred steps up my lighthouse. I count them."
+msgstr "Il y a trois cents marches dans mon phare. Je les compte."
+
+#: scripts/hitchhikers.gd:171
+msgid "The sea's never the same twice."
+msgstr "La mer n'est jamais deux fois la même."
+
+#: scripts/hitchhikers.gd:172
+msgid "Thank you, dear. Follow the light home, always."
+msgstr "Merci, mon petit. Suis toujours la lumière pour rentrer."
+
+#: scripts/hitchhikers.gd:177
+msgid "Thanks! I've got a nature walk to lead at %s."
+msgstr "Merci ! J'ai une sortie nature à guider à %s."
+
+#: scripts/hitchhikers.gd:178
+msgid "Leave no trace. Take only pictures."
+msgstr "Ne laisse aucune trace. Ne prends que des photos."
+
+#: scripts/hitchhikers.gd:178
+msgid "Saw a bear this morning. We both said nope and went the other way."
+msgstr "J'ai vu un ours ce matin. On s'est dit non tous les deux et on est partis chacun de son côté."
+
+#: scripts/hitchhikers.gd:179
+msgid "Did you know a moose can swim twenty miles?"
+msgstr "Tu savais qu'un élan peut nager vingt miles ?"
+
+#: scripts/hitchhikers.gd:179
+msgid "Best job in the world, this."
+msgstr "Le plus beau métier du monde, celui-là."
+
+#: scripts/hitchhikers.gd:180
+msgid "Thanks, and remember: don't feed the bears!"
+msgstr "Merci, et souviens-toi : ne nourris pas les ours !"
+
+#: scripts/hitchhikers.gd:184
+msgid "Aloha, and mahalo! I'm dancing at %s tonight."
+msgstr "Aloha, et mahalo ! Je danse à %s ce soir."
+
+#: scripts/hitchhikers.gd:185
+msgid "Every move in hula tells a story."
+msgstr "Chaque mouvement du hula raconte une histoire."
+
+#: scripts/hitchhikers.gd:185
+msgid "Slow down, the island says. So we do."
+msgstr "Ralentis, dit l'île. Alors on ralentit."
+
+#: scripts/hitchhikers.gd:186
+msgid "That's a nēnē over there! Our state bird."
+msgstr "Là-bas, c'est un nēnē ! Notre oiseau emblème."
+
+#: scripts/hitchhikers.gd:186
+msgid "Smell the plumeria? Sweetest thing."
+msgstr "Tu sens le frangipanier ? Rien de plus doux."
+
+#: scripts/hitchhikers.gd:187
+msgid "Mahalo nui loa! A lei for you, and this."
+msgstr "Mahalo nui loa ! Un lei pour toi, et ceci."
+
+#: scripts/hitchhikers.gd:191
+msgid "Mais, merci! Take me to %s, cher."
+msgstr "Mais, merci ! Emmène-moi à %s, cher."
+
+#: scripts/hitchhikers.gd:192
+msgid "That gator back there owes me five dollars."
+msgstr "Cet alligator là-derrière me doit cinq dollars."
+
+#: scripts/hitchhikers.gd:192
+msgid "You put a little cayenne on anything, it's better."
+msgstr "Tu mets un peu de Cayenne sur n'importe quoi, c'est meilleur."
+
+#: scripts/hitchhikers.gd:193
+msgid "The bayou's got more stories than water."
+msgstr "Le bayou a plus d'histoires que d'eau."
+
+#: scripts/hitchhikers.gd:193
+msgid "Laissez les bons temps rouler!"
+msgstr "Laissez les bons temps rouler !"
+
+#: scripts/hitchhikers.gd:194
+msgid "Merci beaucoup, cher! Come by for a boil sometime."
+msgstr "Merci beaucoup, cher ! Passe donc pour une bouillie d'écrevisses."
+
+#: scripts/hitchhikers.gd:199
+msgid "GREETINGS. ZIB REQUIRES TRANSPORT TO %s. ZIB'S SHIP IS... PARKED."
+msgstr "SALUTATIONS. ZIB DEMANDE UN TRANSPORT VERS %s. LE VAISSEAU DE ZIB EST... GARÉ."
+
+#: scripts/hitchhikers.gd:200
+msgid "YOUR PLANET HAS MANY ROADS. ZIB APPROVES."
+msgstr "TA PLANÈTE A BEAUCOUP DE ROUTES. ZIB APPROUVE."
+
+#: scripts/hitchhikers.gd:200
+msgid "WHAT IS THIS 'KEYBOARD'? ZIB WILL TAKE ONE HOME."
+msgstr "QU'EST-CE QUE CE « CLAVIER » ? ZIB EN RAPPORTERA UN."
+
+#: scripts/hitchhikers.gd:201
+msgid "ON ZIB'S WORLD WE HAVE NO PIE. TRAGIC."
+msgstr "SUR LE MONDE DE ZIB, IL N'Y A PAS DE TARTE. TRAGIQUE."
+
+#: scripts/hitchhikers.gd:201
+msgid "ZIB WAS NEVER HERE. YOU SAW NOTHING."
+msgstr "ZIB N'A JAMAIS ÉTÉ LÀ. TU N'AS RIEN VU."
+
+#: scripts/hitchhikers.gd:202
+msgid "ZIB THANKS YOU, EARTHLING. TAKE THIS. TELL NO ONE."
+msgstr "ZIB TE REMERCIE, TERRIEN. PRENDS CECI. N'EN PARLE À PERSONNE."
+
+#: scripts/i_spy.gd:27
+msgid "banana tree"
+msgstr "bananier"
+
+#: scripts/i_spy.gd:29
+msgid "cherry tree"
+msgstr "cerisier"
+
+#: scripts/i_spy.gd:29
+msgid "chimney rock"
+msgstr "cheminée de roche"
+
+#: scripts/i_spy.gd:30
+msgid "cider stand"
+msgstr "stand de cidre"
+
+#: scripts/i_spy.gd:31
+msgid "corn shock"
+msgstr "meule de maïs"
+
+#: scripts/i_spy.gd:31
+msgid "covered bridge"
+msgstr "pont couvert"
+
+#: scripts/i_spy.gd:32
+msgid "covered wagon"
+msgstr "chariot bâché"
+
+#: scripts/i_spy.gd:33
+msgid "Ferris wheel"
+msgstr "grande roue"
+
+#: scripts/i_spy.gd:34
+msgid "fir tree"
+msgstr "sapin"
+
+#: scripts/i_spy.gd:35
+msgid "fruit stand"
+msgstr "stand de fruits"
+
+#: scripts/i_spy.gd:36
+msgid "grizzly bear"
+msgstr "grizzly"
+
+#: scripts/i_spy.gd:37
+msgid "hay bale"
+msgstr "botte de foin"
+
+#: scripts/i_spy.gd:38
+msgid "ice cream stand"
+msgstr "stand de glaces"
+
+#: scripts/i_spy.gd:38
+msgid "Joshua tree"
+msgstr "arbre de Josué"
+
+#: scripts/i_spy.gd:39
+msgid "lava rock"
+msgstr "roche volcanique"
+
+#: scripts/i_spy.gd:40
+msgid "live oak"
+msgstr "chêne vert"
+
+#: scripts/i_spy.gd:42
+msgid "one-lane sign"
+msgstr "panneau voie unique"
+
+#: scripts/i_spy.gd:42
+msgid "palm tree"
+msgstr "palmier"
+
+#: scripts/i_spy.gd:43
+msgid "pasty shack"
+msgstr "cabane à pasties"
+
+#: scripts/i_spy.gd:43
+msgid "peach stand"
+msgstr "stand de pêches"
+
+#: scripts/i_spy.gd:44
+msgid "ponderosa pine"
+msgstr "pin ponderosa"
+
+#: scripts/i_spy.gd:45
+msgid "pot of gold"
+msgstr "marmite d'or"
+
+#: scripts/i_spy.gd:47 scripts/i_spy.gd:113
+msgid "sea oats"
+msgstr "avoine de mer"
+
+#: scripts/i_spy.gd:48
+msgid "shrimp boat"
+msgstr "crevettier"
+
+#: scripts/i_spy.gd:48
+msgid "snow fence"
+msgstr "barrière à neige"
+
+#: scripts/i_spy.gd:49
+msgid "stone wall"
+msgstr "mur de pierre"
+
+#: scripts/i_spy.gd:50 scripts/i_spy.gd:113
+msgid "lobster traps"
+msgstr "casiers à homards"
+
+#: scripts/i_spy.gd:57
+msgid "pickup truck"
+msgstr "pick-up"
+
+#: scripts/i_spy.gd:58
+msgid "logging truck"
+msgstr "grumier"
+
+#: scripts/i_spy.gd:102
+msgid "something %s"
+msgstr "quelque chose de %s"
+
+#: scripts/i_spy.gd:103
+msgid "something beginning with %s"
+msgstr "quelque chose qui commence par %s"
+
+#: scripts/i_spy.gd:108
+msgid "I SPY: %s"
+msgstr "JE VOIS : %s"
+
+#: scripts/i_spy.gd:121
+msgid "some "
+msgstr "des "
+
+#: scripts/i_spy.gd:123
+msgid "an RV"
+msgstr "un camping-car"
+
+#: scripts/i_spy.gd:124 scripts/parts/shells_part.gd:32
+msgid "an "
+msgstr "un "
+
 #: scripts/journal.gd:9
 msgid "Sunday"
 msgstr "dimanche"
@@ -6307,6 +6679,10 @@ msgstr "Trouvé : %s."
 msgid "%s keys typed."
 msgstr "%s touches tapées."
 
+#: scripts/journal.gd:110 scripts/journal.gd:119
+msgid "the "
+msgstr "le "
+
 #: scripts/journal.gd:116
 msgid "the %s paint"
 msgstr "la peinture %s"
@@ -6315,9 +6691,313 @@ msgstr "la peinture %s"
 msgid "the %s decal"
 msgstr "l'autocollant %s"
 
+#: scripts/kite_shed.gd:59
+msgid "KITES"
+msgstr "CERFS-VOLANTS"
+
+#: scripts/kite_shed.gd:60
+msgid "%d of %d kites"
+msgstr "%d cerfs-volants sur %d"
+
+#: scripts/kite_shed.gd:78
+msgid "FLYING"
+msgstr "EN VOL"
+
+#: scripts/kite_shed.gd:86
+msgid "Caught near %s"
+msgstr "Attrapé près de %s"
+
+#: scripts/kite_shed.gd:86
+msgid "Your first kite"
+msgstr "Ton premier cerf-volant"
+
+#: scripts/kite_shed.gd:88
+msgid "Blowing loose somewhere"
+msgstr "Il vole librement quelque part"
+
+#: scripts/kite_shed.gd:117
+msgid "Catch one blowing by on a breezy day"
+msgstr "Attrapes-en un qui passe un jour de brise"
+
+#: scripts/kite_shed.gd:118
+msgid "Flying this one"
+msgstr "Celui-ci vole"
+
+#: scripts/kite_shed.gd:118
+msgid "Click to fly the %s"
+msgstr "Clique pour faire voler le %s"
+
+#: scripts/kites.gd:51
+msgid "What a breeze! Kite time!"
+msgstr "Quelle brise ! C'est l'heure du cerf-volant !"
+
+#: scripts/kites.gd:51
+msgid "Feel that wind! Up goes the kite!"
+msgstr "Tu sens ce vent ? Le cerf-volant monte !"
+
+#: scripts/kites.gd:51
+msgid "Perfect kite weather!"
+msgstr "Temps idéal pour le cerf-volant !"
+
+#: scripts/kites.gd:52
+msgid "Let's see how high it goes!"
+msgstr "Voyons jusqu'où il monte !"
+
+#: scripts/kites.gd:53
+msgid "The wind's dropped. Reeling it in..."
+msgstr "Le vent est tombé. Je le ramène..."
+
+#: scripts/kites.gd:53
+msgid "No more breeze. Kite's coming down."
+msgstr "Plus de brise. Le cerf-volant redescend."
+
+#: scripts/kites.gd:54
+msgid "Loop the loop!"
+msgstr "Un looping !"
+
+#: scripts/kites.gd:54
+msgid "Did you see that?"
+msgstr "Tu as vu ça ?"
+
+#: scripts/kites.gd:54
+msgid "Kite tricks!"
+msgstr "Figures de cerf-volant !"
+
+#: scripts/kites.gd:54
+msgid "Round and round!"
+msgstr "Ça tourne et ça tourne !"
+
+#: scripts/kites.gd:55
+msgid "A kite blowing loose! Somebody lost theirs!"
+msgstr "Un cerf-volant détaché ! Quelqu'un a perdu le sien !"
+
+#: scripts/kites.gd:55
+msgid "Look, a runaway kite!"
+msgstr "Regarde, un cerf-volant en fuite !"
+
+#: scripts/kites.gd:55
+msgid "Catch that kite!"
+msgstr "Attrape ce cerf-volant !"
+
+#: scripts/knick_knacks.gd:45
+msgid "KNICK-KNACKS"
+msgstr "BIBELOTS"
+
+#: scripts/knick_knacks.gd:46
+msgid "%d of %d found at yard sales"
+msgstr "%d sur %d trouvés dans les vide-greniers"
+
+#: scripts/knick_knacks.gd:72
+msgid "%s · %d Road Cash"
+msgstr "%s · %d Dollars de Route"
+
 #: scripts/lang.gd:19
 msgid "Match my computer"
 msgstr "Comme mon ordinateur"
+
+#: scripts/letters.gd:18
+msgid "a few hours"
+msgstr "quelques heures"
+
+#: scripts/letters.gd:20
+msgid "most of the day"
+msgstr "presque toute la journée"
+
+#: scripts/letters.gd:22
+msgid "a whole day"
+msgstr "une journée entière"
+
+#: scripts/letters.gd:29
+msgid "You were gone %s, so I went exploring around %s."
+msgstr "Tu étais parti %s, alors je suis allé explorer %s."
+
+#: scripts/letters.gd:30
+msgid "While you were away (%s!) I had a good look around %s."
+msgstr "Pendant ton absence (%s !), j'ai bien fait le tour de %s."
+
+#: scripts/letters.gd:31
+msgid "It's been %s! I didn't just sit in the car, though. I explored %s."
+msgstr "Ça fait %s ! Mais je ne suis pas resté dans la voiture. J'ai exploré %s."
+
+#: scripts/letters.gd:32
+msgid "You were away %s, and I wasn't bored for a minute in %s."
+msgstr "Tu étais parti %s, et je ne me suis pas ennuyé une minute à %s."
+
+#: scripts/letters.gd:36
+msgid "It rained all afternoon, so I sat in the car listening to the drops and reading the map."
+msgstr "Il a plu tout l'après-midi, alors je suis resté dans la voiture à écouter les gouttes en lisant la carte."
+
+#: scripts/letters.gd:37
+msgid "It poured. I splashed in every puddle I could find, and some I couldn't."
+msgstr "Il pleuvait des cordes. J'ai sauté dans toutes les flaques que j'ai trouvées, et dans d'autres."
+
+#: scripts/letters.gd:38
+msgid "Rain on the roof all day. I counted the drops racing down the windshield. The left ones won."
+msgstr "De la pluie sur le toit toute la journée. J'ai compté les gouttes qui faisaient la course sur le pare-brise. Celles de gauche ont gagné."
+
+#: scripts/letters.gd:39
+msgid "There was a big storm! I hid under a blanket and counted between the flashes and the booms."
+msgstr "Il y a eu un gros orage ! Je me suis caché sous une couverture et j'ai compté entre les éclairs et les coups de tonnerre."
+
+#: scripts/letters.gd:40
+msgid "Thunder all afternoon. I wasn't scared. I was just checking under the seat for something."
+msgstr "Du tonnerre tout l'après-midi. Je n'avais pas peur. Je vérifiais juste quelque chose sous le siège."
+
+#: scripts/letters.gd:41
+msgid "It snowed! I built a tiny snowman on the hood. He's called Gus."
+msgstr "Il a neigé ! J'ai fait un petit bonhomme de neige sur le capot. Il s'appelle Gus."
+
+#: scripts/letters.gd:42
+msgid "Snow everywhere. I made snow angels until I couldn't feel my nose."
+msgstr "De la neige partout. J'ai fait des anges dans la neige jusqu'à ne plus sentir mon nez."
+
+#: scripts/letters.gd:43
+msgid "It was SO hot. I sat in the shade with my feet in a bucket of water."
+msgstr "Il faisait TELLEMENT chaud. Je suis resté à l'ombre, les pieds dans un seau d'eau."
+
+#: scripts/letters.gd:44
+msgid "It was hot enough to fry an egg on the hood. I didn't, but I thought about it."
+msgstr "Il faisait assez chaud pour cuire un œuf sur le capot. Je ne l'ai pas fait, mais j'y ai pensé."
+
+#: scripts/letters.gd:47
+msgid "The trees are in blossom here and everything smells sweet."
+msgstr "Ici, les arbres sont en fleurs et tout sent bon."
+
+#: scripts/letters.gd:47
+msgid "I found a patch of wildflowers and picked you one (it's pressed in the map)."
+msgstr "J'ai trouvé un coin de fleurs sauvages et je t'en ai cueilli une (elle sèche dans la carte)."
+
+#: scripts/letters.gd:48
+msgid "The sun was out all day, so I had an ice cream. Okay, two."
+msgstr "Il a fait soleil toute la journée, alors j'ai pris une glace. D'accord, deux."
+
+#: scripts/letters.gd:48
+msgid "Lovely and sunny. I lay on the hood and watched the clouds go by."
+msgstr "Beau et ensoleillé. Je me suis allongé sur le capot à regarder passer les nuages."
+
+#: scripts/letters.gd:49
+msgid "The leaves are turning. I jumped in a big pile of them."
+msgstr "Les feuilles changent de couleur. J'ai sauté dans un gros tas."
+
+#: scripts/letters.gd:49
+msgid "Crisp and sunny. I kicked through the leaves all the way to the end of the road."
+msgstr "Frais et ensoleillé. J'ai shooté dans les feuilles jusqu'au bout de la route."
+
+#: scripts/letters.gd:50
+msgid "Cold and clear today. I could see my breath, so I pretended to be a dragon."
+msgstr "Froid et clair aujourd'hui. Je voyais mon souffle, alors j'ai fait le dragon."
+
+#: scripts/letters.gd:50
+msgid "Bright and frosty. Everything sparkled."
+msgstr "Lumineux et givré. Tout scintillait."
+
+#: scripts/letters.gd:56
+msgid "I sat by %s and skipped stones. My best was five skips!"
+msgstr "Je me suis assis au bord de %s pour faire des ricochets. Mon record : cinq rebonds !"
+
+#: scripts/letters.gd:57
+msgid "I went down to %s and dipped my toes in. Brrr."
+msgstr "Je suis descendu jusqu'à %s et j'ai trempé mes orteils. Brrr."
+
+#: scripts/letters.gd:58
+msgid "I sat watching %s for ages. I think I saw a fish wave."
+msgstr "J'ai regardé %s pendant des heures. Je crois qu'un poisson m'a fait coucou."
+
+#: scripts/letters.gd:61
+msgid "The best bit? %s. You'd have loved it."
+msgstr "Le meilleur moment ? %s. Ça t'aurait plu."
+
+#: scripts/letters.gd:62
+msgid "Today's highlight: %s."
+msgstr "Le moment fort du jour : %s."
+
+#: scripts/letters.gd:63
+msgid "I made a list of things to show you. Number one: %s."
+msgstr "J'ai fait une liste de choses à te montrer. Numéro un : %s."
+
+#: scripts/letters.gd:64
+msgid "I took a photo for you (in my head): %s."
+msgstr "Je t'ai pris une photo (dans ma tête) : %s."
+
+#: scripts/letters.gd:68
+msgid "%s chased a squirrel and came back very proud of themselves."
+msgstr "%s a poursuivi un écureuil et en est revenu très fier."
+
+#: scripts/letters.gd:69
+msgid "%s and I shared a sandwich. Well, %s ate most of it."
+msgstr "%s et moi, on a partagé un sandwich. Enfin, %s en a mangé presque tout."
+
+#: scripts/letters.gd:70
+msgid "%s made friends with everyone at the gas station."
+msgstr "%s s'est fait des amis à toute la station-service."
+
+#: scripts/letters.gd:71
+msgid "%s fell asleep in a sunny spot and snored like an engine."
+msgstr "%s s'est endormi au soleil et a ronflé comme un moteur."
+
+#: scripts/letters.gd:75
+msgid "Next stop is %s, %s miles on. I can't wait!"
+msgstr "La prochaine étape, c'est %s, à %s miles. J'ai hâte !"
+
+#: scripts/letters.gd:76
+msgid "I've been reading up on %s. Only %s miles to go!"
+msgstr "J'ai lu des choses sur %s. Plus que %s miles !"
+
+#: scripts/letters.gd:77
+msgid "%s is %s miles away. Let's go there next, okay?"
+msgstr "%s est à %s miles. On y va ensuite, d'accord ?"
+
+#: scripts/letters.gd:81
+msgid "P.S. I cleaned the windshield. You're welcome."
+msgstr "P.-S. J'ai nettoyé le pare-brise. De rien."
+
+#: scripts/letters.gd:82
+msgid "P.S. I found a penny on the road. I'm keeping it for luck."
+msgstr "P.-S. J'ai trouvé une pièce sur la route. Je la garde comme porte-bonheur."
+
+#: scripts/letters.gd:83
+msgid "P.S. A cow looked at me today. I looked back. It was a tie."
+msgstr "P.-S. Une vache m'a regardé aujourd'hui. Je l'ai regardée aussi. Match nul."
+
+#: scripts/letters.gd:84
+msgid "P.S. I learned a new song on the radio. I'll sing it to you later."
+msgstr "P.-S. J'ai appris une nouvelle chanson à la radio. Je te la chanterai plus tard."
+
+#: scripts/letters.gd:85
+msgid "P.S. I tried to fold the map back up. I need help."
+msgstr "P.-S. J'ai essayé de replier la carte. J'ai besoin d'aide."
+
+#: scripts/letters.gd:86
+msgid "P.S. Type fast, I'm ready to roll!"
+msgstr "P.-S. Tape vite, je suis prêt à rouler !"
+
+#: scripts/letters.gd:87
+msgid "P.S. I saved you the window seat."
+msgstr "P.-S. Je t'ai gardé la place côté fenêtre."
+
+#: scripts/letters.gd:90
+msgid "Love, %s"
+msgstr "Bises, %s"
+
+#: scripts/letters.gd:90
+msgid "Your pal, %s"
+msgstr "Ton copain, %s"
+
+#: scripts/letters.gd:90
+msgid "See you on the road! %s"
+msgstr "À bientôt sur la route ! %s"
+
+#: scripts/letters.gd:90
+msgid "Miss you! %s"
+msgstr "Tu me manques ! %s"
+
+#: scripts/letters.gd:90
+msgid "Hugs, %s"
+msgstr "Gros câlins, %s"
+
+#: scripts/letters.gd:104
+msgid "Dear %s,"
+msgstr "Cher %s,"
 
 #: scripts/look.gd:26
 msgid "Short"
@@ -6471,6 +7151,314 @@ msgstr "Carrées"
 msgid "Shades"
 msgstr "Lunettes de soleil"
 
+#: scripts/marshmallows.gd:29
+msgid "Still cold in the middle. I'll eat it anyway!"
+msgstr "Encore froid au milieu. Je le mange quand même !"
+
+#: scripts/marshmallows.gd:29
+msgid "Hmm, a bit gooey... raw, really."
+msgstr "Hmm, un peu coulant... cru, en fait."
+
+#: scripts/marshmallows.gd:30
+msgid "Too impatient! It's barely warm."
+msgstr "Trop pressé ! Il est à peine tiède."
+
+#: scripts/marshmallows.gd:31
+msgid "Perfectly golden! S'more time!"
+msgstr "Parfaitement doré ! C'est l'heure du s'more !"
+
+#: scripts/marshmallows.gd:31
+msgid "Look at that! Golden all the way round. S'more!"
+msgstr "Regarde ça ! Doré de partout. S'more !"
+
+#: scripts/marshmallows.gd:32
+msgid "That's the one! Into a s'more it goes."
+msgstr "C'est le bon ! Direction le s'more."
+
+#: scripts/marshmallows.gd:33
+msgid "A little toasty. Still tasty!"
+msgstr "Un peu grillé. Toujours bon !"
+
+#: scripts/marshmallows.gd:33
+msgid "Crispy outside, gooey inside. Not bad!"
+msgstr "Croustillant dehors, fondant dedans. Pas mal !"
+
+#: scripts/marshmallows.gd:34
+msgid "Just past golden. I'll take it."
+msgstr "Juste un peu trop doré. Ça me va."
+
+#: scripts/marshmallows.gd:35
+msgid "It caught fire! ...Crunchy."
+msgstr "Il a pris feu ! ...Croustillant."
+
+#: scripts/marshmallows.gd:35
+msgid "Oops. Marshmallow charcoal."
+msgstr "Oups. Guimauve carbonisée."
+
+#: scripts/marshmallows.gd:35
+msgid "Well, that's a torch now."
+msgstr "Bon, maintenant c'est une torche."
+
+#: scripts/marshmallows.gd:36
+msgid "Blackened Cajun-style. On purpose. Totally."
+msgstr "Noirci façon cajun. Exprès. Totalement."
+
+#: scripts/mishaps.gd:22
+msgid "Pssst... we've got a flat tire!"
+msgstr "Pssst... on a crevé !"
+
+#: scripts/mishaps.gd:22
+msgid "Spare's on. Back on the road!"
+msgstr "Roue de secours montée. En route !"
+
+#: scripts/mishaps.gd:24
+msgid "Sputter... cough... we're out of gas!"
+msgstr "Teuf... kof... plus d'essence !"
+
+#: scripts/mishaps.gd:24
+msgid "Topped up from the can. Let's roll!"
+msgstr "Plein fait avec le bidon. En route !"
+
+#: scripts/mishaps.gd:26
+msgid "Uh oh, the engine's overheating!"
+msgstr "Oh oh, le moteur chauffe !"
+
+#: scripts/mishaps.gd:26
+msgid "Cooled down and topped up with water. Onward!"
+msgstr "Refroidi et remis de l'eau. En avant !"
+
+#: scripts/mishaps.gd:28
+msgid "Clunk! The chain came off."
+msgstr "Clonk ! La chaîne a sauté."
+
+#: scripts/mishaps.gd:28
+msgid "Chain's back on. Pedal power!"
+msgstr "Chaîne remise. À la force des mollets !"
+
+#: scripts/mishaps.gd:30
+msgid "Hold on, my shoelace came undone."
+msgstr "Attends, mon lacet s'est défait."
+
+#: scripts/mishaps.gd:30
+msgid "Double-knotted this time!"
+msgstr "Double nœud cette fois !"
+
+#: scripts/mishaps.gd:32
+msgid "Ow, ow, a pebble in my shoe!"
+msgstr "Aïe, aïe, un caillou dans ma chaussure !"
+
+#: scripts/mishaps.gd:32
+msgid "Got it out. Much better!"
+msgstr "Enlevé. Bien mieux !"
+
+#: scripts/mishaps.gd:34
+msgid "Whoa! Our horse threw a shoe."
+msgstr "Oh ! Notre cheval a perdu un fer."
+
+#: scripts/mishaps.gd:34
+msgid "New shoe, good as new. Giddy up!"
+msgstr "Fer neuf, comme neuf. Hue !"
+
+#: scripts/mishaps.gd:36
+msgid "We're tangled up in weeds!"
+msgstr "On s'est pris dans les herbes !"
+
+#: scripts/mishaps.gd:36
+msgid "All untangled. Full steam ahead!"
+msgstr "Tout démêlé. En avant toute !"
+
+#: scripts/mishaps.gd:38
+msgid "Is it me, or are we a bit... soggy? A leak!"
+msgstr "C'est moi, ou on est un peu... trempés ? Une fuite !"
+
+#: scripts/mishaps.gd:38
+msgid "Patched up and bailed out. Dry again!"
+msgstr "Rafistolé et écopé. Au sec !"
+
+#: scripts/mishaps.gd:40
+msgid "Cows on the tracks! Everybody wait..."
+msgstr "Des vaches sur les rails ! Tout le monde attend..."
+
+#: scripts/mishaps.gd:40
+msgid "They've wandered off. All aboard!"
+msgstr "Elles sont parties. En voiture !"
+
+#: scripts/mishaps.gd:42
+msgid "Hey, a bird's landed on us and won't budge!"
+msgstr "Hé, un oiseau s'est posé sur nous et ne veut pas bouger !"
+
+#: scripts/mishaps.gd:42
+msgid "Off it goes. Up, up and away!"
+msgstr "Il s'en va. Haut, très haut !"
+
+#: scripts/night_sky.gd:16
+msgid "Wolf Moon"
+msgstr "Lune du Loup"
+
+#: scripts/night_sky.gd:16
+msgid "Snow Moon"
+msgstr "Lune des Neiges"
+
+#: scripts/night_sky.gd:16
+msgid "Worm Moon"
+msgstr "Lune du Ver"
+
+#: scripts/night_sky.gd:16
+msgid "Pink Moon"
+msgstr "Lune Rose"
+
+#: scripts/night_sky.gd:16
+msgid "Flower Moon"
+msgstr "Lune des Fleurs"
+
+#: scripts/night_sky.gd:17
+msgid "Strawberry Moon"
+msgstr "Lune des Fraises"
+
+#: scripts/night_sky.gd:17
+msgid "Buck Moon"
+msgstr "Lune du Cerf"
+
+#: scripts/night_sky.gd:17
+msgid "Sturgeon Moon"
+msgstr "Lune de l'Esturgeon"
+
+#: scripts/night_sky.gd:17
+msgid "Harvest Moon"
+msgstr "Lune des Moissons"
+
+#: scripts/night_sky.gd:17
+msgid "Hunter's Moon"
+msgstr "Lune du Chasseur"
+
+#: scripts/night_sky.gd:18
+msgid "Beaver Moon"
+msgstr "Lune du Castor"
+
+#: scripts/night_sky.gd:18
+msgid "Cold Moon"
+msgstr "Lune Froide"
+
+#: scripts/night_sky.gd:23
+msgid "Quadrantids"
+msgstr "Quadrantides"
+
+#: scripts/night_sky.gd:23
+msgid "out of the north, below the Big Dipper's handle"
+msgstr "venues du nord, sous le manche de la Grande Ourse"
+
+#: scripts/night_sky.gd:24
+msgid "Lyrids"
+msgstr "Lyrides"
+
+#: scripts/night_sky.gd:24
+msgid "near Vega, the bright star of Lyra"
+msgstr "près de Véga, l'étoile brillante de la Lyre"
+
+#: scripts/night_sky.gd:25
+msgid "Eta Aquariids"
+msgstr "Êta Aquarides"
+
+#: scripts/night_sky.gd:25
+msgid "low in the east before dawn: bits of Halley's Comet"
+msgstr "basses à l'est avant l'aube : des miettes de la comète de Halley"
+
+#: scripts/night_sky.gd:26
+msgid "Perseids"
+msgstr "Perséides"
+
+#: scripts/night_sky.gd:26
+msgid "out of Perseus, in the northeast: the best of the summer"
+msgstr "venues de Persée, au nord-est : les plus belles de l'été"
+
+#: scripts/night_sky.gd:27
+msgid "Orionids"
+msgstr "Orionides"
+
+#: scripts/night_sky.gd:27
+msgid "near Orion's raised club: more of Halley's Comet"
+msgstr "près de la massue levée d'Orion : encore la comète de Halley"
+
+#: scripts/night_sky.gd:28
+msgid "Leonids"
+msgstr "Léonides"
+
+#: scripts/night_sky.gd:28
+msgid "out of the Lion's mane, fast and bright"
+msgstr "venues de la crinière du Lion, rapides et brillantes"
+
+#: scripts/night_sky.gd:29
+msgid "Geminids"
+msgstr "Géminides"
+
+#: scripts/night_sky.gd:29
+msgid "near the Twins, Castor and Pollux: the most of the year"
+msgstr "près des Gémeaux, Castor et Pollux : les plus nombreuses de l'année"
+
+#: scripts/night_sky.gd:45
+msgid "I wished for an open road!"
+msgstr "J'ai souhaité une route dégagée !"
+
+#: scripts/night_sky.gd:45
+msgid "I wished for sunny skies all the way!"
+msgstr "J'ai souhaité du soleil tout le long !"
+
+#: scripts/night_sky.gd:46
+msgid "I wished for pie at the next diner!"
+msgstr "J'ai souhaité de la tarte au prochain diner !"
+
+#: scripts/night_sky.gd:46
+msgid "I can't tell you, or it won't come true!"
+msgstr "Je ne peux pas te le dire, sinon ça ne se réalisera pas !"
+
+#: scripts/night_sky.gd:47
+msgid "I wished we'd never run out of road!"
+msgstr "J'ai souhaité qu'on ne soit jamais à court de route !"
+
+#: scripts/night_sky.gd:47
+msgid "I wished for a tailwind!"
+msgstr "J'ai souhaité un vent arrière !"
+
+#: scripts/parts/clouds_part.gd:44
+msgid "Ooh, look at that cloud up there..."
+msgstr "Oh, regarde ce nuage là-haut..."
+
+#: scripts/parts/clouds_part.gd:44
+msgid "Does that cloud look like something to you?"
+msgstr "Ce nuage, il ne te fait pas penser à quelque chose ?"
+
+#: scripts/parts/clouds_part.gd:45
+msgid "Hmm, that cloud's a funny shape."
+msgstr "Hmm, ce nuage a une drôle de forme."
+
+#: scripts/parts/clouds_part.gd:87
+msgid "That cloud looks like %s!"
+msgstr "Ce nuage ressemble à %s !"
+
+#: scripts/parts/clouds_part.gd:89
+msgid " That's a new one for the cloud log."
+msgstr " Une nouvelle pour le carnet des nuages."
+
+#: scripts/parts/firefly_part.gd:28
+msgid "The jar's full! Look how it glows..."
+msgstr "Le bocal est plein ! Regarde comme il brille..."
+
+#: scripts/parts/firefly_part.gd:30
+msgid "%s (%d in the jar)"
+msgstr "%s (%d dans le bocal)"
+
+#: scripts/parts/firefly_part.gd:59
+msgid "Time to let the fireflies go home."
+msgstr "Il est temps de laisser les lucioles rentrer chez elles."
+
+#: scripts/parts/kite_part.gd:115
+msgid "Got it! A %s! Finders keepers... it's in the kite shed now."
+msgstr "Je l'ai ! Un %s ! Qui le trouve le garde... il est dans l'abri à cerfs-volants."
+
+#: scripts/parts/kite_part.gd:118
+msgid "Caught it! Another %s for the shed."
+msgstr "Attrapé ! Encore un %s pour l'abri."
+
 #: scripts/parts/pointer_part.gd:7
 msgid "Boop!"
 msgstr "Boop !"
@@ -6511,9 +7499,153 @@ msgstr "Attention !"
 msgid "boop!"
 msgstr "boop !"
 
+#: scripts/parts/rainbow_part.gd:37
+msgid "Whoa! A DOUBLE rainbow! All the way across the sky!"
+msgstr "Ouah ! Un DOUBLE arc-en-ciel ! D'un bout à l'autre du ciel !"
+
+#: scripts/parts/rainbow_part.gd:39
+msgid "Is that... a rainbow at night? A moonbow!"
+msgstr "C'est... un arc-en-ciel la nuit ? Un arc-en-ciel lunaire !"
+
+#: scripts/parts/rainbow_part.gd:41
+msgid "Look, a rainbow! I bet there's a pot of gold at the end..."
+msgstr "Regarde, un arc-en-ciel ! Je parie qu'il y a une marmite d'or au bout..."
+
+#: scripts/parts/rainbow_part.gd:66
+msgid "A double pot of gold, for a double rainbow! +%d Road Cash."
+msgstr "Une double marmite d'or, pour un double arc-en-ciel ! +%d Dollars de Route."
+
+#: scripts/parts/rainbow_part.gd:67
+msgid "A pot of silver-gold at the end of the moonbow! +%d Road Cash."
+msgstr "Une marmite d'or argenté au bout de l'arc-en-ciel lunaire ! +%d Dollars de Route."
+
+#: scripts/parts/rainbow_part.gd:68
+msgid "A pot of gold at the end of the rainbow! +%d Road Cash."
+msgstr "Une marmite d'or au bout de l'arc-en-ciel ! +%d Dollars de Route."
+
+#: scripts/parts/shells_part.gd:27
+msgid "A JUNONIA! On Sanibel they'd put my picture in the paper for this!"
+msgstr "UNE JUNONIA ! À Sanibel, on mettrait ma photo dans le journal pour ça !"
+
+#: scripts/parts/shells_part.gd:29
+msgid "%s It's %s! New for the shell box."
+msgstr "%s C'est %s ! Nouveau pour la boîte à coquillages."
+
+#: scripts/parts/shells_part.gd:32
+msgid "Another %s."
+msgstr "Encore %s."
+
+#: scripts/passport.gd:105
+msgid "ROAD TRIP PASSPORT"
+msgstr "PASSEPORT DE ROAD TRIP"
+
+#: scripts/passport.gd:107
+msgid "VISAS · ENTRIES · STAMPS"
+msgstr "VISAS · ENTRÉES · TAMPONS"
+
+#: scripts/passport.gd:111
+msgid "%d of %d stamped"
+msgstr "%d sur %d tamponnés"
+
+#: scripts/passport.gd:113
+msgid "States, then Canada"
+msgstr "Les États, puis le Canada"
+
+#: scripts/passport.gd:132
+msgid ""
+"PAGE\n"
+"DONE"
+msgstr ""
+"PAGE\n"
+"COMPLÈTE"
+
+#: scripts/passport.gd:159
+msgid ""
+"WELL\n"
+"TRAVELLED"
+msgstr ""
+"GRAND\n"
+"VOYAGEUR"
+
+#: scripts/passport.gd:232
+msgid "ADMITTED"
+msgstr "ADMIS"
+
+#: scripts/passport.gd:254
+msgid "%s: stamped%s"
+msgstr "%s : tamponné%s"
+
+#: scripts/passport.gd:255
+msgid "%s: not yet. On %s."
+msgstr "%s : pas encore. Sur %s."
+
 #: scripts/photo.gd:101
 msgid " · with %s"
 msgstr " · avec %s"
+
+#: scripts/plate_board.gd:41
+msgid ""
+"%s: not spotted yet.\n"
+"Watch for a glinting plate on the cars coming the other way."
+msgstr ""
+"%s : pas encore repérée.\n"
+"Guette une plaque qui brille sur les voitures venant en face."
+
+#: scripts/plate_board.gd:43
+msgid ""
+"%s, \"%s\"\n"
+"First spotted on %s%s."
+msgstr ""
+"%s, « %s »\n"
+"Repérée pour la première fois le %s%s."
+
+#: scripts/plate_board.gd:44
+msgid ", %d times in all"
+msgstr ", %d fois en tout"
+
+#: scripts/plate_board.gd:69
+msgid "PLATES SPOTTED"
+msgstr "PLAQUES REPÉRÉES"
+
+#: scripts/plates.gd:20
+msgid "Heart of Dixie"
+msgstr "Cœur de Dixie"
+
+#: scripts/plates.gd:21
+msgid "The Last Frontier"
+msgstr "La Dernière Frontière"
+
+#: scripts/plates.gd:22
+msgid "Grand Canyon State"
+msgstr "État du Grand Canyon"
+
+#: scripts/plates.gd:23
+msgid "The Natural State"
+msgstr "L'État naturel"
+
+#: scripts/plates.gd:24
+msgid "The Golden State"
+msgstr "L'État doré"
+
+#: scripts/plates.gd:25
+msgid "Centennial State"
+msgstr "État du Centenaire"
+
+#: scripts/plates.gd:26
+msgid "Constitution State"
+msgstr "État de la Constitution"
+
+#: scripts/plates.gd:27
+msgid "The First State"
+msgstr "Le Premier État"
+
+#: scripts/plates.gd:28
+msgid "Taxation Without Representation"
+msgstr "Taxation sans représentation"
+
+#: scripts/plates.gd:29
+msgid "Sunshine State"
+msgstr "État du soleil"
 
 #: scripts/radio.gd:130
 msgid "Radio song"

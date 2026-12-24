@@ -48,6 +48,10 @@ jobs:
           FSCHECK_OUT: ${{ github.workspace }}/fscheck
         run: |
           timeout 300 ./godot/Godot_v${{ matrix.godot }}-stable_win64_console.exe --path . 2>&1 | grep -v "^$" | tail -120
+      - name: Results
+        if: always()
+        shell: bash
+        run: cat fscheck/results.txt || true
       - uses: actions/upload-artifact@v4
         if: always()
         with:

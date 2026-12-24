@@ -30,9 +30,12 @@ function Shot($name) {
   $bmp.Save((Join-Path $out "$name.png"))
 }
 function Front($h) {
-  # A tap of Alt lets this process bring a window to the front.
-  [W]::keybd_event(0x12, 0, 0, [UIntPtr]::Zero); [W]::keybd_event(0x12, 0, 2, [UIntPtr]::Zero)
   [W]::SetForegroundWindow($h) | Out-Null
+  if ([W]::GetForegroundWindow() -ne $h) {
+    # Another program's in front: a tap of Alt lets this one bring a window forward.
+    [W]::keybd_event(0x12, 0, 0, [UIntPtr]::Zero); [W]::keybd_event(0x12, 0, 2, [UIntPtr]::Zero)
+    [W]::SetForegroundWindow($h) | Out-Null
+  }
 }
 function Pump($ms) {
   $end = (Get-Date).AddMilliseconds($ms)
@@ -75,7 +78,6 @@ Front $form2.Handle
 Pump 4000
 Report "4 full screen again"
 Add-Content -Path (Join-Path $out "results.txt") -Value "step 5 starting"
-$small.Activate()
 Front $small.Handle
 Pump 4000
 Report "5 switched to a small window"

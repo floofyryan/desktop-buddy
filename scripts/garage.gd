@@ -1423,9 +1423,10 @@ func _open_trip_log(trip: Dictionary) -> void:
 		if not ride.is_empty():
 			lines.append("Mostly by %s." % ride.name)
 		var got := []
-		for part in [[run.postcards.size(), "postcard"], [run.souvenirs.size(), "souvenir"], [run.unlocked.size(), "reward"]]:
+		for part in [[run.postcards.size(), "1 postcard", "%d postcards"], [run.souvenirs.size(), "1 souvenir", "%d souvenirs"],
+				[run.unlocked.size(), "1 reward", "%d rewards"]]:
 			if part[0] > 0:
-				got.append("%d %s%s" % [part[0], part[1], "" if part[0] == 1 else "s"])
+				got.append(part[1] if part[0] == 1 else part[2] % part[0])
 		if not got.is_empty():
 			lines.append("New on this drive: %s." % Journal._and_list(got))
 		var detail := _dim_label(" ".join(lines) if not lines.is_empty() else "Finished.")
@@ -4735,9 +4736,10 @@ class TripPage extends Control:
 		if not facts.dishes.is_empty():
 			out.append(["Ate", Journal._and_list(facts.dishes.map(func(id): return Diners.find(id).get("name", id).to_lower()))])
 		var got := []
-		for part in [[run.postcards.size(), "postcard"], [run.souvenirs.size(), "souvenir"], [run.unlocked.size(), "reward"]]:
+		for part in [[run.postcards.size(), "1 postcard", "%d postcards"], [run.souvenirs.size(), "1 souvenir", "%d souvenirs"],
+				[run.unlocked.size(), "1 reward", "%d rewards"]]:
 			if part[0] > 0:
-				got.append("%d %s%s" % [part[0], part[1], "" if part[0] == 1 else "s"])
+				got.append(part[1] if part[0] == 1 else part[2] % part[0])
 		if not got.is_empty():
 			out.append(["New", Journal._and_list(got)])
 		return out

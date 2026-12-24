@@ -106,9 +106,12 @@ func fill(stop: Dictionary, rewards: Array, next_trip := {}, recap := {}) -> voi
 	if trip_end and not recap.is_empty():
 		list.add_child(HSeparator.new())
 		list.add_child(_label("Your trip", 14, UiTheme.GREEN, true))
-		var facts := ["%s miles" % Fmt.with_commas(recap.miles)]
-		if recap.days > 0:
-			facts[0] += " in %d day%s" % [recap.days, "" if recap.days == 1 else "s"]
+		var miles := Fmt.with_commas(recap.miles)
+		var facts := ["%s miles" % miles]
+		if recap.days == 1:
+			facts[0] = "%s miles in 1 day" % miles
+		elif recap.days > 1:
+			facts[0] = "%s miles in %d days" % [miles, recap.days]
 		facts.append("%d of %d postcards" % recap.postcards)
 		if recap.souvenirs[1] > 0:
 			facts.append("%d of %d souvenirs" % recap.souvenirs)

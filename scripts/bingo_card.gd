@@ -27,7 +27,7 @@ func _draw() -> void:
 	var lines := Bingo.lines_done(bingo.marked).size()
 	var marked: int = bingo.marked.count(true) - 1
 	var line := "%d of %d marked · %s" % [marked, bingo.card.size() - 1,
-			"no lines yet" if lines == 0 else ("%d line%s" % [lines, "" if lines == 1 else "s"])]
+			"no lines yet" if lines == 0 else ("1 line" if lines == 1 else "%d lines" % lines)]
 	if bingo.marked.all(func(m): return m):
 		line = "BLACKOUT! Every square marked."
 	draw_string(font, Vector2(0, 46), line, HORIZONTAL_ALIGNMENT_CENTER, size.x, 13, UiTheme.DIM_TEXT)

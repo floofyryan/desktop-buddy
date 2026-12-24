@@ -85,7 +85,7 @@ func process(delta: float) -> void:
 				_pick_target(bounds)
 			if phase == Phase.VISIT:
 				var mouse := Vector2(DisplayServer.mouse_get_position())
-				_target = mouse - (pivot + Buddy.DESIGN_OFFSET) * Buddy.SCALE - Vector2(0, VISIT_HEIGHT * Buddy.size_ratio())
+				_target = mouse - (pivot + Buddy.DESIGN_OFFSET) * Buddy.SCALE - Vector2(0, VISIT_HEIGHT * Buddy.size_ratio().y)
 			_target = _target.clamp(bounds.position, bounds.end)
 			var desired := (_target - buddy.pos).limit_length(current_speed())
 			if buddy.pos.distance_to(_target) < 8.0:

@@ -80,10 +80,10 @@ func process(delta: float) -> void:
 		Phase.GLIDING:
 			_flight_time += delta
 			_fly_forward(delta, bounds)
-			var want_y := _target_y + sin(_flight_time * 0.9) * 25.0 * Buddy.size_ratio()
+			var want_y := _target_y + sin(_flight_time * 0.9) * 25.0 * Buddy.size_ratio().y
 			if _swoop > 0.0:
 				_swoop -= delta
-				want_y += sin((1.0 - _swoop / SWOOP_TIME) * PI) * 140.0 * Buddy.size_ratio()  # dip down and back up
+				want_y += sin((1.0 - _swoop / SWOOP_TIME) * PI) * 140.0 * Buddy.size_ratio().y  # dip down and back up
 			buddy.pos.y += clampf((want_y - buddy.pos.y) * 2.5, -180.0, 180.0) * delta
 			if randf() < delta / 6.0:
 				_target_y = randf_range(bounds.position.y + 40.0, maxf(bounds.position.y + 41.0, bounds.end.y - 160.0))

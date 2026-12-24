@@ -162,6 +162,7 @@ var _goal_picker: OptionButton
 var _setting_boxes := {}
 var _size_picker: OptionButton
 var _buddy_size_picker: OptionButton
+var _buddy_shape_pickers := {}  ## buddy_width and buddy_height -> their OptionButton
 var _break_picker: OptionButton
 var _focus_picker: OptionButton
 var _save_note: Label
@@ -3582,6 +3583,8 @@ var _volume_text: Label
 const UI_SIZES := [0.0, 1.0, 1.5, 2.0, 2.5, 3.0]
 ## What the buddy sizes (GameState.BUDDY_SCALES) are called.
 const BUDDY_SIZE_NAMES := ["Match the screen", "Small", "Normal", "Big", "Huge"]
+## And the buddy's own width and height: the first is "the same as its size".
+const BUDDY_SHAPE_NAMES := ["Same as the size", "Small", "Normal", "Big", "Huge"]
 
 
 func _build_settings_tab(tab: VBoxContainer) -> void:
@@ -3665,6 +3668,23 @@ func _build_settings_tab(tab: VBoxContainer) -> void:
 	buddy_size_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	buddy_size_note.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	buddy_size_row.add_child(buddy_size_note)
+	var shape_row := HBoxContainer.new()
+	shape_row.add_theme_constant_override("separation", 12)
+	list.add_child(shape_row)
+	for key in ["buddy_width", "buddy_height"]:
+		var label := Label.new()
+		label.text = "Width" if key == "buddy_width" else "Height"
+		shape_row.add_child(label)
+		var picker := OptionButton.new()
+		for i in GameState.BUDDY_SCALES.size():
+			picker.add_item(BUDDY_SHAPE_NAMES[i])
+		picker.item_selected.connect(func(index): GameState.set_setting(key, GameState.BUDDY_SCALES[index]))
+		shape_row.add_child(picker)
+		_buddy_shape_pickers[key] = picker
+	var shape_note := _dim_label("Give your buddy a width or height of its own to make it wider, narrower, taller or shorter.")
+	shape_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	shape_note.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	shape_row.add_child(shape_note)
 	_add_heading(list, "Text size")
 	var size_row := HBoxContainer.new()
 	size_row.add_theme_constant_override("separation", 12)
@@ -3926,6 +3946,8 @@ func _refresh_settings() -> void:
 		_goal_setting_note.text = "Now %s keys a day." % Fmt.with_commas(GameState.settings.daily_goal)
 	_size_picker.select(maxi(0, UI_SIZES.find(GameState.settings.ui_scale)))
 	_buddy_size_picker.select(maxi(0, GameState.BUDDY_SCALES.find(GameState.settings.buddy_scale)))
+	for key in _buddy_shape_pickers:
+		_buddy_shape_pickers[key].select(maxi(0, GameState.BUDDY_SCALES.find(GameState.settings[key])))
 	if _break_picker:
 		_break_picker.select(maxi(0, Breaks.BREAK_CHOICES.find(GameState.settings.break_every)))
 		_focus_picker.select(maxi(0, Breaks.FOCUS_CHOICES.find(GameState.settings.focus_minutes)))

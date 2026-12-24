@@ -180,13 +180,15 @@ var stats := {throws = 0, max_combo = 0, pets = 0, roadside = 0, challenges = 0,
 ## how big the buddy is: screen pixels per art pixel (Buddy.SCALE), one of
 ## BUDDY_SCALES, or 0 to match the screen (see Buddy.wanted_scale). The art
 ## has two pixels per art pixel, so only even sizes keep every pixel the same
-## size on screen.
+## size on screen. buddy_width and buddy_height give the buddy a width or a
+## height of its own, from the same list (0 there is "same as the size"),
+## to make it wider, narrower, taller or shorter.
 const BUDDY_SCALES := [0.0, 2.0, 4.0, 6.0, 8.0]
 var settings := _DEFAULT_SETTINGS.duplicate()
 const _DEFAULT_SETTINGS := {muted = false, paused = false, autostart = false, daily_goal = 2500, engine_sounds = true,
 		chatty = true, roadside = true, challenges = true, traffic = true, weather = true, stop_card = true, town_signs = true, terrain_map = false,
 		ui_scale = 0.0, volume = 1.0, check_updates = true, high_contrast = false, colour_blind = false, tour_done = false,
-		radio = "", garage_at_start = true, mishaps = true, buddy_scale = 0.0, fullscreen_hide = true,
+		radio = "", garage_at_start = true, mishaps = true, buddy_scale = 0.0, buddy_width = 0.0, buddy_height = 0.0, fullscreen_hide = true,
 		sky_show = true, kites = true, beachcombing = true, fireflies = true, stands = true, road_games = true,
 		pointer_play = true, break_every = 60, focus_minutes = 25}
 var last_bonus_day := ""
@@ -3056,8 +3058,9 @@ func load_game() -> void:
 			settings[key] = bool(value)
 	if not settings.daily_goal in DAILY_GOALS:
 		settings.daily_goal = 2500
-	if not settings.buddy_scale in BUDDY_SCALES:
-		settings.buddy_scale = _DEFAULT_SETTINGS.buddy_scale
+	for key in ["buddy_scale", "buddy_width", "buddy_height"]:
+		if not settings[key] in BUDDY_SCALES:
+			settings[key] = _DEFAULT_SETTINGS[key]
 	if settings.radio not in ["", "local"] and RadioSongs.find(settings.radio).is_empty():
 		settings.radio = ""
 	for day in data.get("goal_days", []):

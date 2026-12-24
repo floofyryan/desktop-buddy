@@ -1,0 +1,142 @@
+name: Window sitting check (temporary)
+
+# A one-off check of landing on other windows on a real Windows desktop:
+# runs the game with a driver, opens Notepad, drops the buddy on it, moves
+# it, closes it. Removed again once it has run.
+
+on:
+  push:
+    branches: ["claude/project-thread-n7boa7"]
+
+jobs:
+  check:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Get Godot
+        shell: bash
+        run: |
+          curl -sSfL -o godot.zip "https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_win64.exe.zip"
+          unzip -q godot.zip -d godot
+          ls godot
+          python -m pip install -r tools/requirements.txt
+      - name: Write the driver
+        shell: bash
+        run: |
+          mkdir -p ci_tmp
+          cat > ci_tmp/win.ps1 <<'EOF'
+          param([string]$what, [int]$x = 0, [int]$y = 0)
+          Add-Type @"
+          using System; using System.Runtime.InteropServices;
+          public class W {
+            [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int cx, int cy, uint f);
+            [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int cmd);
+            [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
+          }
+          "@
+          [W]::SetProcessDPIAware() | Out-Null
+          if ($what -eq "shot") {
+            Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+            $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+            $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+            $g = [System.Drawing.Graphics]::FromImage($bmp)
+            $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+            $bmp.Save("$PWD\shots\$x.png")
+            exit
+          }
+          $p = Get-Process notepad -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne 0 } | Select-Object -First 1
+          if ($what -eq "move") { [W]::SetWindowPos($p.MainWindowHandle, [IntPtr](-1), $x, $y, 700, 400, 0x40) | Out-Null }
+          if ($what -eq "min") { [W]::ShowWindow($p.MainWindowHandle, 6) | Out-Null }
+          if ($what -eq "close") { Stop-Process -Id $p.Id -Force }
+          EOF
+          cat > ci_tmp/driver.gd <<'EOF'
+          extends Node
+          var buddy: Buddy
+          var ok := true
+          func ps(args: Array) -> void:
+          	OS.execute("powershell", ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", ProjectSettings.globalize_path("res://ci_tmp/win.ps1")] + args)
+          func shot(name: String) -> void:
+          	ps(["shot", name])
+          func check(cond: bool, what: String) -> void:
+          	print(("PASS " if cond else "FAIL ") + what)
+          	ok = ok and cond
+          func wait(s: float) -> void:
+          	await get_tree().create_timer(s).timeout
+          func notepad_ledge() -> Dictionary:
+          	for l in KeyCounter.ledges:
+          		if absf(l.y - target_y) < 40 and l.left < target_x + 100 and l.right > target_x + 300:
+          			return l
+          	return {}
+          var target_x := 400.0
+          var target_y := 300.0
+          func _ready() -> void:
+          	run.call_deferred()
+          func run() -> void:
+          	await wait(2.0)
+          	for n in get_tree().root.get_children():
+          		if n is Buddy:
+          			buddy = n
+          	print("screen usable ", DisplayServer.screen_get_usable_rect(), " scale ", DisplayServer.screen_get_scale())
+          	OS.create_process("notepad.exe", [])
+          	await wait(3.0)
+          	ps(["move", str(int(target_x)), str(int(target_y))])
+          	var t := 0.0
+          	while (not KeyCounter.connected or notepad_ledge().is_empty()) and t < 60.0:
+          		await wait(0.5)
+          		t += 0.5
+          	print("connected ", KeyCounter.connected, " ledges ", KeyCounter.ledges)
+          	var ledge := notepad_ledge()
+          	check(not ledge.is_empty(), "the key counter sees Notepad's top edge")
+          	if ledge.is_empty():
+          		shot("0-no-ledge"); get_tree().quit(1); return
+          	# Drop the buddy above the middle of it.
+          	var mid: float = (ledge.left + ledge.right) / 2.0
+          	buddy.pos.x += mid - buddy.feet_x()
+          	buddy.pos.y = ledge.y - 200.0 - (buddy._feet_y(buddy.pos) - buddy.pos.y)
+          	buddy.apply_position()
+          	buddy.vehicle.on_release(Vector2.ZERO)
+          	await wait(2.5)
+          	shot("1-landed")
+          	check(buddy.ledge.get("id", -1) == ledge.id, "landed on Notepad (%s)" % [buddy.ledge])
+          	check(absf(buddy._feet_y(buddy.pos) - ledge.y) < 2.0 and buddy.on_floor(), "standing on its edge: feet %s, edge %s" % [buddy._feet_y(buddy.pos), ledge.y])
+          	var feet_before: float = buddy.feet_x()
+          	ps(["move", str(int(target_x + 200)), str(int(target_y + 120))])
+          	await wait(1.5)
+          	shot("2-moved")
+          	var moved := notepad_ledge()
+          	check(absf(buddy._feet_y(buddy.pos) - (ledge.y + 120.0)) < 2.0, "rode down with it: feet %s, edge now %s" % [buddy._feet_y(buddy.pos), buddy.ledge])
+          	check(absf(buddy.feet_x() - feet_before - 200.0) < 2.0, "and across: %s -> %s" % [feet_before, buddy.feet_x()])
+          	ps(["min"])
+          	await wait(3.0)
+          	shot("3-minimised")
+          	check(buddy.ledge.is_empty(), "off the window once it's minimised")
+          	check(buddy.on_floor() and absf(buddy.pos.y - buddy.road_bounds().end.y) < 1.0, "back down on the road")
+          	print("RESULT ", "OK" if ok else "FAILED")
+          	get_tree().quit(0 if ok else 1)
+          EOF
+          sed -i 's/^          //' ci_tmp/win.ps1 ci_tmp/driver.gd
+          printf '[autoload]\n\nCiDriver="*res://ci_tmp/driver.gd"\n' > override.cfg
+          mkdir -p shots
+          cp tools/key_counter.py . 2>/dev/null || true
+      - name: Run the game
+        shell: pwsh
+        run: |
+          ./godot/Godot_v4.4.1-stable_win64_console.exe --path . --import --headless 2>&1 | Out-Null
+          $code = 1
+          foreach ($driver in @(@(), @("--rendering-driver", "d3d12"), @("--rendering-method", "gl_compatibility", "--rendering-driver", "opengl3"))) {
+            Write-Host "=== try: $driver"
+            $out = & ./godot/Godot_v4.4.1-stable_win64_console.exe --path . @driver 2>&1
+            $code = $LASTEXITCODE
+            $out | Select-String -Pattern "PASS|FAIL|RESULT|connected|screen usable|ERROR|rror" | ForEach-Object { Write-Host $_ }
+            if ($out -match "RESULT") { break }
+          }
+          exit $code
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: window-sitting-shots
+          path: shots

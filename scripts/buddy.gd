@@ -20,8 +20,9 @@ enum MenuItem { GARAGE, PAUSE, MUTE, ENGINE, AUTOSTART, QUIT, PHOTO, PRACTICE, F
 ## Vehicles are laid out on a 48x48 grid; DESIGN_OFFSET centres that grid in
 ## the wider window, leaving room for things like the dragon's fire breath.
 ## SCALE is the buddy size setting (GameState.settings.buddy_scale, one of
-## GameState.BUDDY_SCALES).
-static var SCALE := 4.0
+## GameState.BUDDY_SCALES), with its own width and height when they're set
+## (buddy_width and buddy_height): x across, y up and down.
+static var SCALE := Vector2(4.0, 4.0)
 const DEFAULT_SCALE := 4.0
 ## The size photos are taken at (the window at DEFAULT_SCALE), whatever the
 ## buddy's size, so every photo in the album is the same size.
@@ -118,6 +119,10 @@ var heat := 0.0
 var anim_time := 0.0
 var paint := Color.WHITE
 var vehicle: Vehicle
+## The top edge of another window the buddy's on (see Ledges): {id, left,
+## right, y} in screen px, or empty on the road.
+var ledge := {}
+var _ledge_fall_frame := -1  ## the last frame a fall looked for a window to land on
 
 var _vehicle_id := ""
 var _outfit := {}  # see Look.outfit_of()
@@ -262,6 +267,8 @@ func _ready() -> void:
 	GameState.settings_changed.connect(_check_scale)
 	GameState.settings_changed.connect(_update_out_of_the_way)
 	KeyCounter.fullscreen_changed.connect(func(_on): _update_out_of_the_way())
+	GameState.settings_changed.connect(_update_window_watch)
+	_update_window_watch()
 	GameState.keys_counted.connect(_on_keys_counted)
 	GameState.feet_changed.connect(_on_feet_changed)
 	GameState.stop_reached.connect(_on_stop_reached)
@@ -374,6 +381,7 @@ func _process(delta: float) -> void:
 				if vehicle.is_resting():
 					_fall_asleep()
 			vehicle.process(delta)
+			_update_ledge()
 			_chatter_timer -= delta
 			if _chatter_timer <= 0.0:
 				_chatter_timer = randf_range(CHATTER_INTERVAL.x, CHATTER_INTERVAL.y)
@@ -383,6 +391,7 @@ func _process(delta: float) -> void:
 			_process_drag()
 		State.ASLEEP:
 			_asleep_time += delta
+			_update_ledge()
 			var camping := is_camping()
 			if camping and not _was_camping:
 				say(Camp.SETTLE.pick_random())
@@ -476,6 +485,7 @@ func _input(event: InputEvent) -> void:
 			_drag_offset = Vector2(DisplayServer.mouse_get_position()) - pos
 			_drag_history.clear()
 			state = State.DRAG
+			ledge = {}
 			if _line:
 				_stop_fishing("Hey, I was fishing!")
 		elif state == State.DRAG:
@@ -557,20 +567,24 @@ func _check_scale() -> void:
 func _fit_window_to_scale() -> void:
 	_window.size = Vector2i(ART_SIZE * SCALE)
 	var fade := _scenery_layer.material as ShaderMaterial
-	fade.set_shader_parameter("width", ART_SIZE.x * SCALE)
-	fade.set_shader_parameter("fade", EDGE_FADE * SCALE / DEFAULT_SCALE)
+	fade.set_shader_parameter("width", ART_SIZE.x * SCALE.x)
+	fade.set_shader_parameter("fade", EDGE_FADE * SCALE.x / DEFAULT_SCALE)
 
 
 ## The size the buddy should be (Buddy.SCALE): the buddy size setting, or
 ## with "Match the screen" (0) the usual size times the screen's scale (the
 ## Garage's Text size), in even steps so the art's pixels stay square: 4 at
 ## 100%, 6 at 150%, 8 (the biggest, Huge) from 200%.
-func wanted_scale() -> float:
-	var chosen: float = GameState.settings.buddy_scale
-	if chosen > 0.0:
-		return chosen
-	var ui := UiTheme.ui_scale(_window.current_screen if _window else 0)
-	return clampf(roundf(DEFAULT_SCALE * ui / 2.0) * 2.0, DEFAULT_SCALE, GameState.BUDDY_SCALES.max())
+## A width or height of its own (buddy_width, buddy_height: 0 is "same as
+## the size") stretches or squashes the buddy that way.
+func wanted_scale() -> Vector2:
+	var size: float = GameState.settings.buddy_scale
+	if size <= 0.0:
+		var ui := UiTheme.ui_scale(_window.current_screen if _window else 0)
+		size = clampf(roundf(DEFAULT_SCALE * ui / 2.0) * 2.0, DEFAULT_SCALE, GameState.BUDDY_SCALES.max())
+	var width: float = GameState.settings.buddy_width
+	var height: float = GameState.settings.buddy_height
+	return Vector2(width if width > 0.0 else size, height if height > 0.0 else size)
 
 
 ## How much bigger than at 100% the text by the buddy (speech bubbles, the
@@ -578,7 +592,8 @@ func wanted_scale() -> float:
 ## size), but never more than the buddy has grown, so it still fits the
 ## window. Text functions lay out in text units: the window is view_size().
 func text_scale() -> float:
-	return clampf(UiTheme.ui_scale(_window.current_screen), 1.0, maxf(size_ratio(), 1.0))
+	var ratio := size_ratio()
+	return clampf(UiTheme.ui_scale(_window.current_screen), 1.0, maxf(minf(ratio.x, ratio.y), 1.0))
 
 
 ## The window's size in text units (see text_scale).
@@ -593,7 +608,7 @@ func _head_in_view() -> Vector2:
 
 ## A rect in text units as art pixels, for hit tests.
 func _view_to_art(rect: Rect2) -> Rect2:
-	var k := text_scale() / SCALE
+	var k := Vector2.ONE * text_scale() / SCALE
 	return Rect2(rect.position * k, rect.size * k)
 
 
@@ -614,17 +629,29 @@ func _popup_menu(at: Vector2i) -> void:
 	_menu.position = place.clamp(usable.position, (usable.end - _menu.size).max(usable.position))
 
 
-## How big the buddy is next to the usual size (1.0), for things measured in
-## screen pixels that should grow and shrink with it, like a jump's height.
-static func size_ratio() -> float:
+## How big the buddy is next to the usual size (1.0), across (x) and up and
+## down (y), for things measured in screen pixels that should grow and shrink
+## with it, like a jump's height.
+static func size_ratio() -> Vector2:
 	return SCALE / DEFAULT_SCALE
 
 
 # --- Movement helpers (used by vehicles) --------------------------------------
 
 ## The range the window's top-left corner may occupy so the vehicle's visible
-## body stays on the current screen, above the taskbar.
+## body stays on the current screen, above the taskbar, or above the edge of
+## the window it's on (see Ledges): the bottom of the range is the ground.
 func bounds() -> Rect2:
+	var road := road_bounds()
+	if ledge.is_empty():
+		return road
+	var bottom: float = ledge.y - (vehicle.body.end.y + DESIGN_OFFSET.y) * SCALE.y
+	road.size.y = clampf(bottom - road.position.y, 0.0, road.size.y)
+	return road
+
+
+## bounds() down on the road, above the taskbar, wherever the buddy is.
+func road_bounds() -> Rect2:
 	var usable := Rect2(DisplayServer.screen_get_usable_rect(_window.current_screen))
 	var body := vehicle.body
 	body.position += DESIGN_OFFSET
@@ -637,6 +664,81 @@ func bounds() -> Rect2:
 
 func on_floor() -> bool:
 	return absf(pos.y - bounds().end.y) < 1.0
+
+
+# --- Other windows (see Ledges) -------------------------------------------------
+
+## Landing on other windows: on in the settings (and on Windows, the one
+## place the key counter can see them).
+func _update_window_watch() -> void:
+	var on: bool = GameState.settings.window_ledges and OS.get_name() == "Windows"
+	KeyCounter.watch_windows(on)
+	if not on and not ledge.is_empty():
+		ledge = {}
+
+
+## Where the middle of the buddy's feet is, across the screen (px).
+func feet_x() -> float:
+	var body := vehicle.body
+	body.position += DESIGN_OFFSET
+	if facing < 0.0:
+		body.position.x = ART_SIZE.x - body.end.x
+	return pos.x + body.get_center().x * SCALE.x
+
+
+## The lowest point of the buddy (its feet or wheels) on screen, at `at`.
+func _feet_y(at: Vector2) -> float:
+	return at.y + (vehicle.body.end.y + DESIGN_OFFSET.y) * SCALE.y
+
+
+## Whether the buddy's on (or hopping about on) another window.
+func on_window() -> bool:
+	return not ledge.is_empty()
+
+
+## Falling from `from` to where the buddy is now: lands on the top edge of a
+## window it passes, if there is one (called by Vehicle.fall()).
+func catch_ledge(from: Vector2) -> void:
+	_ledge_fall_frame = Engine.get_process_frames()
+	if not ledge.is_empty():
+		if Ledges.find(KeyCounter.ledges, ledge.id, feet_x()).is_empty():
+			ledge = {}  # off the end of it
+		return
+	if velocity.y <= 0.0 or KeyCounter.ledges.is_empty():
+		return
+	var road := road_bounds()
+	var body_height := (vehicle.body.end.y - vehicle.body.position.y) * SCALE.y
+	var found := Ledges.caught(KeyCounter.ledges, feet_x(), _feet_y(from), _feet_y(pos),
+			road.position.y + vehicle.body.position.y * SCALE.y + body_height, _feet_y(road.end) - 1.0)
+	if not found.is_empty():
+		ledge = found
+		if randi() % 3 == 0:
+			remark(GameState.to_you(Ledges.CHATTER.pick_random()), 2.5)
+
+
+## Keeps up with the window the buddy's on: rides along when it moves, and
+## drops off when it goes (closed, minimised, covered up), or when the buddy
+## leaves it some other way than a hop (a flying ride taking off).
+func _update_ledge() -> void:
+	if ledge.is_empty():
+		return
+	var standing := on_floor()
+	if not standing and Engine.get_process_frames() - _ledge_fall_frame > 1:
+		ledge = {}
+		return
+	var now := Ledges.find(KeyCounter.ledges, ledge.id, feet_x())
+	var road := road_bounds()
+	if now.is_empty() or now.y - (vehicle.body.end.y - vehicle.body.position.y) * SCALE.y \
+			< road.position.y + vehicle.body.position.y * SCALE.y or now.y >= _feet_y(road.end) - 1.0:
+		ledge = {}
+		if state == State.ASLEEP:
+			_wake_up()
+		return
+	var moved := Ledges.shift(ledge, now)
+	ledge = now
+	if standing and moved != Vector2.ZERO:
+		pos += moved
+		apply_position()
 
 
 func apply_position() -> void:
@@ -743,7 +845,7 @@ func _draw_camp() -> void:
 	var flicker := 0.85 + 0.15 * sin(anim_time * 9.0) * sin(anim_time * 4.3)
 	for i in 3:
 		_draw_blob(fire + Vector2(0, -0.5), Vector2(14.0 - i * 4.0, 2.4 - i * 0.6), Color(Camp.GLOW, (0.12 + i * 0.08) * flicker))
-	draw_set_transform_matrix(Transform2D(0.0, Vector2(SCALE, SCALE), 0.0, Vector2.ZERO))
+	draw_set_transform_matrix(Transform2D(0.0, SCALE, 0.0, Vector2.ZERO))
 	var tent: Rect2 = camp.tent
 	var shut := in_tent()
 	draw_texture_rect(Camp.TENT_SHUT if shut else Camp.TENT_OPEN, tent, false)
@@ -758,14 +860,14 @@ func _draw_camp() -> void:
 		return
 	var pilot: Rect2 = camp.pilot
 	if side > 0.0:
-		draw_set_transform_matrix(Transform2D(0.0, Vector2(SCALE, SCALE), 0.0, Vector2.ZERO))
+		draw_set_transform_matrix(Transform2D(0.0, SCALE, 0.0, Vector2.ZERO))
 	else:
-		draw_set_transform_matrix(Transform2D(Vector2(-SCALE, 0), Vector2(0, SCALE),
-				Vector2((2.0 * pilot.position.x + pilot.size.x) * SCALE, 0)))
+		draw_set_transform_matrix(Transform2D(Vector2(-SCALE.x, 0), Vector2(0, SCALE.y),
+				Vector2((2.0 * pilot.position.x + pilot.size.x) * SCALE.x, 0)))
 	_drawing_camp = true
 	draw_pilot(pilot.position)
 	_drawing_camp = false
-	draw_set_transform_matrix(Transform2D(0.0, Vector2(SCALE, SCALE), 0.0, Vector2.ZERO))
+	draw_set_transform_matrix(Transform2D(0.0, SCALE, 0.0, Vector2.ZERO))
 	_draw_roast(camp, side)
 
 
@@ -887,6 +989,9 @@ func go_fishing() -> void:
 	if water == "":
 		say(Fishing.DRY_LINES.pick_random(), 3.0)
 		Sfx.play("nope")
+		return
+	if on_window():
+		say("Let me get down to the road first!", 2.5)
 		return
 	if not on_floor() or state == State.DRAG:
 		say("Let me get down on the ground first!", 2.5)
@@ -1038,7 +1143,7 @@ func _draw_fishing_hole() -> void:
 	var at := _bobber_at()
 	var dark := Scenery.darkness(Scenery.hour())
 	var water := Color("3d7fae").lerp(Color("1c2c48"), dark)
-	_scenery_layer.draw_set_transform_matrix(Transform2D(0.0, Vector2(SCALE, SCALE), 0.0, Vector2.ZERO))
+	_scenery_layer.draw_set_transform_matrix(Transform2D(0.0, SCALE, 0.0, Vector2.ZERO))
 	for i in 4:
 		var half := 10.0 - i * 2.0
 		_scenery_layer.draw_rect(Rect2(at.x - half, at.y - 1.0 + i * 0.5, half * 2.0, 2.0 - i * 0.5),
@@ -1051,12 +1156,12 @@ func _draw_fishing_hole() -> void:
 func _draw_caught() -> void:
 	if _caught.is_empty() or _caught_time <= 0.0:
 		return
-	var px := FISH_PX * SCALE
+	var px := FISH_PX * minf(SCALE.x, SCALE.y)  # held up square, whatever the buddy's shape
 	var size := Fishing.art_size(_caught) * px
 	var head := _head_position() * SCALE
-	var at := Vector2(head.x + (6.0 * SCALE if facing >= 0.0 else -6.0 * SCALE - size.x),
-			head.y - size.y - 2.0 * SCALE + sin(anim_time * 6.0) * 2.0)
-	at.x = clampf(at.x, 0.0, ART_SIZE.x * SCALE - size.x)
+	var at := Vector2(head.x + (6.0 * SCALE.x if facing >= 0.0 else -6.0 * SCALE.x - size.x),
+			head.y - size.y - 2.0 * SCALE.y + sin(anim_time * 6.0) * 2.0)
+	at.x = clampf(at.x, 0.0, ART_SIZE.x * SCALE.x - size.x)
 	at.y = maxf(at.y, 0.0)
 	Fishing.draw_fish(self, _caught, at, px, 1.0 if fmod(anim_time, 1.2) < 0.6 else -1.0)
 
@@ -1077,11 +1182,11 @@ func _update_sky(delta: float) -> void:
 		star.age += delta
 	_stars = _stars.filter(func(star): return star.age < NightSky.STAR_LIFE + NightSky.STAR_LINGER)
 	var dark := Scenery.darkness(Scenery.hour())
-	var starry := NightSky.starry(dark, _scenery.weather_now()) and floor_y() < ART_SIZE.y + 4.0
+	var starry := NightSky.starry(dark, _scenery.weather_now()) and road_y() < ART_SIZE.y + 4.0
 	if starry and _stars.is_empty() and state != State.DRAG:
 		var shower := not NightSky.shower_on(Scenery.date_now()).is_empty()
 		if _sky_rng.randf() < NightSky.star_chance(delta, shower, is_camping()):
-			_stars.append(NightSky.new_star(ART_SIZE.x, floor_y(), _sky_rng))
+			_stars.append(NightSky.new_star(ART_SIZE.x, road_y(), _sky_rng))
 			Sfx.play("shoot")
 			if GameState.stats.wishes == 0 and state == State.ACTIVE:
 				say("A shooting star! Quick, click it and make a wish!", 3.0)
@@ -1215,9 +1320,9 @@ func _click_sky() -> bool:
 ## in view on the road.
 func _plate_cars() -> Array:
 	if not GameState.settings.get("traffic", true) or vehicle.afloat or vehicle.on_rails \
-			or floor_y() - 3.0 >= ART_SIZE.y or state == State.DRAG:
+			or road_y() - 3.0 >= ART_SIZE.y or state == State.DRAG:
 		return []
-	var cars := Traffic.cars_now(anim_time, GameState.current_stop().region, floor_y() - 3.0, ART_SIZE.x,
+	var cars := Traffic.cars_now(anim_time, GameState.current_stop().region, road_y() - 3.0, ART_SIZE.x,
 			Scenery.darkness(Scenery.hour()))
 	return cars.filter(_new_plate_in_view)
 
@@ -1625,8 +1730,8 @@ func _spy_things() -> Array:
 		if critter.alpha > 0.5:
 			out.append(ISpy.critter_thing(critter.kind, Wildlife.box(critter)))
 	if GameState.settings.get("traffic", true) and not vehicle.afloat and not vehicle.on_rails \
-			and floor_y() - 3.0 < ART_SIZE.y:
-		for car in Traffic.cars_now(anim_time, GameState.current_stop().region, floor_y() - 3.0, ART_SIZE.x,
+			and road_y() - 3.0 < ART_SIZE.y:
+		for car in Traffic.cars_now(anim_time, GameState.current_stop().region, road_y() - 3.0, ART_SIZE.x,
 				Scenery.darkness(Scenery.hour())):
 			if car.at.x > 0.0 and car.at.x + car.length < ART_SIZE.x:
 				out.append(ISpy.car_thing(car.kind, Traffic.body_index(car.roll), Traffic.car_box(car)))
@@ -1651,7 +1756,7 @@ func _update_ispy(delta: float) -> void:
 ## Picks something ahead (a prop or an animal still well in view, so it
 ## won't go by at once) and gives the clue.
 func _start_ispy() -> void:
-	if floor_y() - 3.0 >= ART_SIZE.y or _taking_photo or not _quiz.is_empty():
+	if road_y() - 3.0 >= ART_SIZE.y or _taking_photo or not _quiz.is_empty():
 		return
 	var things := _spy_things()
 	var ahead := []
@@ -1812,7 +1917,7 @@ func _update_planes(delta: float) -> void:
 			_plane = {}
 	if not _package.is_empty():
 		_package.age += delta
-		var ground := floor_y() - 2.0
+		var ground := road_y() - 2.0
 		if _package.pos.y < ground:
 			_package.pos.y = minf(_package.pos.y + BannerPlanes.FALL * delta, ground)
 		else:
@@ -1832,7 +1937,7 @@ func _package_sway() -> float:
 
 ## Sends a plane over, by day, unless there's a storm or the sky's out of view.
 func _launch_plane() -> void:
-	if Scenery.darkness(Scenery.hour()) > 0.5 or _scenery.weather_now() == "storm" or floor_y() > ART_SIZE.y + 4.0 \
+	if Scenery.darkness(Scenery.hour()) > 0.5 or _scenery.weather_now() == "storm" or road_y() > ART_SIZE.y + 4.0 \
 			or not _package.is_empty():
 		return
 	var text := BannerPlanes.pick(_banner_context(), _sky_rng)
@@ -1840,7 +1945,7 @@ func _launch_plane() -> void:
 	var dir := 1.0 if _sky_rng.randf() < 0.5 else -1.0
 	var wide := BannerPlanes.plane_size().x
 	_plane = {x = -wide if dir > 0.0 else ART_SIZE.x, y = _sky_rng.randf_range(0.0, 1.0), dir = dir, text = text,
-			banner = ceilf(width / SCALE) + 4.0, drop = _sky_rng.randf() < BannerPlanes.DROP_CHANCE,
+			banner = ceilf(width / SCALE.x) + 4.0, drop = _sky_rng.randf() < BannerPlanes.DROP_CHANCE,
 			drop_at = _sky_rng.randf_range(24.0, ART_SIZE.x - 30.0), dropped = false}
 	Sfx.play("zoom_out")
 
@@ -1907,9 +2012,9 @@ func _draw_plane() -> void:
 		_scenery_layer.draw_rect(Rect2(Vector2(x, banner.end.y + dy - 0.4), Vector2(banner.size.x / segments + 0.05, 0.4)),
 				edge)
 	_scenery_layer.draw_set_transform_matrix(Transform2D.IDENTITY)
-	_scenery_layer.draw_string(UiTheme.FONT_BOLD, Vector2(banner.position.x * SCALE, (banner.position.y + 3.4) * SCALE),
-			_plane.text, HORIZONTAL_ALIGNMENT_CENTER, banner.size.x * SCALE, BannerPlanes.FONT_SIZE, Color(Color("3a1a20") * light, 1.0))
-	_scenery_layer.draw_set_transform_matrix(Transform2D(0.0, Vector2(SCALE, SCALE), 0.0, Vector2.ZERO))
+	_scenery_layer.draw_string(UiTheme.FONT_BOLD, Vector2(banner.position.x * SCALE.x, (banner.position.y + 3.4) * SCALE.y),
+			_plane.text, HORIZONTAL_ALIGNMENT_CENTER, banner.size.x * SCALE.x, BannerPlanes.FONT_SIZE, Color(Color("3a1a20") * light, 1.0))
+	_scenery_layer.draw_set_transform_matrix(Transform2D(0.0, SCALE, 0.0, Vector2.ZERO))
 
 
 # --- Hitchhikers -----------------------------------------------------------------
@@ -1993,8 +2098,8 @@ func _update_bingo(delta: float) -> void:
 		if critter.alpha > 0.6:
 			sights.append("critter:" + critter.kind.id)
 	if GameState.settings.get("traffic", true) and not vehicle.afloat and not vehicle.on_rails \
-			and floor_y() - 3.0 < ART_SIZE.y:
-		for car in Traffic.cars_now(anim_time, GameState.current_stop().region, floor_y() - 3.0, ART_SIZE.x,
+			and road_y() - 3.0 < ART_SIZE.y:
+		for car in Traffic.cars_now(anim_time, GameState.current_stop().region, road_y() - 3.0, ART_SIZE.x,
 				Scenery.darkness(Scenery.hour())):
 			if car.at.x < 4.0 or car.at.x + car.length > ART_SIZE.x - 4.0:
 				continue
@@ -2583,7 +2688,7 @@ func art_transform(rotation_angle := vehicle.rotation, offset := vehicle.offset,
 	if facing < 0.0:
 		t = Transform2D(Vector2(-1, 0), Vector2(0, 1), Vector2(ART_SIZE.x, 0)) * t
 	if scaled:
-		t = Transform2D(0.0, Vector2(SCALE, SCALE), 0.0, Vector2.ZERO) * t
+		t = Transform2D(0.0, SCALE, 0.0, Vector2.ZERO) * t
 	return t
 
 
@@ -3298,7 +3403,7 @@ func _update_tray(delta: float) -> void:
 # --- Drawing ----------------------------------------------------------------
 
 func _draw() -> void:
-	var to_window := Transform2D(0.0, Vector2(SCALE, SCALE), 0.0, Vector2.ZERO)
+	var to_window := Transform2D(0.0, SCALE, 0.0, Vector2.ZERO)
 	draw_set_transform_matrix(to_window)
 	_draw_movie_screen()
 	_draw_shadow()
@@ -3350,17 +3455,17 @@ func _draw() -> void:
 	_draw_speech()
 	_draw_quiz()
 	# The film's titles are on the drive-in's screen, so they grow with the buddy.
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2(size_ratio(), size_ratio()))
+	draw_set_transform(Vector2.ZERO, 0.0, size_ratio())
 	_draw_movie_words()
 	draw_set_transform_matrix(Transform2D.IDENTITY)
 
 
 func _draw_scenery() -> void:
 	_scenery.set_region(GameState.current_stop().region)
-	_scenery_layer.draw_set_transform_matrix(Transform2D(0.0, Vector2(SCALE, SCALE), 0.0, Vector2.ZERO))
+	_scenery_layer.draw_set_transform_matrix(Transform2D(0.0, SCALE, 0.0, Vector2.ZERO))
 	for part in _parts:
 		part.draw_sky(_scenery_layer)
-	_scenery.draw(_scenery_layer, self, GameState.current_stop().region, floor_y(), GameState.trip().sign,
+	_scenery.draw(_scenery_layer, self, GameState.current_stop().region, road_y(), GameState.trip().sign,
 			vehicle.afloat, vehicle.on_rails)
 	if not _taking_photo:
 		for star in _stars:
@@ -3524,13 +3629,20 @@ func _squash_transform() -> Transform2D:
 ## Where the floor (the top of the taskbar) is, in window art px. It may be
 ## below the window when the buddy is up in the air.
 func floor_y() -> float:
-	var height := (bounds().end.y - pos.y) / SCALE
+	var height := (bounds().end.y - pos.y) / SCALE.y
+	return snappedf(vehicle.body.end.y + DESIGN_OFFSET.y + height, 1.0 / ART_RES)
+
+
+## Where the road along the taskbar is, in window art px, like floor_y()
+## (they're the same unless the buddy's up on another window).
+func road_y() -> float:
+	var height := (road_bounds().end.y - pos.y) / SCALE.y
 	return snappedf(vehicle.body.end.y + DESIGN_OFFSET.y + height, 1.0 / ART_RES)
 
 
 ## A soft shadow on the ground, fading as the buddy gets further above it.
 func _draw_shadow() -> void:
-	var height := (bounds().end.y - pos.y) / SCALE  # art px above the floor
+	var height := (bounds().end.y - pos.y) / SCALE.y  # art px above the floor
 	if height > 40.0 or state == State.DRAG and height > 20.0:
 		return
 	var fade := 1.0 - clampf(height / 40.0, 0.0, 1.0)

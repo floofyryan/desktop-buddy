@@ -25,7 +25,7 @@ func _initialize() -> void:
 		"test_choose_next_trip", "test_long_jump_over_trips", "test_migrate_old_save", "test_remap_after_miles_change", "test_save_round_trip",
 		"test_backup_recovery", "test_rewards_from_earlier_stops", "test_daily_goal_once_a_day",
 		"test_roadside_event", "test_every_trip_is_sound", "test_weather", "test_holidays", "test_year_review",
-		"test_see_the_usa_needs_every_trip", "test_garage_filter", "test_travel_map", "test_states", "test_passport", "test_camp", "test_road_signs", "test_stop_card", "test_change_trip", "test_journal", "test_key_calendar", "test_roads_and_towns", "test_town_signs", "test_award_order", "test_souvenirs", "test_terrain", "test_catalog_unique", "test_held_extras", "test_trip_runs", "test_export_import", "test_export_import_photos", "test_versions", "test_typing_speed", "test_palette", "test_own_trip", "test_backwards", "test_award_badges", "test_card_maps", "test_garage_room", "test_saved_postcard", "test_trip_page", "test_settings_checkup", "test_autostart_files", "test_volume_setting", "test_buddy_size", "test_photos", "test_scrapbook", "test_weekly", "test_decor", "test_odometer", "test_companions", "test_radio", "test_fishing", "test_night_sky", "test_names", "test_gift_shop", "test_plates", "test_mishaps", "test_birthday", "test_letters", "test_wildlife", "test_bingo", "test_hitchhikers", "test_banner_planes", "test_i_spy", "test_state_quiz", "test_yard_sales", "test_car_wash", "test_drive_in", "test_clouds", "test_rainbows", "test_marshmallows", "test_firefly_jar", "test_kites", "test_seashells", "test_collection_sections", "test_little_things_settings", "test_every_item_obtainable", "test_buddy_look", "test_pointer_play", "test_breaks", "test_out_of_the_way", "test_languages",
+		"test_see_the_usa_needs_every_trip", "test_garage_filter", "test_travel_map", "test_states", "test_passport", "test_camp", "test_road_signs", "test_stop_card", "test_change_trip", "test_journal", "test_key_calendar", "test_roads_and_towns", "test_town_signs", "test_award_order", "test_souvenirs", "test_terrain", "test_catalog_unique", "test_held_extras", "test_trip_runs", "test_export_import", "test_export_import_photos", "test_versions", "test_typing_speed", "test_palette", "test_own_trip", "test_backwards", "test_award_badges", "test_card_maps", "test_garage_room", "test_saved_postcard", "test_trip_page", "test_settings_checkup", "test_autostart_files", "test_volume_setting", "test_buddy_size", "test_photos", "test_scrapbook", "test_weekly", "test_decor", "test_odometer", "test_companions", "test_radio", "test_fishing", "test_night_sky", "test_names", "test_gift_shop", "test_plates", "test_mishaps", "test_birthday", "test_letters", "test_wildlife", "test_bingo", "test_hitchhikers", "test_banner_planes", "test_i_spy", "test_state_quiz", "test_yard_sales", "test_car_wash", "test_drive_in", "test_clouds", "test_rainbows", "test_marshmallows", "test_firefly_jar", "test_kites", "test_seashells", "test_collection_sections", "test_little_things_settings", "test_every_item_obtainable", "test_buddy_look", "test_pointer_play", "test_breaks", "test_out_of_the_way", "test_window_ledges", "test_languages",
 	]:
 		_test = test
 		var started := Time.get_ticks_msec()
@@ -1664,6 +1664,28 @@ func test_buddy_size() -> void:
 		if (shot.get_pixel(x, 0) == Color.WHITE) != (int(x / 2) % 2 == 0):
 			even = false
 	check(even, "a Big buddy's photo stays crisp")
+	# Its own width and height.
+	check(state.settings.buddy_width == 0.0 and state.settings.buddy_height == 0.0, "a new save's buddy is the same shape as ever")
+	check(load("res://scripts/garage.gd").BUDDY_SHAPE_NAMES.size() == scales.size(), "every width and height has a name")
+	state.set_setting("buddy_width", 8.0)
+	state.set_setting("buddy_height", 2.0)
+	state.save_game()
+	loaded.free()
+	loaded = fresh()
+	loaded.load_game()
+	check(loaded.settings.buddy_width == 8.0 and loaded.settings.buddy_height == 2.0, "the buddy's width and height are saved")
+	var file := FileAccess.open(TEST_SAVE, FileAccess.READ)
+	var data: Dictionary = JSON.parse_string(file.get_as_text())
+	file.close()
+	data.settings.buddy_width = 5.0
+	data.settings.buddy_height = "tall"
+	file = FileAccess.open(TEST_SAVE, FileAccess.WRITE)
+	file.store_string(JSON.stringify(data))
+	file.close()
+	loaded.free()
+	loaded = fresh()
+	loaded.load_game()
+	check(loaded.settings.buddy_width == 0.0 and loaded.settings.buddy_height == 0.0, "a width or height that isn't offered goes back to the size's")
 	state.free()
 	loaded.free()
 
@@ -3571,6 +3593,44 @@ func test_breaks() -> void:
 	state.free()
 	loaded.free()
 	_cleanup()
+
+
+func test_window_ledges() -> void:
+	_cleanup()
+	# What the key counter says about other windows' top edges.
+	var counter: GDScript = load("res://scripts/key_counter.gd")
+	var heard: Dictionary = counter.read_lines(["3", "ledges 11,100,900,200 12,-40,300,0", "2"])
+	check(heard.keys == 5, "keys still count: %s" % [heard])
+	check(heard.ledges == [{id = 11, left = 100.0, right = 900.0, y = 200.0}, {id = 12, left = -40.0, right = 300.0, y = 0.0}],
+			"the edges: %s" % [heard.ledges])
+	heard = counter.read_lines(["ledges 1,0,10,5", "ledges"])
+	check(heard.ledges == [], "the last word counts, and none is none: %s" % [heard])
+	check(counter.read_lines(["4"]).ledges == null, "nothing said, nothing changes")
+	check(counter.read_ledges("ledges 1,0,10 2,a,3,4 3,50,20,9 4,0,64,7") == [{id = 4, left = 0.0, right = 64.0, y = 7.0}],
+			"odd entries are left out")
+	# Landing on one.
+	var ledges := [{id = 1, left = 100.0, right = 500.0, y = 300.0}, {id = 2, left = 400.0, right = 800.0, y = 600.0},
+			{id = 3, left = 0.0, right = 1920.0, y = 20.0}]
+	check(Ledges.caught(ledges, 450.0, 250.0, 320.0, 100.0, 1000.0).get("id") == 1, "falls onto the edge it passes")
+	check(Ledges.caught(ledges, 450.0, 250.0, 700.0, 100.0, 1000.0).get("id") == 1, "the top one, falling fast past two")
+	check(Ledges.caught(ledges, 450.0, 320.0, 700.0, 100.0, 1000.0).get("id") == 2, "from below one, onto the next")
+	check(Ledges.caught(ledges, 450.0, 303.0, 320.0, 100.0, 1000.0).get("id") == 1, "dropped a touch too low still lands")
+	check(Ledges.caught(ledges, 50.0, 250.0, 320.0, 100.0, 1000.0).is_empty(), "past the window's end: no")
+	check(Ledges.caught(ledges, 450.0, 250.0, 290.0, 100.0, 1000.0).is_empty(), "not there yet")
+	check(Ledges.caught(ledges, 450.0, 0.0, 320.0, 100.0, 1000.0).get("id") == 1,
+			"an edge with no room above for the buddy is passed by")
+	check(Ledges.caught(ledges, 450.0, 250.0, 320.0, 100.0, 300.0).is_empty(), "nor one down at the road")
+	# Staying on it.
+	check(Ledges.find(ledges, 2, 700.0).get("y") == 600.0, "found again")
+	check(Ledges.find(ledges, 2, 300.0).is_empty(), "off its end")
+	check(Ledges.find(ledges, 5, 300.0).is_empty(), "gone")
+	var old := {id = 1, left = 100.0, right = 500.0, y = 300.0}
+	check(Ledges.shift(old, {id = 1, left = 130.0, right = 530.0, y = 280.0}) == Vector2(30, -20), "rides along")
+	check(Ledges.shift(old, {id = 1, left = 100.0, right = 350.0, y = 300.0}) == Vector2.ZERO,
+			"another window covering an end doesn't move it")
+	var state := fresh()
+	check(state.settings.window_ledges == true, "on to start with")
+	state.free()
 
 
 func test_languages() -> void:

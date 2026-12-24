@@ -8,6 +8,7 @@ Windows calls themselves are only tried on a real Windows desktop).
 
 import importlib.util
 import os
+import time
 import unittest
 from unittest import mock
 
@@ -109,6 +110,144 @@ class SessionCommands(unittest.TestCase):
         # On Windows (the CI runner) it looks at the real windows, and must
         # come back with an answer rather than fail, whatever's in front.
         self.assertIsInstance(key_counter.fullscreen_app_over(1234), bool)
+
+
+class Ledges(unittest.TestCase):
+    def test_a_lone_window(self):
+        self.assertEqual(key_counter.visible_ledges([(1, (100, 200, 900, 700), True)]), [(1, 100, 900, 200)])
+
+    def test_a_window_in_front_hides_part_of_the_edge(self):
+        windows = [(2, (300, 100, 500, 400), True), (1, (100, 200, 900, 700), True)]
+        self.assertEqual(key_counter.visible_ledges(windows),
+                         [(2, 300, 500, 100), (1, 100, 300, 200), (1, 500, 900, 200)])
+
+    def test_behind_and_lower_down_is_still_seen(self):
+        # The window in front starts below the other's top edge: no cover.
+        windows = [(2, (300, 250, 500, 400), True), (1, (100, 200, 900, 700), True)]
+        self.assertEqual(key_counter.visible_ledges(windows), [(2, 300, 500, 250), (1, 100, 900, 200)])
+
+    def test_covered_completely(self):
+        windows = [(2, (0, 0, 1920, 1040), True), (1, (100, 200, 900, 700), True)]
+        self.assertEqual(key_counter.visible_ledges(windows), [(2, 0, 1920, 0)])
+
+    def test_not_ledges_still_hide_what_is_behind(self):
+        # The taskbar, a menu or the game's own Garage isn't stood on, but
+        # it does hide the windows behind it.
+        windows = [(9, (0, 0, 400, 1080), False), (1, (100, 200, 900, 700), True)]
+        self.assertEqual(key_counter.visible_ledges(windows), [(1, 400, 900, 200)])
+
+    def test_slivers_are_left_out(self):
+        windows = [(2, (120, 100, 880, 400), True), (1, (100, 200, 900, 700), True)]
+        self.assertEqual(key_counter.visible_ledges(windows, min_width=48), [(2, 120, 880, 100)])
+
+    def test_empty_windows_are_skipped(self):
+        self.assertEqual(key_counter.visible_ledges([(3, (10, 10, 10, 500), True), (4, (5, 5, 50, 5), True)]), [])
+
+    def test_line(self):
+        self.assertEqual(key_counter.ledges_line([(1, 100, 300, 200), (7, -50, 20, 0)]),
+                         b"ledges 1,100,300,200 7,-50,20,0\n")
+        self.assertEqual(key_counter.ledges_line([]), b"ledges\n")
+
+    def test_looking(self):
+        if key_counter.sys.platform != "win32":
+            self.assertEqual(key_counter.windows_on_desktop(1234), [], "only Windows is watched")
+            return
+        # On Windows (the CI runner) it looks at the real windows.
+        for wid, rect, ledge in key_counter.windows_on_desktop(1234):
+            self.assertIsInstance(wid, int)
+            self.assertEqual(len(rect), 4)
+            self.assertIsInstance(ledge, bool)
+        key_counter.visible_ledges(key_counter.windows_on_desktop(1234))
+
+
+class SessionWindows(unittest.TestCase):
+    def test_nothing_sent_until_asked(self):
+        session = key_counter.Session()
+        self.assertEqual(session.windows_news([(1, 0, 100, 50)]), b"")
+
+    def test_told_when_they_change(self):
+        session = key_counter.Session()
+        session.command("watch_windows 1234")
+        first = [(1, 0, 100, 50)]
+        self.assertEqual(session.windows_news(first), b"ledges 1,0,100,50\n")
+        self.assertEqual(session.windows_news(list(first)), b"", "the same again isn't sent")
+        self.assertEqual(session.windows_news([(1, 10, 110, 60)]), b"ledges 1,10,110,60\n", "a window moved")
+        self.assertEqual(session.windows_news([]), b"ledges\n", "and closed")
+
+    def test_stop_and_start_again(self):
+        session = key_counter.Session()
+        session.command("watch_windows 1234")
+        session.windows_news([(1, 0, 100, 50)])
+        session.command("watch_windows 0")
+        self.assertIsNone(session.windows_hwnd)
+        self.assertEqual(session.windows_news([(1, 0, 100, 50)]), b"")
+        session.command("watch_windows 1234")
+        self.assertEqual(session.windows_news([(1, 0, 100, 50)]), b"ledges 1,0,100,50\n",
+                         "told again after starting over")
+
+
+@unittest.skipUnless(key_counter.sys.platform == "win32", "needs a Windows desktop")
+class LedgesOnARealWindow(unittest.TestCase):
+    """Opens Notepad and checks its top edge is seen, follows it when it
+    moves, and goes when it's minimised (run on CI's Windows runner)."""
+
+    def setUp(self):
+        import ctypes
+        import subprocess
+        from ctypes import wintypes
+        self.user32 = ctypes.windll.user32
+        self.user32.SetWindowPos.argtypes = [wintypes.HWND, wintypes.HWND] + [ctypes.c_int] * 4 + [wintypes.UINT]
+        self.user32.ShowWindow.argtypes = [wintypes.HWND, ctypes.c_int]
+        key_counter.windows_on_desktop(0)  # sets up real pixels first, as the helper does
+        self.notepad = subprocess.Popen(["notepad.exe"])
+        self.addCleanup(self.notepad.kill)
+        self.hwnd = None
+        for _ in range(50):
+            self.hwnd = self._find_window()
+            if self.hwnd:
+                break
+            time.sleep(0.2)
+        self.assertTrue(self.hwnd, "Notepad's window opened")
+
+    def _find_window(self):
+        import ctypes
+        from ctypes import wintypes
+        found = []
+
+        @ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+        def each(hwnd, _):
+            pid = wintypes.DWORD()
+            self.user32.GetWindowThreadProcessId(hwnd, ctypes.byref(pid))
+            if pid.value == self.notepad.pid and self.user32.IsWindowVisible(hwnd):
+                found.append(hwnd)
+            return True
+
+        self.user32.EnumWindows(each, 0)
+        return found[0] if found else None
+
+    def _place(self, x, y):
+        HWND_TOPMOST, SWP_SHOWWINDOW = -1, 0x40
+        self.user32.SetWindowPos(self.hwnd, HWND_TOPMOST, x, y, 700, 400, SWP_SHOWWINDOW)
+        time.sleep(0.5)
+
+    def _edge(self):
+        ledges = key_counter.visible_ledges(key_counter.windows_on_desktop(0))
+        return [ledge for ledge in ledges if ledge[0] == self.hwnd]
+
+    def test_seen_followed_and_gone(self):
+        self._place(200, 150)
+        edge = self._edge()
+        self.assertEqual(len(edge), 1, "Notepad's top edge is seen: %r" % (edge,))
+        _, left, right, y = edge[0]
+        self.assertLessEqual(abs(y - 150), 2)
+        self.assertLessEqual(abs(left - 200), 10)
+        self.assertGreater(right - left, 600)
+        self._place(450, 320)
+        _, left2, _, y2 = self._edge()[0]
+        self.assertEqual((left2 - left, y2 - y), (250, 170), "it moved with the window")
+        self.user32.ShowWindow(self.hwnd, 6)  # SW_MINIMIZE
+        time.sleep(0.5)
+        self.assertEqual(self._edge(), [], "minimised, it's gone")
 
 
 if __name__ == "__main__":

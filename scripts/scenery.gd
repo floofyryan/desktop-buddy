@@ -760,7 +760,7 @@ func draw(canvas: CanvasItem, buddy: Buddy, region: String, floor_y: float, sign
 	_canvas = canvas
 	_sign = sign
 	_time = buddy.anim_time
-	var left := buddy.pos.x / Buddy.SCALE + _shown_drift  # world x of the window's left edge
+	var left := buddy.pos.x / Buddy.SCALE.x + _shown_drift  # world x of the window's left edge
 	var now := hour()
 	_tint = daylight(now)
 	_dark = darkness(now)
@@ -846,7 +846,7 @@ func _draw_sign_number(prop: String, at: Vector2, alpha: float) -> void:
 	var baseline := Vector2(roundf(center.x - width / 2.0), roundf(center.y + font_size * 0.35))
 	_canvas.draw_set_transform_matrix(Transform2D.IDENTITY)
 	_canvas.draw_string(font, baseline, sign[0], HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, _lit(sign[3], alpha))
-	_canvas.draw_set_transform_matrix(Transform2D(0.0, Vector2(Buddy.SCALE, Buddy.SCALE), 0.0, Vector2.ZERO))
+	_canvas.draw_set_transform_matrix(Transform2D(0.0, Buddy.SCALE, 0.0, Vector2.ZERO))
 
 
 func _lit(color: Color, alpha: float) -> Color:

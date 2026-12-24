@@ -12,8 +12,10 @@ const PREVIEW_SIZE := Vector2(160, 96)
 ## The dressing-room preview in the Style tab: 5x.
 const OUTFIT_SLOTS := ["hat", "suit", "extra"]
 const PAINT_SHADER := preload("res://scripts/paint.gdshader")
-## The window's size at 1x; it's scaled up on high-DPI screens.
-const BASE_SIZE := Vector2i(740, 720)
+## The window's size at 1x; it's scaled up on high-DPI screens. Wide
+## enough for every page (the wide pictures shrink a little to fit, see
+## FitBox), so it stays the same width whichever page is open.
+const BASE_SIZE := Vector2i(820, 720)
 ## The tabs, in order. The garage room comes first and is where the Garage opens.
 enum {TAB_ROOM, TAB_TRIP, TAB_BUDDY, TAB_OUTFITS, TAB_VEHICLES, TAB_COLLECTION, TAB_AWARDS, TAB_STATS, TAB_SETTINGS}
 const BASE_MIN_SIZE := Vector2i(420, 420)
@@ -144,6 +146,8 @@ var _trip_log_list: VBoxContainer
 var _trip_log_key := ""
 var _trip_log_window: Window
 var _root: Control
+var _scroll: ScrollContainer  # everything in the window, which scrolls if it must
+var _layout: VBoxContainer  # what's in _scroll
 var _header: VBoxContainer
 var _souvenir_art: TextureRect
 var _souvenir_title: Label
@@ -162,6 +166,7 @@ var _goal_picker: OptionButton
 var _setting_boxes := {}
 var _size_picker: OptionButton
 var _buddy_size_picker: OptionButton
+var _buddy_shape_pickers := {}  ## buddy_width and buddy_height -> their OptionButton
 var _language_picker: OptionButton
 var _break_picker: OptionButton
 var _focus_picker: OptionButton
@@ -293,8 +298,8 @@ func _keep_clear_of_buddy() -> void:
 	# Where the buddy's window sits when it's down on the road (it may still
 	# be dropping onto it as the game starts).
 	var road := Rect2i(buddy._window.position, buddy._window.size)
-	if buddy.has_method("bounds"):
-		road.position.y = maxi(road.position.y, int(buddy.bounds().end.y))
+	if buddy.has_method("road_bounds"):
+		road.position.y = maxi(road.position.y, int(buddy.road_bounds().end.y))
 	var usable := DisplayServer.screen_get_usable_rect(current_screen)
 	var me := Rect2i(position, size)
 	if not me.intersects(road) or road.position.y < usable.position.y + usable.size.y / 2:
@@ -311,12 +316,39 @@ func _keep_clear_of_buddy() -> void:
 
 ## Never lets the window get narrower than its widest page (the tiles two
 ## across), so nothing is cut off at the right; it can be as short as you like.
+## It's checked whenever what's shown needs more room (a page or the Decorate
+## panel opening), not only when the Garage opens. It never grows past the
+## screen: on a screen too narrow for a page, everything is drawn smaller,
+## and only below 1x does the page scroll sideways.
 func _keep_wide_enough() -> void:
-	var needed := int(ceil(_root.get_combined_minimum_size().x * content_scale_factor))
+	_width_queued = false
+	var bar := _scroll.get_v_scroll_bar().get_combined_minimum_size().x if _scroll.get_v_scroll_bar().visible else 0.0
+	var inside := _layout.get_combined_minimum_size().x + bar + _root.get_combined_minimum_size().x - _scroll.get_combined_minimum_size().x
+	var usable := DisplayServer.screen_get_usable_rect(current_screen)
+	# On a screen too narrow for it at this size (a tall screen at 200%, say),
+	# everything is drawn a little smaller rather than cut off; never smaller
+	# than 1x. Opening the Garage again starts from the usual size.
+	if inside * content_scale_factor > usable.size.x and content_scale_factor > 1.0:
+		content_scale_factor = maxf(1.0, floorf(usable.size.x / inside * 20.0) / 20.0)
+	var needed := mini(int(ceil(inside * content_scale_factor)), usable.size.x)
 	if min_size.x < needed:
 		min_size.x = needed
 	if size.x < needed:
 		size.x = needed
+		# Grown past the screen's right edge: slide back onto it.
+		if visible and position.x + size.x > usable.end.x:
+			position.x = maxi(usable.position.x, usable.end.x - size.x)
+
+
+var _width_queued := false
+
+
+## Checks the width (see _keep_wide_enough) once things have settled, when
+## what's shown in the open Garage needs more room.
+func _queue_keep_wide_enough() -> void:
+	if visible and not _width_queued:
+		_width_queued = true
+		_keep_wide_enough.call_deferred()
 
 
 ## The Garage's keys (see KeyShortcuts). Returns true if it used the key.
@@ -571,15 +603,20 @@ func _build_ui() -> void:
 
 	# If the window is shorter than everything in it (a short screen, or
 	# big text), the whole Garage scrolls rather than losing its bottom.
+	# The window widens itself for its widest page (see _keep_wide_enough),
+	# so it only scrolls sideways on a screen too narrow for that page.
 	var scroll := ScrollContainer.new()
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
 	scroll.follow_focus = true
 	margin.add_child(scroll)
+	_scroll = scroll
 	var layout := VBoxContainer.new()
 	layout.add_theme_constant_override("separation", 6)
 	layout.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	layout.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.add_child(layout)
+	_layout = layout
+	layout.minimum_size_changed.connect(_queue_keep_wide_enough)
 
 	# The lines above the tabs. Their text changes as you drive (and wraps
 	# onto more or fewer lines), so they keep their tallest height while the
@@ -2431,7 +2468,7 @@ func _build_menu_page(page: VBoxContainer) -> void:
 	page.add_child(note)
 	var board := MenuBoard.new()
 	board.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	page.add_child(board)
+	page.add_child(FitBox.wrap(board))
 	page.visibility_changed.connect(board.queue_redraw)
 	GameState.dish_eaten.connect(func(_d, _f): board.queue_redraw())
 
@@ -2445,7 +2482,7 @@ func _build_fish_page(page: VBoxContainer) -> void:
 	page.add_child(note)
 	var board := FishLog.new()
 	board.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	page.add_child(board)
+	page.add_child(FitBox.wrap(board))
 
 
 ## The Night sky page of the Collection tab: meteor showers, full moons and
@@ -2459,7 +2496,7 @@ func _build_sky_page(page: VBoxContainer) -> void:
 	page.add_child(note)
 	var chart := SkyLog.new()
 	chart.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	page.add_child(chart)
+	page.add_child(FitBox.wrap(chart))
 
 
 ## The Letters page of the Collection tab: the letters your buddy wrote
@@ -2538,7 +2575,7 @@ func _build_field_guide_page(page: VBoxContainer) -> void:
 	page.add_child(note)
 	var guide := FieldGuide.new()
 	guide.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	page.add_child(guide)
+	page.add_child(FitBox.wrap(guide))
 
 
 ## The Guestbook page of the Collection tab: the hitchhikers you've given a lift.
@@ -2553,7 +2590,7 @@ func _build_guestbook_page(page: VBoxContainer) -> void:
 	page.add_child(note)
 	var book := Guestbook.new()
 	book.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	page.add_child(book)
+	page.add_child(FitBox.wrap(book))
 
 
 ## The Shell box page of the Collection tab: the shells found beachcombing.
@@ -2567,7 +2604,7 @@ func _build_shells_page(page: VBoxContainer) -> void:
 	page.add_child(note)
 	var box := ShellBox.new()
 	box.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	page.add_child(box)
+	page.add_child(FitBox.wrap(box))
 
 
 ## The Kites page of the Collection tab: the kites you have, to pick one to fly.
@@ -2582,7 +2619,7 @@ func _build_kites_page(page: VBoxContainer) -> void:
 	page.add_child(note)
 	var shed := KiteShed.new()
 	shed.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	page.add_child(shed)
+	page.add_child(FitBox.wrap(shed))
 
 
 ## The Cloud spotting page of the Collection tab: shapes seen in the clouds.
@@ -2596,7 +2633,7 @@ func _build_clouds_page(page: VBoxContainer) -> void:
 	page.add_child(note)
 	var log_page := CloudLog.new()
 	log_page.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	page.add_child(log_page)
+	page.add_child(FitBox.wrap(log_page))
 
 
 ## The Ticket stubs page of the Collection tab: the films seen at drive-ins.
@@ -2613,7 +2650,7 @@ func _build_stubs_page(page: VBoxContainer) -> void:
 	board.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	board.mouse_filter = Control.MOUSE_FILTER_STOP
 	board.tooltip_text = " "
-	page.add_child(board)
+	page.add_child(FitBox.wrap(board))
 
 
 ## The Knick-knacks page of the Collection tab: what you've bought at yard sales.
@@ -2629,7 +2666,7 @@ func _build_trinkets_page(page: VBoxContainer) -> void:
 	cabinet.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	cabinet.mouse_filter = Control.MOUSE_FILTER_STOP
 	cabinet.tooltip_text = " "
-	page.add_child(cabinet)
+	page.add_child(FitBox.wrap(cabinet))
 
 
 ## The Road bingo page of the Collection tab: today's card.
@@ -2659,7 +2696,7 @@ func _build_plates_page(page: VBoxContainer) -> void:
 	page.add_child(note)
 	var board := PlateBoard.new()
 	board.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	page.add_child(board)
+	page.add_child(FitBox.wrap(board))
 
 
 ## The Gift shop page of the Collection tab: each trip's shop, open once you've
@@ -2721,6 +2758,9 @@ func _build_shop_page(page: VBoxContainer) -> void:
 			line.add_child(button)
 			var status := _dim_label("")
 			status.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			# Wraps, so the shop's two columns fit the Garage's usual width.
+			status.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			line.add_child(status)
 			_shop_rows.append({item = item, swatch = swatch, button = button, note = status})
 	page.visibility_changed.connect(_update_shop)
@@ -2791,7 +2831,7 @@ func _build_photos(list: VBoxContainer) -> void:
 	top.add_child(save_pages)
 	_album = Scrapbook.new()
 	_album.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	list.add_child(_album)
+	list.add_child(FitBox.wrap(_album))
 	var saved_row := HBoxContainer.new()
 	saved_row.add_theme_constant_override("separation", 10)
 	list.add_child(saved_row)
@@ -3238,7 +3278,7 @@ func _build_achievements_tab(list: VBoxContainer) -> void:
 			"My road trip passport.png", passport_note, passport_show))
 	var passport := Passport.new()
 	passport.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	list.add_child(passport)
+	list.add_child(FitBox.wrap(passport))
 	# The sticker book: every award's sticker, filled in as you earn them.
 	_add_heading(list, "Sticker book")
 	var book := HFlowContainer.new()
@@ -3583,6 +3623,8 @@ var _volume_text: Label
 const UI_SIZES := [0.0, 1.0, 1.5, 2.0, 2.5, 3.0]
 ## What the buddy sizes (GameState.BUDDY_SCALES) are called.
 const BUDDY_SIZE_NAMES := ["Match the screen", "Small", "Normal", "Big", "Huge"]
+## And the buddy's own width and height: the first is "the same as its size".
+const BUDDY_SHAPE_NAMES := ["Same as the size", "Small", "Normal", "Big", "Huge"]
 
 
 func _build_settings_tab(tab: VBoxContainer) -> void:
@@ -3615,7 +3657,7 @@ func _build_settings_tab(tab: VBoxContainer) -> void:
 	for group in SETTING_GROUPS:
 		_add_heading(list, group[0])
 		for entry in group[1]:
-			if entry[0] == "fullscreen_hide" and OS.get_name() != "Windows":
+			if entry[0] in WINDOWS_ONLY_SETTINGS and OS.get_name() != "Windows":
 				continue
 			if entry[0] != "autostart":
 				_setting_box(list, entry[0], entry[1])
@@ -3683,6 +3725,23 @@ func _build_settings_tab(tab: VBoxContainer) -> void:
 	buddy_size_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	buddy_size_note.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	buddy_size_row.add_child(buddy_size_note)
+	var shape_row := HBoxContainer.new()
+	shape_row.add_theme_constant_override("separation", 12)
+	list.add_child(shape_row)
+	for key in ["buddy_width", "buddy_height"]:
+		var label := Label.new()
+		label.text = "Width" if key == "buddy_width" else "Height"
+		shape_row.add_child(label)
+		var picker := OptionButton.new()
+		for i in GameState.BUDDY_SCALES.size():
+			picker.add_item(BUDDY_SHAPE_NAMES[i])
+		picker.item_selected.connect(func(index): GameState.set_setting(key, GameState.BUDDY_SCALES[index]))
+		shape_row.add_child(picker)
+		_buddy_shape_pickers[key] = picker
+	var shape_note := _dim_label("Give your buddy a width or height of its own to make it wider, narrower, taller or shorter.")
+	shape_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	shape_note.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	shape_row.add_child(shape_note)
 	_add_heading(list, "Text size")
 	var size_row := HBoxContainer.new()
 	size_row.add_theme_constant_override("separation", 12)
@@ -3853,8 +3912,8 @@ func _refresh_updates() -> void:
 
 ## The on/off settings on the first Settings page, in groups: [heading,
 ## [[setting, what it does], ...]] ("autostart" says it in its own words,
-## and shows only where Desktop Buddy can start with the computer;
-## "fullscreen_hide" shows only on Windows, the one place it works).
+## and shows only where Desktop Buddy can start with the computer; those in
+## WINDOWS_ONLY_SETTINGS show only on Windows, the one place they work).
 const SETTING_GROUPS := [
 	["The trip", [
 		["paused", "Pause the trip (typing doesn't move you)"],
@@ -3884,12 +3943,14 @@ const SETTING_GROUPS := [
 		["pointer_play", "Play with the mouse pointer: follow it with their eyes, boop it when it rests by their head, and let your companion pounce on it"],
 		["garage_at_start", "Open the Garage when Desktop Buddy starts"],
 		["fullscreen_hide", "Hide and go quiet while a game, film or slideshow is full screen (keys still count)"],
+		["window_ledges", "Land on top of other windows when dropped or thrown there, and ride along when they move"],
 		["autostart", ""],
 	]],
 ]
+const WINDOWS_ONLY_SETTINGS := ["fullscreen_hide", "window_ledges"]
 ## What "Put these back" resets: everything on the first Settings page.
 const SETTINGS_RESET := ["muted", "engine_sounds", "volume", "paused", "roadside", "challenges", "traffic", "weather",
-		"stop_card", "town_signs", "terrain_map", "chatty", "garage_at_start", "fullscreen_hide", "mishaps", "sky_show", "kites",
+		"stop_card", "town_signs", "terrain_map", "chatty", "garage_at_start", "fullscreen_hide", "window_ledges", "mishaps", "sky_show", "kites",
 		"beachcombing", "fireflies", "stands", "road_games", "pointer_play", "break_every", "focus_minutes"]
 
 
@@ -3944,6 +4005,8 @@ func _refresh_settings() -> void:
 		_goal_setting_note.text = "Now %s keys a day." % Fmt.with_commas(GameState.settings.daily_goal)
 	_size_picker.select(maxi(0, UI_SIZES.find(GameState.settings.ui_scale)))
 	_buddy_size_picker.select(maxi(0, GameState.BUDDY_SCALES.find(GameState.settings.buddy_scale)))
+	for key in _buddy_shape_pickers:
+		_buddy_shape_pickers[key].select(maxi(0, GameState.BUDDY_SCALES.find(GameState.settings[key])))
 	if _language_picker:
 		for i in Lang.LANGUAGES.size():
 			if Lang.LANGUAGES[i][0] == GameState.settings.language:

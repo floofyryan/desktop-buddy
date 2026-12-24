@@ -108,7 +108,7 @@ func process(delta: float) -> void:
 		Phase.CRUISE:
 			_flight_time += delta
 			air_speed = move_toward(air_speed, cruise, 100.0 * delta)
-			var want_y := _target_y + sin(_flight_time * 0.8) * 30.0 * Buddy.size_ratio()
+			var want_y := _target_y + sin(_flight_time * 0.8) * 30.0 * Buddy.size_ratio().y
 			var climb := clampf((want_y - buddy.pos.y) * 1.5, -air_speed * 0.6, air_speed * 0.6)
 			buddy.pos.y += climb * delta
 			rotation = lerp_angle(rotation, atan2(climb, air_speed), 5.0 * delta)

@@ -3716,7 +3716,7 @@ func _build_settings_tab(tab: VBoxContainer) -> void:
 	save_row.add_child(folder)
 	var export := Button.new()
 	export.text = "Export save…"
-	export.tooltip_text = "Save a copy of your trip as a file, to keep or to take to another computer"
+	export.tooltip_text = "Save a copy of your trip and your photos as one file, to keep or to take to another computer"
 	export.pressed.connect(_export_save)
 	save_row.add_child(export)
 	var import := Button.new()
@@ -3725,7 +3725,7 @@ func _build_settings_tab(tab: VBoxContainer) -> void:
 	import.pressed.connect(_pick_import)
 	save_row.add_child(import)
 	var save_note := _dim_label("save.json is your trip; save.json.bak is the save before it, kept in case. "
-			+ "To move to another computer, export here, then import it there.")
+			+ "To move to another computer, export here (your photos come too), then import it there.")
 	save_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	list.add_child(save_note)
 	_save_note = _dim_label("")
@@ -3741,7 +3741,7 @@ func _save_dialog(mode: FileDialog.FileMode, title_text: String) -> FileDialog:
 	dialog.file_mode = mode
 	dialog.access = FileDialog.ACCESS_FILESYSTEM
 	dialog.use_native_dialog = true
-	dialog.filters = PackedStringArray(["*.json ; Desktop Buddy saves"])
+	dialog.filters = PackedStringArray(["*.zip, *.json ; Desktop Buddy saves"])
 	var documents := OS.get_system_dir(OS.SYSTEM_DIR_DOCUMENTS)
 	dialog.current_dir = documents if documents else ProjectSettings.globalize_path("user://")
 	dialog.size = Vector2i(Vector2(720, 480) * content_scale_factor)
@@ -3753,7 +3753,7 @@ func _save_dialog(mode: FileDialog.FileMode, title_text: String) -> FileDialog:
 
 func _export_save() -> void:
 	var dialog := _save_dialog(FileDialog.FILE_MODE_SAVE_FILE, "Export your save")
-	dialog.current_file = "Desktop Buddy save %s.json" % GameState.today()
+	dialog.current_file = "Desktop Buddy save %s.zip" % GameState.today()
 	dialog.file_selected.connect(func(path: String):
 		dialog.queue_free()
 		_show_save_note("Saved a copy as %s" % path if GameState.export_save(path) else "Couldn't save to %s, sorry." % path))
@@ -3776,10 +3776,12 @@ func _confirm_import(path: String) -> void:
 		return
 	var confirm := ConfirmationDialog.new()
 	confirm.title = "Import this save?"
-	confirm.dialog_text = ("%s\n\nOn %s · %s mi travelled · %s keys%s\n\nIt replaces the trip you're on now, which is kept as "
+	confirm.dialog_text = ("%s\n\nOn %s · %s mi travelled · %s keys%s%s\n\nIt replaces the trip you're on now, which is kept as "
 			+ "save.json.before-import in the save folder. Desktop Buddy restarts to load it.") % [
 			path.get_file(), about.trip, Fmt.with_commas(about.miles), Fmt.with_commas(about.keys),
-			" · last typed %s" % _date_text(about.day) if about.day else ""]
+			" · last typed %s" % _date_text(about.day) if about.day else "",
+			"\n%s go in your Pictures folder." % ("1 photo" if about.photos == 1 else "%d photos" % about.photos)
+			if about.photos else ""]
 	confirm.dialog_autowrap = true
 	confirm.ok_button_text = "Import and restart"
 	confirm.content_scale_factor = content_scale_factor

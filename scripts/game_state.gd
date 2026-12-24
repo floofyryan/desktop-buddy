@@ -102,6 +102,9 @@ signal challenge_ended(id: String, won: bool)
 signal road_works_changed(on: bool)
 
 const SAVE_PATH := "user://save.json"
+## Where things go in an exported .zip.
+const SAVE_IN_ZIP := "save.json"
+const PHOTOS_IN_ZIP := "photos/"
 const AUTOSAVE_INTERVAL := 10.0
 const HISTORY_DAYS := 60
 const MONTHS_KEPT := 24
@@ -2520,12 +2523,16 @@ func save_game() -> void:
 
 
 ## Copies the game, saved just now, to `path`: to keep or to take to another
-## computer. False if it couldn't be written.
+## computer. A path ending in .zip also packs in the scrapbook's photos (as
+## photos/<name>), since they live in this computer's Pictures folder; any
+## other path gets the save alone. False if it couldn't be written.
 func export_save(path: String) -> bool:
 	save_game()
 	var text := FileAccess.get_file_as_string(save_path)
 	if text.is_empty():
 		return false
+	if path.get_extension().to_lower() == "zip":
+		return _export_zip(path, text)
 	var file := FileAccess.open(path, FileAccess.WRITE)
 	if file == null:
 		return false
@@ -2534,8 +2541,29 @@ func export_save(path: String) -> bool:
 	return not _read_save(path).is_empty()
 
 
-## What the save at `path` holds, to show before loading it: {trip, miles,
-## keys, day (the last day typed)}, or {} if it isn't a Desktop Buddy save.
+func _export_zip(path: String, text: String) -> bool:
+	var zip := ZIPPacker.new()
+	if zip.open(path) != OK:
+		return false
+	zip.start_file(SAVE_IN_ZIP)
+	zip.write_file(text.to_utf8_buffer())
+	zip.close_file()
+	var packed := {}
+	for photo in photos:
+		var name := str(photo.file).get_file()
+		if packed.has(name) or not FileAccess.file_exists(photo.file):
+			continue
+		packed[name] = true
+		zip.start_file(PHOTOS_IN_ZIP + name)
+		zip.write_file(FileAccess.get_file_as_bytes(photo.file))
+		zip.close_file()
+	zip.close()
+	return not _read_save(path).is_empty()
+
+
+## What the save at `path` (a .json save or an exported .zip) holds, to show
+## before loading it: {trip, miles, keys, day (the last day typed), photos
+## (how many come with it)}, or {} if it isn't a Desktop Buddy save.
 func describe_save(path: String) -> Dictionary:
 	var data := _read_save(path)
 	if not data.has("total_keys"):
@@ -2544,25 +2572,79 @@ func describe_save(path: String) -> Dictionary:
 	days.sort()
 	return {trip = Route.find_trip(str(data.get("trip_id", Route.TRIPS[0].id))).name,
 			miles = int(data.get("feet", 0)) / Route.FEET_PER_MILE, keys = int(data.get("total_keys", 0)),
-			day = str(days[-1]) if not days.is_empty() else ""}
+			day = str(days[-1]) if not days.is_empty() else "", photos = _zip_photos(path).size()}
 
 
 ## Puts the save at `path` in place of this one, which is kept as
-## save.json.before-import. From then on nothing is saved, so the game must be
-## restarted to load it. Returns "" if it worked, or why it didn't.
-func import_save(path: String) -> String:
+## save.json.before-import. Photos packed in a .zip are unpacked into
+## `photo_folder` (this computer's Pictures folder unless given), next to any
+## already there, and the save is pointed at them. From then on nothing is
+## saved, so the game must be restarted to load it. Returns "" if it worked,
+## or why it didn't.
+func import_save(path: String, photo_folder := "") -> String:
 	if describe_save(path).is_empty():
 		return "That file isn't a Desktop Buddy save."
 	if ProjectSettings.globalize_path(path) == ProjectSettings.globalize_path(save_path):
 		return "That's the save you're already using."
+	var data := _read_save(path)
+	var moved := _unpack_photos(path, photo_folder if photo_folder else Photo.folder())
+	if not moved.is_empty() and data.get("photos") is Array:
+		for photo in data.photos:
+			if photo is Dictionary and moved.has(str(photo.get("file", "")).get_file()):
+				photo.file = moved[str(photo.file).get_file()]
 	save_game()
 	if FileAccess.file_exists(save_path):
 		DirAccess.open(save_path.get_base_dir()).copy(save_path, save_path + ".before-import")
-	if not _write_safely(FileAccess.get_file_as_string(path)):
+	# Full precision so big counts come through exactly.
+	if not _write_safely(JSON.stringify(data, "\t", true, true)):
 		return "Couldn't copy the save into place."
 	_save_locked = true
 	_dirty = false
 	return ""
+
+
+## The photos packed in the .zip at `path` (their file names), or [] if it
+## isn't a zip.
+func _zip_photos(path: String) -> Array:
+	var zip := ZIPReader.new()
+	if not FileAccess.file_exists(path) or zip.open(path) != OK:
+		return []
+	var names := []
+	for entry in zip.get_files():
+		if entry.begins_with(PHOTOS_IN_ZIP) and entry.get_file().get_extension().to_lower() == "png":
+			names.append(entry.get_file())
+	zip.close()
+	return names
+
+
+## Copies the photos packed in the .zip at `path` into `folder`. A photo
+## already there with the same name and the same picture is left as it is;
+## one with the same name but a different picture gets a new name. Returns
+## {name in the zip: where it is now}.
+func _unpack_photos(path: String, folder: String) -> Dictionary:
+	var names := _zip_photos(path)
+	if names.is_empty():
+		return {}
+	var zip := ZIPReader.new()
+	zip.open(path)
+	DirAccess.make_dir_recursive_absolute(folder)
+	var moved := {}
+	for name in names:
+		var bytes := zip.read_file(PHOTOS_IN_ZIP + name)
+		var target := folder.path_join(name)
+		var copy := 2
+		while FileAccess.file_exists(target) and FileAccess.get_file_as_bytes(target) != bytes:
+			target = folder.path_join("%s (%d).%s" % [name.get_basename(), copy, name.get_extension()])
+			copy += 1
+		if not FileAccess.file_exists(target):
+			var file := FileAccess.open(target, FileAccess.WRITE)
+			if file == null:
+				continue
+			file.store_buffer(bytes)
+			file.close()
+		moved[name] = target
+	zip.close()
+	return moved
 
 
 ## Writes the save to a temporary file, keeps the current save (if it's good)
@@ -2594,7 +2676,17 @@ func _write_safely(text: String) -> bool:
 func _read_save(path: String) -> Dictionary:
 	if not FileAccess.file_exists(path):
 		return {}
-	var data = JSON.parse_string(FileAccess.get_file_as_string(path))
+	var text := ""
+	if path.get_extension().to_lower() == "zip":
+		var zip := ZIPReader.new()
+		if zip.open(path) != OK:
+			return {}
+		if zip.file_exists(SAVE_IN_ZIP):
+			text = zip.read_file(SAVE_IN_ZIP).get_string_from_utf8()
+		zip.close()
+	else:
+		text = FileAccess.get_file_as_string(path)
+	var data = JSON.parse_string(text)
 	return data if data is Dictionary else {}
 
 

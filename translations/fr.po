@@ -11790,3 +11790,11 @@ msgstr "Laisse-moi d'abord redescendre sur la route !"
 
 msgid "Land on top of other windows when dropped or thrown there, and ride along when they move"
 msgstr "Se poser sur les autres fenêtres quand on l'y lâche ou l'y lance, et se déplacer avec elles"
+
+#: scripts/garage.gd
+msgid "Mouse use counts a little too, for days of drawing or gaming (only how much it's used, never where or what you click)"
+msgstr "L'utilisation de la souris compte un peu aussi, pour les jours de dessin ou de jeu (seulement combien elle sert, jamais où ni sur quoi vous cliquez)"
+
+#: scripts/garage.gd
+msgid "A step for every %d seconds of mouse use and every %d clicks, up to %s a day. Today: %s."
+msgstr "Un pas toutes les %d secondes d'utilisation de la souris et tous les %d clics, jusqu'à %s par jour. Aujourd'hui : %s."

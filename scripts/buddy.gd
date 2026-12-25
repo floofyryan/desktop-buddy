@@ -14,7 +14,7 @@ extends Node2D
 ##   Right-click    menu (also on the tray icon)
 
 enum State { ACTIVE, DRAG, ASLEEP }
-enum MenuItem { GARAGE, PAUSE, MUTE, ENGINE, AUTOSTART, QUIT, PHOTO, PRACTICE, FISH, BINGO, FOCUS }
+enum MenuItem { GARAGE, PAUSE, MUTE, ENGINE, AUTOSTART, QUIT, PHOTO, PRACTICE, FISH, BINGO, FOCUS, HIDE }
 
 ## 1 art pixel = SCALE screen pixels. The window is ART_SIZE art pixels.
 ## Vehicles are laid out on a 48x48 grid; DESIGN_OFFSET centres that grid in
@@ -241,6 +241,7 @@ func _ready() -> void:
 	clock.wait_time = 1.0
 	clock.timeout.connect(_check_countdown)
 	clock.timeout.connect(_check_breaks)
+	clock.timeout.connect(_check_hiding)
 	add_child(clock)
 	clock.start()
 	var garage_timer := Timer.new()
@@ -267,6 +268,9 @@ func _ready() -> void:
 	GameState.settings_changed.connect(_check_scale)
 	GameState.settings_changed.connect(_update_out_of_the_way)
 	KeyCounter.fullscreen_changed.connect(func(_on): _update_out_of_the_way())
+	KeyCounter.hide_shortcut_pressed.connect(_on_hide_shortcut)
+	KeyCounter.listen_for_hide_shortcut(GameState.settings.hide_shortcut)
+	GameState.settings_changed.connect(func(): KeyCounter.listen_for_hide_shortcut(GameState.settings.hide_shortcut))
 	GameState.settings_changed.connect(_update_window_watch)
 	_update_window_watch()
 	GameState.keys_counted.connect(_on_keys_counted)
@@ -455,6 +459,10 @@ func _process(delta: float) -> void:
 
 
 func _input(event: InputEvent) -> void:
+	# The key counter hears the shortcut everywhere; without it, only here.
+	if event is InputEventKey and not KeyCounter.connected and Hiding.is_shortcut(event):
+		_on_hide_shortcut()
+		return
 	if OS.is_debug_build() and event is InputEventMouseButton and event.pressed:
 		print("[click] buddy's window at %s (screen %s)%s" % [event.position, DisplayServer.mouse_get_position(),
 				"" if not _clips_to_hitbox or _mouse_on_body() else ", not on the buddy: ignored"])
@@ -2575,11 +2583,18 @@ func wave() -> void:
 ## a click (a quiz, I Spy, a care package, a bite on the line, a typing
 ## challenge) wait till it's back. Windows only: the key counter
 ## (tools/key_counter.py) says when, and hides the window, which Godot can't.
+## It's out of the way in just the same way while you've hidden it for a
+## while (see Hiding).
 var _out_of_the_way := false
+## Hide for a while (the right-click menu, the shortcut, the tray icon).
+var _hiding := Hiding.new()
+## Whether the window's only been made see-through and click-through, where
+## the key counter couldn't hide it (not on Windows, or not running).
+var _faded_out := false
 
 
 func _update_out_of_the_way() -> void:
-	set_out_of_the_way(KeyCounter.other_app_fullscreen and GameState.settings.fullscreen_hide)
+	set_out_of_the_way(_hiding.hidden() or (KeyCounter.other_app_fullscreen and GameState.settings.fullscreen_hide))
 
 
 func set_out_of_the_way(on: bool) -> void:
@@ -2587,7 +2602,8 @@ func set_out_of_the_way(on: bool) -> void:
 		return
 	_out_of_the_way = on
 	GameState.out_of_the_way = on
-	KeyCounter.show_window(not on)
+	if not KeyCounter.show_window(not on) or _faded_out:
+		_fade_out(on)
 	if on:
 		if _stop_card:
 			_stop_card.hide()
@@ -2601,6 +2617,54 @@ func set_out_of_the_way(on: bool) -> void:
 
 func is_out_of_the_way() -> bool:
 	return _out_of_the_way
+
+
+## Where the window can't be hidden (see _faded_out), it draws nothing and
+## lets every click through instead.
+func _fade_out(on: bool) -> void:
+	_faded_out = on
+	visible = not on
+	_scenery_layer.visible = not on
+	_last_hitbox = PackedVector2Array()  # set afresh by _update_passthrough
+
+
+## Hides the buddy for `minutes` (0: till you bring it back).
+func hide_for_a_while(minutes: int) -> void:
+	_hiding.hide_for(minutes, _seconds())
+	_update_out_of_the_way()
+
+
+## Brings it back from hiding for a while.
+func come_back() -> void:
+	if not _hiding.hidden():
+		return
+	_hiding.come_back()
+	_came_back()
+
+
+func _came_back() -> void:
+	_update_out_of_the_way()
+	if not _out_of_the_way:  # (a full-screen program might still be up)
+		say("I'm back!", 2.5)
+
+
+func is_hiding() -> bool:
+	return _hiding.hidden()
+
+
+func _on_hide_shortcut() -> void:
+	if not GameState.settings.hide_shortcut:
+		return
+	if _hiding.hidden():
+		come_back()
+	else:
+		hide_for_a_while(Hiding.SHORTCUT_MINUTES)
+
+
+## Every second: back from hiding when the time's up.
+func _check_hiding() -> void:
+	if _hiding.tick(_seconds()):
+		_came_back()
 
 
 func say(text: String, seconds := 3.5) -> void:
@@ -3138,6 +3202,8 @@ func _update_passthrough() -> void:
 	# does, so the clicks get through to that window.
 	if _clips_to_hitbox and (state == State.DRAG or not _mouse_over_other_window()):
 		polygon = PackedVector2Array()
+	if _faded_out:  # a speck in the corner: an empty shape would take every click
+		polygon = PackedVector2Array([Vector2.ZERO, Vector2(1, 0), Vector2(0, 1)])
 	if polygon != _last_hitbox:
 		_last_hitbox = polygon
 		_window.mouse_passthrough_polygon = polygon
@@ -3152,6 +3218,9 @@ func _build_menu() -> void:
 	_menu.add_item("Go fishing", MenuItem.FISH)
 	_menu.add_item("Road bingo…", MenuItem.BINGO)
 	_menu.add_item(_breaks.menu_text(GameState.settings.focus_minutes), MenuItem.FOCUS)
+	_hide_menu.id_pressed.connect(_on_hide_menu_item)
+	_menu.add_child(_hide_menu)
+	_menu.add_submenu_node_item("Hide for a while", _hide_menu, MenuItem.HIDE)
 	_menu.add_separator()
 	_menu.add_check_item("Pause the trip", MenuItem.PAUSE)
 	_menu.add_check_item("Mute sounds", MenuItem.MUTE)
@@ -3178,6 +3247,41 @@ func _refresh_menu() -> void:
 	_menu.set_item_checked(_menu.get_item_index(MenuItem.ENGINE), GameState.settings.engine_sounds)
 	if Autostart.is_supported():
 		_menu.set_item_checked(_menu.get_item_index(MenuItem.AUTOSTART), GameState.settings.autostart)
+	_refresh_hide_menu()
+
+
+## The "Hide for a while" menu: how long, or (while hidden) come back.
+var _hide_menu := PopupMenu.new()
+## _hide_menu's id for "Come back now" (the others are minutes).
+const COME_BACK_ITEM := -1
+
+
+func _refresh_hide_menu() -> void:
+	_hide_menu.clear()
+	var hide_item := _menu.get_item_index(MenuItem.HIDE)
+	if _hiding.hidden():
+		var left := _hiding.minutes_left(_seconds())
+		_menu.set_item_text(hide_item, "Hidden till you bring me back" if left < 0
+				else "Hidden: back in %s" % Fmt.count(left, "minute"))
+		_hide_menu.add_item("Come back now", COME_BACK_ITEM)
+	else:
+		_menu.set_item_text(hide_item, "Hide for a while")
+		for minutes in Hiding.CHOICES:
+			_hide_menu.add_item(Hiding.choice_text(minutes), minutes)
+	if GameState.settings.hide_shortcut:
+		_hide_menu.add_separator()
+		_hide_menu.add_item("Shortcut: %s" % Hiding.shortcut_text(), -2)
+		_hide_menu.set_item_disabled(_hide_menu.item_count - 1, true)
+		if KeyCounter.shortcut_taken:
+			_hide_menu.add_item("(Another program has that shortcut)", -3)
+			_hide_menu.set_item_disabled(_hide_menu.item_count - 1, true)
+
+
+func _on_hide_menu_item(id: int) -> void:
+	if id == COME_BACK_ITEM:
+		come_back()
+	elif id >= 0:
+		hide_for_a_while(id)
 
 
 ## Takes a photo of the buddy on the road (without its speech bubble or
@@ -3393,7 +3497,9 @@ func _on_menu_item(id: int) -> void:
 
 
 func _on_tray_pressed(button: int, at: Vector2i) -> void:
-	if button == MOUSE_BUTTON_LEFT:
+	if button == MOUSE_BUTTON_LEFT and _hiding.hidden():
+		come_back()
+	elif button == MOUSE_BUTTON_LEFT:
 		open_garage()
 	else:
 		_popup_menu(at)

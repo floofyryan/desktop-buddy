@@ -11790,3 +11790,38 @@ msgstr "Laisse-moi d'abord redescendre sur la route !"
 
 msgid "Land on top of other windows when dropped or thrown there, and ride along when they move"
 msgstr "Se poser sur les autres fenêtres quand on l'y lâche ou l'y lance, et se déplacer avec elles"
+
+# Hide for a while
+
+msgid "Until I bring it back"
+msgstr "Jusqu'à ce que je te fasse revenir"
+
+msgid "For an hour"
+msgstr "Pendant une heure"
+
+msgid "For %d minutes"
+msgstr "Pendant %d minutes"
+
+msgid "I'm back!"
+msgstr "Me revoilà !"
+
+msgid "Hide for a while"
+msgstr "Se cacher un moment"
+
+msgid "Hidden till you bring me back"
+msgstr "Caché jusqu'à ce que tu me fasses revenir"
+
+msgid "Hidden: back in %s"
+msgstr "Caché : de retour dans %s"
+
+msgid "Come back now"
+msgstr "Revenir maintenant"
+
+msgid "Shortcut: %s"
+msgstr "Raccourci : %s"
+
+msgid "(Another program has that shortcut)"
+msgstr "(Un autre programme utilise déjà ce raccourci)"
+
+msgid "Hide or bring back the buddy with %s from any program (only that you pressed it reaches the game)"
+msgstr "Cacher ou faire revenir le compagnon avec %s depuis n'importe quel programme (le jeu apprend seulement que tu l'as pressé)"

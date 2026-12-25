@@ -11757,3 +11757,41 @@ msgstr "Lass mich erst runter auf die Straße!"
 
 msgid "Land on top of other windows when dropped or thrown there, and ride along when they move"
 msgstr "Auf anderen Fenstern landen, wenn er dort fallen gelassen oder hingeworfen wird, und mitfahren, wenn sie sich bewegen"
+
+# Hide for a while
+
+msgid "Until I bring it back"
+msgstr "Bis ich dich zurückhole"
+
+msgid "For an hour"
+msgstr "Für eine Stunde"
+
+msgid "For %d minutes"
+msgstr "Für %d Minuten"
+
+msgid "I'm back!"
+msgstr "Bin wieder da!"
+
+msgid "Hide for a while"
+msgstr "Eine Weile verstecken"
+
+msgid "Hidden till you bring me back"
+msgstr "Versteckt, bis du mich zurückholst"
+
+msgid "Hidden: back in %s"
+msgstr "Versteckt: zurück in %s"
+
+msgid "Come back now"
+msgstr "Jetzt zurückkommen"
+
+msgid "Shortcut: %s"
+msgstr "Tastenkürzel: %s"
+
+msgid "(Another program has that shortcut)"
+msgstr "(Ein anderes Programm nutzt dieses Kürzel schon)"
+
+msgid "Hide or bring back the buddy with %s from any program (only that you pressed it reaches the game)"
+msgstr "Den Buddy mit %s aus jedem Programm verstecken oder zurückholen (beim Spiel kommt nur an, dass du es gedrückt hast)"
+
+msgid "Ctrl+Alt+B"
+msgstr "Strg+Alt+B"

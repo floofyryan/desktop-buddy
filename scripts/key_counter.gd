@@ -13,6 +13,12 @@ extends Node
 ## shows the buddy's window for us too: Godot can't hide its main window.
 ## Asked to (watch_windows), it also says where other windows' top edges can
 ## be seen ("ledges", positions only), for the buddy to land and sit on.
+##
+## Asked to (hide_shortcut 1), it also listens for the shortcut that hides
+## the buddy for a while (Hiding.shortcut_text()) and says "hide_shortcut"
+## when it's pressed: on Windows, Windows itself tells it (RegisterHotKey),
+## so it still never looks at which keys you press. It says "hide_shortcut
+## taken" if another program has the shortcut already.
 
 signal keys_typed(count: int)
 signal connection_changed(connected: bool)
@@ -20,6 +26,8 @@ signal connection_changed(connected: bool)
 signal fullscreen_changed(on: bool)
 ## Where other windows' top edges can be seen changed (see `ledges`).
 signal ledges_changed()
+## The shortcut that hides the buddy for a while was pressed.
+signal hide_shortcut_pressed()
 
 const PORT := 47811
 const HELPER_SCRIPT := "key_counter.py"
@@ -37,6 +45,10 @@ var other_app_fullscreen := false
 ## the buddy window's position). Empty unless watching (Windows only).
 var ledges: Array = []
 var _watching_windows := false
+## Whether another program has the hide shortcut already (so the helper
+## can't hear it).
+var shortcut_taken := false
+var _hide_shortcut := false
 
 var _server := TCPServer.new()
 var _peer: StreamPeerTCP
@@ -87,17 +99,27 @@ func _process(_delta: float) -> void:
 			_set_fullscreen(heard.fullscreen)
 		if heard.ledges != null:
 			_set_ledges(heard.ledges)
+		if heard.shortcut_taken != null:
+			shortcut_taken = heard.shortcut_taken
+		for i in heard.shortcut:
+			hide_shortcut_pressed.emit()
 		if heard.keys > 0:
 			keys_typed.emit(heard.keys)
 
 
 ## What whole lines from the helper say: {keys (how many were typed),
 ## fullscreen (true or false if it said, otherwise null), ledges (the
-## latest [{id, left, right, y}] if it said, otherwise null)}.
+## latest [{id, left, right, y}] if it said, otherwise null), shortcut (how
+## many times the hide shortcut was pressed), shortcut_taken (true or false if
+## it said whether another program has the shortcut, otherwise null)}.
 static func read_lines(lines: Array) -> Dictionary:
-	var heard := {keys = 0, fullscreen = null, ledges = null}
+	var heard := {keys = 0, fullscreen = null, ledges = null, shortcut = 0, shortcut_taken = null}
 	for line: String in lines:
-		if line.begins_with("fullscreen "):
+		if line == "hide_shortcut":
+			heard.shortcut += 1
+		elif line.begins_with("hide_shortcut "):
+			heard.shortcut_taken = line.get_slice(" ", 1) == "taken"
+		elif line.begins_with("fullscreen "):
 			heard.fullscreen = line.get_slice(" ", 1) == "1"
 		elif line == "ledges" or line.begins_with("ledges "):
 			heard.ledges = read_ledges(line)
@@ -144,6 +166,17 @@ func _send_watch_windows() -> void:
 		return
 	send_command("watch_windows %d" % (DisplayServer.window_get_native_handle(DisplayServer.WINDOW_HANDLE)
 			if _watching_windows else 0))
+
+
+## Starts or stops listening for the hide shortcut everywhere (through the
+## helper; see Hiding).
+func listen_for_hide_shortcut(on: bool) -> void:
+	if on == _hide_shortcut:
+		return
+	_hide_shortcut = on
+	if not on:
+		shortcut_taken = false
+	send_command("hide_shortcut %d" % int(on))
 
 
 func _set_fullscreen(value: bool) -> void:
@@ -214,6 +247,10 @@ func _set_connected(value: bool) -> void:
 		return
 	connected = value
 	connection_changed.emit(value)
+	if value and _hide_shortcut:
+		send_command("hide_shortcut 1")
+	if not value:
+		shortcut_taken = false
 	if value and OS.get_name() == "Windows":
 		var hwnd := DisplayServer.window_get_native_handle(DisplayServer.WINDOW_HANDLE)
 		send_command("hide_from_taskbar %d" % hwnd)

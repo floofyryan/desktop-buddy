@@ -22,7 +22,7 @@ func run() -> int:
 		"test_choose_next_trip", "test_long_jump_over_trips", "test_migrate_old_save", "test_remap_after_miles_change", "test_save_round_trip",
 		"test_backup_recovery", "test_rewards_from_earlier_stops", "test_daily_goal_once_a_day",
 		"test_roadside_event", "test_every_trip_is_sound", "test_weather", "test_holidays", "test_year_review",
-		"test_see_the_usa_needs_every_trip", "test_garage_filter", "test_travel_map", "test_states", "test_passport", "test_camp", "test_road_signs", "test_stop_card", "test_change_trip", "test_journal", "test_key_calendar", "test_roads_and_towns", "test_town_signs", "test_award_order", "test_souvenirs", "test_terrain", "test_catalog_unique", "test_held_extras", "test_trip_runs", "test_export_import", "test_export_import_photos", "test_versions", "test_typing_speed", "test_palette", "test_own_trip", "test_backwards", "test_award_badges", "test_card_maps", "test_garage_room", "test_saved_postcard", "test_trip_page", "test_settings_checkup", "test_autostart_files", "test_volume_setting", "test_buddy_size", "test_photos", "test_scrapbook", "test_weekly", "test_decor", "test_odometer", "test_companions", "test_radio", "test_fishing", "test_night_sky", "test_names", "test_gift_shop", "test_plates", "test_mishaps", "test_birthday", "test_letters", "test_wildlife", "test_bingo", "test_hitchhikers", "test_banner_planes", "test_i_spy", "test_state_quiz", "test_yard_sales", "test_car_wash", "test_drive_in", "test_clouds", "test_rainbows", "test_marshmallows", "test_firefly_jar", "test_kites", "test_seashells", "test_collection_sections", "test_little_things_settings", "test_every_item_obtainable", "test_buddy_look", "test_pointer_play", "test_breaks", "test_out_of_the_way", "test_window_ledges", "test_languages", "test_faces_forward",
+		"test_see_the_usa_needs_every_trip", "test_garage_filter", "test_travel_map", "test_states", "test_passport", "test_camp", "test_road_signs", "test_stop_card", "test_change_trip", "test_journal", "test_key_calendar", "test_roads_and_towns", "test_town_signs", "test_award_order", "test_souvenirs", "test_terrain", "test_catalog_unique", "test_held_extras", "test_trip_runs", "test_export_import", "test_export_import_photos", "test_versions", "test_typing_speed", "test_palette", "test_own_trip", "test_backwards", "test_award_badges", "test_card_maps", "test_garage_room", "test_saved_postcard", "test_trip_page", "test_settings_checkup", "test_autostart_files", "test_volume_setting", "test_buddy_size", "test_photos", "test_scrapbook", "test_weekly", "test_decor", "test_odometer", "test_companions", "test_radio", "test_fishing", "test_night_sky", "test_names", "test_gift_shop", "test_plates", "test_mishaps", "test_birthday", "test_letters", "test_wildlife", "test_bingo", "test_hitchhikers", "test_banner_planes", "test_i_spy", "test_state_quiz", "test_yard_sales", "test_car_wash", "test_drive_in", "test_clouds", "test_rainbows", "test_marshmallows", "test_firefly_jar", "test_kites", "test_seashells", "test_collection_sections", "test_little_things_settings", "test_every_item_obtainable", "test_buddy_look", "test_pointer_play", "test_breaks", "test_out_of_the_way", "test_hide_for_a_while", "test_window_ledges", "test_languages", "test_faces_forward",
 	]:
 		_test = test
 		var started := Time.get_ticks_msec()
@@ -3501,6 +3501,45 @@ func test_out_of_the_way() -> void:
 	state.out_of_the_way = false
 	state._challenge_keys(500, state._now())
 	check(state.challenge.is_empty(), "back again, it goes on")
+	state.free()
+
+
+func test_hide_for_a_while() -> void:
+	var hiding := Hiding.new()
+	check(not hiding.hidden() and not hiding.tick(1000.0), "not hidden to start with")
+	hiding.hide_for(15, 100.0)
+	check(hiding.hidden() and hiding.minutes_left(100.0) == 15, "hidden for 15 minutes")
+	check(hiding.minutes_left(100.0 + 14 * 60.0 + 1.0) == 1, "a last minute, rounded up")
+	check(not hiding.tick(100.0 + 15 * 60.0 - 1.0) and hiding.hidden(), "still hidden just before")
+	check(hiding.tick(100.0 + 15 * 60.0), "back when the time's up")
+	check(not hiding.hidden() and not hiding.tick(100.0 + 16 * 60.0), "and only once")
+	hiding.hide_for(0, 100.0)
+	check(hiding.hidden() and hiding.minutes_left(100.0) == -1, "until you bring it back")
+	check(not hiding.tick(100.0 + 24 * 3600.0) and hiding.hidden(), "however long that is")
+	hiding.come_back()
+	check(not hiding.hidden(), "brought back")
+	check(hiding.toggle(5.0) and hiding.hidden(), "the shortcut hides it")
+	check(not hiding.toggle(6.0) and not hiding.hidden(), "and brings it back")
+	check(Hiding.CHOICES.size() == 4 and Hiding.choice_text(0) == "Until I bring it back", "the menu's choices")
+	var key := InputEventKey.new()
+	key.pressed = true
+	key.keycode = KEY_B
+	key.ctrl_pressed = true
+	check(not Hiding.is_shortcut(key), "Ctrl+B isn't it")
+	key.alt_pressed = true
+	check(Hiding.is_shortcut(key), "Ctrl+Alt+B is")
+	key.echo = true
+	check(not Hiding.is_shortcut(key), "a held key doesn't repeat it")
+	# What the key counter says about the shortcut: only that it was pressed.
+	var counter: GDScript = load("res://scripts/key_counter.gd")
+	var heard: Dictionary = counter.read_lines(["2", "hide_shortcut", "hide_shortcut ok", "hide_shortcut", "3"])
+	check(heard.keys == 5 and heard.shortcut == 2 and heard.shortcut_taken == false, "pressed twice: %s" % [heard])
+	heard = counter.read_lines(["hide_shortcut taken"])
+	check(heard.shortcut == 0 and heard.shortcut_taken == true, "another program has it: %s" % [heard])
+	heard = counter.read_lines(["4"])
+	check(heard.shortcut == 0 and heard.shortcut_taken == null, "nothing said about it: %s" % [heard])
+	var state := fresh()
+	check(state.settings.hide_shortcut == true, "the shortcut's on to start with")
 	state.free()
 
 

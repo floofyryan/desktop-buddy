@@ -22,7 +22,7 @@ func run() -> int:
 		"test_choose_next_trip", "test_long_jump_over_trips", "test_migrate_old_save", "test_remap_after_miles_change", "test_save_round_trip",
 		"test_backup_recovery", "test_rewards_from_earlier_stops", "test_daily_goal_once_a_day",
 		"test_roadside_event", "test_every_trip_is_sound", "test_weather", "test_holidays", "test_year_review",
-		"test_see_the_usa_needs_every_trip", "test_garage_filter", "test_travel_map", "test_states", "test_passport", "test_camp", "test_road_signs", "test_stop_card", "test_change_trip", "test_journal", "test_key_calendar", "test_roads_and_towns", "test_town_signs", "test_award_order", "test_souvenirs", "test_terrain", "test_catalog_unique", "test_held_extras", "test_trip_runs", "test_export_import", "test_export_import_photos", "test_versions", "test_typing_speed", "test_palette", "test_own_trip", "test_backwards", "test_award_badges", "test_card_maps", "test_garage_room", "test_saved_postcard", "test_trip_page", "test_settings_checkup", "test_autostart_files", "test_volume_setting", "test_buddy_size", "test_photos", "test_scrapbook", "test_weekly", "test_decor", "test_odometer", "test_companions", "test_radio", "test_fishing", "test_night_sky", "test_names", "test_gift_shop", "test_plates", "test_mishaps", "test_birthday", "test_letters", "test_wildlife", "test_bingo", "test_hitchhikers", "test_banner_planes", "test_i_spy", "test_state_quiz", "test_yard_sales", "test_car_wash", "test_drive_in", "test_clouds", "test_rainbows", "test_marshmallows", "test_firefly_jar", "test_kites", "test_seashells", "test_collection_sections", "test_little_things_settings", "test_every_item_obtainable", "test_buddy_look", "test_pointer_play", "test_mouse_counts", "test_breaks", "test_out_of_the_way", "test_hide_for_a_while", "test_window_ledges", "test_languages", "test_faces_forward", "test_stream_mode", "test_ghost_race", "test_town_weather", "test_friend_visits",
+		"test_see_the_usa_needs_every_trip", "test_garage_filter", "test_travel_map", "test_states", "test_passport", "test_camp", "test_road_signs", "test_stop_card", "test_change_trip", "test_journal", "test_key_calendar", "test_roads_and_towns", "test_town_signs", "test_award_order", "test_souvenirs", "test_terrain", "test_catalog_unique", "test_held_extras", "test_trip_runs", "test_export_import", "test_export_import_photos", "test_versions", "test_typing_speed", "test_palette", "test_own_trip", "test_backwards", "test_award_badges", "test_card_maps", "test_garage_room", "test_saved_postcard", "test_trip_page", "test_settings_checkup", "test_autostart_files", "test_volume_setting", "test_buddy_size", "test_photos", "test_scrapbook", "test_weekly", "test_decor", "test_odometer", "test_companions", "test_radio", "test_fishing", "test_night_sky", "test_names", "test_gift_shop", "test_plates", "test_mishaps", "test_birthday", "test_letters", "test_wildlife", "test_bingo", "test_hitchhikers", "test_banner_planes", "test_i_spy", "test_state_quiz", "test_yard_sales", "test_car_wash", "test_drive_in", "test_clouds", "test_rainbows", "test_marshmallows", "test_firefly_jar", "test_kites", "test_seashells", "test_collection_sections", "test_little_things_settings", "test_every_item_obtainable", "test_buddy_look", "test_pointer_play", "test_mouse_counts", "test_breaks", "test_out_of_the_way", "test_hide_for_a_while", "test_window_ledges", "test_languages", "test_faces_forward", "test_stream_mode", "test_ghost_race", "test_monitors", "test_town_weather", "test_friend_visits",
 	]:
 		_test = test
 		var started := Time.get_ticks_msec()
@@ -3856,6 +3856,50 @@ func test_languages() -> void:
 	check(TranslationServer.translate("Garage") == "Garage" and Lang.showing() == "en", "back to English")
 	state.free()
 	loaded.free()
+
+
+## More than one screen: which is next to which, how far across the buddy
+## may go, and where a drive to the next screen goes and stops.
+func test_monitors() -> void:
+	var screen := func(x: float, y: float, w: float, h: float, taskbar := 48.0) -> Dictionary:
+		return {rect = Rect2(x, y, w, h), usable = Rect2(x, y, w, h - taskbar)}
+	# A laptop on the left and a bigger monitor on its right, lower down.
+	var laptop: Dictionary = screen.call(0, 0, 1440, 960)
+	var monitor: Dictionary = screen.call(1440, 200, 2560, 1440)
+	var two := [laptop, monitor]
+	check(Monitors.touching(laptop, monitor), "side by side, edge to edge")
+	check(not Monitors.touching(monitor, laptop), "the monitor isn't left of the laptop")
+	check(Monitors.touching(laptop, screen.call(1444, 0, 800, 600)), "a few px apart still counts")
+	check(not Monitors.touching(laptop, screen.call(1600, 0, 800, 600)), "a gap doesn't")
+	check(not Monitors.touching(laptop, screen.call(1440, 960, 800, 600)), "corner to corner doesn't")
+	check(not Monitors.touching(laptop, screen.call(0, 960, 1440, 900)), "one under the other doesn't")
+	check(Monitors.beside(two, 0, 1) == 1 and Monitors.beside(two, 1, -1) == 0, "each beside the other")
+	check(Monitors.beside(two, 0, -1) == -1 and Monitors.beside(two, 1, 1) == -1, "nothing beyond them")
+	check(Monitors.under(two, Vector2(100, 900)) == 0 and Monitors.under(two, Vector2(2000, 1500)) == 1, "which screen")
+	check(Monitors.under(two, Vector2(1300, 1500)) == 1, "under the laptop, off every screen: the nearest")
+	check(Monitors.under([], Vector2.ZERO) == -1, "no screens")
+	check(Monitors.reach(two, 0) == Vector2(0, 4000) and Monitors.reach(two, 1) == Vector2(0, 4000),
+			"thrown or flown, the buddy goes on across into the other")
+	check(Monitors.reach([laptop], 0) == Vector2(0, 1440), "one screen: just its width")
+	# Driving to the next one: right, then round from the right-most to the left-most.
+	check(Monitors.next(two, 0) == 1 and Monitors.next(two, 1) == 0, "to the right, then round again")
+	check(Monitors.next([laptop], 0) == -1, "nowhere to go with one screen")
+	var three := [monitor, laptop, screen.call(-1920, 0, 1920, 1080)]  # numbered out of order
+	check(Monitors.next(three, 2) == 1 and Monitors.next(three, 1) == 0 and Monitors.next(three, 0) == 2,
+			"left to right across the desk, whatever the numbers")
+	check(Monitors.straight_across(two, 0, 1), "laptop to monitor: straight over the edge")
+	check(not Monitors.straight_across(two, 1, 0), "monitor to laptop: off the right, on at the left")
+	# Where it stops: as far across as it was, never right at an edge.
+	var at := Monitors.stop_x(laptop.usable, monitor.usable, 0.5 * (1440 - 448), 448)
+	check(is_equal_approx(at, 1440 + 0.5 * (2560 - 448)), "halfway across stays halfway across: %s" % at)
+	check(is_equal_approx(Monitors.stop_x(laptop.usable, monitor.usable, 0, 448), 1440 + 0.15 * (2560 - 448)),
+			"from the far left, not right at the edge")
+	check(is_equal_approx(Monitors.stop_x(laptop.usable, monitor.usable, 1440, 448), 1440 + 0.85 * (2560 - 448)),
+			"from the far right, not right at the edge")
+	check(Monitors.stop_x(laptop.usable, Rect2(0, 0, 300, 300), 500, 448) == 0.0, "a screen narrower than the buddy")
+	var state := fresh()
+	check(state.settings.screen_trips == true, "on to start with")
+	state.free()
 
 
 func test_friend_visits() -> void:

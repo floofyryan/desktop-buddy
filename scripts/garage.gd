@@ -4287,6 +4287,7 @@ const SETTING_GROUPS := [
 		["fullscreen_hide", "Hide and go quiet while a game, film or slideshow is full screen (keys still count)"],
 		["hide_shortcut", "Hide or bring back the buddy with %s from any program (only that you pressed it reaches the game)"],
 		["window_ledges", "Land on top of other windows when dropped or thrown there, and ride along when they move"],
+		["screen_trips", "With more than one screen, drive over to the next one now and then"],
 		["friend_visits", "Friends' buddies come to visit now and then (add friends on the Friends page of the Collection)"],
 		["autostart", ""],
 	]],
@@ -4294,7 +4295,7 @@ const SETTING_GROUPS := [
 const WINDOWS_ONLY_SETTINGS := ["fullscreen_hide", "window_ledges"]
 ## What "Put these back" resets: everything on the first Settings page.
 const SETTINGS_RESET := ["muted", "engine_sounds", "volume", "paused", "mouse_counts", "roadside", "challenges", "traffic", "weather",
-		"stop_card", "town_signs", "terrain_map", "chatty", "garage_at_start", "fullscreen_hide", "hide_shortcut", "window_ledges", "mishaps", "sky_show", "kites",
+		"stop_card", "town_signs", "terrain_map", "chatty", "garage_at_start", "fullscreen_hide", "hide_shortcut", "window_ledges", "screen_trips", "mishaps", "sky_show", "kites",
 		"beachcombing", "fireflies", "stands", "road_games", "pointer_play", "break_every", "focus_minutes", "ghost", "friend_visits"]
 
 

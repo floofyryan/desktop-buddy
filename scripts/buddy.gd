@@ -14,7 +14,7 @@ extends Node2D
 ##   Right-click    menu (also on the tray icon)
 
 enum State { ACTIVE, DRAG, ASLEEP }
-enum MenuItem { GARAGE, PAUSE, MUTE, ENGINE, AUTOSTART, QUIT, PHOTO, PRACTICE, FISH, BINGO, FOCUS, STREAM, HIDE }
+enum MenuItem { GARAGE, PAUSE, MUTE, ENGINE, AUTOSTART, QUIT, PHOTO, PRACTICE, FISH, BINGO, FOCUS, STREAM, HIDE, NEXT_SCREEN }
 
 ## 1 art pixel = SCALE screen pixels. The window is ART_SIZE art pixels.
 ## Vehicles are laid out on a 48x48 grid; DESIGN_OFFSET centres that grid in
@@ -395,7 +395,10 @@ func _process(delta: float) -> void:
 				vehicle.rest()
 				if vehicle.is_resting():
 					_fall_asleep()
-			vehicle.process(delta)
+			if _monitor_part.travelling():
+				_monitor_part.drive(delta)  # off to the next screen
+			else:
+				vehicle.process(delta)
 			_update_ledge()
 			_chatter_timer -= delta
 			if _chatter_timer <= 0.0:
@@ -505,6 +508,7 @@ func _input(event: InputEvent) -> void:
 			_drag_history.clear()
 			state = State.DRAG
 			ledge = {}
+			_monitor_part.stop()
 			if _line:
 				_stop_fishing("Hey, I was fishing!")
 		elif state == State.DRAG:
@@ -573,9 +577,11 @@ func _check_scale() -> void:
 	_fit_window_to_scale()
 	pos = anchor - Vector2(body.get_center().x, body.end.y) * SCALE
 	var bounds := bounds()
-	pos = pos.clamp(bounds.position, bounds.end)
-	if was_on_floor:
-		pos.y = bounds.end.y
+	# Mid-drive to the next screen (maybe off the edge of both), it carries on from there.
+	if not _monitor_part.travelling():
+		pos = pos.clamp(bounds.position, bounds.end)
+		if was_on_floor:
+			pos.y = bounds.end.y
 	apply_position()
 	_update_passthrough()
 	queue_redraw()
@@ -696,16 +702,52 @@ func bounds() -> Rect2:
 	return road
 
 
-## bounds() down on the road, above the taskbar, wherever the buddy is.
+## bounds() down on the road, above the taskbar, wherever the buddy is: on
+## the screen it's on, and across into a screen beside it (see Monitors).
 func road_bounds() -> Rect2:
-	var usable := Rect2(DisplayServer.screen_get_usable_rect(_window.current_screen))
+	var screens := screens()
+	var on := road_screen()
+	var usable: Rect2 = screens[on].usable
+	var across := Monitors.reach(screens, on)
+	if _monitor_part.travelling():
+		across = Vector2(usable.position.x, usable.end.x)
 	var body := vehicle.body
 	body.position += DESIGN_OFFSET
 	if facing < 0.0:
 		body.position.x = ART_SIZE.x - body.end.x
-	var lo := usable.position - body.position * SCALE
-	var hi := usable.end - body.end * SCALE
+	var lo := Vector2(across.x, usable.position.y) - body.position * SCALE
+	var hi := Vector2(across.y, usable.end.y) - body.end * SCALE
 	return Rect2(lo, (hi - lo).max(Vector2.ZERO))
+
+
+## The screens (see Monitors), looked up again every second or so: asking
+## the system is slow, and they hardly ever change.
+func screens() -> Array:
+	var now := Time.get_ticks_msec()
+	if _screens.is_empty() or now - _screens_at > SCREENS_FOR:
+		_screens = Monitors.from_display()
+		_screens_at = now
+		if _screens.is_empty():  # no screen at all (headless): the window's own
+			_screens = [{rect = Rect2(Vector2.ZERO, Vector2(_window.size)), usable = Rect2(Vector2.ZERO, Vector2(_window.size))}]
+	return _screens
+
+var _screens := []
+var _screens_at := 0
+const SCREENS_FOR := 1000
+
+
+## The screen whose road the buddy's on: the one under its middle (or
+## nearest it), or while driving between screens, the one it's driving on.
+func road_screen() -> int:
+	var screens := screens()
+	var on := _monitor_part.screen() if _monitor_part.travelling() else -1
+	if on < 0 or on >= screens.size():
+		var body := vehicle.body
+		body.position += DESIGN_OFFSET
+		if facing < 0.0:
+			body.position.x = ART_SIZE.x - body.end.x
+		on = Monitors.under(screens, pos + body.get_center() * SCALE)
+	return clampi(on, 0, screens.size() - 1)
 
 
 func on_floor() -> bool:
@@ -929,10 +971,11 @@ var _firefly_part := FireflyPart.new(self)
 var _pointer_part := PointerPart.new(self)
 var _visitor_part := VisitorPart.new(self)
 var _ghost_part := GhostPart.new(self)
+var _monitor_part := MonitorPart.new(self)
 ## In the order they're drawn, back to front; a click goes to the front-most
 ## thing under the pointer, so they're asked the other way round.
 @onready var _parts: Array[BuddyPart] = [_visitor_part, _ghost_part, _rainbow_part, _clouds_part, _kite_part,
-		_firefly_part, _shells_part, _pointer_part]
+		_firefly_part, _shells_part, _pointer_part, _monitor_part]
 
 
 # --- Roasting marshmallows ----------------------------------------------------
@@ -2659,6 +2702,7 @@ func set_out_of_the_way(on: bool) -> void:
 	if not KeyCounter.show_window(not on) or _faded_out:
 		_fade_out(on)
 	if on:
+		_monitor_part.stop()
 		if _stop_card:
 			_stop_card.hide()
 		_menu.hide()
@@ -3266,14 +3310,26 @@ func _update_passthrough() -> void:
 # --- Menu & tray ----------------------------------------------------------------
 
 func _build_menu() -> void:
+	_hide_menu.id_pressed.connect(_on_hide_menu_item)
+	_menu.add_child(_hide_menu)
+	_fill_menu()
+	_menu.id_pressed.connect(_on_menu_item)
+	_menu.about_to_popup.connect(_refresh_menu)
+	add_child(_menu)
+	_refresh_menu()
+
+
+## The menu's items ("Drive to the next screen" only with more than one).
+func _fill_menu() -> void:
+	_menu.clear()
 	_menu.add_item("Garage…", MenuItem.GARAGE)
 	_menu.add_item("Take a photo", MenuItem.PHOTO)
 	_menu.add_item("Practice a typing challenge", MenuItem.PRACTICE)
 	_menu.add_item("Go fishing", MenuItem.FISH)
 	_menu.add_item("Road bingo…", MenuItem.BINGO)
 	_menu.add_item(_breaks.menu_text(GameState.settings.focus_minutes), MenuItem.FOCUS)
-	_hide_menu.id_pressed.connect(_on_hide_menu_item)
-	_menu.add_child(_hide_menu)
+	if screens().size() > 1:
+		_menu.add_item("Drive to the next screen", MenuItem.NEXT_SCREEN)
 	_menu.add_submenu_node_item("Hide for a while", _hide_menu, MenuItem.HIDE)
 	_menu.add_separator()
 	_menu.add_check_item("Pause the trip", MenuItem.PAUSE)
@@ -3284,13 +3340,11 @@ func _build_menu() -> void:
 		_menu.add_check_item(Autostart.label(), MenuItem.AUTOSTART)
 	_menu.add_separator()
 	_menu.add_item("Quit", MenuItem.QUIT)
-	_menu.id_pressed.connect(_on_menu_item)
-	_menu.about_to_popup.connect(_refresh_menu)
-	add_child(_menu)
-	_refresh_menu()
 
 
 func _refresh_menu() -> void:
+	if (_menu.get_item_index(MenuItem.NEXT_SCREEN) >= 0) != (screens().size() > 1):
+		_fill_menu()  # a screen's been plugged in or taken away
 	_menu.set_item_disabled(_menu.get_item_index(MenuItem.PRACTICE), not GameState.challenge.is_empty())
 	var water := Fishing.water(GameState.current_stop().region)
 	var fish_item := _menu.get_item_index(MenuItem.FISH)
@@ -3548,6 +3602,9 @@ func _on_menu_item(id: int) -> void:
 				say("Practice run! Just for fun.", 2.5)
 		MenuItem.FOCUS:
 			_toggle_focus()
+		MenuItem.NEXT_SCREEN:
+			if not _monitor_part.travelling() and not _monitor_part.go(true):
+				say("Not just now. I'll go once I'm settled on the road.", 3.0)
 		MenuItem.FISH:
 			if _line:
 				_stop_fishing("Reeling in. Maybe next time!")

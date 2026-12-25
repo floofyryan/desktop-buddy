@@ -174,6 +174,9 @@ var look := Look.DEFAULT.duplicate()
 var decor := Decor.DEFAULT.duplicate(true)
 var engine_level := 0
 var history := {}  # "YYYY-MM-DD" -> keys typed that day
+## Keys by the time of day they were typed, for the ghost race (GhostRace):
+## "YYYY-MM-DD" -> GhostRace.SLOTS counts (today, yesterday and the best day).
+var ghost_days := {}
 var achievements := {}  # achievement id -> true
 var stats := {throws = 0, max_combo = 0, pets = 0, roadside = 0, challenges = 0, wishes = 0, bingos = 0, blackouts = 0, packages = 0, ispy = 0, quiz_right = 0, quiz_streak = 0, quiz_best = 0, washes = 0, filthy = 0, rainbows = 0, doubles = 0, moonbows = 0, marshmallows = 0, smores = 0, burnt = 0, roast_streak = 0, roast_best = 0, fireflies = 0, jars = 0, strays = 0, kite_tricks = 0, shells = 0, focus_sessions = 0}
 ## ui_scale 0 means "match the screen" (see UiTheme.ui_scale). buddy_scale is
@@ -190,7 +193,7 @@ const _DEFAULT_SETTINGS := {muted = false, paused = false, autostart = false, da
 		ui_scale = 0.0, volume = 1.0, check_updates = true, high_contrast = false, colour_blind = false, tour_done = false,
 		radio = "", garage_at_start = true, mishaps = true, buddy_scale = 0.0, buddy_width = 0.0, buddy_height = 0.0, fullscreen_hide = true, window_ledges = true,
 		sky_show = true, kites = true, beachcombing = true, fireflies = true, stands = true, road_games = true,
-		pointer_play = true, break_every = 60, focus_minutes = 25,
+		pointer_play = true, break_every = 60, focus_minutes = 25, ghost = "best",
 		language = ""}
 var last_bonus_day := ""
 ## Postcards from the big stops: stop id -> the day it was collected ("" if unknown).
@@ -435,6 +438,7 @@ func add_keys(count: int) -> void:
 		month.streak = maxi(month.streak, streak())
 	_combo_samples.append([_now(), count])
 	_time_typing(day, count, _now())
+	_ghost_keys(day, GhostRace.seconds_of_day(Time.get_time_dict_from_system()), count)
 	_dirty = true
 	keys_counted.emit(count)
 	var boosted := mini(count, boost_keys)
@@ -596,6 +600,29 @@ func _check_weekly(day: String) -> void:
 
 
 var _week_cache := {}
+
+
+## Notes keys for the ghost race, `seconds` into `day`.
+func _ghost_keys(day: String, seconds: float, count: int) -> void:
+	if not ghost_days.has(day):
+		ghost_days = GhostRace.keep(ghost_days, day)
+		ghost_days[day] = GhostRace.empty_day()
+	GhostRace.record(ghost_days[day], seconds, count)
+
+
+## The race with the ghost now, `seconds` into today: {choice, day (the
+## ghost's), ghost_keys (its keys by now), ghost_total (its whole day), mine
+## (today's keys), lead (the ghost's lead in keys; below 0 it's behind)}.
+## Empty when the ghost is off or has no day worth racing.
+func ghost_race(seconds: float, day := today()) -> Dictionary:
+	var choice: String = settings.get("ghost", "best")
+	var rival := GhostRace.rival_day(ghost_days, day, choice)
+	if rival == "":
+		return {}
+	var ghost: float = GhostRace.keys_by(ghost_days[rival], seconds)
+	var mine: int = GhostRace.total(ghost_days[day]) if ghost_days.has(day) else 0
+	return {choice = choice, day = rival, ghost_keys = ghost, ghost_total = GhostRace.total(ghost_days[rival]),
+			mine = mine, lead = ghost - mine}
 
 
 ## Days in a row the daily goal was met, counting today once it's met.
@@ -2498,6 +2525,7 @@ func save_game() -> void:
 		decor = decor,
 		engine_level = engine_level,
 		history = history,
+		ghost_days = ghost_days,
 		achievements = achievements.keys(),
 		stats = stats,
 		settings = settings,
@@ -3071,6 +3099,9 @@ func load_game() -> void:
 		settings.language = ""
 	if settings.radio not in ["", "local"] and RadioSongs.find(settings.radio).is_empty():
 		settings.radio = ""
+	if settings.ghost not in GhostRace.CHOICES:
+		settings.ghost = _DEFAULT_SETTINGS.ghost
+	ghost_days = GhostRace.keep(GhostRace.cleaned(data.get("ghost_days")), today())
 	for day in data.get("goal_days", []):
 		if str(day) >= oldest:
 			goal_days[str(day)] = true

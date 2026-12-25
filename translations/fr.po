@@ -11790,3 +11790,59 @@ msgstr "Laisse-moi d'abord redescendre sur la route !"
 
 msgid "Land on top of other windows when dropped or thrown there, and ride along when they move"
 msgstr "Se poser sur les autres fenêtres quand on l'y lâche ou l'y lance, et se déplacer avec elles"
+
+# Racing your best day (scripts/ghost_race.gd, scripts/parts/ghost_part.gd, scripts/garage.gd)
+
+msgid "Race a ghost of"
+msgstr "Course contre le fantôme de"
+
+msgid "My best day"
+msgstr "Ma meilleure journée"
+
+msgid "Off"
+msgstr "Désactivé"
+
+msgid "A faded ghost of your buddy floats along the road where you were at this time of day then. Just for fun: falling behind costs nothing. Click it to see how far ahead or behind it is"
+msgstr "Un fantôme pâle de ton compagnon flotte sur la route là où tu en étais à cette heure-ci ce jour-là. C'est juste pour s'amuser : être en retard ne coûte rien. Clique dessus pour voir son avance ou son retard"
+
+msgid "You vs. the ghost"
+msgstr "Toi contre le fantôme"
+
+msgid "We just passed our best day's ghost!"
+msgstr "On vient de dépasser le fantôme de notre meilleure journée !"
+
+msgid "Ha! Overtook our ghost. See you, past me!"
+msgstr "Ha ! Fantôme dépassé. Salut, moi d'avant !"
+
+msgid "Ahead of our best day now. Whoosh!"
+msgstr "Devant notre meilleure journée, maintenant. Zoum !"
+
+msgid "We just passed yesterday's ghost!"
+msgstr "On vient de dépasser le fantôme d'hier !"
+
+msgid "Overtook yesterday! Bye, yesterday-me!"
+msgstr "Hier est dépassé ! Salut, moi d'hier !"
+
+msgid "A new best day! Tomorrow, the ghost is today's us."
+msgstr "Une nouvelle meilleure journée ! Demain, le fantôme, ce sera nous aujourd'hui."
+
+msgid "That's our best day ever! The ghost will have to chase us now."
+msgstr "C'est notre meilleure journée ! Le fantôme va devoir nous courir après."
+
+msgid "Yesterday's us"
+msgstr "Notre moi d'hier"
+
+msgid "Our best day (%s)"
+msgstr "Notre meilleure journée (%s)"
+
+msgid "%s hadn't set off yet at this time."
+msgstr "%s n'avait pas encore pris la route à cette heure-là."
+
+msgid "%s is neck and neck with us!"
+msgstr "%s est au coude à coude avec nous !"
+
+msgid "%s is %s ft ahead. No rush!"
+msgstr "%s a %s pieds d'avance. Pas de presse !"
+
+msgid "%s is %s ft behind us!"
+msgstr "%s a %s pieds de retard sur nous !"

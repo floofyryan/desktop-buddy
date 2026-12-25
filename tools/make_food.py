@@ -534,7 +534,41 @@ def fish_tacos():
     return sp
 
 
+
+def schneeball():
+    """A Rothenburg Schneeball: strips of pastry balled up, fried and dusted
+    with sugar like a snowball."""
+    sp = Sprite(N, N)
+    s = sp.s
+    shadow(sp, 8, 6)
+    sp.fill(s.ellipse(8, 13, 6.4, 1.8), "white", mode="hcyl", bias=0.1)
+    ball = s.circle(8, 8, 5)
+    sp.fill(ball, "gold", mode="dome", bias=0.05)
+    for y in (5, 7.4, 9.8):
+        sp.put(s.line([(3.6, y), (12.4, y + 1.2)], 0.4) & ball, RAMPS["gold"][1])
+    sp.put(ball & s.above(7.4), RAMPS["white"][4], alpha=0.75)
+    sp.px([(6, 9), (9, 10), (11, 8)], RAMPS["white"][4])
+    return sp
+
+
+def kasspatzen():
+    """Allgäu Kässpatzen: soft egg noodles in melted mountain cheese, crispy
+    fried onions on top, in an iron pan."""
+    sp = Sprite(N, N)
+    s = sp.s
+    shadow(sp, 8, 7)
+    pan = s.ellipse(8, 10.4, 6.4, 3.4)
+    sp.fill(pan, "black", mode="hcyl")
+    sp.put(s.rect(13.6, 9.6, 16, 10.6), RAMPS["black"][2])
+    food = s.ellipse(8, 9.8, 5.2, 2.4)
+    sp.fill(food, "gold", mode="flat", bias=0.25, texture=0.5, clump=0.8, seed=81, outline=False)
+    sp.px([(5, 9), (7, 8), (9, 9), (11, 8), (8, 10), (6, 10)], RAMPS["brown"][2])
+    sp.px([(10, 10), (4, 10)], RAMPS["green"][3])
+    return sp
+
+
 FOOD = {
+    "schneeball": schneeball, "kasspatzen": kasspatzen,
     "deep_dish": deep_dish, "green_chile_stew": green_chile_stew, "chowder_bowl": chowder_bowl,
     "fish_chips": fish_chips, "juicy_lucy": juicy_lucy, "beignets": beignets, "boston_cream": boston_cream,
     "wings": wings, "biscuits": biscuits, "hot_chicken": hot_chicken, "gumbo": gumbo, "key_lime": key_lime,

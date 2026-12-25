@@ -20,6 +20,9 @@ trips = {t['id']: t for t in json.load(open(S + '/trips.json'))}
 # (network, ref) or ('name', substring) the trip should keep to.
 I = lambda n: ('US:I', str(n))
 US = lambda n: ('US:US', str(n))
+# A German road by its number, whatever network OpenStreetMap files it under
+# (Bundesstraßen are "B 25", Bavaria's Staatsstraßen "St 2268").
+DE = lambda ref: ('ref', ref)
 PREFER = {
     'route66': [('US:US:Historic', '66'), ('name', 'Route 66'), ('name', 'Historic Route 66')],
     'pacific': [('US:CA', '1'), US(101), ('US:OR', '101'), I(5)],
@@ -62,6 +65,9 @@ PREFER = {
     'sierra': [('US:CA', '178'), ('name', 'Badwater Road'), ('US:CA', '190'), US(395), ('US:CA', '136'), ('US:CA', '203'),
                ('US:CA', '158'), ('US:CA', '120'), ('name', 'Tioga Road'), ('name', 'Big Oak Flat Road'),
                ('name', 'Northside Drive'), ('name', 'Southside Drive'), ('name', 'Minaret Road'), ('name', 'Main Street')],
+    'romantic': [('name', 'Romantische Straße'), DE('B 27'), DE('St 2296'), DE('L 578'), DE('St 578'), DE('B 290'),
+                 DE('L 2251'), DE('L 1001'), DE('St 2268'), DE('B 25'), DE('St 2247'), DE('B 2'), DE('B 17'),
+                 DE('B 23')],
     'bigsky': [US(89), US(191), US(26), US(287), ('name', 'Teton Park Road'), ('name', 'Grand Loop Road'),
                ('name', 'Norris Canyon Road'), ('name', 'Dunraven'), US(212), I(90), US(12), US(287), ('US:MT', '200'),
                US(93), ('US:MT', '35'), US(2), ('name', 'Going-to-the-Sun Road'), ('name', 'Going to the Sun Road')],
@@ -74,7 +80,10 @@ PREFERRED = 0.3
 MAX_STUB_KM = 15.0
 # Stops at the end of a road of their own, where going in and back out again
 # is the visit (the Chisos Basin, down its one road from Basin Junction).
-NO_TRIM = {'chisos_basin', 'whitefish_point', 'copper_harbor', 'porcupine_mountains', 'mammoth_lakes'}
+# Stops off the trip's main roads, down a lane of their own: the road goes
+# right to them, not to the nearest point on the main road.
+SNAP_ANY = {'wieskirche', 'friedberg', 'landsberg'}
+NO_TRIM = {'wieskirche', 'friedberg', 'chisos_basin', 'whitefish_point', 'copper_harbor', 'porcupine_mountains', 'mammoth_lakes'}
 
 
 def km(a, b):
@@ -93,11 +102,24 @@ def preferred(prefs, name, refs, coords=((0, 0),)):
         if net == 'name':
             if ref in name and (len(pref) < 3 or inside(coords, pref[2])):
                 return True
+        elif net == 'ref':
+            if any(german_ref(r) == ref for _, r in refs):
+                return True
         else:
             for n, r in refs:
                 if n == net and (ref is None or r == ref):
                     return True
     return False
+
+
+def german_ref(ref):
+    """A German road number written the usual way, "B 27" (OpenStreetMap has
+    some as "B27")."""
+    ref = (ref or '').replace(' ', '')
+    for kind in ('St', 'B', 'L'):
+        if ref.startswith(kind) and ref[len(kind):].isdigit():
+            return kind + ' ' + ref[len(kind):]
+    return ref
 
 
 def load_rows(boxes):
@@ -229,10 +251,18 @@ def road_label(prefs, name, refs, good):
         if (net.startswith('US:') or net.startswith('CA:')) and len(net) == 5 and ref:
             return net[3:] + ' ' + ref
         return None
+    # In Germany the number is the whole label: B 25, St 2268.
+    german = [german_ref(r) for _, r in refs if german_ref(r)[:2] in ('B ', 'St', 'L ')]
     for pref in prefs:
         if pref[0] == 'name':
             if pref[1] in name and good:
+                if german:
+                    return german[0]
                 return NUMBERED.get(pref[1], pref[1])
+            continue
+        if pref[0] == 'ref':
+            if pref[1] in german:
+                return pref[1]
             continue
         for net, ref in refs:
             if net == pref[0] and (pref[1] is None or ref == pref[1]) and fmt(net, ref):
@@ -244,6 +274,8 @@ def road_label(prefs, name, refs, good):
     for net, ref in refs:
         if fmt(net, ref or ''):
             return fmt(net, ref or '')
+    if german:
+        return sorted(german, key=lambda r: not r.startswith('B '))[0]
     return None
 
 
@@ -278,7 +310,8 @@ def route_trip(trip_id, tolerance):
     for a, b in zip(stops, stops[1:]):
         pa, pb = (a['lon'], a['lat']), (b['lon'], b['lat'])
         sa = prev_end or nearest(pos, pref_nodes, pa, 12) or nearest(pos, all_nodes, pa, 25)
-        sb = nearest(pos, pref_nodes, pb, 12) or nearest(pos, all_nodes, pb, 25)
+        sb = (b['id'] in SNAP_ANY and nearest(pos, all_nodes, pb, 1.5)) or nearest(pos, pref_nodes, pb, 12) \
+            or nearest(pos, all_nodes, pb, 25)
         m = 0.6
         box = (min(pa[0], pb[0]) - m, max(pa[0], pb[0]) + m, min(pa[1], pb[1]) - m, max(pa[1], pb[1]) + m)
         got = dijkstra(adj, sa, sb, box) if sa and sb else None
@@ -337,7 +370,7 @@ def route_trip(trip_id, tolerance):
 
 # Simplify each leg to vias about a kilometre apart, finer on the Road to
 # Hana, whose whole length is barely half a degree and all curves.
-TOLERANCE = {'hana': 0.003, 'icefields': 0.006, 'sierra': 0.008}
+TOLERANCE = {'hana': 0.003, 'icefields': 0.006, 'sierra': 0.008, 'romantic': 0.006}
 
 if __name__ == '__main__':
     out = {}

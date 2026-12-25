@@ -45,6 +45,8 @@ const DISHES := [
 	["poutine", "jasper", "Poutine", "Fries, squeaky cheese curds and hot gravy: what you want after a day in the mountains."],
 	["sheepherder_bread", "bishop", "Sheepherder bread", "A round crusty loaf from the Basque bakery on Main Street, still warm."],
 	["fish_tacos", "mono_lake", "Fish tacos", "From the famous diner in a gas station at the top of the Tioga road."],
+	["schneeball", "rothenburg", "Schneeball", "Strips of pastry balled up, fried and dusted with sugar like a snowball: Rothenburg's own."],
+	["kasspatzen", "fussen", "Kässpatzen", "Soft egg noodles in melted Allgäu mountain cheese, with crispy fried onions on top."],
 	["banana_bread", "keanae", "Banana bread", "Still warm from Aunty's oven at the stand by the taro patches: the best on the whole road."],
 ]
 

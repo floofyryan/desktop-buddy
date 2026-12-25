@@ -1338,7 +1338,67 @@ def halfdome_globe():
     return sp
 
 
+
+def nutcracker():
+    """A wooden nutcracker soldier from Rothenburg's year-round Christmas shop."""
+    sp = Sprite(N, N)
+    s = sp.s
+    shadow(sp, 8, 4)
+    sp.fill(s.rect(5.4, 13, 10.6, 15), "black", mode="flat")
+    sp.fill(s.rect(5.8, 9.4, 7.6, 13) | s.rect(8.4, 9.4, 10.2, 13), "white", mode="vcyl")
+    sp.fill(s.rect(5, 5.6, 11, 9.8, r=0.6), "red", mode="vcyl")
+    sp.put(s.rect(5, 8.6, 11, 9.2), RAMPS["gold"][3])
+    sp.fill(s.rect(5.6, 3, 10.4, 5.8, r=0.8), "skin", mode="flat", bias=0.1)
+    sp.fill(s.rect(5.2, 0.4, 10.8, 3, r=0.6), "black", mode="vcyl")
+    sp.put(s.rect(6.4, 4.6, 9.6, 5.4), RAMPS["white"][4])
+    sp.px([(7, 3), (9, 3)], OUTLINE)
+    return sp
+
+
+def limewood_angel():
+    """A little angel carved in pale limewood, after Riemenschneider's altar."""
+    sp = Sprite(N, N)
+    s = sp.s
+    shadow(sp, 8, 4)
+    wings = s.ellipse(4.6, 7, 2.6, 4) | s.ellipse(11.4, 7, 2.6, 4)
+    sp.fill(wings, "cream", mode="flat", bias=-0.05)
+    robe = s.poly([(6.4, 6), (9.6, 6), (11.4, 15), (4.6, 15)])
+    sp.fill(robe, "cream", mode="vcyl", bias=0.1, texture=0.3, seed=71)
+    for x in (7, 9):
+        sp.put(s.line([(x, 8), (x - 0.6 + (x - 8) * 0.8, 14.6)], 0.3), RAMPS["cream"][1])
+    sp.fill(s.circle(8, 4, 2), "cream", mode="dome", bias=0.15)
+    sp.put(s.circle(8, 2.6, 2.4) & ~s.circle(8, 2.6, 1.8) & s.above(2.6), RAMPS["gold"][3])
+    return sp
+
+
+def suevite():
+    """A chip of suevite, the grey stone the meteorite made, flecked with glass."""
+    sp = Sprite(N, N)
+    s = sp.s
+    shadow(sp, 8, 6)
+    stone = s.poly([(2, 12), (3.4, 7), (7, 4.6), (12, 5.4), (14.4, 9), (13.4, 13.4), (6, 14.4)])
+    sp.fill(stone, "steel", mode="dome", texture=0.55, clump=1.0, seed=72, bias=-0.05)
+    sp.px([(5, 9), (9, 7), (11, 11), (7, 12), (12, 8)], RAMPS["cyan"][3])
+    sp.px([(6, 7), (10, 10)], "4a3a3a")
+    return sp
+
+
+def swan():
+    """A white swan figurine, King Ludwig's emblem, from Hohenschwangau."""
+    sp = Sprite(N, N)
+    s = sp.s
+    shadow(sp, 8, 6)
+    body = s.ellipse(8.6, 11.4, 5.6, 2.8) | s.poly([(11, 9), (14.6, 7.4), (14, 10.6)])
+    neck = s.line([(5, 10), (4, 6), (5, 3), (7, 2.6)], 1.3)
+    sp.fill(body | neck, "white", mode="dome", bias=0.15)
+    sp.fill(s.poly([(7, 2.2), (9.4, 3), (7.2, 3.6)]), "orange", mode="flat", outline=False)
+    sp.px([(6, 2)], OUTLINE)
+    sp.put(s.ellipse(8, 14.2, 6.4, 1.0), RAMPS["cyan"][3], alpha=0.7)
+    return sp
+
+
 SOUVENIRS = {
+    "nutcracker": nutcracker, "limewood_angel": limewood_angel, "suevite": suevite, "swan": swan,
     "rocket": rocket, "blue_whale": blue_whale, "spray_can": spray_can, "meteorite": meteorite,
     "petrified_wood": petrified_wood, "ferris_wheel": ferris_wheel, "sea_otter": sea_otter, "cable_car": cable_car,
     "redwood_cone": redwood_cone, "space_needle": space_needle, "headwaters": headwaters, "blue_ox": blue_ox,

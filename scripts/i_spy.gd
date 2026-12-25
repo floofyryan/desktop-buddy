@@ -51,6 +51,9 @@ const PROPS := {
 	tufa = ["tufa", ""], tumbleweed = ["tumbleweed", "brown"], umbrella = ["umbrella", ""], volcano = ["volcano", ""],
 	waterfall = ["waterfall", ""], wildflowers = ["wildflowers", ""], windmill = ["windmill", ""], yucca = ["yucca", ""],
 	sign = ["sign", ""], signposts = ["signposts", ""],
+	halftimber = ["half-timbered house", "white"], vineyard = ["vineyard", "green"], onion = ["onion dome", "green"],
+	maypole = ["maypole", "blue"], castle = ["castle", ""], cow = ["cow", "brown"], towerwall = ["town gate", ""],
+	alps = ["mountain", "grey"],
 }
 ## The cars (Traffic.KINDS and MORE), and the colours they're painted
 ## (Traffic.BODIES, by index; "" where it's not plain).

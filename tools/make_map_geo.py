@@ -30,6 +30,8 @@ FILES = {
     "peaks": "ne_10m_geography_regions_elevation_points.geojson",
     "land10": "ne_10m_land.geojson",
     "coast10": "ne_10m_coastline.geojson",
+    "states10": "ne_10m_admin_1_states_provinces_lakes.geojson",
+    "rivers_eu": "ne_10m_rivers_europe.geojson",
 }
 # Expressways in the data that aren't interstates (they're US or state routes).
 NOT_INTERSTATES = {"1", "99", "101"}
@@ -59,6 +61,14 @@ RIVERS = {
     "Yukon": 2, "Tanana": 1.5, "Liard": 1.5, "Peace": 1.5, "Teslin": 1, "Muskwa": 1, "Fort Nelson": 1, "Chena": 1,
 }
 TOLERANCE = 0.012  # degrees
+
+# Southern Germany and round it, for the Romantic Road: [west, south, east,
+# north]. Its states and provinces come from the 1:10m data (the 1:50m data
+# has none for Europe), named in English; its rivers by their English names.
+EUROPE = (5.5, 45.5, 16.0, 55.2)
+EUROPE_COUNTRIES = ("DEU", "AUT", "CHE")
+EUROPE_RIVERS = {"Donau": ("Danube", 2), "Rhein": ("Rhine", 2), "Rhine": ("Rhine", 2), "Main": ("Main", 1.5),
+                 "Inn": ("Inn", 1.5), "Neckar": ("Neckar", 1), "Isar": ("Isar", 1), "Regnitz": ("Regnitz", 1)}
 
 
 def load(folder, key):
@@ -97,9 +107,9 @@ def simplify(points, tolerance):
     return [p for p, k in zip(points, keep) if k]
 
 
-def clip_polygon(ring):
-    """Cuts a ring to BOX (Sutherland-Hodgman)."""
-    west, south, east, north = BOX
+def clip_polygon(ring, box=BOX):
+    """Cuts a ring to a box, BOX unless another is given (Sutherland-Hodgman)."""
+    west, south, east, north = box
     edges = [
         (lambda p: p[0] >= west, lambda p, q: (west, p[1] + (q[1] - p[1]) * (west - p[0]) / (q[0] - p[0]))),
         (lambda p: p[0] <= east, lambda p, q: (east, p[1] + (q[1] - p[1]) * (east - p[0]) / (q[0] - p[0]))),
@@ -123,9 +133,9 @@ def clip_polygon(ring):
     return points
 
 
-def clip_line(line):
-    """Splits a line into the runs that are inside BOX."""
-    west, south, east, north = BOX
+def clip_line(line, box=BOX):
+    """Splits a line into the runs that are inside a box (BOX unless another is given)."""
+    west, south, east, north = box
     runs, run = [], []
     for p in line:
         if west <= p[0] <= east and south <= p[1] <= north:
@@ -136,6 +146,11 @@ def clip_line(line):
     if run:
         runs.append(run)
     return [r for r in runs if len(r) >= 2]
+
+
+def in_box(p, box):
+    west, south, east, north = box
+    return west <= p[0] <= east and south <= p[1] <= north
 
 
 def rings(geometry):
@@ -295,6 +310,20 @@ def main():
             parts = hawaii_rings(folder)
         if parts:
             states.append({"name": props["name"], "us": props["adm0_a3"] == "USA", "parts": parts})
+    for feature in load(folder, "states10")["features"]:
+        props = feature["properties"]
+        if props.get("adm0_a3") not in EUROPE_COUNTRIES:
+            continue
+        parts = []
+        for ring in rings(feature["geometry"]):
+            if area(ring) < 0.002:
+                continue
+            cut = clip_polygon([tuple(p) for p in ring], EUROPE)
+            cut = tidy(simplify(cut + [cut[0]], TOLERANCE * 0.6)[:-1]) if len(cut) >= 3 else []
+            if len(cut) >= 3:
+                parts.append(cut)
+        if parts:
+            states.append({"name": props.get("name_en") or props["name"], "us": False, "parts": parts})
     colour(states)
 
     land = []
@@ -303,6 +332,15 @@ def main():
             if area(ring) < 0.02 and not keys(ring) or in_hawaii(ring):
                 continue
             cut = clip_polygon([tuple(p) for p in ring])
+            cut = tidy(simplify(cut + [cut[0]], TOLERANCE)[:-1]) if len(cut) >= 3 else []
+            if len(cut) >= 3:
+                land.append(cut)
+
+    for feature in load(folder, "land")["features"]:
+        for ring in rings(feature["geometry"]):
+            if area(ring) < 0.02:
+                continue
+            cut = clip_polygon([tuple(p) for p in ring], EUROPE)
             cut = tidy(simplify(cut + [cut[0]], TOLERANCE)[:-1]) if len(cut) >= 3 else []
             if len(cut) >= 3:
                 land.append(cut)
@@ -316,6 +354,12 @@ def main():
             if in_hawaii(line):
                 continue
             for run in clip_line(line):
+                run = tidy(simplify(run, TOLERANCE))
+                if len(run) >= 2:
+                    coasts.append(run)
+    for feature in load(folder, "coast")["features"]:
+        for line in lines(feature["geometry"]):
+            for run in clip_line(line, EUROPE):
                 run = tidy(simplify(run, TOLERANCE))
                 if len(run) >= 2:
                     coasts.append(run)
@@ -336,7 +380,34 @@ def main():
                 cut = tidy(simplify(cut + [cut[0]], TOLERANCE * 0.6)[:-1])
                 lakes.append({"name": props["name"], "points": cut})
 
+    # The lakes of the Alpine foothills (the Bodensee, the Ammersee, the
+    # Forggensee by Füssen) are smaller than the ones kept in America.
+    for feature in load(folder, "lakes")["features"]:
+        props = feature["properties"]
+        if not props.get("name") or (props.get("scalerank") or 99) > 10:
+            continue
+        for ring in rings(feature["geometry"]):
+            if area(ring) < 0.001:
+                continue
+            cut = clip_polygon([tuple(p) for p in ring], EUROPE)
+            if len(cut) >= 3:
+                cut = tidy(simplify(cut + [cut[0]], TOLERANCE * 0.4)[:-1])
+                if len(cut) >= 3:
+                    lakes.append({"name": props["name"], "points": cut})
+
     rivers = []
+    for key in ("rivers", "rivers_eu"):
+        for feature in load(folder, key)["features"]:
+            props = feature["properties"]
+            if props.get("name") not in EUROPE_RIVERS or props.get("featurecla") == "Lake Centerline" \
+                    or not feature["geometry"]:
+                continue
+            name, width = EUROPE_RIVERS[props["name"]]
+            for line in lines(feature["geometry"]):
+                for run in clip_line(line, EUROPE):
+                    run = tidy(simplify(run, TOLERANCE))
+                    if len(run) >= 2:
+                        rivers.append({"name": name, "width": width, "points": run})
     for feature in load(folder, "rivers")["features"]:
         name = feature["properties"].get("name")
         if name not in RIVERS or feature["properties"].get("featurecla") == "Lake Centerline":
@@ -383,7 +454,8 @@ def main():
     for feature in load(folder, "towns")["features"]:
         props = feature["properties"]
         lon, lat = feature["geometry"]["coordinates"][:2]
-        if props.get("adm0_a3") == "USA" and inside((lon, lat)):
+        if props.get("adm0_a3") == "USA" and inside((lon, lat)) or props.get("adm0_a3") in EUROPE_COUNTRIES \
+                and in_box((lon, lat), EUROPE):
             towns.append((props["name"], lat, lon, props.get("pop_max") or 0))
     towns.sort(key=lambda t: -t[3])
 
@@ -391,7 +463,7 @@ def main():
     for feature in load(folder, "peaks")["features"]:
         props = feature["properties"]
         lon, lat = feature["geometry"]["coordinates"][:2]
-        if props.get("featurecla") == "mountain" and inside((lon, lat)):
+        if props.get("featurecla") == "mountain" and (inside((lon, lat)) or in_box((lon, lat), EUROPE)):
             summits.append((props["name"], lat, lon, round((props.get("elevation") or 0) * 3.28084)))
 
     # The shapes go in a JSON file, each outline packed as base64 32-bit

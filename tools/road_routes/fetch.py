@@ -128,7 +128,10 @@ LOCAL = {'acadia': (-68.32, -68.14, 44.28, 44.45), 'pikes_peak': (-105.1, -104.9
          # Death Valley to Yosemite: Badwater Road, Mammoth's main street and
          # the roads round Yosemite Valley.
          'badwater': (-116.90, -116.74, 36.20, 36.47), 'mammoth_lakes': (-119.00, -118.88, 37.62, 37.67),
-         'yosemite_valley': (-119.66, -119.55, 37.70, 37.78)}
+         'yosemite_valley': (-119.66, -119.55, 37.70, 37.78),
+         # The Romantic Road: the lanes up through the meadows to the
+         # Wieskirche, and into Friedberg's old town on its hill.
+         'wieskirche': (10.80, 11.00, 47.64, 47.78), 'friedberg': (10.94, 11.01, 48.34, 48.37)}
 DRIVE = KEEP | {'tertiary', 'unclassified', 'service', 'residential'}
 for key, (x0, x1, y0, y1) in LOCAL.items():
     for n, (p, r) in enumerate((p, rg[0]) for p, rgs in idx.items() for rg in rgs

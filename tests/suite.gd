@@ -22,7 +22,7 @@ func run() -> int:
 		"test_choose_next_trip", "test_long_jump_over_trips", "test_migrate_old_save", "test_remap_after_miles_change", "test_save_round_trip",
 		"test_backup_recovery", "test_rewards_from_earlier_stops", "test_daily_goal_once_a_day",
 		"test_roadside_event", "test_every_trip_is_sound", "test_weather", "test_holidays", "test_year_review",
-		"test_see_the_usa_needs_every_trip", "test_garage_filter", "test_travel_map", "test_states", "test_passport", "test_camp", "test_road_signs", "test_stop_card", "test_change_trip", "test_journal", "test_key_calendar", "test_roads_and_towns", "test_town_signs", "test_award_order", "test_souvenirs", "test_terrain", "test_catalog_unique", "test_held_extras", "test_trip_runs", "test_export_import", "test_export_import_photos", "test_versions", "test_typing_speed", "test_palette", "test_own_trip", "test_backwards", "test_award_badges", "test_card_maps", "test_garage_room", "test_saved_postcard", "test_trip_page", "test_settings_checkup", "test_autostart_files", "test_volume_setting", "test_buddy_size", "test_photos", "test_scrapbook", "test_weekly", "test_decor", "test_odometer", "test_companions", "test_radio", "test_fishing", "test_night_sky", "test_names", "test_gift_shop", "test_plates", "test_mishaps", "test_birthday", "test_letters", "test_wildlife", "test_bingo", "test_hitchhikers", "test_banner_planes", "test_i_spy", "test_state_quiz", "test_yard_sales", "test_car_wash", "test_drive_in", "test_clouds", "test_rainbows", "test_marshmallows", "test_firefly_jar", "test_kites", "test_seashells", "test_collection_sections", "test_little_things_settings", "test_every_item_obtainable", "test_buddy_look", "test_pointer_play", "test_mouse_counts", "test_breaks", "test_out_of_the_way", "test_window_ledges", "test_languages", "test_faces_forward", "test_ghost_race", "test_monitors",
+		"test_see_the_usa_needs_every_trip", "test_garage_filter", "test_travel_map", "test_states", "test_passport", "test_camp", "test_road_signs", "test_stop_card", "test_change_trip", "test_journal", "test_key_calendar", "test_roads_and_towns", "test_town_signs", "test_award_order", "test_souvenirs", "test_terrain", "test_catalog_unique", "test_held_extras", "test_trip_runs", "test_export_import", "test_export_import_photos", "test_versions", "test_typing_speed", "test_palette", "test_own_trip", "test_backwards", "test_award_badges", "test_card_maps", "test_garage_room", "test_saved_postcard", "test_trip_page", "test_settings_checkup", "test_autostart_files", "test_volume_setting", "test_buddy_size", "test_photos", "test_scrapbook", "test_weekly", "test_decor", "test_odometer", "test_companions", "test_radio", "test_fishing", "test_night_sky", "test_names", "test_gift_shop", "test_plates", "test_mishaps", "test_birthday", "test_letters", "test_wildlife", "test_bingo", "test_hitchhikers", "test_banner_planes", "test_i_spy", "test_state_quiz", "test_yard_sales", "test_car_wash", "test_drive_in", "test_clouds", "test_rainbows", "test_marshmallows", "test_firefly_jar", "test_kites", "test_seashells", "test_collection_sections", "test_little_things_settings", "test_every_item_obtainable", "test_buddy_look", "test_pointer_play", "test_mouse_counts", "test_breaks", "test_out_of_the_way", "test_window_ledges", "test_languages", "test_faces_forward", "test_ghost_race", "test_monitors", "test_town_weather",
 	]:
 		_test = test
 		var started := Time.get_ticks_msec()
@@ -3543,6 +3543,58 @@ func test_out_of_the_way() -> void:
 	state._challenge_keys(500, state._now())
 	check(state.challenge.is_empty(), "back again, it goes on")
 	state.free()
+
+
+func test_town_weather() -> void:
+	var tw: GDScript = load("res://scripts/town_weather.gd")
+	# Weather codes (WMO, as Open-Meteo gives them) to what the windows show.
+	var kinds := {0: "clear", 1: "clear", 2: "cloudy", 3: "cloudy", 45: "fog", 48: "fog", 51: "rain", 61: "rain",
+			66: "rain", 80: "rain", 71: "snow", 77: "snow", 85: "snow", 95: "storm", 99: "storm"}
+	for code in kinds:
+		check(tw.kind_for(code, 15.0) == kinds[code], "code %d is %s, not %s" % [code, kinds[code], tw.kind_for(code, 15.0)])
+	check(tw.kind_for(0, 35.0) == "heat" and tw.kind_for(3, 33.0) == "heat", "a hot dry day is a heat wave")
+	check(tw.kind_for(61, 35.0) == "rain" and tw.kind_for(71, -5.0) == "snow", "but rain is rain whatever the heat")
+	# Reading the forecast answer.
+	var answer = JSON.parse_string('{"latitude":39.8,"longitude":-89.6,"current":{"time":"2026-12-25T03:00",'
+			+ '"temperature_2m":-2.4,"weather_code":73}}')
+	var read: Dictionary = tw.read_weather(answer)
+	check(read.kind == "snow" and read.code == 73 and is_equal_approx(read.temp, -2.4), "read the weather: %s" % read)
+	check(tw.read_weather(null).is_empty() and tw.read_weather({}).is_empty() and tw.read_weather({current = {}}).is_empty(),
+			"no weather from an answer without any")
+	check(tw.temperature_text(-2.4, false) == "-2°C" and tw.temperature_text(12.5, true) == "55°F"
+			and tw.temperature_text(0.0, true) == "32°F", "temperatures in °C and °F")
+	# Picking the town that was meant.
+	var found = JSON.parse_string('{"results":['
+			+ '{"name":"Springfield","latitude":37.2,"longitude":-93.3,"country_code":"US","country":"United States","admin1":"Missouri"},'
+			+ '{"name":"Springfield","latitude":39.8,"longitude":-89.6,"country_code":"US","country":"United States","admin1":"Illinois"},'
+			+ '{"name":"Springfield","latitude":-27.6,"longitude":152.9,"country_code":"AU","country":"Australia","admin1":"Queensland"}]}').results
+	check(tw.pick_place(found, "Springfield").admin1 == "Missouri", "the first one by default")
+	check(tw.pick_place(found, "springfield, illinois").admin1 == "Illinois", "or the one in the state typed")
+	check(tw.pick_place(found, "Springfield, Ill").admin1 == "Illinois", "the start of the state's name is enough")
+	check(tw.pick_place(found, "Springfield, AU").admin1 == "Queensland", "or the country's code")
+	check(tw.pick_place(found, "Springfield, Ohio").is_empty(), "none if none is in that state")
+	check(tw.pick_place([], "Nowhere").is_empty() and tw.pick_place(null, "x").is_empty(), "none if nothing was found")
+	check(tw.place_name(found[1]) == "Springfield, Illinois, US" and tw.short_name("Springfield, Illinois, US") == "Springfield",
+			"the town's names")
+	check(tw.place_name({name = "Monaco", admin1 = "Monaco", country_code = "MC"}) == "Monaco, MC", "no name twice")
+	# Off by default: no town, and the windows show the road's weather.
+	check(GameState.default_settings(["weather_town"]).weather_town == "", "off until a town is typed")
+	check(TownWeather.kind() == "", "no town, no town weather")
+	# With a town and its weather, the garage windows show it.
+	var saved: Dictionary = GameState.settings.duplicate()
+	GameState.settings.weather_town = "Springfield, Illinois, US"
+	TownWeather.now = {kind = "fog", code = 45, temp = 3.0, at = Time.get_unix_time_from_system()}
+	TownWeather._for = GameState.settings.weather_town
+	var room: Control = load("res://scripts/garage_room.gd").new()
+	check(room._outside_weather(12.0) == "fog", "the town's fog out of the windows")
+	check(TownWeather.summary().begins_with("Springfield: foggy, "), "and in Settings: %s" % TownWeather.summary())
+	TownWeather.now.at = Time.get_unix_time_from_system() - tw.STALE - 60
+	check(room._outside_weather(12.0) == Scenery.weather(GameState.current_stop().get("region", ""), 12.0),
+			"old weather (offline) goes back to the road's")
+	room.free()
+	GameState.settings = saved
+	TownWeather.now = {}
+	TownWeather._for = ""
 
 
 func test_breaks() -> void:

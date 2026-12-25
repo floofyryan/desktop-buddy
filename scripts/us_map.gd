@@ -5,16 +5,22 @@ extends RefCounted
 ## north, south] view of a rectangle, with Alaska, the Yukon and the
 ## Canadian Rockies (for the Alaska Highway and the Icefields Parkway) and
 ## Hawaii (for the Road to Hana) in inset boxes along the bottom-left
-## corner, as on a classroom map.
+## corner, as on a classroom map, and southern Germany (for the Romantic
+## Road) in one out in the Atlantic, in the bottom-right corner.
 
 ## The insets, left to right along the bottom: what each shows ([west,
 ## east, north, south]), how much of the map it takes, and the states and
 ## provinces drawn in it. A place goes in the first inset whose view
 ## takes it in (every other trip stays south of 50° and east of 125° W).
+## `right` puts an inset in the bottom-right corner instead, and `land` fills
+## all the land in its view, not only its states.
 const INSETS := [
 	{name = "alaska", view = [-153.0, -113.5, 66.6, 50.4], size = Vector2(0.26, 0.3),
 		states = ["ALASKA", "Yukon", "British Columbia", "Alberta", "Northwest Territories"]},
 	{name = "hawaii", view = [-160.6, -154.6, 22.6, 18.7], size = Vector2(0.15, 0.16), states = ["HAWAII"]},
+	{name = "germany", view = [7.4, 13.8, 50.7, 46.8], size = Vector2(0.15, 0.24), right = true, land = true,
+		states = ["Bavaria", "Baden-Württemberg", "Hesse", "Thuringia", "Saxony", "Rhineland-Palatinate", "Saarland",
+			"Tyrol", "Vorarlberg", "Salzburg", "Upper Austria"]},
 ]
 ## States drawn only in an inset, never on the lower 48.
 const AWAY := ["ALASKA", "HAWAII"]
@@ -29,6 +35,9 @@ static func insets(rect: Rect2) -> Array:
 	var x := rect.position.x + 2.0
 	for inset in INSETS:
 		var size: Vector2 = (rect.size * inset.size).floor()
+		if inset.get("right", false):
+			boxes.append(Rect2(Vector2(rect.end.x - size.x - 2.0, rect.end.y - size.y - 2.0), size))
+			continue
 		boxes.append(Rect2(Vector2(x, rect.end.y - size.y - 2.0), size))
 		x += size.x + 3.0
 	return boxes
@@ -87,15 +96,25 @@ static func inset_outlines(rect: Rect2, index := 0) -> Array:
 		var frame := PackedVector2Array([box.position, Vector2(box.end.x, box.position.y), box.end,
 				Vector2(box.position.x, box.end.y)])
 		var out := []
+		var rings := []
+		var view: Array = INSETS[index].view
+		if INSETS[index].get("land", false):
+			# Only the land near this inset's view (the rest of LAND is America).
+			rings.append_array(MapShapes.LAND.filter(func(ring: PackedFloat32Array) -> bool:
+				for i in range(0, ring.size(), 2):
+					if ring[i] > view[0] - 5.0 and ring[i] < view[1] + 5.0 and ring[i + 1] < view[2] + 5.0 \
+							and ring[i + 1] > view[3] - 5.0:
+						return true
+				return false))
 		for state in MapShapes.STATES:
-			if not state.name in INSETS[index].states:
-				continue
-			for part in state.parts:
-				var points := PackedVector2Array()
-				for i in range(0, part.size(), 2):
-					points.append(_at(box, INSETS[index].view, part[i], part[i + 1]))
-				for cut in Geometry2D.intersect_polygons(points, frame):
-					out.append_array(MapShapes.fillable(cut, 0.8))
+			if state.name in INSETS[index].states:
+				rings.append_array(state.parts)
+		for part in rings:
+			var points := PackedVector2Array()
+			for i in range(0, part.size(), 2):
+				points.append(_at(box, view, part[i], part[i + 1]))
+			for cut in Geometry2D.intersect_polygons(points, frame):
+				out.append_array(MapShapes.fillable(cut, 0.8))
 		_cache[key] = out
 	return _cache[key]
 

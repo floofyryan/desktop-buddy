@@ -13,6 +13,13 @@ extends Node
 ## shows the buddy's window for us too: Godot can't hide its main window.
 ## Asked to (watch_windows), it also says where other windows' top edges can
 ## be seen ("ledges", positions only), for the buddy to land and sit on.
+##
+## Asked to (hide_shortcut 1), it also listens for the shortcut that hides
+## the buddy for a while (Hiding.shortcut_text()) and says "hide_shortcut"
+## when it's pressed: on Windows, Windows itself tells it (RegisterHotKey),
+## so it still never looks at which keys you press. It says "hide_shortcut
+## taken" if another program has the shortcut already.
+##
 ## Asked to (watch_mouse), it also says how much the mouse was used ("mouse
 ## <seconds> <clicks>", amounts only: never where, or what was clicked).
 
@@ -22,6 +29,8 @@ signal connection_changed(connected: bool)
 signal fullscreen_changed(on: bool)
 ## Where other windows' top edges can be seen changed (see `ledges`).
 signal ledges_changed()
+## The shortcut that hides the buddy for a while was pressed.
+signal hide_shortcut_pressed()
 ## The mouse was used in this many seconds, with this many clicks (only
 ## while watch_mouse is on).
 signal mouse_used(seconds: int, clicks: int)
@@ -42,6 +51,10 @@ var other_app_fullscreen := false
 ## the buddy window's position). Empty unless watching (Windows only).
 var ledges: Array = []
 var _watching_windows := false
+## Whether another program has the hide shortcut already (so the helper
+## can't hear it).
+var shortcut_taken := false
+var _hide_shortcut := false
 var _watching_mouse := false
 
 var _server := TCPServer.new()
@@ -93,6 +106,10 @@ func _process(_delta: float) -> void:
 			_set_fullscreen(heard.fullscreen)
 		if heard.ledges != null:
 			_set_ledges(heard.ledges)
+		if heard.shortcut_taken != null:
+			shortcut_taken = heard.shortcut_taken
+		for i in heard.shortcut:
+			hide_shortcut_pressed.emit()
 		if heard.keys > 0:
 			keys_typed.emit(heard.keys)
 		if heard.mouse_seconds > 0 or heard.mouse_clicks > 0:
@@ -102,11 +119,18 @@ func _process(_delta: float) -> void:
 ## What whole lines from the helper say: {keys (how many were typed),
 ## fullscreen (true or false if it said, otherwise null), ledges (the
 ## latest [{id, left, right, y}] if it said, otherwise null), mouse_seconds
-## and mouse_clicks (how much the mouse was used)}.
+## and mouse_clicks (how much the mouse was used), shortcut (how many times
+## the hide shortcut was pressed), shortcut_taken (true or false if it said
+## whether another program has the shortcut, otherwise null)}.
 static func read_lines(lines: Array) -> Dictionary:
-	var heard := {keys = 0, fullscreen = null, ledges = null, mouse_seconds = 0, mouse_clicks = 0}
+	var heard := {keys = 0, fullscreen = null, ledges = null, mouse_seconds = 0, mouse_clicks = 0, shortcut = 0,
+			shortcut_taken = null}
 	for line: String in lines:
-		if line.begins_with("mouse "):
+		if line == "hide_shortcut":
+			heard.shortcut += 1
+		elif line.begins_with("hide_shortcut "):
+			heard.shortcut_taken = line.get_slice(" ", 1) == "taken"
+		elif line.begins_with("mouse "):
 			var parts := line.split(" ", false)
 			if parts.size() == 3 and parts[1].is_valid_int() and parts[2].is_valid_int():
 				heard.mouse_seconds += maxi(parts[1].to_int(), 0)
@@ -160,6 +184,15 @@ func _send_watch_windows() -> void:
 			if _watching_windows else 0))
 
 
+## Starts or stops listening for the hide shortcut everywhere (through the
+## helper; see Hiding).
+func listen_for_hide_shortcut(on: bool) -> void:
+	if on == _hide_shortcut:
+		return
+	_hide_shortcut = on
+	if not on:
+		shortcut_taken = false
+	send_command("hide_shortcut %d" % int(on))
 ## Starts or stops hearing how much the mouse is used (`mouse_used`). Off,
 ## the helper throws away what it counted.
 func watch_mouse(on: bool) -> void:
@@ -265,6 +298,10 @@ func _set_connected(value: bool) -> void:
 		return
 	connected = value
 	connection_changed.emit(value)
+	if value and _hide_shortcut:
+		send_command("hide_shortcut 1")
+	if not value:
+		shortcut_taken = false
 	if value:
 		send_command("watch_mouse %d" % int(_watching_mouse))
 	if value and OS.get_name() == "Windows":

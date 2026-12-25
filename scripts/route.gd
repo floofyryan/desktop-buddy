@@ -1910,6 +1910,95 @@ const SIERRA := [
 		rewards = ["decal_halfdome", "paint_halfdome"]},
 ]
 
+## The Romantic Road (Romantische Straße) in southern Germany: from the
+## bishops' palace in Würzburg up the Tauber valley through its vineyards,
+## by the walled towns of Rothenburg, Dinkelsbühl and Nördlingen, down the
+## Wörnitz to the Danube, through Augsburg and along the Lech, and up into
+## the Alps' foothills to King Ludwig's castles above Füssen. Place and road
+## names stay in German.
+const ROMANTIC := [
+	{id = "wurzburg", name = "Würzburg", state = "BY", miles = 0, lat = 49.799, lon = 9.926, major = true,
+		region = "taubertal", sight = "A bishops' palace with the world's biggest ceiling painting, and a fortress over the vineyards on the Main",
+		rewards = []},
+	{id = "tauberbischofsheim", name = "Tauberbischofsheim", state = "BW", miles = 20, lat = 49.62, lon = 9.67,
+		region = "taubertal", sight = "A round watchtower over the old town on the Tauber", via = [[49.785, 9.893], [49.792, 9.865], [49.779, 9.854], [49.765, 9.858], [49.729, 9.831], [49.703, 9.769],
+			[49.66, 9.727], [49.639, 9.723]],
+		roads = [["B 8", 0.09], ["B 27", 0.25], ["St 578", 0.42], ["L 578", 0.75]],
+		rewards = ["paint_silvaner"]},
+	{id = "bad_mergentheim", name = "Bad Mergentheim", state = "BW", miles = 30, lat = 49.492, lon = 9.765,
+		region = "taubertal", sight = "The castle of the Teutonic Knights, and a spa park with healing springs", via = [[49.597, 9.702]],
+		roads = [["B 290", 0.57]],
+		rewards = ["paint_spapark"]},
+	{id = "weikersheim", name = "Weikersheim", state = "BW", miles = 40, lat = 49.484, lon = 9.896,
+		region = "taubertal", sight = "A palace with a baroque garden full of stone dwarfs and an orangery", via = [[49.476, 9.772], [49.496, 9.815], [49.476, 9.844], [49.471, 9.889]],
+		roads = [["B 290", 0.16], ["L 2251", 0.69]],
+		rewards = ["paint_orangery"]},
+	{id = "creglingen", name = "Creglingen", state = "BW", miles = 49, lat = 49.484, lon = 10.02,
+		region = "taubertal", sight = "A little church in the fields with a carved altar by Tilman Riemenschneider", via = [[49.498, 9.905], [49.498, 9.948], [49.522, 9.998], [49.517, 10.009]],
+		roads = [["St 2269", 0.32], ["St 2268", 0.75]],
+		rewards = ["paint_limewood"]},
+	{id = "rothenburg", name = "Rothenburg ob der Tauber", state = "BY", miles = 61, lat = 49.38, lon = 10.179, major = true,
+		region = "franconia", sight = "Walls you can walk all the way round, and the crooked little square of the Plönlein", via = [[49.453, 10.071], [49.441, 10.137]],
+		roads = [["St 2268", 0.65]],
+		rewards = ["decal_pretzel", "paint_rothenburg"]},
+	{id = "schillingsfurst", name = "Schillingsfürst", state = "BY", miles = 73, lat = 49.287, lon = 10.26,
+		region = "franconia", sight = "A hilltop palace where eagles and falcons fly for the crowd", via = [[49.377, 10.19], [49.37, 10.182], [49.362, 10.192], [49.353, 10.175], [49.315, 10.165],
+			[49.306, 10.17], [49.306, 10.208]],
+		roads = [["St 2419", 0.39], ["St 2247", 0.79]],
+		rewards = ["paint_falcon"]},
+	{id = "feuchtwangen", name = "Feuchtwangen", state = "BY", miles = 85, lat = 49.167, lon = 10.326,
+		region = "franconia", sight = "A market square they call Franconia's festival hall, and an old cloister", via = [[49.267, 10.222], [49.25, 10.264], [49.212, 10.307], [49.176, 10.315]],
+		roads = [["St 2419", 0.39], ["B 25", 0.78]],
+		rewards = ["paint_cloister"]},
+	{id = "dinkelsbuhl", name = "Dinkelsbühl", state = "BY", miles = 92, lat = 49.071, lon = 10.324, major = true,
+		region = "franconia", sight = "Painted gabled houses inside walls with sixteen towers, and the night watchman's round", via = [[49.109, 10.306]],
+		roads = [["B 25", 0.45]],
+		rewards = ["paint_gable"]},
+	{id = "nordlingen", name = "Nördlingen", state = "BY", miles = 109, lat = 48.869, lon = 10.474, major = true,
+		region = "ries", sight = "A round walled town in a crater left by a meteorite, under the tower they call Daniel", via = [[48.976, 10.447], [48.901, 10.468], [48.876, 10.453]],
+		roads = [["B 25", 0.5]],
+		rewards = ["paint_suevite"]},
+	{id = "harburg", name = "Harburg", state = "BY", miles = 122, lat = 48.782, lon = 10.694,
+		region = "ries", sight = "A castle on the cliff over the Wörnitz that has never been taken", via = [[48.868, 10.513], [48.838, 10.52], [48.803, 10.604], [48.798, 10.657]],
+		roads = [["B 25", 0.5]],
+		rewards = ["paint_harburg"]},
+	{id = "donauworth", name = "Donauwörth", state = "BY", miles = 129, lat = 48.722, lon = 10.785,
+		region = "ries", sight = "Where the Wörnitz runs into the Danube, under a street of painted houses", via = [[48.744, 10.735], [48.737, 10.78]],
+		roads = [["B 25", 0.41]],
+		rewards = ["paint_danube"]},
+	{id = "augsburg", name = "Augsburg", state = "BY", miles = 158, lat = 48.377, lon = 10.91, major = true,
+		region = "lechfeld", sight = "A Renaissance town hall with a Golden Hall, and the Fuggerei, the oldest social housing in the world", via = [[48.682, 10.823], [48.649, 10.834], [48.558, 10.849], [48.529, 10.831], [48.471, 10.878],
+			[48.424, 10.867], [48.412, 10.873], [48.408, 10.92], [48.397, 10.92], [48.382, 10.903]],
+		roads = [["B 2", 0.4]],
+		rewards = ["extra_lebkuchen", "paint_fugger"]},
+	{id = "friedberg", name = "Friedberg", state = "BY", miles = 162, lat = 48.357, lon = 10.984,
+		region = "lechfeld", sight = "A clockmakers' town on the hill across the Lech", via = [[48.355, 10.935]],
+		roads = [["B 2", 0.3]],
+		rewards = ["paint_friedberg"]},
+	{id = "landsberg", name = "Landsberg am Lech", state = "BY", miles = 191, lat = 48.043, lon = 10.863,
+		region = "lechfeld", sight = "The Lech tumbling over a wide weir under the old town gate", via = [[48.357, 10.911], [48.351, 10.903], [48.338, 10.907], [48.339, 10.89], [48.267, 10.867],
+			[48.226, 10.867], [48.143, 10.831], [48.091, 10.838], [48.063, 10.829], [48.047, 10.84]],
+		roads = [["B 17", 0.57]],
+		rewards = ["paint_lech"]},
+	{id = "schongau", name = "Schongau", state = "BY", miles = 208, lat = 47.827, lon = 10.885,
+		region = "pfaffenwinkel", sight = "Walls and a ducal palace on a hill in a bend of the Lech", via = [[47.978, 10.853], [47.84, 10.902]],
+		roads = [["B 17", 0.56]],
+		rewards = ["paint_pfaffenwinkel"]},
+	{id = "wieskirche", name = "Wieskirche", state = "BY", miles = 222, lat = 47.681, lon = 10.899, major = true,
+		region = "pfaffenwinkel", sight = "A plain white church in a meadow, and inside, a riot of gold and pastel rococo", via = [[47.798, 10.866], [47.781, 10.91], [47.74, 10.884], [47.718, 10.888], [47.705, 10.865],
+			[47.703, 10.896]],
+		roads = [["B 17", 0.39]],
+		rewards = ["paint_rococo"]},
+	{id = "schwangau", name = "Schwangau", state = "BY", miles = 236, lat = 47.577, lon = 10.738, major = true,
+		region = "allgau", sight = "King Ludwig's Neuschwanstein, the fairy-tale castle, on a crag over the gorge", via = [[47.703, 10.896], [47.704, 10.862], [47.669, 10.852], [47.627, 10.82], [47.594, 10.782]],
+		roads = [["B 17", 0.61]],
+		rewards = ["decal_castle", "paint_ludwig"]},
+	{id = "fussen", name = "Füssen", state = "BY", miles = 238, lat = 47.565, lon = 10.702, major = true,
+		region = "allgau", sight = "The end of the Romantic Road: a high castle over the Lech, and the Alps all round",
+		roads = [["B 17", 0.5]],
+		rewards = ["hat_alpine", "decal_edelweiss", "paint_lute"]},
+]
+
 const TRIPS := [
 	{id = "route66", name = "Route 66", from = "Chicago", to = "Santa Monica", shield = "66", sign = "sign66",
 		bounds = [-119.6, -86.8, 42.4, 33.4], lon_scale = 0.8, seas = [["PACIFIC\nOCEAN", [33.55, -119.45]]], stops = ROUTE_66},
@@ -1960,6 +2049,8 @@ const TRIPS := [
 		sign = "sign_ab93", bounds = [-118.45, -115.3, 53.05, 51.0], lon_scale = 0.62, seas = [], stops = ICEFIELDS},
 	{id = "sierra", name = "Death Valley to Yosemite", from = "Badwater", to = "Yosemite Valley", shield = "395",
 		sign = "sign_us395", bounds = [-120.0, -116.3, 38.35, 35.95], lon_scale = 0.8, seas = [], stops = SIERRA},
+	{id = "romantic", name = "Romantic Road", from = "Würzburg", to = "Füssen", shield = "RS",
+		sign = "sign_romantic", bounds = [9.35, 11.35, 49.95, 47.35], lon_scale = 0.66, seas = [], stops = ROMANTIC},
 ]
 
 ## State names as the map has them, for each stop's state.
@@ -1976,6 +2067,8 @@ const STATE_NAMES := {
 	SC = "SOUTH CAROLINA", VT = "VERMONT", WV = "WEST VIRGINIA", DC = "DISTRICT OF COLUMBIA",
 	# Canada, for the Alaska Highway.
 	BC = "British Columbia", YT = "Yukon", AB = "Alberta",
+	# Germany, for the Romantic Road.
+	BY = "Bavaria", BW = "Baden-Württemberg",
 }
 
 
@@ -2036,16 +2129,20 @@ static func all_states() -> Array:
 
 
 ## The passport's stamps (see Passport): the states A to Z by name, then
-## Canada's provinces and territories, PASSPORT_PAGE to a page.
+## Canada's provinces and territories, then Germany's states, PASSPORT_PAGE
+## to a page.
 const PASSPORT_CANADA := ["AB", "BC", "YT"]
+const PASSPORT_GERMANY := ["BW", "BY"]
 const PASSPORT_PAGE := 24
 
 
 static func passport_order() -> Array:
 	var states := all_states()
+	var country := func(code: String) -> int:
+		return 2 if code in PASSPORT_GERMANY else (1 if code in PASSPORT_CANADA else 0)
 	states.sort_custom(func(a, b):
-		if (a in PASSPORT_CANADA) != (b in PASSPORT_CANADA):
-			return b in PASSPORT_CANADA
+		if country.call(a) != country.call(b):
+			return country.call(a) < country.call(b)
 		return str(STATE_NAMES.get(a, a)) < str(STATE_NAMES.get(b, b)))
 	return states
 

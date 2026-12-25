@@ -385,3 +385,119 @@ class StreamWindowOnARealWindow(LedgesOnARealWindow):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class HideShortcut(unittest.TestCase):
+    def setUp(self):
+        self.asked = []
+        patch = mock.patch.object(key_counter, "listen_for_shortcut", self.asked.append)
+        patch.start()
+        self.addCleanup(patch.stop)
+        key_counter._take_shortcut_news()
+
+    def test_listens_only_when_asked(self):
+        session = key_counter.Session()
+        self.assertEqual(self.asked, [])
+        session.command("hide_shortcut 1")
+        self.assertEqual(self.asked, [True])
+        session.command("hide_shortcut 0")
+        self.assertEqual(self.asked, [True, False])
+        session.end()
+        self.assertEqual(self.asked, [True, False], "nothing to let go of")
+
+    def test_let_go_when_the_game_goes(self):
+        session = key_counter.Session()
+        session.command("hide_shortcut 1")
+        session.end()
+        self.assertEqual(self.asked, [True, False])
+
+    def test_news(self):
+        key_counter._shortcut_pressed()
+        key_counter._set_shortcut_news(b"hide_shortcut taken\n")
+        key_counter._shortcut_pressed()
+        news = key_counter._take_shortcut_news()
+        self.assertEqual(news, b"hide_shortcut taken\nhide_shortcut\nhide_shortcut\n")
+        self.assertEqual(key_counter._take_shortcut_news(), b"", "said once")
+
+
+@unittest.skipUnless(key_counter.sys.platform == "win32", "needs a Windows desktop")
+class HideShortcutOnWindows(unittest.TestCase):
+    """Registers Ctrl+Alt+B with Windows, presses it (as a program can), and
+    checks Windows told us, without our ever seeing which keys (CI runner)."""
+
+    def _press(self):
+        import ctypes
+        user32 = ctypes.windll.user32
+        KEYUP, CTRL, ALT = 0x0002, 0x11, 0x12
+        for vk in (CTRL, ALT, key_counter.SHORTCUT_VK):
+            user32.keybd_event(vk, 0, 0, 0)
+        for vk in (key_counter.SHORTCUT_VK, ALT, CTRL):
+            user32.keybd_event(vk, 0, KEYUP, 0)
+
+    def _wait_for(self, want):
+        news = b""
+        for _ in range(30):
+            news += key_counter._take_shortcut_news()
+            if want(news):
+                break
+            time.sleep(0.1)
+        return news
+
+    def test_pressed(self):
+        key_counter.start_listening()
+        key_counter._take_shortcut_news()
+        key_counter.listen_for_shortcut(True)
+        self.addCleanup(key_counter.listen_for_shortcut, False)
+        news = self._wait_for(lambda n: b"hide_shortcut " in n)
+        if b"hide_shortcut taken" in news:
+            self.skipTest("another program has Ctrl+Alt+B on this machine")
+        self.assertIn(b"hide_shortcut ok", news)
+        self._press()
+        news = self._wait_for(lambda n: n.count(b"hide_shortcut\n") >= 1)
+        self.assertEqual(news.count(b"hide_shortcut\n"), 1, "told once: %r" % news)
+        key_counter.listen_for_shortcut(False)
+        time.sleep(0.3)
+        self._press()
+        time.sleep(0.5)
+        self.assertEqual(key_counter._take_shortcut_news(), b"", "not after letting go")
+
+
+class HideShortcutWithPynput(unittest.TestCase):
+    """Elsewhere pynput's HotKey picks out the shortcut, in the script."""
+
+    def setUp(self):
+        if key_counter.sys.platform == "win32":
+            self.skipTest("Windows uses RegisterHotKey")
+        try:
+            from pynput import keyboard
+        except Exception:  # not installed, or no display to talk to
+            self.skipTest("needs pynput")
+        self.keyboard = keyboard
+        listener = mock.Mock()
+        listener.canonical = lambda key: key
+        patch = mock.patch.object(key_counter, "_listener", listener)
+        patch.start()
+        self.addCleanup(patch.stop)
+        self.addCleanup(key_counter.listen_for_shortcut, False)
+        key_counter._take_shortcut_news()
+
+    def _type(self, *keys):
+        for key in keys:
+            key_counter._on_press(key)
+        for key in reversed(keys):
+            key_counter._on_release(key)
+
+    def test_pressed(self):
+        k = self.keyboard
+        b = k.KeyCode.from_char("b")
+        self._type(k.Key.ctrl, k.Key.alt, b)
+        self.assertEqual(key_counter._take_shortcut_news(), b"", "not until asked")
+        key_counter.listen_for_shortcut(True)
+        self._type(b)
+        self._type(k.Key.ctrl, b)
+        self.assertEqual(key_counter._take_shortcut_news(), b"", "only all three")
+        self._type(k.Key.ctrl, k.Key.alt, b)
+        self.assertEqual(key_counter._take_shortcut_news(), b"hide_shortcut\n")
+        key_counter.listen_for_shortcut(False)
+        self._type(k.Key.ctrl, k.Key.alt, b)
+        self.assertEqual(key_counter._take_shortcut_news(), b"")

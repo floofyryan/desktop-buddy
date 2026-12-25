@@ -14,6 +14,13 @@ Asked to ("watch_windows"), it also says where the top edges of other
 windows can be seen, for the buddy to land and sit on ("ledges", positions
 only: never a window's title or which program it is).
 
+Asked to ("hide_shortcut 1"), it also listens for the shortcut that hides the
+buddy for a while (Ctrl+Alt+B) and says "hide_shortcut" when it's pressed.
+On Windows, Windows itself says when (RegisterHotKey), so the shortcut is
+never picked out of your typing; it says "hide_shortcut taken" if another
+program has it already. Elsewhere pynput's HotKey watches for it, here in
+this script; either way only "it was pressed" is sent.
+
 Asked to ("watch_mouse 1"), it also says how much the mouse was used, for
 drawing and gaming days to move the buddy along a little too: "mouse
 <seconds> <clicks>", how many seconds the mouse moved, scrolled or clicked in,
@@ -52,6 +59,22 @@ _mouse_last_second = None
 _listening = threading.Event()
 _listen_error = None
 
+# The hide shortcut: how many times it was pressed since we last said, and
+# news about it for the game (b"hide_shortcut taken\n" or b"hide_shortcut ok\n").
+_shortcut_presses = 0
+_shortcut_news = b""
+# Windows: the listening thread, which registers the shortcut (a hot key
+# belongs to the thread that registers it).
+_listen_thread_id = None
+WM_APP_HIDE_SHORTCUT = 0x8000 + 1  # WM_APP + 1: wparam 1 registers, 0 unregisters
+HOTKEY_ID = 1
+MOD_ALT, MOD_CONTROL, MOD_NOREPEAT = 0x0001, 0x0002, 0x4000
+SHORTCUT_VK = 0x42  # B
+# Elsewhere: pynput's HotKey while the game wants the shortcut, and the
+# listener (for its canonical()).
+_hotkey = None
+_listener = None
+
 
 def _on_press(key):
     global _count
@@ -60,11 +83,56 @@ def _on_press(key):
             return  # auto-repeat
         _held.add(key)
         _count += 1
+        hotkey = _hotkey
+    if hotkey is not None and _listener is not None:
+        hotkey.press(_listener.canonical(key))
 
 
 def _on_release(key):
     with _lock:
         _held.discard(key)
+        hotkey = _hotkey
+    if hotkey is not None and _listener is not None:
+        hotkey.release(_listener.canonical(key))
+
+
+def _shortcut_pressed():
+    global _shortcut_presses
+    with _lock:
+        _shortcut_presses += 1
+
+
+def _take_shortcut_news():
+    """What to tell the game about the shortcut since we last said (bytes)."""
+    global _shortcut_presses, _shortcut_news
+    with _lock:
+        news = _shortcut_news + b"hide_shortcut\n" * _shortcut_presses
+        _shortcut_presses, _shortcut_news = 0, b""
+    return news
+
+
+def _set_shortcut_news(news):
+    global _shortcut_news
+    with _lock:
+        _shortcut_news = news
+
+
+def listen_for_shortcut(on):
+    """Starts or stops listening for the hide shortcut (Ctrl+Alt+B)."""
+    global _hotkey
+    if sys.platform == "win32":
+        if _listen_thread_id is not None:
+            import ctypes
+            ctypes.windll.user32.PostThreadMessageW(_listen_thread_id, WM_APP_HIDE_SHORTCUT, int(bool(on)), 0)
+        return
+    if not on:
+        _hotkey = None
+        return
+    try:
+        from pynput import keyboard
+    except ImportError:
+        return
+    _hotkey = keyboard.HotKey(keyboard.HotKey.parse("<ctrl>+<alt>+b"), _shortcut_pressed)
 
 
 def _take():
@@ -131,7 +199,7 @@ def _listen_windows():
     typing in, so (unlike a low-level keyboard hook) it can't slow typing down,
     however busy this script is. Runs a message loop, so call it in a thread.
     """
-    global _listen_error
+    global _listen_error, _listen_thread_id
     import ctypes
     from ctypes import wintypes
 
@@ -237,9 +305,28 @@ def _listen_windows():
     mouse_device = RAWINPUTDEVICE(0x01, 0x02, RIDEV_INPUTSINK, hwnd)  # generic desktop: mouse
     if not user32.RegisterRawInputDevices(ctypes.byref(mouse_device), 1, ctypes.sizeof(RAWINPUTDEVICE)):
         print("Not counting mouse use (%d)." % ctypes.get_last_error(), flush=True)
+    _listen_thread_id = kernel32.GetCurrentThreadId()
     _listening.set()
+    WM_HOTKEY = 0x0312
+    user32.RegisterHotKey.argtypes = [wintypes.HWND, ctypes.c_int, wintypes.UINT, wintypes.UINT]
+    user32.UnregisterHotKey.argtypes = [wintypes.HWND, ctypes.c_int]
+    registered = False
     msg = wintypes.MSG()
     while user32.GetMessageW(ctypes.byref(msg), None, 0, 0) > 0:
+        if msg.message == WM_APP_HIDE_SHORTCUT:
+            if msg.wParam and not registered:
+                # Windows tells us when these keys are pressed together (and
+                # keeps them from other programs): we never see which keys.
+                registered = bool(user32.RegisterHotKey(hwnd, HOTKEY_ID, MOD_CONTROL | MOD_ALT | MOD_NOREPEAT,
+                                                        SHORTCUT_VK))
+                _set_shortcut_news(b"hide_shortcut ok\n" if registered else b"hide_shortcut taken\n")
+            elif not msg.wParam and registered:
+                user32.UnregisterHotKey(hwnd, HOTKEY_ID)
+                registered = False
+            continue
+        if msg.message == WM_HOTKEY and msg.wParam == HOTKEY_ID:
+            _shortcut_pressed()
+            continue
         user32.DispatchMessageW(ctypes.byref(msg))
 
 
@@ -257,8 +344,10 @@ def start_listening():
     except ImportError as e:
         # Also raised when pynput is installed but can't reach the display/keyboard.
         sys.exit("Could not load pynput: %s\nIf it isn't installed, run: pip install pynput" % e)
+    global _listener
     listener = keyboard.Listener(on_press=_on_press, on_release=_on_release)
     listener.daemon = True
+    _listener = listener
     listener.start()
     try:
         from pynput import mouse
@@ -583,6 +672,7 @@ class Session:
         self.watch = FullscreenWatch()
         self.windows_hwnd = None  # set by "watch_windows": tell the game where other windows' top edges are
         self._ledges_sent = None
+        self.hide_shortcut = False  # set by "hide_shortcut 1": listen for the hide shortcut
         self.watch_mouse = False  # set by "watch_mouse 1": tell the game how much the mouse was used
 
     def command(self, line):
@@ -602,6 +692,9 @@ class Session:
                 # 0 stops (the setting was turned off).
                 self.windows_hwnd = int(parts[1]) or None
                 self._ledges_sent = None
+            elif parts[0] == "hide_shortcut":
+                self.hide_shortcut = parts[1] == "1"
+                listen_for_shortcut(self.hide_shortcut)
             elif parts[0] == "watch_mouse":
                 self.watch_mouse = parts[1] == "1"
                 if not self.watch_mouse:
@@ -630,7 +723,11 @@ class Session:
         return ledges_line(ledges)
 
     def end(self):
-        """The game went away: never leave its window hidden."""
+        """The game went away: never leave its window hidden, and let go of the shortcut."""
+        if self.hide_shortcut:
+            listen_for_shortcut(False)
+            self.hide_shortcut = False
+            _take_shortcut_news()
         if self.hidden_hwnd is not None:
             try:
                 show_window(self.hidden_hwnd, True)
@@ -697,6 +794,7 @@ def main():
                             except OSError:
                                 ledges = []
                             news += session.windows_news(ledges)
+                        news += _take_shortcut_news()
                         used = (0, 0)
                         if session.watch_mouse:
                             if pointer.moved(cursor_position()):

@@ -11947,6 +11947,174 @@ msgstr "¡%s te pita para saludar!"
 msgid "%s gives you a big thumbs up!"
 msgstr "¡%s te levanta el pulgar!"
 
+#: scripts/route.gd:1970
+msgid "A Renaissance town hall with a Golden Hall, and the Fuggerei, the oldest social housing in the world"
+msgstr "Un ayuntamiento renacentista con su Salón Dorado, y la Fuggerei, las viviendas sociales más antiguas del mundo"
+
+#: scripts/route.gd:1921
+msgid "A bishops' palace with the world's biggest ceiling painting, and a fortress over the vineyards on the Main"
+msgstr "Un palacio de obispos con la pintura de techo más grande del mundo, y una fortaleza sobre los viñedos del Main"
+
+#: scripts/route.gd:1962
+msgid "A castle on the cliff over the Wörnitz that has never been taken"
+msgstr "Un castillo en el risco sobre el Wörnitz que nunca ha sido tomado"
+
+#: scripts/route.gd:1975
+msgid "A clockmakers' town on the hill across the Lech"
+msgstr "Un pueblo de relojeros en la colina al otro lado del Lech"
+
+#: scripts/route.gd:1945
+msgid "A hilltop palace where eagles and falcons fly for the crowd"
+msgstr "Un palacio en lo alto de una colina donde águilas y halcones vuelan para el público"
+
+#: scripts/route.gd:1937
+msgid "A little church in the fields with a carved altar by Tilman Riemenschneider"
+msgstr "Una pequeña iglesia en el campo con un altar tallado por Tilman Riemenschneider"
+
+#: scripts/route.gd:1950
+msgid "A market square they call Franconia's festival hall, and an old cloister"
+msgstr "Una plaza del mercado que llaman el salón de fiestas de Franconia, y un antiguo claustro"
+
+#: scripts/route.gd:1933
+msgid "A palace with a baroque garden full of stone dwarfs and an orangery"
+msgstr "Un palacio con un jardín barroco lleno de enanos de piedra y un invernadero de naranjos"
+
+#: scripts/route.gd:1988
+msgid "A plain white church in a meadow, and inside, a riot of gold and pastel rococo"
+msgstr "Una sencilla iglesia blanca en un prado, y dentro, un derroche de oro y rococó pastel"
+
+#: scripts/route.gd:1958
+msgid "A round walled town in a crater left by a meteorite, under the tower they call Daniel"
+msgstr "Un pueblo amurallado y redondo en un cráter que dejó un meteorito, bajo la torre que llaman Daniel"
+
+#: scripts/route.gd:1924
+msgid "A round watchtower over the old town on the Tauber"
+msgstr "Una torre de vigía redonda sobre el casco antiguo junto al Tauber"
+
+#: scripts/route.gd:1993
+msgid "King Ludwig's Neuschwanstein, the fairy-tale castle, on a crag over the gorge"
+msgstr "El Neuschwanstein del rey Luis, el castillo de cuento, sobre un peñasco encima del desfiladero"
+
+#: scripts/route.gd:1954
+msgid "Painted gabled houses inside walls with sixteen towers, and the night watchman's round"
+msgstr "Casas pintadas con frontones dentro de murallas con dieciséis torres, y la ronda del sereno"
+
+#: scripts/route.gd:1979
+msgid "The Lech tumbling over a wide weir under the old town gate"
+msgstr "El Lech cayendo por una ancha presa bajo la vieja puerta de la ciudad"
+
+#: scripts/route.gd:1929
+msgid "The castle of the Teutonic Knights, and a spa park with healing springs"
+msgstr "El castillo de los Caballeros Teutónicos, y un parque termal con fuentes curativas"
+
+#: scripts/route.gd:1997
+msgid "The end of the Romantic Road: a high castle over the Lech, and the Alps all round"
+msgstr "El final de la Romantic Road: un castillo alto sobre el Lech, y los Alpes alrededor"
+
+#: scripts/route.gd:1984
+msgid "Walls and a ducal palace on a hill in a bend of the Lech"
+msgstr "Murallas y un palacio ducal en una colina en un recodo del Lech"
+
+#: scripts/route.gd:1941
+msgid "Walls you can walk all the way round, and the crooked little square of the Plönlein"
+msgstr "Murallas que puedes recorrer enteras, y la placita torcida del Plönlein"
+
+#: scripts/route.gd:1966
+msgid "Where the Wörnitz runs into the Danube, under a street of painted houses"
+msgstr "Donde el Wörnitz desemboca en el Danubio, bajo una calle de casas pintadas"
+
+#: scripts/souvenirs.gd:238
+msgid "A chip of the stone the meteorite made fifteen million years ago, flecked with glass. The town is built of it."
+msgstr "Un trocito de la piedra que hizo el meteorito hace quince millones de años, salpicada de vidrio. El pueblo está construido con ella."
+
+#: scripts/souvenirs.gd:234
+msgid "A little angel carved in pale limewood, like the ones round Riemenschneider's altar in the chapel in the fields."
+msgstr "Un angelito tallado en tilo claro, como los del altar de Riemenschneider en la capilla del campo."
+
+#: scripts/souvenirs.gd:236
+msgid "A wooden soldier with a fierce moustache, from the shop in Rothenburg where it's Christmas all year round."
+msgstr "Un soldado de madera con un bigote feroz, de la tienda de Rothenburg donde es Navidad todo el año."
+
+#: scripts/souvenirs.gd:240
+msgid "King Ludwig's swan, which is on everything in his castles, from the door handles to the wash basins."
+msgstr "El cisne del rey Luis, que está en todo en sus castillos, de los pomos de las puertas a los lavabos."
+
+#: scripts/wildlife.gd:208
+msgid "A small deer of the woods' edges, out in the fields at dawn. Barks like a dog when it's startled."
+msgstr "Un ciervo pequeño de los lindes del bosque, en los campos al amanecer. Ladra como un perro cuando se asusta."
+
+#: scripts/wildlife.gd:226
+msgid "A wild goat of the Alps with little hooked horns, leaping about the cliffs as if they were stairs."
+msgstr "Una cabra salvaje de los Alpes con cuernecitos curvos, que salta por los riscos como si fueran escaleras."
+
+#: scripts/wildlife.gd:214
+msgid "Back from Africa every spring to the same big nest on the same church roof. Clatters its red bill."
+msgstr "Vuelve de África cada primavera al mismo gran nido en el mismo tejado de iglesia. Castañetea su pico rojo."
+
+#: scripts/wildlife.gd:220
+msgid "Rusty red with tufts on its ears, and hides nuts all autumn that it never finds again."
+msgstr "Rojo óxido con mechones en las orejas, esconde nueces todo el otoño que nunca vuelve a encontrar."
+
+#: scripts/plates.gd:74
+msgid "Free State of Bavaria"
+msgstr "Estado Libre de Baviera"
+
+#: scripts/plates.gd:75
+msgid "We Can Do Anything But High German"
+msgstr "Podemos con todo menos con el alemán estándar"
+
+#: scripts/gift_shop.gd:36
+msgid "Fairy Tale"
+msgstr "Cuento de hadas"
+
+#: scripts/gift_shop.gd:36
+msgid "Rococo pink to castle blue, like the end of a bedtime story."
+msgstr "Del rosa rococó al azul castillo, como el final de un cuento para dormir."
+
+#: scripts/diners.gd:49
+msgid "Soft egg noodles in melted Allgäu mountain cheese, with crispy fried onions on top."
+msgstr "Tiernos fideos de huevo en queso de montaña del Allgäu fundido, con cebolla frita crujiente por encima."
+
+#: scripts/diners.gd:48
+msgid "Strips of pastry balled up, fried and dusted with sugar like a snowball: Rothenburg's own."
+msgstr "Tiras de masa hechas una bola, fritas y espolvoreadas de azúcar como una bola de nieve: la especialidad de Rothenburg."
+
+#: scripts/fishing.gd:32
+msgid "a moor lake"
+msgstr "un lago de turbera"
+
+#: scripts/fishing.gd:31
+msgid "a village pond"
+msgstr "un estanque del pueblo"
+
+#: scripts/fishing.gd:32
+msgid "the Forggensee"
+msgstr "el Forggensee"
+
+#: scripts/fishing.gd:31
+msgid "the Lech"
+msgstr "el Lech"
+
+#: scripts/fishing.gd:31
+msgid "the Tauber"
+msgstr "el Tauber"
+
+#: scripts/fishing.gd:31
+msgid "the Wörnitz"
+msgstr "el Wörnitz"
+
+#: scripts/i_spy.gd:54
+msgid "half-timbered house"
+msgstr "casa con entramado"
+
+#: scripts/i_spy.gd:54
+msgid "onion dome"
+msgstr "cúpula de bulbo"
+
+#: scripts/i_spy.gd:55
+msgid "town gate"
+msgstr "puerta de la ciudad"
+
 msgid "Your town's weather"
 msgstr "El tiempo en tu ciudad"
 
@@ -12121,3 +12289,38 @@ msgstr "En OBS, añade una Captura de ventana de Desktop Buddy, haz clic derecho
 
 msgid "Your buddy shows in the taskbar while this is on, so OBS can find the window, and goes behind a full-screen game instead of hiding."
 msgstr "Mientras está activado, tu compi aparece en la barra de tareas para que OBS encuentre la ventana, y se pone detrás de un juego a pantalla completa en vez de esconderse."
+
+# Hide for a while
+
+msgid "Until I bring it back"
+msgstr "Hasta que te traiga de vuelta"
+
+msgid "For an hour"
+msgstr "Durante una hora"
+
+msgid "For %d minutes"
+msgstr "Durante %d minutos"
+
+msgid "I'm back!"
+msgstr "¡Ya volví!"
+
+msgid "Hide for a while"
+msgstr "Esconderse un rato"
+
+msgid "Hidden till you bring me back"
+msgstr "Escondido hasta que me traigas de vuelta"
+
+msgid "Hidden: back in %s"
+msgstr "Escondido: vuelvo en %s"
+
+msgid "Come back now"
+msgstr "Volver ahora"
+
+msgid "Shortcut: %s"
+msgstr "Atajo: %s"
+
+msgid "(Another program has that shortcut)"
+msgstr "(Otro programa ya usa ese atajo)"
+
+msgid "Hide or bring back the buddy with %s from any program (only that you pressed it reaches the game)"
+msgstr "Esconder o traer de vuelta al compañero con %s desde cualquier programa (al juego solo le llega que lo pulsaste)"

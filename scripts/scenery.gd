@@ -96,6 +96,15 @@ const PROPS := {
 	"joshua": preload("res://art/scenery/joshua.png"),
 	"tufa": preload("res://art/scenery/tufa.png"),
 	"halfdome": preload("res://art/scenery/halfdome.png"),
+	"sign_romantic": preload("res://art/scenery/sign_romantic.png"),
+	"halftimber": preload("res://art/scenery/halftimber.png"),
+	"vineyard": preload("res://art/scenery/vineyard.png"),
+	"onion": preload("res://art/scenery/onion.png"),
+	"maypole": preload("res://art/scenery/maypole.png"),
+	"castle": preload("res://art/scenery/castle.png"),
+	"cow": preload("res://art/scenery/cow.png"),
+	"towerwall": preload("res://art/scenery/towerwall.png"),
+	"alps": preload("res://art/scenery/alps.png"),
 }
 
 ## The numbers on the road signs, written on in the game's font so they're
@@ -119,6 +128,7 @@ const SIGN_NUMBERS := {
 	"sign_hi360": ["360", Vector2(9, 7.6), 11, Color("1a1228")],
 	"sign_ab93": ["93", Vector2(9, 7.6), 11, Color("1a1228")],
 	"sign_us395": ["395", Vector2(9, 6.6), 10, Color("1a1228")],
+	"sign_romantic": ["RS", Vector2(11, 7.3), 10, Color("fff8e8")],
 }
 
 ## Which props grow where, with how often each turns up. "sign" is the road
@@ -241,6 +251,17 @@ const REGIONS := {
 	"deathvalley": {rock = 4, dune = 2, sage = 2, mesa = 1, tumbleweed = 1, pole = 1, sign = 1},
 	"eastsierra": {sage = 4, joshua = 2, rabbitbrush = 2, rock = 2, teton = 1, tufa = 1, fence = 1, pole = 1, sign = 1},
 	"highsierra": {fir = 4, ponderosa = 3, rock = 3, wildflowers = 1, halfdome = 1, waterfall = 1, sign = 1},
+	# The Romantic Road: vineyards and half-timbered villages up the Tauber
+	# valley; walled towns, woods and hayfields in Franconia; wheat and castles
+	# round the Ries crater; onion-domed churches and maypoles down the Lech;
+	# then cows in the meadows of the Pfaffenwinkel and the Allgäu, the Alps
+	# rising behind, and King Ludwig's castles.
+	"taubertal": {vineyard = 3, halftimber = 2, tree = 2, cherry_tree = 1, wildflowers = 1, pole = 1, sign = 1},
+	"franconia": {halftimber = 3, tree = 3, hay = 2, fir = 2, towerwall = 1, maypole = 1, fence = 1, sign = 1},
+	"ries": {corn = 3, hay = 2, tree = 2, castle = 1, onion = 1, halftimber = 1, pole = 1, sign = 1},
+	"lechfeld": {corn = 2, hay = 2, tree = 3, onion = 2, maypole = 1, spruce = 1, sign = 1},
+	"pfaffenwinkel": {spruce = 3, cow = 2, grass = 2, onion = 2, maypole = 1, wildflowers = 1, fence = 1, sign = 1},
+	"allgau": {spruce = 3, cow = 3, alps = 2, castle = 1, onion = 1, wildflowers = 1, fence = 1, sign = 1},
 }
 ## On the Keys the road mostly runs on low bridges between the islands, with
 ## the sea on both sides: these stand in the water instead.
@@ -287,7 +308,8 @@ const FOG := Color(0.9, 0.93, 0.97)
 ## Where props light up at night, in their art pixels.
 const WINDOWS := {barn = Rect2(8.75, 5.25, 2.5, 2.25), church = Rect2(3.0, 17.0, 1.5, 3.0),
 		cabin = Rect2(3.5, 7.0, 2.0, 2.0), shack = Rect2(3.0, 7.0, 2.0, 2.0),
-		pasty_shack = Rect2(8.5, 7.5, 3.0, 2.5)}
+		pasty_shack = Rect2(8.5, 7.5, 3.0, 2.5), halftimber = Rect2(3.0, 10.5, 2.0, 2.25),
+		onion = Rect2(2.5, 17.0, 1.25, 3.0)}
 const LAMPS := {lighthouse = Vector2(4.0, 4.5)}
 ## Where a pair of coyote eyes may glint out of the brush after dark.
 const COYOTE_COUNTRY := ["desert", "badlands", "redrock", "sanddunes", "highdesert", "transpecos", "chihuahuan",
@@ -305,7 +327,8 @@ const FOGGY := {delta = [[0.0, 0.0], [4.0, 0.0], [6.5, 0.8], [9.0, 0.3], [10.5, 
 		seacoast = [[0.0, 0.3], [4.0, 0.5], [6.5, 1.0], [9.0, 0.6], [11.0, 0.0], [18.0, 0.0], [21.0, 0.2], [24.0, 0.3]],
 		blueridge = [[0.0, 0.2], [5.0, 0.4], [7.0, 0.9], [9.5, 0.5], [11.5, 0.0], [18.0, 0.0], [21.0, 0.3], [24.0, 0.2]],
 		geysers = [[0.0, 0.3], [5.0, 0.5], [7.0, 0.9], [9.5, 0.5], [11.5, 0.15], [24.0, 0.3]],
-		lowcountry = [[0.0, 0.1], [5.0, 0.3], [7.0, 0.6], [9.0, 0.2], [10.5, 0.0], [24.0, 0.05]]}
+		lowcountry = [[0.0, 0.1], [5.0, 0.3], [7.0, 0.6], [9.0, 0.2], [10.5, 0.0], [24.0, 0.05]],
+		taubertal = [[0.0, 0.1], [5.0, 0.3], [7.0, 0.7], [9.5, 0.3], [11.0, 0.0], [24.0, 0.05]]}
 
 ## Weather, picked afresh every few hours from the region, the month and the
 ## time: how likely rain is in each region, how likely snow is there in the
@@ -321,6 +344,7 @@ const RAINY := {forest = 0.45, pacific = 0.25, newengland = 0.25, delta = 0.25, 
 		peace = 0.12, boreal = 0.15, northrockies = 0.2, yukon = 0.12, kluane = 0.15, interior = 0.1,
 		bowvalley = 0.15, icefields = 0.2, athabasca = 0.15,
 		deathvalley = 0.01, eastsierra = 0.05, highsierra = 0.15,
+		taubertal = 0.2, franconia = 0.2, ries = 0.18, lechfeld = 0.2, pfaffenwinkel = 0.28, allgau = 0.3,
 		northshore = 0.2, rainforest = 0.55, hanacoast = 0.35}
 const SNOWY := {northwoods = 0.7, newengland = 0.55, rockies = 0.7, badlands = 0.4, plains = 0.35, prairie = 0.3,
 		forest = 0.15, blueridge = 0.35, trace = 0.08, redrock = 0.2, canyon = 0.45, seacoast = 0.5,
@@ -331,7 +355,8 @@ const SNOWY := {northwoods = 0.7, newengland = 0.55, rockies = 0.7, badlands = 0
 		outerbanks = 0.03, lowcountry = 0.01, keystone = 0.45,
 		peace = 0.8, boreal = 0.9, northrockies = 0.95, yukon = 0.9, kluane = 0.95, interior = 0.9,
 		bowvalley = 0.85, icefields = 0.95, athabasca = 0.9,
-		deathvalley = 0.0, eastsierra = 0.35, highsierra = 0.9}
+		deathvalley = 0.0, eastsierra = 0.35, highsierra = 0.9,
+		taubertal = 0.35, franconia = 0.45, ries = 0.4, lechfeld = 0.45, pfaffenwinkel = 0.7, allgau = 0.8}
 const WINTER := {12: 1.0, 1: 1.0, 2: 0.9, 11: 0.4, 3: 0.5}
 ## Up the Alaska Highway, where winter comes early and stays late, and the
 ## northern lights dance on clear nights from August to April.

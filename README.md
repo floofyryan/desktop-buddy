@@ -1,6 +1,6 @@
 # Desktop Buddy
 
-A little pixel-art pilot built with [Godot 4](https://godotengine.org) (4.4+) that lives on top of your other windows and is on a **road trip down Route 66**, from Chicago to the Santa Monica Pier. **Every key you type moves you along the road**: on foot, a key is one real step of about 2.5 feet. Reaching a town on the way unlocks vehicles, outfits, paint jobs and engine upgrades, and every new vehicle makes each key go farther: 4 ft on a skateboard, 6 ft on a bike, 10 ft in the car, all the way up to 50 ft on a dragon. Engine upgrades multiply that again.
+A little pixel-art pilot built with [Godot 4](https://godotengine.org) (4.4+) that lives on top of your other windows and is on a **road trip down Route 66**, from Chicago to the Santa Monica Pier. **Every key you type moves you along the road**: on foot, a key is one real step of about 2.5 feet. Reaching a town on the way unlocks vehicles, outfits, paint jobs and engine upgrades, and every new vehicle makes each key go farther: 4 ft on a skateboard, 6 ft on a bike, 10 ft in the car, all the way up to 50 ft on a dragon. Engine upgrades multiply that again. Using the mouse counts a little too, so days of drawing or gaming still move you along (see below).
 
 ## Quick start (Windows, no installs)
 
@@ -671,6 +671,8 @@ Saves from before the road trip start you as far along the road as you've typed 
 ## How typing is counted
 
 Godot only sees keys typed while its own window is focused, so `tools/key_counter.py` listens system-wide and sends the game **only the number** of key presses, over a localhost-only connection. Which keys you pressed is never recorded. (On Windows the only other thing it sends is a yes or no on whether a full-screen program is in front: see below.) On Windows it uses Raw Input, which hands it a copy of each key press after the key has reached the program you're typing in, so it can't slow your typing down (a keyboard hook would make every key wait for it). On macOS and Linux it uses [pynput](https://pypi.org/project/pynput/).
+
+**Mouse use counts a little too**, for days spent drawing or gaming: the counter tells the game only **how many seconds** the mouse moved, scrolled or clicked in, and **how many clicks** (never where the pointer was, what you clicked, or in which program). The game gives a step for every 4 seconds of mouse use and every 4 clicks, up to 2,000 steps a day (less than the starting daily goal, so typing stays the main way to travel). Those steps count like keys. The Garage's Settings (under The trip) shows how many the mouse has added today, and turning it off there makes the counter throw away what it counted. On Windows it hears the mouse through Raw Input, like the keyboard, after the fact (and also notices the pointer moving, for pens and touch screens); elsewhere through pynput.
 
 You can also run the counter yourself (`python tools\key_counter.py`). It keeps counting while the game is closed and hands the total over the next time the game starts.
 

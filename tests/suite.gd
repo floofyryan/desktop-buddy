@@ -22,7 +22,7 @@ func run() -> int:
 		"test_choose_next_trip", "test_long_jump_over_trips", "test_migrate_old_save", "test_remap_after_miles_change", "test_save_round_trip",
 		"test_backup_recovery", "test_rewards_from_earlier_stops", "test_daily_goal_once_a_day",
 		"test_roadside_event", "test_every_trip_is_sound", "test_weather", "test_holidays", "test_year_review",
-		"test_see_the_usa_needs_every_trip", "test_garage_filter", "test_travel_map", "test_states", "test_passport", "test_camp", "test_road_signs", "test_stop_card", "test_change_trip", "test_journal", "test_key_calendar", "test_roads_and_towns", "test_town_signs", "test_award_order", "test_souvenirs", "test_terrain", "test_catalog_unique", "test_held_extras", "test_trip_runs", "test_export_import", "test_export_import_photos", "test_versions", "test_typing_speed", "test_palette", "test_own_trip", "test_backwards", "test_award_badges", "test_card_maps", "test_garage_room", "test_saved_postcard", "test_trip_page", "test_settings_checkup", "test_autostart_files", "test_volume_setting", "test_buddy_size", "test_photos", "test_scrapbook", "test_weekly", "test_decor", "test_odometer", "test_companions", "test_radio", "test_fishing", "test_night_sky", "test_names", "test_gift_shop", "test_plates", "test_mishaps", "test_birthday", "test_letters", "test_wildlife", "test_bingo", "test_hitchhikers", "test_banner_planes", "test_i_spy", "test_state_quiz", "test_yard_sales", "test_car_wash", "test_drive_in", "test_clouds", "test_rainbows", "test_marshmallows", "test_firefly_jar", "test_kites", "test_seashells", "test_collection_sections", "test_little_things_settings", "test_every_item_obtainable", "test_buddy_look", "test_pointer_play", "test_breaks", "test_out_of_the_way", "test_window_ledges", "test_languages", "test_faces_forward", "test_ghost_race",
+		"test_see_the_usa_needs_every_trip", "test_garage_filter", "test_travel_map", "test_states", "test_passport", "test_camp", "test_road_signs", "test_stop_card", "test_change_trip", "test_journal", "test_key_calendar", "test_roads_and_towns", "test_town_signs", "test_award_order", "test_souvenirs", "test_terrain", "test_catalog_unique", "test_held_extras", "test_trip_runs", "test_export_import", "test_export_import_photos", "test_versions", "test_typing_speed", "test_palette", "test_own_trip", "test_backwards", "test_award_badges", "test_card_maps", "test_garage_room", "test_saved_postcard", "test_trip_page", "test_settings_checkup", "test_autostart_files", "test_volume_setting", "test_buddy_size", "test_photos", "test_scrapbook", "test_weekly", "test_decor", "test_odometer", "test_companions", "test_radio", "test_fishing", "test_night_sky", "test_names", "test_gift_shop", "test_plates", "test_mishaps", "test_birthday", "test_letters", "test_wildlife", "test_bingo", "test_hitchhikers", "test_banner_planes", "test_i_spy", "test_state_quiz", "test_yard_sales", "test_car_wash", "test_drive_in", "test_clouds", "test_rainbows", "test_marshmallows", "test_firefly_jar", "test_kites", "test_seashells", "test_collection_sections", "test_little_things_settings", "test_every_item_obtainable", "test_buddy_look", "test_pointer_play", "test_mouse_counts", "test_breaks", "test_out_of_the_way", "test_window_ledges", "test_languages", "test_faces_forward", "test_ghost_race",
 	]:
 		_test = test
 		var started := Time.get_ticks_msec()
@@ -2153,6 +2153,47 @@ func test_pointer_play() -> void:
 	check(Companion.shape("pounce", 0.62).nudge > 0.0 and Companion.shape("pounce_back", 0.62).nudge < 0.0, "pounces go the right way")
 	check(Companion.shape("pounce_back", 0.62).scale.x < 0.0, "and turns round to pounce back")
 	check(fresh().settings.pointer_play == true, "pointer play on to start with")
+
+
+func test_mouse_counts() -> void:
+	_cleanup()
+	var state := fresh()
+	check(state.settings.mouse_counts == true, "mouse use counts to start with")
+	var keys_before: int = state.total_keys
+	state.add_mouse(10, 5)  # 2 steps for the seconds, 1 for the clicks, with some left over
+	check(state.total_keys - keys_before == 3, "steps from the mouse: %d" % (state.total_keys - keys_before))
+	check(state.mouse_steps() == 3, "counted for today")
+	state.add_mouse(2, 3)  # the leftovers make up another step of each
+	check(state.mouse_steps() == 5, "leftovers carry over: %d" % state.mouse_steps())
+	state.add_mouse(100000, 0)
+	check(state.mouse_steps() == state.MOUSE_DAY_CAP, "no more than the cap a day")
+	check(state.MOUSE_DAY_CAP < state.settings.daily_goal, "the mouse alone can't meet the daily goal")
+	var capped: int = state.total_keys
+	state.add_mouse(400, 400)
+	check(state.total_keys == capped, "nothing more today")
+	state.mouse_day = "2000-01-01"  # a new day
+	check(state.mouse_steps() == 0, "a new day starts again")
+	state.add_mouse(8, 0)
+	check(state.mouse_steps() == 2, "and counts again")
+	state.save_game()
+	var loaded := fresh()
+	loaded.load_game()
+	check(loaded.mouse_steps() == 2 and loaded.mouse_day == state.today(), "today's mouse steps are saved")
+	var before: int = state.total_keys
+	state.settings.mouse_counts = false
+	state.add_mouse(400, 400)
+	check(state.total_keys == before, "turned off, the mouse doesn't count")
+	state.settings.mouse_counts = true
+	state.settings.paused = true
+	state.add_mouse(400, 400)
+	check(state.total_keys == before, "nor while the trip is paused")
+	# What the key counter says: amounts only.
+	var heard := KeyCounter.read_lines(["mouse 12 3", "5", "mouse 1 0", "mouse x 2", "mouse 1"])
+	check(heard.keys == 5 and heard.mouse_seconds == 13 and heard.mouse_clicks == 3,
+			"mouse lines read: %s" % [heard])
+	check(KeyCounter.read_lines(["7"]).mouse_seconds == 0, "none said, none used")
+	state.free()
+	loaded.free()
 
 
 func test_radio() -> void:

@@ -11846,3 +11846,11 @@ msgstr "%s va %s pies por delante. ¡Sin prisa!"
 
 msgid "%s is %s ft behind us!"
 msgstr "¡%s va %s pies por detrás de nosotros!"
+
+#: scripts/garage.gd
+msgid "Mouse use counts a little too, for days of drawing or gaming (only how much it's used, never where or what you click)"
+msgstr "El uso del ratón también cuenta un poco, para los días de dibujar o jugar (solo cuánto se usa, nunca dónde ni qué pulsas)"
+
+#: scripts/garage.gd
+msgid "A step for every %d seconds of mouse use and every %d clicks, up to %s a day. Today: %s."
+msgstr "Un paso por cada %d segundos de uso del ratón y cada %d clics, hasta %s al día. Hoy: %s."

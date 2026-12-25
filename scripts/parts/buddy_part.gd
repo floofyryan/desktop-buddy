@@ -27,6 +27,11 @@ func draw_sky(_layer: CanvasItem) -> void:
 	pass
 
 
+## On the buddy's canvas behind the ride and companion (window art px).
+func draw_behind(_canvas: CanvasItem) -> void:
+	pass
+
+
 ## On the buddy's canvas just after the ride, under the rider (window art px).
 func draw_ride(_canvas: CanvasItem) -> void:
 	pass

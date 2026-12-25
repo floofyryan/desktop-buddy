@@ -22,7 +22,7 @@ func run() -> int:
 		"test_choose_next_trip", "test_long_jump_over_trips", "test_migrate_old_save", "test_remap_after_miles_change", "test_save_round_trip",
 		"test_backup_recovery", "test_rewards_from_earlier_stops", "test_daily_goal_once_a_day",
 		"test_roadside_event", "test_every_trip_is_sound", "test_weather", "test_holidays", "test_year_review",
-		"test_see_the_usa_needs_every_trip", "test_garage_filter", "test_travel_map", "test_states", "test_passport", "test_camp", "test_road_signs", "test_stop_card", "test_change_trip", "test_journal", "test_key_calendar", "test_roads_and_towns", "test_town_signs", "test_award_order", "test_souvenirs", "test_terrain", "test_catalog_unique", "test_held_extras", "test_trip_runs", "test_export_import", "test_export_import_photos", "test_versions", "test_typing_speed", "test_palette", "test_own_trip", "test_backwards", "test_award_badges", "test_card_maps", "test_garage_room", "test_saved_postcard", "test_trip_page", "test_settings_checkup", "test_autostart_files", "test_volume_setting", "test_buddy_size", "test_photos", "test_scrapbook", "test_weekly", "test_decor", "test_odometer", "test_companions", "test_radio", "test_fishing", "test_night_sky", "test_names", "test_gift_shop", "test_plates", "test_mishaps", "test_birthday", "test_letters", "test_wildlife", "test_bingo", "test_hitchhikers", "test_banner_planes", "test_i_spy", "test_state_quiz", "test_yard_sales", "test_car_wash", "test_drive_in", "test_clouds", "test_rainbows", "test_marshmallows", "test_firefly_jar", "test_kites", "test_seashells", "test_collection_sections", "test_little_things_settings", "test_every_item_obtainable", "test_buddy_look", "test_pointer_play", "test_breaks", "test_out_of_the_way", "test_window_ledges", "test_languages", "test_faces_forward",
+		"test_see_the_usa_needs_every_trip", "test_garage_filter", "test_travel_map", "test_states", "test_passport", "test_camp", "test_road_signs", "test_stop_card", "test_change_trip", "test_journal", "test_key_calendar", "test_roads_and_towns", "test_town_signs", "test_award_order", "test_souvenirs", "test_terrain", "test_catalog_unique", "test_held_extras", "test_trip_runs", "test_export_import", "test_export_import_photos", "test_versions", "test_typing_speed", "test_palette", "test_own_trip", "test_backwards", "test_award_badges", "test_card_maps", "test_garage_room", "test_saved_postcard", "test_trip_page", "test_settings_checkup", "test_autostart_files", "test_volume_setting", "test_buddy_size", "test_photos", "test_scrapbook", "test_weekly", "test_decor", "test_odometer", "test_companions", "test_radio", "test_fishing", "test_night_sky", "test_names", "test_gift_shop", "test_plates", "test_mishaps", "test_birthday", "test_letters", "test_wildlife", "test_bingo", "test_hitchhikers", "test_banner_planes", "test_i_spy", "test_state_quiz", "test_yard_sales", "test_car_wash", "test_drive_in", "test_clouds", "test_rainbows", "test_marshmallows", "test_firefly_jar", "test_kites", "test_seashells", "test_collection_sections", "test_little_things_settings", "test_every_item_obtainable", "test_buddy_look", "test_pointer_play", "test_breaks", "test_out_of_the_way", "test_window_ledges", "test_languages", "test_faces_forward", "test_friend_visits",
 	]:
 		_test = test
 		var started := Time.get_ticks_msec()
@@ -3703,3 +3703,128 @@ func test_languages() -> void:
 	check(TranslationServer.translate("Garage") == "Garage" and Lang.showing() == "en", "back to English")
 	state.free()
 	loaded.free()
+
+
+func test_friend_visits() -> void:
+	_cleanup()
+	var them := fresh()
+	them.buddy_name = "Zoe"
+	them.your_name = "Sam | the \"best\""
+	them.look = Look.cleaned({skin = 5, hair_color = 9, clothes = 3, hair = "afro", eyes = "big", glasses = "shades",
+			blush = false})
+	them.owned["car"] = true
+	them.owned["hat_cowboy"] = true
+	them.loadout.vehicle = "car"
+	them.loadout.hat = "hat_cowboy"
+	them.loadout.pet = "pet_dog"
+	them.pet_names["pet_dog"] = "Biscuit"
+	them.add_feet(120 * MILE)
+	var code: String = them.visit_code()
+	check(code.begins_with(Friends.PREFIX) and code.length() < 400, "a short code: %s" % code)
+	check(Friends.is_id(them.friend_id), "a friend id made for the save")
+	var card := Friends.read(code)
+	check(not card.has("error"), "reads back: %s" % [card])
+	check(card.get("buddy_name") == "Zoe" and card.get("your_name") == "Sam | the \"best\"", "names, | and quotes too")
+	check(card.get("skin") == 5 and card.get("hair") == "afro" and card.get("glasses") == "shades" and card.get("blush") == false,
+			"their look")
+	check(card.get("vehicle") == "car" and card.get("hat") == "hat_cowboy" and card.get("pet") == "pet_dog"
+			and card.get("pet_name") == "Biscuit", "their ride, hat and companion")
+	check(card.get("miles") == 120 and card.get("trip") == them.trip_id and card.get("stop") == them.current_stop().id,
+			"where they are")
+	check(Friends.whereabouts(card).get("place") == Route.label(them.current_stop())
+			and Friends.whereabouts(card).get("trip") == them.trip().name, "says where: %s" % [Friends.whereabouts(card)])
+	# Pasted in a chat message, broken over lines, it still reads.
+	var chopped := "Hey! Here's mine:\n" + code.substr(0, 40) + "\n " + code.substr(40) + "\nsee you on the road"
+	check(Friends.read(chopped).get("id") == card.id, "read from a message")
+	# Damaged codes don't read.
+	var flipped := code.substr(0, 20) + ("A" if code[20] != "A" else "B") + code.substr(21)
+	check(Friends.read(flipped).get("error") == "damaged", "a changed letter")
+	check(Friends.read(code.substr(0, code.length() - 6)).get("error") == "damaged", "cut short")
+	check(Friends.read("hello there").get("error") == "none", "no code")
+	check(Friends.read(null).get("error") == "none", "not text")
+	check(Friends.read("BUDDY-" + "A".repeat(20000)).get("error") == "none", "too long to look at")
+	# A made-up code: unknown things become the defaults, names are tidied,
+	# numbers are kept in range, and nothing's unlocked.
+	var fields := []
+	for field in Friends.FIELDS:
+		fields.append({version = "1", id = "0123456789ab", buddy_name = "Evil\nName\u0001 with a very very long name indeed",
+				skin = "-40", hair_color = "999", clothes = "x", hair = "../../etc", vehicle = "rocket", hat = "res://x",
+				paint = "<b>", pet = "pet_none", pet_name = "Ghost", trip = "nowhere", stop = "santa_monica",
+				miles = "1e99"}.get(field, ""))
+	var body := Marshalls.raw_to_base64("|".join(fields.map(func(f): return str(f).uri_encode())).to_utf8_buffer())
+	body = body.replace("+", "-").replace("/", "_").replace("=", "")
+	var forged := Friends.read(Friends.PREFIX + body + "-" + Friends._check(body))
+	check(not forged.has("error"), "a made-up code reads: %s" % [forged])
+	check(forged.get("buddy_name") == GameState.clean_name("Evil\nName\u0001 with a very very long name indeed")
+			and "\n" not in forged.get("buddy_name", "\n"), "names tidied")
+	check(forged.get("skin") == 0 and forged.get("hair_color") == Look.HAIR_COLORS.size() - 1
+			and forged.get("clothes") == Look.DEFAULT.clothes, "numbers kept in range: %s" % [forged])
+	check(forged.get("hair") == Look.DEFAULT.hair and forged.get("vehicle") == "feet" and forged.get("hat") == "hat_none"
+			and forged.get("paint") == "paint_red", "unknown things are the defaults")
+	check(forged.get("pet_name") == "" and forged.get("trip") == "" and forged.get("miles") == 0, "nothing made up kept")
+	var version2 := []
+	for f in fields:
+		version2.append(f)
+	version2[0] = "2"
+	body = Marshalls.raw_to_base64("|".join(version2).to_utf8_buffer()).replace("+", "-").replace("/", "_").replace("=", "")
+	check(Friends.read(Friends.PREFIX + body + "-" + Friends._check(body)).get("error") == "newer", "from a newer game")
+
+	# Adding friends.
+	var me := fresh()
+	var visits := []
+	me.friend_visiting.connect(func(friend): visits.append(friend.card.id))
+	check(me.add_friend(me.visit_code()).get("error") == "own", "not your own code")
+	var added: Dictionary = me.add_friend(chopped)
+	check(added.has("friend") and not added.updated and me.friends.size() == 1, "added")
+	check(visits == [card.id], "and they come by")
+	check(not me.owns("car") and not me.owns("hat_cowboy") and me.loadout.vehicle == "feet", "nothing of theirs is yours")
+	them.loadout.hat = "hat_none"
+	var again: Dictionary = me.add_friend(them.visit_code())
+	check(again.get("updated") == true and me.friends.size() == 1 and me.friends[0].card.hat == "hat_none",
+			"the same friend again is brought up to date")
+	me.record_visit(card.id)
+	check(me.friends[0].visits == 1 and me.friends[0].last > 0.0, "visits counted")
+	check(me.add_friend(forged_code(fields)).has("friend") and me.friends.size() == 2, "a second friend")
+	check(Friends.next_visitor(me.friends) == 1, "the one who's not been yet comes next")
+	me.save_game()
+	var loaded := fresh()
+	loaded.load_game()
+	check(loaded.friend_id == me.friend_id and loaded.friends.size() == 2, "friends saved")
+	check(loaded.friends[0].card.buddy_name == "Zoe" and loaded.friends[0].visits == 1, "with their visits")
+	loaded.remove_friend(card.id)
+	check(loaded.friends.size() == 1 and loaded.find_friend(card.id) == -1, "removed")
+	for i in Friends.MAX_FRIENDS + 3:
+		fields[1] = "%012x" % (i + 1000)
+		loaded.add_friend(forged_code(fields))
+	check(loaded.friends.size() == Friends.MAX_FRIENDS, "no more than %d friends" % Friends.MAX_FRIENDS)
+
+	# Where the visitor is: in from behind, beside you, then off ahead.
+	var start: Dictionary = Friends.place(0.0, Buddy.ART_SIZE.x)
+	var beside: Dictionary = Friends.place(Friends.ARRIVE + 10.0, Buddy.ART_SIZE.x)
+	var gone: Dictionary = Friends.place(Friends.ARRIVE + Friends.RIDE + Friends.LEAVE, Buddy.ART_SIZE.x)
+	check(start.x + 48.0 * Friends.SCALE <= 0.0 and start.alpha == 0.0, "starts out of sight behind")
+	check(beside.x > 0.0 and beside.x + 48.0 * Friends.SCALE < Buddy.ART_SIZE.x and beside.alpha == 1.0, "beside you")
+	check(gone.x >= Buddy.ART_SIZE.x and gone.alpha <= 0.0, "gone ahead")
+
+	# Every ride can be drawn (boats and trains come on foot on the road).
+	for vehicle in Catalog.VEHICLES:
+		var them_card: Dictionary = card.duplicate()
+		them_card.vehicle = vehicle.id
+		for moving in [false, true]:
+			var drawn := [0]
+			var ride := Friends.ride_of(them_card, false, false)
+			check(ride.vehicle != null and not ride.vehicle.afloat and not ride.vehicle.on_rails, "%s on the road" % vehicle.id)
+			Friends.draw_buddy(func(tex, _at, _c): drawn[0] += 1 if tex is Texture2D else 0, them_card, ride, 3.3, moving)
+			check(drawn[0] >= 4, "%s drawn (%d layers)" % [vehicle.id, drawn[0]])
+			check(Friends.own_ride(them_card).id == vehicle.id, "%s in the Garage" % vehicle.id)
+		check(Friends.pet_picture(Friends.pet_pictures(them_card), 1.0, true) != null, "their companion")
+	them.free()
+	me.free()
+	loaded.free()
+	_cleanup()
+
+
+func forged_code(fields: Array) -> String:
+	var body := Marshalls.raw_to_base64("|".join(fields.map(func(f): return str(f).uri_encode())).to_utf8_buffer())
+	body = body.replace("+", "-").replace("/", "_").replace("=", "")
+	return Friends.PREFIX + body + "-" + Friends._check(body)

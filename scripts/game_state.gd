@@ -100,6 +100,10 @@ signal challenge_started(id: String)
 signal challenge_ended(id: String, won: bool)
 ## Road works began (true) or the road's clear again (false).
 signal road_works_changed(on: bool)
+## Your friends list changed (Friends): one added, updated or taken off.
+signal friends_changed
+## A friend's buddy is coming to see you (one of `friends`).
+signal friend_visiting(friend: Dictionary)
 
 const SAVE_PATH := "user://save.json"
 ## Where things go in an exported .zip.
@@ -190,7 +194,7 @@ const _DEFAULT_SETTINGS := {muted = false, paused = false, autostart = false, da
 		ui_scale = 0.0, volume = 1.0, check_updates = true, high_contrast = false, colour_blind = false, tour_done = false,
 		radio = "", garage_at_start = true, mishaps = true, buddy_scale = 0.0, buddy_width = 0.0, buddy_height = 0.0, fullscreen_hide = true, window_ledges = true,
 		sky_show = true, kites = true, beachcombing = true, fireflies = true, stands = true, road_games = true,
-		pointer_play = true, break_every = 60, focus_minutes = 25,
+		pointer_play = true, break_every = 60, focus_minutes = 25, friend_visits = true,
 		language = ""}
 var last_bonus_day := ""
 ## Postcards from the big stops: stop id -> the day it was collected ("" if unknown).
@@ -225,6 +229,13 @@ var buddy_name := ""
 var your_name := ""
 var pet_names := {}
 const NAME_LENGTH := 20
+## Friend visits (Friends): this save's own friend id, made the first time
+## it's needed, and the friends whose visit codes you've added, oldest
+## first: {code (their visit code, read again on loading), card (what it
+## says, from Friends.read), added (day), visits, last (unix time of their
+## last visit, 0 for never)}.
+var friend_id := ""
+var friends := []
 ## The fish you've caught (Fishing): fish id -> {day, times, best (inches)}.
 var fish_caught := {}
 ## The night sky log (NightSky.sky_entries()): entry -> the day first seen.
@@ -1644,6 +1655,84 @@ func set_pet_name(pet_id: String, text: String) -> void:
 	name_changed.emit(pet_id)
 
 
+# --- Friend visits (Friends) ---------------------------------------------------
+
+## This save's friend id, made the first time it's asked for.
+func own_friend_id() -> String:
+	if friend_id == "":
+		friend_id = Friends.new_id()
+		_dirty = true
+	return friend_id
+
+
+## Your buddy's visit code, to give to a friend.
+func visit_code() -> String:
+	own_friend_id()
+	return Friends.code(Friends.card_of(self))
+
+
+## The index in `friends` of the friend with this id, or -1.
+func find_friend(id: String) -> int:
+	for i in friends.size():
+		if friends[i].card.id == id:
+			return i
+	return -1
+
+
+## Adds the friend whose visit code is in `text` (or brings their card up to
+## date if they're on the list already), and has them come by. Returns
+## {friend} or {error}: "none" (no code in it), "damaged", "newer" (from a
+## newer version of the game), "own" (your own code).
+func add_friend(text) -> Dictionary:
+	var card := Friends.read(text)
+	if card.has("error"):
+		return card
+	if card.id == own_friend_id():
+		return {error = "own"}
+	var at := find_friend(card.id)
+	var friend: Dictionary
+	if at >= 0:
+		friend = friends[at]
+		friend.card = card
+		friend.code = Friends.code(card)
+	else:
+		friend = {code = Friends.code(card), card = card, added = today(), visits = 0, last = 0.0}
+		friends.append(friend)
+		while friends.size() > Friends.MAX_FRIENDS:
+			friends.pop_front()
+	_dirty = true
+	friends_changed.emit()
+	friend_visiting.emit(friend)
+	return {friend = friend, updated = at >= 0}
+
+
+func remove_friend(id: String) -> void:
+	var at := find_friend(id)
+	if at < 0:
+		return
+	friends.remove_at(at)
+	_dirty = true
+	friends_changed.emit()
+
+
+## Has a friend come by now (from the Garage).
+func invite_friend(id: String) -> void:
+	var at := find_friend(id)
+	if at >= 0:
+		friend_visiting.emit(friends[at])
+
+
+## A friend's buddy came to see you.
+func record_visit(id: String) -> void:
+	var at := find_friend(id)
+	if at < 0:
+		return
+	friends[at].visits += 1
+	friends[at].last = Time.get_unix_time_from_system()
+	_dirty = true
+	friends_changed.emit()
+
+
 ## What to call your buddy: their name, or `unnamed` ("your buddy").
 func buddy_called(unnamed := "your buddy") -> String:
 	return buddy_name if buddy_name else unnamed
@@ -2542,6 +2631,9 @@ func save_game() -> void:
 		buddy_name = buddy_name,
 		your_name = your_name,
 		pet_names = pet_names,
+		friend_id = friend_id,
+		friends = friends.map(func(friend): return {code = friend.code, added = friend.added, visits = friend.visits,
+				last = friend.last}),
 		months = months,
 		typing = typing,
 		update_checked = update_checked,
@@ -2972,6 +3064,18 @@ func load_game() -> void:
 	var saved_rider = data.get("rider", {})
 	if saved_rider is Dictionary and not Hitchhikers.find(str(saved_rider.get("id", ""))).is_empty():
 		rider = {id = str(saved_rider.id), from = str(saved_rider.get("from", "")), day = str(saved_rider.get("day", ""))}
+	friend_id = str(data.get("friend_id", ""))
+	if not Friends.is_id(friend_id):
+		friend_id = ""
+	var saved_friends = data.get("friends", [])
+	if saved_friends is Array:
+		for had in saved_friends:
+			if had is Dictionary:
+				var card := Friends.read(had.get("code", ""))
+				if not card.has("error") and card.id != friend_id and friends.size() < Friends.MAX_FRIENDS \
+						and find_friend(card.id) < 0:
+					friends.append({code = Friends.code(card), card = card, added = str(had.get("added", "")),
+							visits = maxi(0, int(had.get("visits", 0))), last = maxf(0.0, float(had.get("last", 0)))})
 	var saved_guests = data.get("guests", {})
 	if saved_guests is Dictionary:
 		for id in saved_guests:

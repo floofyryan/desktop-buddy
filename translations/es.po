@@ -11790,3 +11790,159 @@ msgstr "¡Déjame bajar a la carretera primero!"
 
 msgid "Land on top of other windows when dropped or thrown there, and ride along when they move"
 msgstr "Aterrizar encima de otras ventanas al soltarlo o lanzarlo allí, y moverse con ellas"
+
+msgid "Friends"
+msgstr "Amigos"
+
+msgid "Swap visit codes with a friend, and their buddy comes to see you: they drive up beside you on the road, ride along for a couple of minutes, say hi and tell you how their trip's going. Send your code however you like (a message, an email, a file). It only shows your buddy's look, ride, names and where you are on the trip, never anything you've typed."
+msgstr "Intercambia códigos de visita con un amigo y su compi vendrá a verte: se pone a tu lado en la carretera, te acompaña un par de minutos, te saluda y te cuenta cómo va su viaje. Envía tu código como quieras (un mensaje, un correo, un archivo). Solo muestra el aspecto de tu compi, su vehículo, los nombres y por dónde vas en el viaje, nunca nada de lo que hayas escrito."
+
+msgid "Your visit code"
+msgstr "Tu código de visita"
+
+msgid "Give this to a friend so your buddy can visit them"
+msgstr "Dáselo a un amigo para que tu compi pueda visitarle"
+
+msgid "Copy code"
+msgstr "Copiar código"
+
+msgid "Copy your visit code, to paste into a message to a friend"
+msgstr "Copia tu código de visita para pegarlo en un mensaje a un amigo"
+
+msgid "Copied! Paste it into a message to a friend."
+msgstr "¡Copiado! Pégalo en un mensaje a un amigo."
+
+msgid "Save as file…"
+msgstr "Guardar como archivo…"
+
+msgid "Save your visit code as a little text file, to send to a friend"
+msgstr "Guarda tu código de visita en un archivito de texto para enviárselo a un amigo"
+
+msgid "Add a friend"
+msgstr "Añadir un amigo"
+
+msgid "Paste a friend's visit code here"
+msgstr "Pega aquí el código de visita de un amigo"
+
+msgid "Add friend"
+msgstr "Añadir amigo"
+
+msgid "Open a file…"
+msgstr "Abrir un archivo…"
+
+msgid "Add a friend from a visit code file they sent you"
+msgstr "Añade a un amigo desde el archivo de código de visita que te envió"
+
+msgid "Updated %s. They're on their way to see you!"
+msgstr "%s actualizado. ¡Ya viene a verte!"
+
+msgid "Added %s! They're on their way to see you."
+msgstr "¡%s añadido! Ya viene a verte."
+
+msgid "That's your own visit code! Give it to a friend, and paste theirs here."
+msgstr "¡Ese es tu propio código de visita! Dáselo a un amigo y pega aquí el suyo."
+
+msgid "That code's from a newer Desktop Buddy. Update yours to add this friend."
+msgstr "Ese código es de un Desktop Buddy más nuevo. Actualiza el tuyo para añadir a este amigo."
+
+msgid "That code doesn't look right: it may have been cut short or changed. Ask your friend to copy it again."
+msgstr "Ese código no parece correcto: puede que esté cortado o cambiado. Pide a tu amigo que lo copie otra vez."
+
+msgid "There's no visit code in that. A visit code starts with BUDDY-."
+msgstr "Ahí no hay ningún código de visita. Un código de visita empieza por BUDDY-."
+
+msgid "No friends yet. Add one above, and they'll come by."
+msgstr "Aún no tienes amigos. Añade uno arriba y vendrá a verte."
+
+msgid "%s mi"
+msgstr "%s mi"
+
+msgid "Not been to see you yet"
+msgstr "Aún no ha venido a verte"
+
+msgid "Visited once"
+msgstr "Ha venido una vez"
+
+msgid "Visited %d times"
+msgstr "Ha venido %d veces"
+
+msgid "Come visit"
+msgstr "Que venga"
+
+msgid "Have their buddy come by now"
+msgstr "Haz que su compi venga ahora"
+
+msgid "%s's on the way!"
+msgstr "¡%s ya viene!"
+
+msgid "Remove"
+msgstr "Quitar"
+
+msgid "Take them off your friends list (you can add them again with their code)"
+msgstr "Quítalo de tu lista de amigos (puedes volver a añadirlo con su código)"
+
+msgid "*.txt ; Visit codes"
+msgstr "*.txt ; Códigos de visita"
+
+msgid "Save your visit code"
+msgstr "Guardar tu código de visita"
+
+msgid "%s visit code.txt"
+msgstr "Código de visita de %s.txt"
+
+msgid ""
+"A Desktop Buddy visit code. Open the Garage, go to Collection, then Friends, and paste it in (or click Open a file).\n"
+"\n"
+"%s\n"
+msgstr ""
+"Un código de visita de Desktop Buddy. Abre el Garaje, ve a Colección y luego a Amigos, y pégalo (o pulsa Abrir un archivo).\n"
+"\n"
+"%s\n"
+
+msgid "Saved your visit code as %s"
+msgstr "Tu código de visita se guardó como %s"
+
+msgid "Open a friend's visit code"
+msgstr "Abrir el código de visita de un amigo"
+
+msgid "Couldn't open %s, sorry."
+msgstr "No se pudo abrir %s, lo siento."
+
+msgid "Friends' buddies come to visit now and then (add friends on the Friends page of the Collection)"
+msgstr "Los compis de tus amigos vienen de visita de vez en cuando (añade amigos en la página Amigos de la Colección)"
+
+msgid "%s's buddy"
+msgstr "el compi de %s"
+
+msgid "A friend's buddy"
+msgstr "El compi de un amigo"
+
+msgid "Near %s on %s"
+msgstr "Cerca de %s, en %s"
+
+msgid "Look who's here: %s!"
+msgstr "¡Mira quién ha venido: %s!"
+
+msgid "%s's back to see us!"
+msgstr "¡%s ha vuelto a vernos!"
+
+msgid "%s says hi from %s, on %s."
+msgstr "%s te saluda desde %s, en %s."
+
+msgid "%s has come %s miles on the road trip so far!"
+msgstr "¡%s ya lleva %s millas de viaje!"
+
+msgid "%s brought %s along!"
+msgstr "¡%s ha traído a %s!"
+
+msgid "Bye, %s! See you down the road!"
+msgstr "¡Adiós, %s! ¡Nos vemos en la carretera!"
+
+msgid "%s waves hello!"
+msgstr "¡%s te saluda con la mano!"
+
+msgid "%s honks hello!"
+msgstr "¡%s te pita para saludar!"
+
+msgid "%s gives you a big thumbs up!"
+msgstr "¡%s te levanta el pulgar!"

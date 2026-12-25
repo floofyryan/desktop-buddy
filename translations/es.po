@@ -11791,6 +11791,14 @@ msgstr "¡Déjame bajar a la carretera primero!"
 msgid "Land on top of other windows when dropped or thrown there, and ride along when they move"
 msgstr "Aterrizar encima de otras ventanas al soltarlo o lanzarlo allí, y moverse con ellas"
 
+#: scripts/garage.gd
+msgid "Mouse use counts a little too, for days of drawing or gaming (only how much it's used, never where or what you click)"
+msgstr "El uso del ratón también cuenta un poco, para los días de dibujar o jugar (solo cuánto se usa, nunca dónde ni qué pulsas)"
+
+#: scripts/garage.gd
+msgid "A step for every %d seconds of mouse use and every %d clicks, up to %s a day. Today: %s."
+msgstr "Un paso por cada %d segundos de uso del ratón y cada %d clics, hasta %s al día. Hoy: %s."
+
 # Hide for a while
 
 msgid "Until I bring it back"

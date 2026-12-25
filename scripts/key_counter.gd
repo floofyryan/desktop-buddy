@@ -19,6 +19,9 @@ extends Node
 ## when it's pressed: on Windows, Windows itself tells it (RegisterHotKey),
 ## so it still never looks at which keys you press. It says "hide_shortcut
 ## taken" if another program has the shortcut already.
+##
+## Asked to (watch_mouse), it also says how much the mouse was used ("mouse
+## <seconds> <clicks>", amounts only: never where, or what was clicked).
 
 signal keys_typed(count: int)
 signal connection_changed(connected: bool)
@@ -28,6 +31,9 @@ signal fullscreen_changed(on: bool)
 signal ledges_changed()
 ## The shortcut that hides the buddy for a while was pressed.
 signal hide_shortcut_pressed()
+## The mouse was used in this many seconds, with this many clicks (only
+## while watch_mouse is on).
+signal mouse_used(seconds: int, clicks: int)
 
 const PORT := 47811
 const HELPER_SCRIPT := "key_counter.py"
@@ -49,6 +55,7 @@ var _watching_windows := false
 ## can't hear it).
 var shortcut_taken := false
 var _hide_shortcut := false
+var _watching_mouse := false
 
 var _server := TCPServer.new()
 var _peer: StreamPeerTCP
@@ -105,20 +112,29 @@ func _process(_delta: float) -> void:
 			hide_shortcut_pressed.emit()
 		if heard.keys > 0:
 			keys_typed.emit(heard.keys)
+		if heard.mouse_seconds > 0 or heard.mouse_clicks > 0:
+			mouse_used.emit(heard.mouse_seconds, heard.mouse_clicks)
 
 
 ## What whole lines from the helper say: {keys (how many were typed),
 ## fullscreen (true or false if it said, otherwise null), ledges (the
-## latest [{id, left, right, y}] if it said, otherwise null), shortcut (how
-## many times the hide shortcut was pressed), shortcut_taken (true or false if
-## it said whether another program has the shortcut, otherwise null)}.
+## latest [{id, left, right, y}] if it said, otherwise null), mouse_seconds
+## and mouse_clicks (how much the mouse was used), shortcut (how many times
+## the hide shortcut was pressed), shortcut_taken (true or false if it said
+## whether another program has the shortcut, otherwise null)}.
 static func read_lines(lines: Array) -> Dictionary:
-	var heard := {keys = 0, fullscreen = null, ledges = null, shortcut = 0, shortcut_taken = null}
+	var heard := {keys = 0, fullscreen = null, ledges = null, mouse_seconds = 0, mouse_clicks = 0, shortcut = 0,
+			shortcut_taken = null}
 	for line: String in lines:
 		if line == "hide_shortcut":
 			heard.shortcut += 1
 		elif line.begins_with("hide_shortcut "):
 			heard.shortcut_taken = line.get_slice(" ", 1) == "taken"
+		elif line.begins_with("mouse "):
+			var parts := line.split(" ", false)
+			if parts.size() == 3 and parts[1].is_valid_int() and parts[2].is_valid_int():
+				heard.mouse_seconds += maxi(parts[1].to_int(), 0)
+				heard.mouse_clicks += maxi(parts[2].to_int(), 0)
 		elif line.begins_with("fullscreen "):
 			heard.fullscreen = line.get_slice(" ", 1) == "1"
 		elif line == "ledges" or line.begins_with("ledges "):
@@ -177,6 +193,13 @@ func listen_for_hide_shortcut(on: bool) -> void:
 	if not on:
 		shortcut_taken = false
 	send_command("hide_shortcut %d" % int(on))
+## Starts or stops hearing how much the mouse is used (`mouse_used`). Off,
+## the helper throws away what it counted.
+func watch_mouse(on: bool) -> void:
+	if on == _watching_mouse:
+		return
+	_watching_mouse = on
+	send_command("watch_mouse %d" % int(on))
 
 
 func _set_fullscreen(value: bool) -> void:
@@ -251,6 +274,8 @@ func _set_connected(value: bool) -> void:
 		send_command("hide_shortcut 1")
 	if not value:
 		shortcut_taken = false
+	if value:
+		send_command("watch_mouse %d" % int(_watching_mouse))
 	if value and OS.get_name() == "Windows":
 		var hwnd := DisplayServer.window_get_native_handle(DisplayServer.WINDOW_HANDLE)
 		send_command("hide_from_taskbar %d" % hwnd)

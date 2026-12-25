@@ -219,6 +219,34 @@ func show_window(show: bool) -> bool:
 	return true
 
 
+## Whether the buddy's window shows in the taskbar (stream mode: OBS's
+## Window Capture only lists windows that do). Out of it otherwise, as a
+## desktop pet should be. Windows only, through the helper.
+var in_taskbar := false
+
+
+func set_in_taskbar(on: bool) -> void:
+	if on == in_taskbar:
+		return
+	in_taskbar = on
+	_send_taskbar()
+
+
+func _send_taskbar() -> void:
+	if _peer == null or OS.get_name() != "Windows":
+		return
+	send_command("%s %d" % ["show_in_taskbar" if in_taskbar else "hide_from_taskbar",
+			DisplayServer.window_get_native_handle(DisplayServer.WINDOW_HANDLE)])
+
+
+## Puts the buddy's window behind every other window, no longer on top (it
+## goes back on top when Godot's always_on_top is set again). Windows only.
+func send_to_back() -> void:
+	if _peer == null or OS.get_name() != "Windows":
+		return
+	send_command("send_to_back %d" % DisplayServer.window_get_native_handle(DisplayServer.WINDOW_HANDLE))
+
+
 func helper_path() -> String:
 	if OS.has_feature("editor"):
 		return ProjectSettings.globalize_path("res://tools/" + HELPER_SCRIPT)
@@ -278,7 +306,7 @@ func _set_connected(value: bool) -> void:
 		send_command("watch_mouse %d" % int(_watching_mouse))
 	if value and OS.get_name() == "Windows":
 		var hwnd := DisplayServer.window_get_native_handle(DisplayServer.WINDOW_HANDLE)
-		send_command("hide_from_taskbar %d" % hwnd)
+		_send_taskbar()
 		send_command("watch_fullscreen %d" % hwnd)
 		if _watching_windows:
 			_send_watch_windows()

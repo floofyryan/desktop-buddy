@@ -22,7 +22,7 @@ func run() -> int:
 		"test_choose_next_trip", "test_long_jump_over_trips", "test_migrate_old_save", "test_remap_after_miles_change", "test_save_round_trip",
 		"test_backup_recovery", "test_rewards_from_earlier_stops", "test_daily_goal_once_a_day",
 		"test_roadside_event", "test_every_trip_is_sound", "test_weather", "test_holidays", "test_year_review",
-		"test_see_the_usa_needs_every_trip", "test_garage_filter", "test_travel_map", "test_states", "test_passport", "test_camp", "test_road_signs", "test_stop_card", "test_change_trip", "test_journal", "test_key_calendar", "test_roads_and_towns", "test_town_signs", "test_award_order", "test_souvenirs", "test_terrain", "test_catalog_unique", "test_held_extras", "test_trip_runs", "test_export_import", "test_export_import_photos", "test_versions", "test_typing_speed", "test_palette", "test_own_trip", "test_backwards", "test_award_badges", "test_card_maps", "test_garage_room", "test_saved_postcard", "test_trip_page", "test_settings_checkup", "test_autostart_files", "test_volume_setting", "test_buddy_size", "test_photos", "test_scrapbook", "test_weekly", "test_decor", "test_odometer", "test_companions", "test_radio", "test_fishing", "test_night_sky", "test_names", "test_gift_shop", "test_plates", "test_mishaps", "test_birthday", "test_letters", "test_wildlife", "test_bingo", "test_hitchhikers", "test_banner_planes", "test_i_spy", "test_state_quiz", "test_yard_sales", "test_car_wash", "test_drive_in", "test_clouds", "test_rainbows", "test_marshmallows", "test_firefly_jar", "test_kites", "test_seashells", "test_collection_sections", "test_little_things_settings", "test_every_item_obtainable", "test_buddy_look", "test_pointer_play", "test_mouse_counts", "test_breaks", "test_out_of_the_way", "test_hide_for_a_while", "test_window_ledges", "test_languages", "test_faces_forward", "test_ghost_race", "test_town_weather",
+		"test_see_the_usa_needs_every_trip", "test_garage_filter", "test_travel_map", "test_states", "test_passport", "test_camp", "test_road_signs", "test_stop_card", "test_change_trip", "test_journal", "test_key_calendar", "test_roads_and_towns", "test_town_signs", "test_award_order", "test_souvenirs", "test_terrain", "test_catalog_unique", "test_held_extras", "test_trip_runs", "test_export_import", "test_export_import_photos", "test_versions", "test_typing_speed", "test_palette", "test_own_trip", "test_backwards", "test_award_badges", "test_card_maps", "test_garage_room", "test_saved_postcard", "test_trip_page", "test_settings_checkup", "test_autostart_files", "test_volume_setting", "test_buddy_size", "test_photos", "test_scrapbook", "test_weekly", "test_decor", "test_odometer", "test_companions", "test_radio", "test_fishing", "test_night_sky", "test_names", "test_gift_shop", "test_plates", "test_mishaps", "test_birthday", "test_letters", "test_wildlife", "test_bingo", "test_hitchhikers", "test_banner_planes", "test_i_spy", "test_state_quiz", "test_yard_sales", "test_car_wash", "test_drive_in", "test_clouds", "test_rainbows", "test_marshmallows", "test_firefly_jar", "test_kites", "test_seashells", "test_collection_sections", "test_little_things_settings", "test_every_item_obtainable", "test_buddy_look", "test_pointer_play", "test_mouse_counts", "test_breaks", "test_out_of_the_way", "test_hide_for_a_while", "test_window_ledges", "test_languages", "test_faces_forward", "test_stream_mode", "test_ghost_race", "test_town_weather",
 	]:
 		_test = test
 		var started := Time.get_ticks_msec()
@@ -222,7 +222,8 @@ func test_settings_checkup() -> void:
 	var garage: GDScript = load("res://scripts/garage.gd")
 	var state := fresh()
 	# Every on/off setting is somewhere on the Settings tab.
-	var shown := {"muted": true, "engine_sounds": true, "high_contrast": true, "colour_blind": true, "check_updates": true}
+	var shown := {"muted": true, "engine_sounds": true, "high_contrast": true, "colour_blind": true, "check_updates": true,
+			"stream_mode": true}  # stream_mode has a section of its own on the second page
 	for group in garage.SETTING_GROUPS:
 		for entry in group[1]:
 			check(not shown.has(entry[0]), "%s is shown once" % entry[0])
@@ -2071,6 +2072,22 @@ func test_companions() -> void:
 
 ## Thrown, bounced or hopped backwards, the buddy turns round to face along
 ## the road again, so it never stands facing backwards while the road goes by.
+func test_stream_mode() -> void:
+	var state := fresh()
+	check(state.settings.stream_mode == false and state.settings.stream_colour == "green", "off to start with, green ready")
+	check(StreamMode.colour("green") == Color(0, 1, 0) and StreamMode.colour("black") == Color.BLACK, "the colours")
+	check(StreamMode.colour("plaid") == Color(0, 1, 0) and StreamMode.index_of("plaid") == 0, "an odd colour is green")
+	for each in StreamMode.COLOURS:
+		check(StreamMode.obs_filter(each[0]) != "", "says how to key out %s" % each[0])
+	# A full-screen game hides the buddy as before, unless it's streaming:
+	# then it goes behind the game instead, where OBS can still capture it.
+	check(StreamMode.hides_for_fullscreen(true, true, false), "hides as before")
+	check(not StreamMode.hides_for_fullscreen(true, false, false), "not with the setting off")
+	check(not StreamMode.hides_for_fullscreen(true, true, true), "never while streaming")
+	check(StreamMode.goes_behind(true, true) and not StreamMode.goes_behind(true, false) and not StreamMode.goes_behind(false, true),
+			"behind a full-screen game only while streaming")
+
+
 func test_faces_forward() -> void:
 	var back := -Vehicle.FORWARD
 	check(Vehicle.should_face_forward(back, true, 0.0), "facing backwards and typed at: turns round straight away")

@@ -96,6 +96,19 @@ class SessionCommands(unittest.TestCase):
         session.end()
         self.assertEqual(self.shown, [(77, False), (77, True)])
 
+    def test_taskbar_and_back(self):
+        # Stream mode: an ordinary window (in the taskbar) so OBS can find it,
+        # sent behind a full-screen game rather than hidden.
+        calls = []
+        with mock.patch.object(key_counter, "hide_from_taskbar", lambda hwnd, hide=True: calls.append(("taskbar", hwnd, hide))), \
+                mock.patch.object(key_counter, "send_to_back", lambda hwnd: calls.append(("back", hwnd))):
+            session = key_counter.Session()
+            session.command("hide_from_taskbar 5")
+            session.command("show_in_taskbar 5")
+            session.command("send_to_back 5")
+            session.command("show_in_taskbar x")
+        self.assertEqual(calls, [("taskbar", 5, True), ("taskbar", 5, False), ("back", 5)])
+
     def test_odd_commands_are_ignored(self):
         session = key_counter.Session()
         for line in ["", "hide_window", "hide_window abc", "watch_fullscreen x y", "dance 3"]:
@@ -336,6 +349,38 @@ class LedgesOnARealWindow(unittest.TestCase):
         self.user32.ShowWindow(self.hwnd, 6)  # SW_MINIMIZE
         time.sleep(0.5)
         self.assertEqual(self._edge(), [], "minimised, it's gone")
+
+
+@unittest.skipUnless(key_counter.sys.platform == "win32", "needs a Windows desktop")
+class StreamWindowOnARealWindow(LedgesOnARealWindow):
+    """Stream mode's window changes, on Notepad's window (CI's Windows runner):
+    out of the taskbar and back in (where OBS's Window Capture lists it), and
+    sent behind the other windows, no longer on top."""
+
+    def _ex_style(self):
+        import ctypes
+        get_style = getattr(self.user32, "GetWindowLongPtrW", self.user32.GetWindowLongW)
+        get_style.restype = ctypes.c_ssize_t
+        get_style.argtypes = [ctypes.c_void_p, ctypes.c_int]
+        return get_style(self.hwnd, -20)  # GWL_EXSTYLE
+
+    def test_seen_followed_and_gone(self):
+        pass  # the Notepad edge test is LedgesOnARealWindow's
+
+    def test_taskbar_and_back(self):
+        WS_EX_TOOLWINDOW, WS_EX_TOPMOST = 0x80, 0x8
+        hwnd = int(self.hwnd)
+        key_counter.hide_from_taskbar(hwnd)
+        self.assertTrue(self._ex_style() & WS_EX_TOOLWINDOW, "a tool window, out of the taskbar")
+        key_counter.hide_from_taskbar(hwnd, hide=False)
+        self.assertFalse(self._ex_style() & WS_EX_TOOLWINDOW, "an ordinary window again, for OBS to find")
+        self.assertTrue(self.user32.IsWindowVisible(self.hwnd), "and still showing")
+        self._place(200, 150)  # on top
+        self.assertTrue(self._ex_style() & WS_EX_TOPMOST)
+        key_counter.send_to_back(hwnd)
+        time.sleep(0.3)
+        self.assertFalse(self._ex_style() & WS_EX_TOPMOST, "sent back, it's no longer on top")
+        self.assertTrue(self.user32.IsWindowVisible(self.hwnd), "but still showing, so OBS can capture it")
 
 
 if __name__ == "__main__":

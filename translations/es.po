@@ -11790,3 +11790,36 @@ msgstr "¡Déjame bajar a la carretera primero!"
 
 msgid "Land on top of other windows when dropped or thrown there, and ride along when they move"
 msgstr "Aterrizar encima de otras ventanas al soltarlo o lanzarlo allí, y moverse con ellas"
+
+msgid "With more than one screen, drive over to the next one now and then"
+msgstr "Con más de una pantalla, ir de vez en cuando a la siguiente"
+
+msgid "Drive to the next screen"
+msgstr "Ir a la siguiente pantalla"
+
+msgid "Not just now. I'll go once I'm settled on the road."
+msgstr "Ahora no. Iré cuando esté en la carretera."
+
+msgid "Road trip to the next screen!"
+msgstr "¡De viaje a la siguiente pantalla!"
+
+msgid "Off to see the other screen!"
+msgstr "¡Me voy a ver la otra pantalla!"
+
+msgid "See you on the other side!"
+msgstr "¡Nos vemos al otro lado!"
+
+msgid "New screen, here I come!"
+msgstr "¡Pantalla nueva, allá voy!"
+
+msgid "Made it! Nice screen."
+msgstr "¡Llegué! Bonita pantalla."
+
+msgid "Ooh, a new view!"
+msgstr "¡Oh, una vista nueva!"
+
+msgid "Hello over here!"
+msgstr "¡Hola por aquí!"
+
+msgid "What's on this screen?"
+msgstr "¿Qué hay en esta pantalla?"

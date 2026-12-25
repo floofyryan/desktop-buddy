@@ -11757,3 +11757,36 @@ msgstr "Lass mich erst runter auf die Straße!"
 
 msgid "Land on top of other windows when dropped or thrown there, and ride along when they move"
 msgstr "Auf anderen Fenstern landen, wenn er dort fallen gelassen oder hingeworfen wird, und mitfahren, wenn sie sich bewegen"
+
+msgid "With more than one screen, drive over to the next one now and then"
+msgstr "Bei mehr als einem Bildschirm ab und zu zum nächsten fahren"
+
+msgid "Drive to the next screen"
+msgstr "Zum nächsten Bildschirm fahren"
+
+msgid "Not just now. I'll go once I'm settled on the road."
+msgstr "Gerade nicht. Ich fahre los, sobald ich auf der Straße stehe."
+
+msgid "Road trip to the next screen!"
+msgstr "Ausflug zum nächsten Bildschirm!"
+
+msgid "Off to see the other screen!"
+msgstr "Ich schau mir mal den anderen Bildschirm an!"
+
+msgid "See you on the other side!"
+msgstr "Wir sehen uns auf der anderen Seite!"
+
+msgid "New screen, here I come!"
+msgstr "Neuer Bildschirm, ich komme!"
+
+msgid "Made it! Nice screen."
+msgstr "Geschafft! Schöner Bildschirm."
+
+msgid "Ooh, a new view!"
+msgstr "Oh, eine neue Aussicht!"
+
+msgid "Hello over here!"
+msgstr "Hallo hier drüben!"
+
+msgid "What's on this screen?"
+msgstr "Was gibt's auf diesem Bildschirm?"

@@ -3997,13 +3997,14 @@ const SETTING_GROUPS := [
 		["garage_at_start", "Open the Garage when Desktop Buddy starts"],
 		["fullscreen_hide", "Hide and go quiet while a game, film or slideshow is full screen (keys still count)"],
 		["window_ledges", "Land on top of other windows when dropped or thrown there, and ride along when they move"],
+		["screen_trips", "With more than one screen, drive over to the next one now and then"],
 		["autostart", ""],
 	]],
 ]
 const WINDOWS_ONLY_SETTINGS := ["fullscreen_hide", "window_ledges"]
 ## What "Put these back" resets: everything on the first Settings page.
 const SETTINGS_RESET := ["muted", "engine_sounds", "volume", "paused", "roadside", "challenges", "traffic", "weather",
-		"stop_card", "town_signs", "terrain_map", "chatty", "garage_at_start", "fullscreen_hide", "window_ledges", "mishaps", "sky_show", "kites",
+		"stop_card", "town_signs", "terrain_map", "chatty", "garage_at_start", "fullscreen_hide", "window_ledges", "screen_trips", "mishaps", "sky_show", "kites",
 		"beachcombing", "fireflies", "stands", "road_games", "pointer_play", "break_every", "focus_minutes"]
 
 

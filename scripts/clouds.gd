@@ -5,8 +5,8 @@ class_name Clouds
 
 ## Seconds between clouds, at random in this range. The sky starts clear,
 ## and the first cloud takes a few minutes to come over.
-const GAP := Vector2(90.0, 240.0)
-const FIRST_GAP := Vector2(180.0, 360.0)
+const GAP := Vector2(150.0, 360.0)
+const FIRST_GAP := Vector2(300.0, 600.0)
 ## At most this many in the sky at once.
 const MOST := 2
 ## How often a new cloud's a shape, not a puff.

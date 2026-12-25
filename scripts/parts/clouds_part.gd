@@ -11,7 +11,7 @@ var _rng := RandomNumberGenerator.new()
 
 
 func _fair() -> bool:
-	return GameState.settings.sky_show and Scenery.darkness(Scenery.hour()) < Clouds.DARK \
+	return GameState.settings.sky_show and GameState.road_has("clouds") and Scenery.darkness(Scenery.hour()) < Clouds.DARK \
 			and buddy._scenery.weather_now() in Clouds.WEATHER
 
 

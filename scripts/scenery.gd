@@ -816,14 +816,19 @@ func draw(canvas: CanvasItem, buddy: Buddy, region: String, floor_y: float, sign
 		_draw_sea(floor_y, left, width)
 	_draw_props(buddy, region, floor_y, left, width)
 	if GameState.settings.get("stands", true):
-		_draw_sales(region, floor_y, left, width)
-		_draw_washes(region, floor_y, left, width)
-		_draw_drive_ins(region, floor_y, left, width)
-	_draw_critters(region, floor_y, left, width)
-	_draw_hitchers(region, floor_y, left, width)
+		if GameState.road_has("yard_sales"):
+			_draw_sales(region, floor_y, left, width)
+		if GameState.road_has("car_washes"):
+			_draw_washes(region, floor_y, left, width)
+		if GameState.road_has("drive_ins"):
+			_draw_drive_ins(region, floor_y, left, width)
+	if GameState.road_has("wildlife"):
+		_draw_critters(region, floor_y, left, width)
+	if GameState.road_has("hitchhikers"):
+		_draw_hitchers(region, floor_y, left, width)
 	shells = []
 	if not afloat and not on_rails and _dark < Seashells.DARK and _weather != "snow" \
-			and GameState.settings.get("beachcombing", true):
+			and GameState.settings.get("beachcombing", true) and GameState.road_has("seashells"):
 		_draw_shells(region, floor_y, left, width)
 	var road := not afloat and not on_rails
 	if road and GameState.settings.get("traffic", true):
@@ -844,7 +849,8 @@ func draw(canvas: CanvasItem, buddy: Buddy, region: String, floor_y: float, sign
 	elif _weather == "heat" and _dark < 0.5:
 		_draw_shimmer(floor_y, left, width, region)
 	fireflies = []
-	if _dark > 0.5 and _weather == "clear" and FireflyJar.out(region, _month) and GameState.settings.get("fireflies", true):
+	if _dark > 0.5 and _weather == "clear" and FireflyJar.out(region, _month) and GameState.settings.get("fireflies", true) \
+			and GameState.road_has("fireflies"):
 		_draw_fireflies(buddy, floor_y, left, width)
 	if _dark > 0.6 and region in COYOTE_COUNTRY:
 		_draw_eyes(floor_y, left, width)
@@ -884,10 +890,10 @@ func _kept_clear(slot: int, region: String) -> bool:
 	if not GameState.settings.get("stands", true):
 		return false
 	if _dark <= 0.5:
-		return YardSale.has_sale(slot, region) or YardSale.has_sale(slot - 1, region) \
-				or CarWash.has_wash(slot, region) or CarWash.has_wash(slot - 1, region)
-	return DriveIn.has_drive_in(slot, region) or DriveIn.has_drive_in(slot - 1, region) \
-			or DriveIn.has_drive_in(slot - 2, region)
+		return GameState.road_has("yard_sales") and (YardSale.has_sale(slot, region) or YardSale.has_sale(slot - 1, region)) \
+				or GameState.road_has("car_washes") and (CarWash.has_wash(slot, region) or CarWash.has_wash(slot - 1, region))
+	return GameState.road_has("drive_ins") and (DriveIn.has_drive_in(slot, region) or DriveIn.has_drive_in(slot - 1, region)
+			or DriveIn.has_drive_in(slot - 2, region))
 
 
 func _draw_props(buddy: Buddy, region: String, floor_y: float, left: float, width: float) -> void:

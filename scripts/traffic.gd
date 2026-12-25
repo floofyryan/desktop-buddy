@@ -121,7 +121,7 @@ static func cars_now(time: float, region: String, top: float, width: float, dark
 			continue
 		var kind := _kind(region, roll)
 		var plate := ""
-		if Plates.has_plate(roll):
+		if Plates.has_plate(roll) and GameState.road_has("plates"):
 			var stop := GameState.current_stop()
 			plate = Plates.for_car(roll, stop.get("state", ""), GameState.trip().stops.map(func(s): return s.state))
 		out.append({n = n, roll = roll, kind = kind, at = Vector2(snappedf(x, PX), top + 1.5),

@@ -8,7 +8,7 @@ class_name YardSale
 ## (one slot in ONE_IN), so a sale stays put when you stop typing. The
 ## knick-knacks are drawn in code from little pixel pictures.
 
-const ONE_IN := 300
+const ONE_IN := 450
 ## The stand, in art px.
 const STAND := Vector2(16, 11)
 

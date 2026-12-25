@@ -12357,3 +12357,69 @@ msgstr "(Otro programa ya usa ese atajo)"
 
 msgid "Hide or bring back the buddy with %s from any program (only that you pressed it reaches the game)"
 msgstr "Esconder o traer de vuelta al compañero con %s desde cualquier programa (al juego solo le llega que lo pulsaste)"
+
+msgid "Now and then I'll race you! Type fast enough and the next keys count double."
+msgstr "¡De vez en cuando te echaré una carrera! Escribe rápido y las siguientes teclas cuentan doble."
+
+msgid "Clouds are rolling in! Some look like things: click one that does to spot it."
+msgstr "¡Llegan nubes! Algunas parecen cosas: haz clic en una que lo parezca para apuntarla."
+
+msgid "Look, animals by the road! Click one that sparkles to put it in the field guide."
+msgstr "¡Mira, animales junto a la carretera! Haz clic en uno que brille para ponerlo en la guía de campo."
+
+msgid "Things happen by the road now and then. Keep an eye out!"
+msgstr "De vez en cuando pasan cosas junto a la carretera. ¡Atento!"
+
+msgid "I can read some of the licence plates now! Click a car with a new one to spot it."
+msgstr "¡Ya puedo leer algunas matrículas! Haz clic en un coche con una nueva para apuntarla."
+
+msgid "It's breezy enough for my kite! Watch for loose kites blowing by, too."
+msgstr "¡Hace bastante viento para mi cometa! Fíjate también en las cometas sueltas que pasan volando."
+
+msgid "Fancy a game of I Spy? I'll start one now and then."
+msgstr "¿Jugamos al Veo, veo? Empezaré una partida de vez en cuando."
+
+msgid "On clear nights, watch for shooting stars. Click one to make a wish!"
+msgstr "En las noches despejadas, busca estrellas fugaces. ¡Haz clic en una para pedir un deseo!"
+
+msgid "Sometimes people hitch a ride out here. Click one to give them a lift!"
+msgstr "A veces hay gente haciendo autostop por aquí. ¡Haz clic en alguien para llevarlo!"
+
+msgid "The ride's not new any more. If something breaks, your typing fixes it!"
+msgstr "El vehículo ya no es nuevo. Si algo se rompe, ¡tus teclas lo arreglan!"
+
+msgid "Little planes fly over with banners sometimes. Some drop a package!"
+msgstr "A veces pasan avionetas con pancartas. ¡Algunas sueltan un paquete!"
+
+msgid "Yard sale season! Click a table by the road to have a rummage."
+msgstr "¡Temporada de mercadillos! Haz clic en una mesa junto a la carretera para rebuscar."
+
+msgid "After the rain, look for rainbows. There's a pot of gold at the end!"
+msgstr "Después de la lluvia, busca arcoíris. ¡Al final hay una olla de oro!"
+
+msgid "Road bingo! There's a new card every day in the Garage."
+msgstr "¡Bingo de carretera! Hay un cartón nuevo cada día en el Garaje."
+
+msgid "Shells wash up on the shore by the road now. Click one to pick it up!"
+msgstr "Ahora las olas dejan conchas en la orilla junto a la carretera. ¡Haz clic en una para recogerla!"
+
+msgid "Drive-ins open after dark. Click one to catch a film!"
+msgstr "Los autocines abren al anochecer. ¡Haz clic en uno para ver una película!"
+
+msgid "The ride's getting dusty. Car washes turn up by the road by day."
+msgstr "El vehículo se está llenando de polvo. De día aparecen túneles de lavado junto a la carretera."
+
+msgid "New game: when we cross a state line, I'll ask you about it!"
+msgstr "Nuevo juego: cuando crucemos a otro estado, ¡te haré una pregunta sobre él!"
+
+msgid "On summer nights there are fireflies. Click one to catch it in a jar!"
+msgstr "En las noches de verano hay luciérnagas. ¡Haz clic en una para meterla en un tarro!"
+
+msgid "I found marshmallows! When we camp, click the fire to toast one."
+msgstr "¡He encontrado nubes de azúcar! Cuando acampemos, haz clic en la hoguera para tostar una."
+
+msgid "Road works ahead, sometimes. We'll slow down through them."
+msgstr "A veces habrá obras en la carretera. Iremos más despacio al pasar."
+
+msgid "This hasn't come along on the road yet. Keep typing: it turns up in about %s more keys."
+msgstr "Esto aún no ha aparecido en la carretera. Sigue escribiendo: llegará dentro de unas %s teclas más."

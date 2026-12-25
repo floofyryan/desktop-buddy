@@ -12,7 +12,7 @@ class_name Hitchhikers
 ## They're drawn in code from one little person (STAND, or SIT when riding)
 ## in their own colours, with their hats and gear laid over it (GEAR).
 
-const ONE_IN := 260
+const ONE_IN := 400
 const PX := 1.0
 ## Bonus for a ride, in keys' worth of feet (GameState.stride()).
 const THANKS_KEYS := 400

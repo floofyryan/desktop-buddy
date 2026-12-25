@@ -18,7 +18,8 @@ func update(delta: float) -> void:
 	if _check <= 0.0:
 		_check = 5.0
 		var now := ""
-		if GameState.settings.get("weather", true) and GameState.settings.sky_show and not buddy.vehicle.afloat:
+		if GameState.settings.get("weather", true) and GameState.settings.sky_show and GameState.road_has("rainbows") \
+				and not buddy.vehicle.afloat:
 			now = Rainbows.now(GameState.current_stop().region, Scenery.hour(), Scenery.date_now(),
 					NightSky.moon_phase(NightSky.unix_now()))
 		_up = now != ""

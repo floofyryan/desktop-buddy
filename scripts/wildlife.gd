@@ -11,7 +11,7 @@ class_name Wildlife
 ## each (a little chunkier than the props, so they stand out).
 
 ## One slot (Scenery.SLOT) in this many has an animal by the road.
-const ONE_IN := 34
+const ONE_IN := 55
 ## Darker than this (Scenery.darkness), the night ones are out.
 const NIGHT := 0.45
 ## Each pixel of an animal's picture is this many art px.

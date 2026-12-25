@@ -12327,3 +12327,69 @@ msgstr "Den Buddy mit %s aus jedem Programm verstecken oder zurückholen (beim S
 
 msgid "Ctrl+Alt+B"
 msgstr "Strg+Alt+B"
+
+msgid "Now and then I'll race you! Type fast enough and the next keys count double."
+msgstr "Ab und zu fordere ich dich zum Rennen heraus! Tippe schnell genug, und die nächsten Tasten zählen doppelt."
+
+msgid "Clouds are rolling in! Some look like things: click one that does to spot it."
+msgstr "Wolken ziehen auf! Manche sehen aus wie Dinge: Klick auf so eine, um sie zu entdecken."
+
+msgid "Look, animals by the road! Click one that sparkles to put it in the field guide."
+msgstr "Schau, Tiere am Straßenrand! Klick auf eins, das funkelt, um es ins Naturbuch einzutragen."
+
+msgid "Things happen by the road now and then. Keep an eye out!"
+msgstr "Am Straßenrand passiert ab und zu etwas. Augen auf!"
+
+msgid "I can read some of the licence plates now! Click a car with a new one to spot it."
+msgstr "Ich kann jetzt manche Nummernschilder lesen! Klick auf ein Auto mit einem neuen, um es zu entdecken."
+
+msgid "It's breezy enough for my kite! Watch for loose kites blowing by, too."
+msgstr "Es ist windig genug für meinen Drachen! Achte auch auf lose Drachen, die vorbeifliegen."
+
+msgid "Fancy a game of I Spy? I'll start one now and then."
+msgstr "Lust auf „Ich sehe was, was du nicht siehst“? Ich fange ab und zu eine Runde an."
+
+msgid "On clear nights, watch for shooting stars. Click one to make a wish!"
+msgstr "In klaren Nächten halte Ausschau nach Sternschnuppen. Klick auf eine, um dir etwas zu wünschen!"
+
+msgid "Sometimes people hitch a ride out here. Click one to give them a lift!"
+msgstr "Manchmal trampen hier Leute. Klick auf jemanden, um ihn mitzunehmen!"
+
+msgid "The ride's not new any more. If something breaks, your typing fixes it!"
+msgstr "Das Gefährt ist nicht mehr neu. Wenn etwas kaputtgeht, reparierst du es mit Tippen!"
+
+msgid "Little planes fly over with banners sometimes. Some drop a package!"
+msgstr "Manchmal fliegen kleine Flugzeuge mit Bannern vorbei. Manche werfen ein Paket ab!"
+
+msgid "Yard sale season! Click a table by the road to have a rummage."
+msgstr "Flohmarktzeit! Klick auf einen Tisch am Straßenrand, um zu stöbern."
+
+msgid "After the rain, look for rainbows. There's a pot of gold at the end!"
+msgstr "Halte nach dem Regen Ausschau nach Regenbögen. Am Ende wartet ein Topf voll Gold!"
+
+msgid "Road bingo! There's a new card every day in the Garage."
+msgstr "Straßenbingo! Jeden Tag gibt es eine neue Karte in der Garage."
+
+msgid "Shells wash up on the shore by the road now. Click one to pick it up!"
+msgstr "Jetzt werden Muscheln am Ufer neben der Straße angespült. Klick auf eine, um sie aufzuheben!"
+
+msgid "Drive-ins open after dark. Click one to catch a film!"
+msgstr "Autokinos öffnen nach Einbruch der Dunkelheit. Klick auf eins, um einen Film zu sehen!"
+
+msgid "The ride's getting dusty. Car washes turn up by the road by day."
+msgstr "Das Gefährt wird staubig. Tagsüber tauchen Waschanlagen am Straßenrand auf."
+
+msgid "New game: when we cross a state line, I'll ask you about it!"
+msgstr "Neues Spiel: Wenn wir eine Staatsgrenze überqueren, stelle ich dir eine Frage dazu!"
+
+msgid "On summer nights there are fireflies. Click one to catch it in a jar!"
+msgstr "In Sommernächten gibt es Glühwürmchen. Klick auf eins, um es in einem Glas zu fangen!"
+
+msgid "I found marshmallows! When we camp, click the fire to toast one."
+msgstr "Ich habe Marshmallows gefunden! Wenn wir zelten, klick aufs Feuer, um einen zu rösten."
+
+msgid "Road works ahead, sometimes. We'll slow down through them."
+msgstr "Manchmal gibt es Baustellen. Da fahren wir langsamer durch."
+
+msgid "This hasn't come along on the road yet. Keep typing: it turns up in about %s more keys."
+msgstr "Das ist noch nicht auf der Straße aufgetaucht. Tipp weiter: Es kommt in etwa %s Tasten."

@@ -9,7 +9,7 @@ const NEW_KEYS := 100
 const SPARE_KEYS := 5
 ## Road slots (art px) shells can lie in, and one slot in this many has one.
 const SLOT := 13.0
-const ONE_IN := 5
+const ONE_IN := 8
 ## Art px a picture's character takes on the road.
 const PX := 0.75
 ## Only by day.

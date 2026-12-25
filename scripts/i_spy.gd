@@ -10,8 +10,8 @@ class_name ISpy
 
 ## Seconds on the road between games, at random in this range; the first
 ## comes sooner.
-const GAP := Vector2(420.0, 840.0)
-const FIRST_GAP := 240.0
+const GAP := Vector2(900.0, 1800.0)
+const FIRST_GAP := 600.0
 ## How long you have to find it.
 const TIME := 45.0
 ## A win, in keys' worth of feet (GameState.stride()).

@@ -73,7 +73,7 @@ const ODOMETER_SHOW := 4.0
 ## A green town sign for a town along the road: how long it shows, and how
 ## long after one before the next (on a fast stretch they come thick).
 const TOWN_SIGN_SHOW := 5.0
-const TOWN_SIGN_GAP := 30.0
+const TOWN_SIGN_GAP := 90.0
 const TOWN_SIGN_GREEN := Color("1f6b45")
 const CHATTER_INTERVAL := Vector2(240.0, 540.0)
 
@@ -292,6 +292,7 @@ func _ready() -> void:
 				else " +%s ft" % Fmt.with_commas(feet))
 		say(text, 4.0)
 		Sfx.play("coin" if event.kind == "feet" else "whee"))
+	GameState.road_opened.connect(_on_road_opened)
 	GameState.typing_record.connect(func(wpm): _celebrate("New record: %d words a minute!" % wpm, "achievement"))
 	GameState.goal_halfway.connect(func(): say("Halfway to today's goal!", 3.0))
 	GameState.town_reached.connect(_on_town_reached)
@@ -992,7 +993,7 @@ var _smore_time := 0.0
 
 ## Sitting up by the campfire, so a marshmallow can go on.
 func _can_roast() -> bool:
-	return is_camping() and not in_tent()
+	return is_camping() and not in_tent() and GameState.road_has("marshmallows")
 
 
 ## Click the fire: a marshmallow on, or (with one on) off and eaten.
@@ -1278,7 +1279,7 @@ func _update_sky(delta: float) -> void:
 	_stars = _stars.filter(func(star): return star.age < NightSky.STAR_LIFE + NightSky.STAR_LINGER)
 	var dark := Scenery.darkness(Scenery.hour())
 	var starry := NightSky.starry(dark, _scenery.weather_now()) and road_y() < ART_SIZE.y + 4.0
-	if starry and _stars.is_empty() and state != State.DRAG:
+	if starry and _stars.is_empty() and state != State.DRAG and GameState.road_has("night_sky"):
 		var shower := not NightSky.shower_on(Scenery.date_now()).is_empty()
 		if _sky_rng.randf() < NightSky.star_chance(delta, shower, is_camping()):
 			_stars.append(NightSky.new_star(ART_SIZE.x, road_y(), _sky_rng))
@@ -1471,7 +1472,8 @@ func _on_stop_for_quiz(stop: Dictionary, _drive: int, _rewards: Array) -> void:
 
 
 func _ask_quiz(code: String) -> void:
-	if not GameState.settings.road_games or not _quiz.is_empty() or not _ispy.is_empty() or state in [State.DRAG, State.ASLEEP] \
+	if not GameState.settings.road_games or not GameState.road_has("state_quiz") or not _quiz.is_empty() or not _ispy.is_empty() \
+			or state in [State.DRAG, State.ASLEEP] \
 			or _taking_photo or _out_of_the_way:
 		return
 	var q := StateQuiz.question(code, _sky_rng, GameState.current_stop().get("name", ""))
@@ -1835,7 +1837,7 @@ func _spy_things() -> Array:
 
 func _update_ispy(delta: float) -> void:
 	if _ispy.is_empty():
-		if state != State.ACTIVE or not GameState.settings.road_games:
+		if state != State.ACTIVE or not GameState.settings.road_games or not GameState.road_has("i_spy"):
 			return
 		_ispy_gap -= delta
 		if _ispy_gap > 0.0 or _speech_time > 0.0:
@@ -2019,7 +2021,7 @@ func _update_planes(delta: float) -> void:
 			_package.landed += delta
 			if _package.landed > BannerPlanes.LANDED_FOR:
 				_package = {}
-	if _plane.is_empty() and state == State.ACTIVE and GameState.settings.sky_show:
+	if _plane.is_empty() and state == State.ACTIVE and GameState.settings.sky_show and GameState.road_has("banner_planes"):
 		_plane_gap -= delta
 		if _plane_gap <= 0.0:
 			_plane_gap = _sky_rng.randf_range(BannerPlanes.GAP.x, BannerPlanes.GAP.y)
@@ -2469,6 +2471,14 @@ func _on_keys_counted(keys: int) -> void:
 	_odometer_bump = 1.0
 	_scenery.advance(keys * sqrt(GameState.stride() / 2.5), 1.0)  # the road always goes the same way
 	_cheer_new_year()
+
+
+## Something new has come along on the road (Unfolding): your buddy says
+## so, unless its setting has it turned off.
+func _on_road_opened(step: Dictionary) -> void:
+	if step.setting != "" and not GameState.settings.get(step.setting, true):
+		return
+	get_tree().create_timer(2.0).timeout.connect(func(): say(step.say, 6.0))
 
 
 func _on_combo_changed(tier: int) -> void:

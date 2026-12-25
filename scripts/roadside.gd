@@ -6,8 +6,8 @@ class_name Roadside
 ## trip (see the stops' region in Route); none means anywhere. `months` limits
 ## one to those months of the year.
 
-const EVERY_MIN_KEYS := 1500
-const EVERY_MAX_KEYS := 4000
+const EVERY_MIN_KEYS := 3000
+const EVERY_MAX_KEYS := 7000
 
 const EVENTS := [
 	{id = "diner", kind = "feet", keys = 200, text = "Pie and coffee at a roadside diner!"},

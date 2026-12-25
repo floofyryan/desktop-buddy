@@ -6,7 +6,7 @@ class_name DriveIn
 ## in the Ticket stubs page of the Collection.
 
 ## A drive-in every this many scenery slots, about.
-const ONE_IN := 220
+const ONE_IN := 330
 ## How big the drive-in is, in art px.
 const STAND := Vector2(22, 16)
 ## What a ticket costs, in Road Cash.

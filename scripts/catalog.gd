@@ -632,9 +632,9 @@ const DECALS := [
 ## Level 0 is what you start with.
 const ENGINE_LEVELS := [
 	{id = "engine_0", name = "Stock Engine", free = true, multiplier = 1.0},
-	{id = "engine_1", name = "Tuned Engine", multiplier = 1.4},
-	{id = "engine_2", name = "Turbo Engine", multiplier = 1.9},
-	{id = "engine_3", name = "Rocket Engine", multiplier = 2.5},
+	{id = "engine_1", name = "Tuned Engine", multiplier = 1.2},
+	{id = "engine_2", name = "Turbo Engine", multiplier = 1.4},
+	{id = "engine_3", name = "Rocket Engine", multiplier = 1.6},
 ]
 
 ## stat is one of: total_keys, best_day, streak, max_combo, throws, pets, items_owned, vehicles_owned,

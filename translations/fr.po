@@ -11965,3 +11965,38 @@ msgstr "Dans OBS, ajoute une Capture de fenêtre de Desktop Buddy, puis fais un 
 
 msgid "Your buddy shows in the taskbar while this is on, so OBS can find the window, and goes behind a full-screen game instead of hiding."
 msgstr "Tant que c'est activé, ton copain apparaît dans la barre des tâches pour qu'OBS trouve la fenêtre, et passe derrière un jeu en plein écran au lieu de se cacher."
+
+# Hide for a while
+
+msgid "Until I bring it back"
+msgstr "Jusqu'à ce que je te fasse revenir"
+
+msgid "For an hour"
+msgstr "Pendant une heure"
+
+msgid "For %d minutes"
+msgstr "Pendant %d minutes"
+
+msgid "I'm back!"
+msgstr "Me revoilà !"
+
+msgid "Hide for a while"
+msgstr "Se cacher un moment"
+
+msgid "Hidden till you bring me back"
+msgstr "Caché jusqu'à ce que tu me fasses revenir"
+
+msgid "Hidden: back in %s"
+msgstr "Caché : de retour dans %s"
+
+msgid "Come back now"
+msgstr "Revenir maintenant"
+
+msgid "Shortcut: %s"
+msgstr "Raccourci : %s"
+
+msgid "(Another program has that shortcut)"
+msgstr "(Un autre programme utilise déjà ce raccourci)"
+
+msgid "Hide or bring back the buddy with %s from any program (only that you pressed it reaches the game)"
+msgstr "Cacher ou faire revenir le compagnon avec %s depuis n'importe quel programme (le jeu apprend seulement que tu l'as pressé)"

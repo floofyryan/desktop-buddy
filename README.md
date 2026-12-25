@@ -34,8 +34,12 @@ The game starts the key counter automatically. The Garage shows whether it's con
 | Rub the mouse over it | Pet it |
 | Move the mouse pointer near it | Its eyes follow the pointer. Rest the pointer still right by its head and it boops it; wiggle it by your companion and it pounces; whizz it past and it ducks. It never moves the pointer for you (turn this off in Settings, under Your buddy) |
 | Double-click | Vehicle trick: jump, honk, take off or loop, warp, breathe fire |
-| Right-click (or the tray icon) | Menu: Garage, Take a photo, Practice a typing challenge, Go fishing, Start a focus session, Pause the trip, Mute sounds, Start with Windows (Start when I log in on a Mac or Linux), Quit |
+| Right-click (or the tray icon) | Menu: Garage, Take a photo, Practice a typing challenge, Go fishing, Start a focus session, Pause the trip, Mute sounds, Engine sounds, Stream mode, Start with Windows (Start when I log in on a Mac or Linux), Quit |
 | Left-click the tray icon | Open the Garage |
+
+## Stream mode
+
+To show your buddy in a stream or a recording, turn on **Stream mode** (right-click the buddy, or Settings → Sizes and colours). The window gets a plain background instead of being see-through: green, blue, magenta or black. In OBS, add a **Window Capture** of Desktop Buddy, right-click it, pick **Filters** and add a **Chroma Key** for that colour (a **Color Key** for black). On Windows, while it's on, the buddy shows in the taskbar (OBS's Window Capture can't find tool windows) and goes behind a full-screen game instead of hiding, so it stays in the stream. Photos are still taken without the background.
 
 ## The road trip
 

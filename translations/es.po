@@ -11790,3 +11790,69 @@ msgstr "¡Déjame bajar a la carretera primero!"
 
 msgid "Land on top of other windows when dropped or thrown there, and ride along when they move"
 msgstr "Aterrizar encima de otras ventanas al soltarlo o lanzarlo allí, y moverse con ellas"
+
+msgid "Your town's weather"
+msgstr "El tiempo en tu ciudad"
+
+msgid "Your town"
+msgstr "Tu ciudad"
+
+msgid "Type a town, then press Enter. To pick one of several, add its state or country: Springfield, Illinois"
+msgstr "Escribe una ciudad y pulsa Intro. Para elegir entre varias, añade su estado o país: Springfield, Illinois"
+
+msgid "Show its weather"
+msgstr "Mostrar su tiempo"
+
+msgid "Turn off"
+msgstr "Desactivar"
+
+msgid "Forget the town and go back to the weather on the road"
+msgstr "Olvidar la ciudad y volver al tiempo de la carretera"
+
+msgid "Looking for it…"
+msgstr "Buscándola…"
+
+msgid "Type your town to see its real weather out of the Garage windows (rain, snow, fog, sunshine). It's off until you do: then only the town's name and position go to Open-Meteo, a free weather service, while the Garage is open."
+msgstr "Escribe tu ciudad para ver su tiempo real por las ventanas del Garaje (lluvia, nieve, niebla, sol). Está desactivado hasta que lo hagas: después solo se envían el nombre y la posición de la ciudad a Open-Meteo, un servicio meteorológico gratuito, mientras el Garaje está abierto."
+
+msgid "Out of the windows now: %s."
+msgstr "Ahora por las ventanas: %s."
+
+msgid "Asking for the weather in %s…"
+msgstr "Preguntando el tiempo en %s…"
+
+msgid "Couldn't look the town up (%s)."
+msgstr "No se pudo buscar la ciudad (%s)."
+
+msgid "Couldn't ask for the weather (%s)."
+msgstr "No se pudo pedir el tiempo (%s)."
+
+msgid "Couldn't reach the weather service. Are you online?"
+msgstr "No se pudo conectar con el servicio meteorológico. ¿Tienes conexión?"
+
+msgid "The weather service didn't answer (error %d)."
+msgstr "El servicio meteorológico no respondió (error %d)."
+
+msgid "Couldn't find a town called %s."
+msgstr "No se encontró ninguna ciudad llamada %s."
+
+msgid "clear"
+msgstr "despejado"
+
+msgid "cloudy"
+msgstr "nublado"
+
+msgid "foggy"
+msgstr "niebla"
+
+msgid "rain"
+msgstr "lluvia"
+
+msgid "thunderstorms"
+msgstr "tormenta"
+
+msgid "snow"
+msgstr "nieve"
+
+msgid "hot"
+msgstr "calor"

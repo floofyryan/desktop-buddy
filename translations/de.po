@@ -11757,3 +11757,69 @@ msgstr "Lass mich erst runter auf die Straße!"
 
 msgid "Land on top of other windows when dropped or thrown there, and ride along when they move"
 msgstr "Auf anderen Fenstern landen, wenn er dort fallen gelassen oder hingeworfen wird, und mitfahren, wenn sie sich bewegen"
+
+msgid "Your town's weather"
+msgstr "Das Wetter in deinem Ort"
+
+msgid "Your town"
+msgstr "Dein Ort"
+
+msgid "Type a town, then press Enter. To pick one of several, add its state or country: Springfield, Illinois"
+msgstr "Gib einen Ort ein und drücke die Eingabetaste. Um einen von mehreren zu wählen, füge Bundesland oder Land hinzu: Springfield, Illinois"
+
+msgid "Show its weather"
+msgstr "Sein Wetter zeigen"
+
+msgid "Turn off"
+msgstr "Ausschalten"
+
+msgid "Forget the town and go back to the weather on the road"
+msgstr "Den Ort vergessen und wieder das Wetter auf der Straße zeigen"
+
+msgid "Looking for it…"
+msgstr "Wird gesucht…"
+
+msgid "Type your town to see its real weather out of the Garage windows (rain, snow, fog, sunshine). It's off until you do: then only the town's name and position go to Open-Meteo, a free weather service, while the Garage is open."
+msgstr "Gib deinen Ort ein, um sein echtes Wetter durch die Fenster der Garage zu sehen (Regen, Schnee, Nebel, Sonne). Bis dahin ist es aus: danach gehen nur der Name und die Lage des Orts an Open-Meteo, einen kostenlosen Wetterdienst, und nur solange die Garage offen ist."
+
+msgid "Out of the windows now: %s."
+msgstr "Draußen vor den Fenstern gerade: %s."
+
+msgid "Asking for the weather in %s…"
+msgstr "Frage das Wetter in %s ab…"
+
+msgid "Couldn't look the town up (%s)."
+msgstr "Der Ort konnte nicht gesucht werden (%s)."
+
+msgid "Couldn't ask for the weather (%s)."
+msgstr "Das Wetter konnte nicht abgefragt werden (%s)."
+
+msgid "Couldn't reach the weather service. Are you online?"
+msgstr "Der Wetterdienst ist nicht erreichbar. Bist du online?"
+
+msgid "The weather service didn't answer (error %d)."
+msgstr "Der Wetterdienst hat nicht geantwortet (Fehler %d)."
+
+msgid "Couldn't find a town called %s."
+msgstr "Kein Ort namens %s gefunden."
+
+msgid "clear"
+msgstr "klar"
+
+msgid "cloudy"
+msgstr "bewölkt"
+
+msgid "foggy"
+msgstr "neblig"
+
+msgid "rain"
+msgstr "Regen"
+
+msgid "thunderstorms"
+msgstr "Gewitter"
+
+msgid "snow"
+msgstr "Schnee"
+
+msgid "hot"
+msgstr "heiß"

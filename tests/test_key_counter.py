@@ -96,6 +96,19 @@ class SessionCommands(unittest.TestCase):
         session.end()
         self.assertEqual(self.shown, [(77, False), (77, True)])
 
+    def test_taskbar_and_back(self):
+        # Stream mode: an ordinary window (in the taskbar) so OBS can find it,
+        # sent behind a full-screen game rather than hidden.
+        calls = []
+        with mock.patch.object(key_counter, "hide_from_taskbar", lambda hwnd, hide=True: calls.append(("taskbar", hwnd, hide))), \
+                mock.patch.object(key_counter, "send_to_back", lambda hwnd: calls.append(("back", hwnd))):
+            session = key_counter.Session()
+            session.command("hide_from_taskbar 5")
+            session.command("show_in_taskbar 5")
+            session.command("send_to_back 5")
+            session.command("show_in_taskbar x")
+        self.assertEqual(calls, [("taskbar", 5, True), ("taskbar", 5, False), ("back", 5)])
+
     def test_odd_commands_are_ignored(self):
         session = key_counter.Session()
         for line in ["", "hide_window", "hide_window abc", "watch_fullscreen x y", "dance 3"]:
@@ -186,6 +199,94 @@ class SessionWindows(unittest.TestCase):
                          "told again after starting over")
 
 
+class Mouse(unittest.TestCase):
+    def setUp(self):
+        key_counter._take_mouse()
+        key_counter._mouse_last_second = None
+
+    def test_seconds_and_clicks(self):
+        for now in [100.0, 100.2, 100.9]:
+            key_counter._on_mouse(now=now)
+        key_counter._on_mouse(clicks=1, now=101.5)
+        key_counter._on_mouse(clicks=2, now=101.6)
+        self.assertEqual(key_counter._take_mouse(), (2, 3), "a busy second counts once, every click counts")
+        self.assertEqual(key_counter._take_mouse(), (0, 0), "and it's handed over once")
+
+    def test_given_back_if_not_sent(self):
+        key_counter._on_mouse(clicks=1, now=5.0)
+        used = key_counter._take_mouse()
+        key_counter._give_back_mouse(used)
+        self.assertEqual(key_counter._take_mouse(), (1, 1))
+
+    def test_line_is_amounts_only(self):
+        self.assertEqual(key_counter.mouse_line((3, 7)), b"mouse 3 7\n")
+        self.assertEqual(key_counter.mouse_line((0, 0)), b"", "nothing to say")
+
+    def test_raw_input_clicks(self):
+        self.assertEqual(key_counter.mouse_clicks(0x0001), 1, "left down")
+        self.assertEqual(key_counter.mouse_clicks(0x0002), 0, "left up isn't a click")
+        self.assertEqual(key_counter.mouse_clicks(0x0001 | 0x0004), 2, "left and right together")
+        self.assertEqual(key_counter.mouse_clicks(0x0400), 0, "scrolling isn't a click")
+
+    def test_pointer_watch(self):
+        watch = key_counter.PointerWatch()
+        self.assertFalse(watch.moved((10, 10)), "the first look has nothing to compare")
+        self.assertFalse(watch.moved((10, 10)))
+        self.assertTrue(watch.moved((11, 10)))
+        self.assertFalse(key_counter.PointerWatch().moved(None), "nowhere to look (not Windows)")
+
+
+@unittest.skipUnless(key_counter.sys.platform == "win32", "needs a Windows desktop")
+class MouseOnARealDesktop(unittest.TestCase):
+    """Moves the mouse and clicks its middle button with SendInput, and checks
+    Raw Input hears it (run on CI's Windows runner)."""
+
+    def test_heard(self):
+        import ctypes
+        from ctypes import wintypes
+
+        class MOUSEINPUT(ctypes.Structure):
+            _fields_ = [("dx", wintypes.LONG), ("dy", wintypes.LONG), ("mouseData", wintypes.DWORD),
+                        ("dwFlags", wintypes.DWORD), ("time", wintypes.DWORD), ("dwExtraInfo", ctypes.c_size_t)]
+
+        class INPUT(ctypes.Structure):
+            # The union's largest member is MOUSEINPUT, so it alone gives the right size.
+            _fields_ = [("type", wintypes.DWORD), ("mi", MOUSEINPUT)]
+
+        key_counter.start_listening()
+        key_counter._take_mouse()
+        moves = [INPUT(0, MOUSEINPUT(5, 0, 0, 0x0001, 0, 0)), INPUT(0, MOUSEINPUT(0, 0, 0, 0x0020, 0, 0)),
+                 INPUT(0, MOUSEINPUT(0, 0, 0, 0x0040, 0, 0)), INPUT(0, MOUSEINPUT(-5, 0, 0, 0x0001, 0, 0))]
+        sent = ctypes.windll.user32.SendInput(len(moves), (INPUT * len(moves))(*moves), ctypes.sizeof(INPUT))
+        self.assertEqual(sent, len(moves))
+        deadline = time.monotonic() + 5
+        used = (0, 0)
+        while time.monotonic() < deadline and used[1] == 0:
+            time.sleep(0.1)
+            seconds, clicks = key_counter._take_mouse()
+            used = (used[0] + seconds, used[1] + clicks)
+        self.assertGreaterEqual(used[0], 1, "used in at least a second")
+        self.assertEqual(used[1], 1, "one click (the middle button)")
+
+
+class SessionMouse(unittest.TestCase):
+    def setUp(self):
+        key_counter._take_mouse()
+        key_counter._mouse_last_second = None
+
+    def test_off_until_asked(self):
+        self.assertFalse(key_counter.Session().watch_mouse, "a game from before never gets a mouse line")
+
+    def test_on_and_off(self):
+        session = key_counter.Session()
+        session.command("watch_mouse 1")
+        self.assertTrue(session.watch_mouse)
+        key_counter._on_mouse(clicks=4, now=9.0)
+        session.command("watch_mouse 0")
+        self.assertFalse(session.watch_mouse)
+        self.assertEqual(key_counter._take_mouse(), (0, 0), "turned off, what was counted is thrown away")
+
+
 @unittest.skipUnless(key_counter.sys.platform == "win32", "needs a Windows desktop")
 class LedgesOnARealWindow(unittest.TestCase):
     """Opens Notepad and checks its top edge is seen, follows it when it
@@ -248,6 +349,38 @@ class LedgesOnARealWindow(unittest.TestCase):
         self.user32.ShowWindow(self.hwnd, 6)  # SW_MINIMIZE
         time.sleep(0.5)
         self.assertEqual(self._edge(), [], "minimised, it's gone")
+
+
+@unittest.skipUnless(key_counter.sys.platform == "win32", "needs a Windows desktop")
+class StreamWindowOnARealWindow(LedgesOnARealWindow):
+    """Stream mode's window changes, on Notepad's window (CI's Windows runner):
+    out of the taskbar and back in (where OBS's Window Capture lists it), and
+    sent behind the other windows, no longer on top."""
+
+    def _ex_style(self):
+        import ctypes
+        get_style = getattr(self.user32, "GetWindowLongPtrW", self.user32.GetWindowLongW)
+        get_style.restype = ctypes.c_ssize_t
+        get_style.argtypes = [ctypes.c_void_p, ctypes.c_int]
+        return get_style(self.hwnd, -20)  # GWL_EXSTYLE
+
+    def test_seen_followed_and_gone(self):
+        pass  # the Notepad edge test is LedgesOnARealWindow's
+
+    def test_taskbar_and_back(self):
+        WS_EX_TOOLWINDOW, WS_EX_TOPMOST = 0x80, 0x8
+        hwnd = int(self.hwnd)
+        key_counter.hide_from_taskbar(hwnd)
+        self.assertTrue(self._ex_style() & WS_EX_TOOLWINDOW, "a tool window, out of the taskbar")
+        key_counter.hide_from_taskbar(hwnd, hide=False)
+        self.assertFalse(self._ex_style() & WS_EX_TOOLWINDOW, "an ordinary window again, for OBS to find")
+        self.assertTrue(self.user32.IsWindowVisible(self.hwnd), "and still showing")
+        self._place(200, 150)  # on top
+        self.assertTrue(self._ex_style() & WS_EX_TOPMOST)
+        key_counter.send_to_back(hwnd)
+        time.sleep(0.3)
+        self.assertFalse(self._ex_style() & WS_EX_TOPMOST, "sent back, it's no longer on top")
+        self.assertTrue(self.user32.IsWindowVisible(self.hwnd), "but still showing, so OBS can capture it")
 
 
 if __name__ == "__main__":

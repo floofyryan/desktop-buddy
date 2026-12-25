@@ -11946,3 +11946,178 @@ msgstr "%s klaxonne pour dire bonjour !"
 
 msgid "%s gives you a big thumbs up!"
 msgstr "%s lève le pouce pour toi !"
+
+msgid "Your town's weather"
+msgstr "La météo de ta ville"
+
+msgid "Your town"
+msgstr "Ta ville"
+
+msgid "Type a town, then press Enter. To pick one of several, add its state or country: Springfield, Illinois"
+msgstr "Tape une ville, puis appuie sur Entrée. Pour choisir parmi plusieurs, ajoute sa région ou son pays : Springfield, Illinois"
+
+msgid "Show its weather"
+msgstr "Afficher sa météo"
+
+msgid "Turn off"
+msgstr "Désactiver"
+
+msgid "Forget the town and go back to the weather on the road"
+msgstr "Oublier la ville et revenir à la météo de la route"
+
+msgid "Looking for it…"
+msgstr "Recherche en cours…"
+
+msgid "Type your town to see its real weather out of the Garage windows (rain, snow, fog, sunshine). It's off until you do: then only the town's name and position go to Open-Meteo, a free weather service, while the Garage is open."
+msgstr "Tape ta ville pour voir sa vraie météo par les fenêtres du Garage (pluie, neige, brouillard, soleil). C'est désactivé tant que tu ne l'as pas fait : ensuite, seuls le nom et la position de la ville sont envoyés à Open-Meteo, un service météo gratuit, pendant que le Garage est ouvert."
+
+msgid "Out of the windows now: %s."
+msgstr "Par les fenêtres en ce moment : %s."
+
+msgid "Asking for the weather in %s…"
+msgstr "Demande de la météo à %s…"
+
+msgid "Couldn't look the town up (%s)."
+msgstr "Impossible de chercher la ville (%s)."
+
+msgid "Couldn't ask for the weather (%s)."
+msgstr "Impossible de demander la météo (%s)."
+
+msgid "Couldn't reach the weather service. Are you online?"
+msgstr "Impossible de joindre le service météo. Es-tu connecté à Internet ?"
+
+msgid "The weather service didn't answer (error %d)."
+msgstr "Le service météo n'a pas répondu (erreur %d)."
+
+msgid "Couldn't find a town called %s."
+msgstr "Aucune ville trouvée sous le nom %s."
+
+msgid "clear"
+msgstr "dégagé"
+
+msgid "cloudy"
+msgstr "nuageux"
+
+msgid "foggy"
+msgstr "brouillard"
+
+msgid "rain"
+msgstr "pluie"
+
+msgid "thunderstorms"
+msgstr "orages"
+
+msgid "snow"
+msgstr "neige"
+
+msgid "hot"
+msgstr "chaleur"
+
+# Racing your best day (scripts/ghost_race.gd, scripts/parts/ghost_part.gd, scripts/garage.gd)
+
+msgid "Race a ghost of"
+msgstr "Course contre le fantôme de"
+
+msgid "My best day"
+msgstr "Ma meilleure journée"
+
+msgid "Off"
+msgstr "Désactivé"
+
+msgid "A faded ghost of your buddy floats along the road where you were at this time of day then. Just for fun: falling behind costs nothing. Click it to see how far ahead or behind it is"
+msgstr "Un fantôme pâle de ton compagnon flotte sur la route là où tu en étais à cette heure-ci ce jour-là. C'est juste pour s'amuser : être en retard ne coûte rien. Clique dessus pour voir son avance ou son retard"
+
+msgid "You vs. the ghost"
+msgstr "Toi contre le fantôme"
+
+msgid "We just passed our best day's ghost!"
+msgstr "On vient de dépasser le fantôme de notre meilleure journée !"
+
+msgid "Ha! Overtook our ghost. See you, past me!"
+msgstr "Ha ! Fantôme dépassé. Salut, moi d'avant !"
+
+msgid "Ahead of our best day now. Whoosh!"
+msgstr "Devant notre meilleure journée, maintenant. Zoum !"
+
+msgid "We just passed yesterday's ghost!"
+msgstr "On vient de dépasser le fantôme d'hier !"
+
+msgid "Overtook yesterday! Bye, yesterday-me!"
+msgstr "Hier est dépassé ! Salut, moi d'hier !"
+
+msgid "A new best day! Tomorrow, the ghost is today's us."
+msgstr "Une nouvelle meilleure journée ! Demain, le fantôme, ce sera nous aujourd'hui."
+
+msgid "That's our best day ever! The ghost will have to chase us now."
+msgstr "C'est notre meilleure journée ! Le fantôme va devoir nous courir après."
+
+msgid "Yesterday's us"
+msgstr "Notre moi d'hier"
+
+msgid "Our best day (%s)"
+msgstr "Notre meilleure journée (%s)"
+
+msgid "%s hadn't set off yet at this time."
+msgstr "%s n'avait pas encore pris la route à cette heure-là."
+
+msgid "%s is neck and neck with us!"
+msgstr "%s est au coude à coude avec nous !"
+
+msgid "%s is %s ft ahead. No rush!"
+msgstr "%s a %s pieds d'avance. Pas de presse !"
+
+msgid "%s is %s ft behind us!"
+msgstr "%s a %s pieds de retard sur nous !"
+
+#: scripts/garage.gd
+msgid "Mouse use counts a little too, for days of drawing or gaming (only how much it's used, never where or what you click)"
+msgstr "L'utilisation de la souris compte un peu aussi, pour les jours de dessin ou de jeu (seulement combien elle sert, jamais où ni sur quoi vous cliquez)"
+
+#: scripts/garage.gd
+msgid "A step for every %d seconds of mouse use and every %d clicks, up to %s a day. Today: %s."
+msgstr "Un pas toutes les %d secondes d'utilisation de la souris et tous les %d clics, jusqu'à %s par jour. Aujourd'hui : %s."
+
+msgid "Stream mode"
+msgstr "Mode stream"
+
+msgid "Green screen"
+msgstr "Fond vert"
+
+msgid "Blue screen"
+msgstr "Fond bleu"
+
+msgid "Magenta"
+msgstr "Magenta"
+
+msgid "Black"
+msgstr "Noir"
+
+msgid "a Chroma Key filter (Green)"
+msgstr "un filtre Chroma Key (vert)"
+
+msgid "a Chroma Key filter (Blue)"
+msgstr "un filtre Chroma Key (bleu)"
+
+msgid "a Chroma Key filter (Magenta)"
+msgstr "un filtre Chroma Key (magenta)"
+
+msgid "a Color Key filter set to black"
+msgstr "un filtre Color Key réglé sur le noir"
+
+msgid "Ready for my close-up! Capture my window in OBS and key out the background."
+msgstr "Prêt pour mon gros plan ! Capture ma fenêtre dans OBS et retire le fond."
+
+msgid "Put a plain background behind your buddy, to show them in a stream or recording"
+msgstr "Mettre un fond uni derrière ton copain, pour le montrer dans un stream ou un enregistrement"
+
+msgid "Background"
+msgstr "Fond"
+
+msgid "The colour behind your buddy in stream mode, for your streaming program to key out"
+msgstr "La couleur derrière ton copain en mode stream, que ton logiciel de streaming retirera"
+
+msgid "In OBS, add a Window Capture of Desktop Buddy, then right-click it, pick Filters and add %s."
+msgstr "Dans OBS, ajoute une Capture de fenêtre de Desktop Buddy, puis fais un clic droit dessus, choisis Filtres et ajoute %s."
+
+msgid "Your buddy shows in the taskbar while this is on, so OBS can find the window, and goes behind a full-screen game instead of hiding."
+msgstr "Tant que c'est activé, ton copain apparaît dans la barre des tâches pour qu'OBS trouve la fenêtre, et passe derrière un jeu en plein écran au lieu de se cacher."

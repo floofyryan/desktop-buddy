@@ -156,7 +156,7 @@ func calm() -> bool:
 
 
 ## On the buddy's canvas behind your ride and companion: they're in the far lane.
-func draw_behind(canvas: CanvasItem) -> void:
+func draw_back(canvas: CanvasItem) -> void:
 	if friend.is_empty() or not road_showing():
 		return
 	var where := _where()

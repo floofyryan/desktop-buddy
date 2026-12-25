@@ -13,6 +13,8 @@ extends Node
 ## shows the buddy's window for us too: Godot can't hide its main window.
 ## Asked to (watch_windows), it also says where other windows' top edges can
 ## be seen ("ledges", positions only), for the buddy to land and sit on.
+## Asked to (watch_mouse), it also says how much the mouse was used ("mouse
+## <seconds> <clicks>", amounts only: never where, or what was clicked).
 
 signal keys_typed(count: int)
 signal connection_changed(connected: bool)
@@ -20,6 +22,9 @@ signal connection_changed(connected: bool)
 signal fullscreen_changed(on: bool)
 ## Where other windows' top edges can be seen changed (see `ledges`).
 signal ledges_changed()
+## The mouse was used in this many seconds, with this many clicks (only
+## while watch_mouse is on).
+signal mouse_used(seconds: int, clicks: int)
 
 const PORT := 47811
 const HELPER_SCRIPT := "key_counter.py"
@@ -37,6 +42,7 @@ var other_app_fullscreen := false
 ## the buddy window's position). Empty unless watching (Windows only).
 var ledges: Array = []
 var _watching_windows := false
+var _watching_mouse := false
 
 var _server := TCPServer.new()
 var _peer: StreamPeerTCP
@@ -89,15 +95,23 @@ func _process(_delta: float) -> void:
 			_set_ledges(heard.ledges)
 		if heard.keys > 0:
 			keys_typed.emit(heard.keys)
+		if heard.mouse_seconds > 0 or heard.mouse_clicks > 0:
+			mouse_used.emit(heard.mouse_seconds, heard.mouse_clicks)
 
 
 ## What whole lines from the helper say: {keys (how many were typed),
 ## fullscreen (true or false if it said, otherwise null), ledges (the
-## latest [{id, left, right, y}] if it said, otherwise null)}.
+## latest [{id, left, right, y}] if it said, otherwise null), mouse_seconds
+## and mouse_clicks (how much the mouse was used)}.
 static func read_lines(lines: Array) -> Dictionary:
-	var heard := {keys = 0, fullscreen = null, ledges = null}
+	var heard := {keys = 0, fullscreen = null, ledges = null, mouse_seconds = 0, mouse_clicks = 0}
 	for line: String in lines:
-		if line.begins_with("fullscreen "):
+		if line.begins_with("mouse "):
+			var parts := line.split(" ", false)
+			if parts.size() == 3 and parts[1].is_valid_int() and parts[2].is_valid_int():
+				heard.mouse_seconds += maxi(parts[1].to_int(), 0)
+				heard.mouse_clicks += maxi(parts[2].to_int(), 0)
+		elif line.begins_with("fullscreen "):
 			heard.fullscreen = line.get_slice(" ", 1) == "1"
 		elif line == "ledges" or line.begins_with("ledges "):
 			heard.ledges = read_ledges(line)
@@ -146,6 +160,15 @@ func _send_watch_windows() -> void:
 			if _watching_windows else 0))
 
 
+## Starts or stops hearing how much the mouse is used (`mouse_used`). Off,
+## the helper throws away what it counted.
+func watch_mouse(on: bool) -> void:
+	if on == _watching_mouse:
+		return
+	_watching_mouse = on
+	send_command("watch_mouse %d" % int(on))
+
+
 func _set_fullscreen(value: bool) -> void:
 	if other_app_fullscreen == value:
 		return
@@ -161,6 +184,34 @@ func show_window(show: bool) -> bool:
 	send_command("%s %d" % ["show_window" if show else "hide_window",
 			DisplayServer.window_get_native_handle(DisplayServer.WINDOW_HANDLE)])
 	return true
+
+
+## Whether the buddy's window shows in the taskbar (stream mode: OBS's
+## Window Capture only lists windows that do). Out of it otherwise, as a
+## desktop pet should be. Windows only, through the helper.
+var in_taskbar := false
+
+
+func set_in_taskbar(on: bool) -> void:
+	if on == in_taskbar:
+		return
+	in_taskbar = on
+	_send_taskbar()
+
+
+func _send_taskbar() -> void:
+	if _peer == null or OS.get_name() != "Windows":
+		return
+	send_command("%s %d" % ["show_in_taskbar" if in_taskbar else "hide_from_taskbar",
+			DisplayServer.window_get_native_handle(DisplayServer.WINDOW_HANDLE)])
+
+
+## Puts the buddy's window behind every other window, no longer on top (it
+## goes back on top when Godot's always_on_top is set again). Windows only.
+func send_to_back() -> void:
+	if _peer == null or OS.get_name() != "Windows":
+		return
+	send_command("send_to_back %d" % DisplayServer.window_get_native_handle(DisplayServer.WINDOW_HANDLE))
 
 
 func helper_path() -> String:
@@ -214,9 +265,11 @@ func _set_connected(value: bool) -> void:
 		return
 	connected = value
 	connection_changed.emit(value)
+	if value:
+		send_command("watch_mouse %d" % int(_watching_mouse))
 	if value and OS.get_name() == "Windows":
 		var hwnd := DisplayServer.window_get_native_handle(DisplayServer.WINDOW_HANDLE)
-		send_command("hide_from_taskbar %d" % hwnd)
+		_send_taskbar()
 		send_command("watch_fullscreen %d" % hwnd)
 		if _watching_windows:
 			_send_watch_windows()

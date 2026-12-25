@@ -3,8 +3,8 @@ class_name Unfolding
 ## scenery and the traffic going by; the other things that turn up along the
 ## way (clouds to spot, animals, kites, hitchhikers, drive-ins...) come along
 ## one at a time as the keys add up, so there's always something new ahead
-## for a long while: the last of them about 450,000 keys in, some 45 days of
-## heavy typing (10,000 keys a day), or about half a year at the usual daily
+## for a long while: the last of them about 900,000 keys in, some 90 days of
+## heavy typing (10,000 keys a day), or about a year at the usual daily
 ## goal.
 ##
 ## Nothing that's already turned up goes away again: something from it in a
@@ -18,47 +18,47 @@ class_name Unfolding
 ## off ("" for none), the lifetime keys it comes along at, what your buddy says the first time, and what its Collection
 ## page says until then (with the keys still to go put in).
 const STEPS := [
-	{id = "challenges", setting = "challenges", keys = 10000,
+	{id = "challenges", setting = "challenges", keys = 20000,
 			say = "Now and then I'll race you! Type fast enough and the next keys count double."},
-	{id = "clouds", setting = "sky_show", keys = 20000,
+	{id = "clouds", setting = "sky_show", keys = 40000,
 			say = "Clouds are rolling in! Some look like things: click one that does to spot it."},
-	{id = "wildlife", setting = "", keys = 35000,
+	{id = "wildlife", setting = "", keys = 70000,
 			say = "Look, animals by the road! Click one that sparkles to put it in the field guide."},
-	{id = "roadside", setting = "roadside", keys = 50000,
+	{id = "roadside", setting = "roadside", keys = 100000,
 			say = "Things happen by the road now and then. Keep an eye out!"},
-	{id = "plates", setting = "traffic", keys = 70000,
+	{id = "plates", setting = "traffic", keys = 140000,
 			say = "I can read some of the licence plates now! Click a car with a new one to spot it."},
-	{id = "kites", setting = "kites", keys = 90000,
+	{id = "kites", setting = "kites", keys = 180000,
 			say = "It's breezy enough for my kite! Watch for loose kites blowing by, too."},
-	{id = "i_spy", setting = "road_games", keys = 110000,
+	{id = "i_spy", setting = "road_games", keys = 220000,
 			say = "Fancy a game of I Spy? I'll start one now and then."},
-	{id = "night_sky", setting = "sky_show", keys = 130000,
+	{id = "night_sky", setting = "sky_show", keys = 260000,
 			say = "On clear nights, watch for shooting stars. Click one to make a wish!"},
-	{id = "hitchhikers", setting = "", keys = 150000,
+	{id = "hitchhikers", setting = "", keys = 300000,
 			say = "Sometimes people hitch a ride out here. Click one to give them a lift!"},
-	{id = "mishaps", setting = "mishaps", keys = 175000,
+	{id = "mishaps", setting = "mishaps", keys = 350000,
 			say = "The ride's not new any more. If something breaks, your typing fixes it!"},
-	{id = "banner_planes", setting = "sky_show", keys = 200000,
+	{id = "banner_planes", setting = "sky_show", keys = 400000,
 			say = "Little planes fly over with banners sometimes. Some drop a package!"},
-	{id = "yard_sales", setting = "stands", keys = 225000,
+	{id = "yard_sales", setting = "stands", keys = 450000,
 			say = "Yard sale season! Click a table by the road to have a rummage."},
-	{id = "rainbows", setting = "sky_show", keys = 250000,
+	{id = "rainbows", setting = "sky_show", keys = 500000,
 			say = "After the rain, look for rainbows. There's a pot of gold at the end!"},
-	{id = "bingo", setting = "road_games", keys = 275000,
+	{id = "bingo", setting = "road_games", keys = 550000,
 			say = "Road bingo! There's a new card every day in the Garage."},
-	{id = "seashells", setting = "beachcombing", keys = 300000,
+	{id = "seashells", setting = "beachcombing", keys = 600000,
 			say = "Shells wash up on the shore by the road now. Click one to pick it up!"},
-	{id = "drive_ins", setting = "stands", keys = 325000,
+	{id = "drive_ins", setting = "stands", keys = 650000,
 			say = "Drive-ins open after dark. Click one to catch a film!"},
-	{id = "car_washes", setting = "stands", keys = 350000,
+	{id = "car_washes", setting = "stands", keys = 700000,
 			say = "The ride's getting dusty. Car washes turn up by the road by day."},
-	{id = "state_quiz", setting = "road_games", keys = 375000,
+	{id = "state_quiz", setting = "road_games", keys = 750000,
 			say = "New game: when we cross a state line, I'll ask you about it!"},
-	{id = "fireflies", setting = "fireflies", keys = 400000,
+	{id = "fireflies", setting = "fireflies", keys = 800000,
 			say = "On summer nights there are fireflies. Click one to catch it in a jar!"},
-	{id = "marshmallows", setting = "", keys = 425000,
+	{id = "marshmallows", setting = "", keys = 850000,
 			say = "I found marshmallows! When we camp, click the fire to toast one."},
-	{id = "road_works", setting = "roadside", keys = 450000,
+	{id = "road_works", setting = "roadside", keys = 900000,
 			say = "Road works ahead, sometimes. We'll slow down through them."},
 ]
 

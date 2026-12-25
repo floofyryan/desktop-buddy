@@ -48,7 +48,7 @@ func check(ok: bool, what: String) -> void:
 ## A new game, with every achievement already won so their bonus feet don't
 ## upset the distances.
 ## Enough keys for everything along the road to have come along (Unfolding).
-const EVERYTHING_ON_ROAD := 1000000
+const EVERYTHING_ON_ROAD := 2000000
 
 
 func fresh() -> Node:
@@ -4142,7 +4142,7 @@ func test_unfolding() -> void:
 		check(not seen.has(step.id), "one step called %s" % step.id)
 		seen[step.id] = true
 		last = step.keys
-	check(last <= 500000, "everything's come along by half a million keys (%d)" % last)
+	check(last <= 1000000, "everything's come along by a million keys (%d)" % last)
 	check(Unfolding.keys_for("not a step") == 0, "anything not held back is there from the start")
 	var state := fresh()
 	state.total_keys = 0

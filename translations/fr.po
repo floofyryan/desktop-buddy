@@ -11791,6 +11791,72 @@ msgstr "Laisse-moi d'abord redescendre sur la route !"
 msgid "Land on top of other windows when dropped or thrown there, and ride along when they move"
 msgstr "Se poser sur les autres fenêtres quand on l'y lâche ou l'y lance, et se déplacer avec elles"
 
+msgid "Your town's weather"
+msgstr "La météo de ta ville"
+
+msgid "Your town"
+msgstr "Ta ville"
+
+msgid "Type a town, then press Enter. To pick one of several, add its state or country: Springfield, Illinois"
+msgstr "Tape une ville, puis appuie sur Entrée. Pour choisir parmi plusieurs, ajoute sa région ou son pays : Springfield, Illinois"
+
+msgid "Show its weather"
+msgstr "Afficher sa météo"
+
+msgid "Turn off"
+msgstr "Désactiver"
+
+msgid "Forget the town and go back to the weather on the road"
+msgstr "Oublier la ville et revenir à la météo de la route"
+
+msgid "Looking for it…"
+msgstr "Recherche en cours…"
+
+msgid "Type your town to see its real weather out of the Garage windows (rain, snow, fog, sunshine). It's off until you do: then only the town's name and position go to Open-Meteo, a free weather service, while the Garage is open."
+msgstr "Tape ta ville pour voir sa vraie météo par les fenêtres du Garage (pluie, neige, brouillard, soleil). C'est désactivé tant que tu ne l'as pas fait : ensuite, seuls le nom et la position de la ville sont envoyés à Open-Meteo, un service météo gratuit, pendant que le Garage est ouvert."
+
+msgid "Out of the windows now: %s."
+msgstr "Par les fenêtres en ce moment : %s."
+
+msgid "Asking for the weather in %s…"
+msgstr "Demande de la météo à %s…"
+
+msgid "Couldn't look the town up (%s)."
+msgstr "Impossible de chercher la ville (%s)."
+
+msgid "Couldn't ask for the weather (%s)."
+msgstr "Impossible de demander la météo (%s)."
+
+msgid "Couldn't reach the weather service. Are you online?"
+msgstr "Impossible de joindre le service météo. Es-tu connecté à Internet ?"
+
+msgid "The weather service didn't answer (error %d)."
+msgstr "Le service météo n'a pas répondu (erreur %d)."
+
+msgid "Couldn't find a town called %s."
+msgstr "Aucune ville trouvée sous le nom %s."
+
+msgid "clear"
+msgstr "dégagé"
+
+msgid "cloudy"
+msgstr "nuageux"
+
+msgid "foggy"
+msgstr "brouillard"
+
+msgid "rain"
+msgstr "pluie"
+
+msgid "thunderstorms"
+msgstr "orages"
+
+msgid "snow"
+msgstr "neige"
+
+msgid "hot"
+msgstr "chaleur"
+
 # Racing your best day (scripts/ghost_race.gd, scripts/parts/ghost_part.gd, scripts/garage.gd)
 
 msgid "Race a ghost of"

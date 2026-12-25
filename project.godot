@@ -23,6 +23,7 @@ KeyCounter="*res://scripts/key_counter.gd"
 GameState="*res://scripts/game_state.gd"
 Sfx="*res://scripts/sfx.gd"
 Updates="*res://scripts/updates.gd"
+TownWeather="*res://scripts/town_weather.gd"
 
 [debug]
 

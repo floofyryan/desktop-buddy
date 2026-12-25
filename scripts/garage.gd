@@ -173,6 +173,9 @@ var _language_picker: OptionButton
 var _break_picker: OptionButton
 var _stream_picker: OptionButton
 var _stream_note: Label
+var _town_box: LineEdit
+var _town_note: Label
+var _town_off: Button
 var _focus_picker: OptionButton
 var _ghost_picker: OptionButton
 var _save_note: Label
@@ -3741,6 +3744,7 @@ func _build_settings_tab(tab: VBoxContainer) -> void:
 					GhostRace.CHOICE_NAMES,
 					"A faded ghost of your buddy floats along the road where you were at this time of day then. Just for fun: falling behind costs nothing. Click it to see how far ahead or behind it is",
 					func(index): GameState.set_setting("ghost", GhostRace.CHOICES[index]))
+	_build_town_weather(list)
 	_add_heading(list, "Breaks and focus")
 	_break_picker = _choice_row(list, "Remind me to take a break",
 			Breaks.BREAK_CHOICES.map(Breaks.choice_text),
@@ -3897,6 +3901,64 @@ func _build_settings_tab(tab: VBoxContainer) -> void:
 	_save_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_save_note.visible = false
 	list.add_child(_save_note)
+
+
+## Your town's real weather out of the Garage windows (TownWeather): off
+## until a town is typed in.
+func _build_town_weather(list: VBoxContainer) -> void:
+	_add_heading(list, "Your town's weather")
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 12)
+	list.add_child(row)
+	_town_box = LineEdit.new()
+	_town_box.placeholder_text = "Your town"
+	_town_box.tooltip_text = "Type a town, then press Enter. To pick one of several, add its state or country: Springfield, Illinois"
+	_town_box.custom_minimum_size.x = 220
+	_town_box.max_length = 80
+	_town_box.text = TownWeather.town()
+	_town_box.text_submitted.connect(func(text: String):
+		TownWeather.find(text)
+		_town_box.release_focus())
+	row.add_child(_town_box)
+	var show := Button.new()
+	show.text = "Show its weather"
+	show.pressed.connect(func(): TownWeather.find(_town_box.text))
+	row.add_child(show)
+	_town_off = Button.new()
+	_town_off.text = "Turn off"
+	_town_off.tooltip_text = "Forget the town and go back to the weather on the road"
+	_town_off.pressed.connect(func():
+		_town_box.text = ""
+		TownWeather.forget())
+	row.add_child(_town_off)
+	_town_note = _dim_label("")
+	_town_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	list.add_child(_town_note)
+	_listen(TownWeather.changed, _refresh_town_weather)
+	_refresh_town_weather()
+
+
+func _refresh_town_weather() -> void:
+	if _town_note == null:
+		return
+	var town := TownWeather.town()
+	_town_off.visible = town != ""
+	if not _town_box.has_focus() and not TownWeather.finding:
+		_town_box.text = town
+	var lines := []
+	if TownWeather.finding:
+		lines.append(tr("Looking for it…"))
+	elif TownWeather.problem:
+		lines.append(tr(TownWeather.problem))
+	if town == "":
+		lines.append(tr("Type your town to see its real weather out of the Garage windows (rain, snow, fog, sunshine). "
+				+ "It's off until you do: then only the town's name and position go to Open-Meteo, a free weather service, "
+				+ "while the Garage is open."))
+	elif TownWeather.summary():
+		lines.append(tr("Out of the windows now: %s.") % TownWeather.summary())
+	elif TownWeather.fetching:
+		lines.append(tr("Asking for the weather in %s…") % town)
+	_town_note.text = " ".join(lines)
 
 
 ## A file picker for exporting and importing saves, starting in Documents.

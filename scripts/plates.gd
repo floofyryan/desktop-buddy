@@ -8,7 +8,7 @@ class_name Plates
 ## The plates here are drawn simply, in each place's colours with its
 ## nickname, not copies of the real designs.
 
-const PLATE_ONE_IN := 4
+const PLATE_ONE_IN := 8
 ## Bonus feet for each new plate.
 const FIRST_PLATE_FEET := 200
 ## How much bigger than the car the click box is (art px), as they go by fast.

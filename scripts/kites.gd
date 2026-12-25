@@ -36,8 +36,8 @@ const DARK := 0.35
 const WEATHER := ["clear", "heat"]
 
 ## Seconds between stray kites on a breezy day.
-const STRAY_GAP := Vector2(360.0, 720.0)
-const FIRST_STRAY := 480.0
+const STRAY_GAP := Vector2(720.0, 1440.0)
+const FIRST_STRAY := 900.0
 ## How fast a stray blows by, art px a second.
 const STRAY_SPEED := 6.0
 ## Keys' worth of feet for catching a stray: a new kite, or one you have.

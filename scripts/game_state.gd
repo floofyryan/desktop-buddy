@@ -38,6 +38,9 @@ signal weekly_done(bonus: int, weeks: int)
 signal postcard_collected(stop: Dictionary)
 ## Something happened by the road (see scripts/roadside.gd); `feet` is its bonus.
 signal roadside_event(event: Dictionary, feet: int)
+## Something new has come along on the road for the first time (an
+## Unfolding.STEPS entry).
+signal road_opened(step: Dictionary)
 ## A town along the road just passed: {name, state, population} (Route.town_info).
 signal town_reached(town: Dictionary)
 ## A souvenir picked up from a place the road went past (Souvenirs.LIST).
@@ -306,7 +309,7 @@ var last_practice := false
 var _challenges_on := {}  # day -> how many have started
 var _keys_to_challenge := randi_range(Challenges.GAP.x, Challenges.GAP.y)
 ## Now and then the road's dug up: for WORKS_KEYS keys you go at WORKS_PACE.
-const WORKS_GAP := Vector2i(6000, 14000)
+const WORKS_GAP := Vector2i(10000, 20000)
 const WORKS_KEYS := 240
 const WORKS_PACE := 0.6
 ## Keys left through the road works on now (0 when the road's clear).
@@ -479,6 +482,9 @@ func add_keys(count: int) -> void:
 	# Achievements are checked once, at the end, rather than after each step.
 	_checks_held = true
 	total_keys += count
+	for step in Unfolding.opened_between(total_keys - count, total_keys):
+		if not _kept_on_road(step.id):
+			road_opened.emit(step)
 	var day := today()
 	if first_day == "":
 		first_day = day
@@ -517,7 +523,7 @@ func add_keys(count: int) -> void:
 	_keys_to_event -= count
 	if _keys_to_event <= 0:
 		_keys_to_event = Roadside.next_gap()
-		if settings.roadside:
+		if settings.roadside and road_has("roadside"):
 			_roadside_event()
 
 	_check_goal(day, history[day] - count, history[day])
@@ -749,6 +755,39 @@ static func _now() -> float:
 ## engine upgrade.
 func stride() -> float:
 	return best_vehicle().feet * speed_multiplier()
+
+
+## Whether `id` (an Unfolding step) has come along on the road yet: by the
+## keys typed, or because there's already something from it in the save.
+## The settings that turn each one off are checked where it's used.
+func road_has(id: String) -> bool:
+	return total_keys >= Unfolding.keys_for(id) or _kept_on_road(id)
+
+
+## Whether the save already has something from road thing `id`, which keeps
+## it on the road (nothing that's turned up goes away again).
+func _kept_on_road(id: String) -> bool:
+	match id:
+		"challenges": return stats.challenges > 0
+		"clouds": return not cloud_shapes.is_empty()
+		"wildlife": return not critters.is_empty()
+		"roadside": return stats.roadside > 0
+		"plates": return not plates.is_empty()
+		"kites": return kites.size() > 1 or stats.strays > 0 or stats.kite_tricks > 0
+		"i_spy": return stats.ispy > 0
+		"night_sky": return not sky_log.is_empty() or stats.wishes > 0
+		"hitchhikers": return not guests.is_empty() or not rider.is_empty()
+		"banner_planes": return stats.packages > 0
+		"yard_sales": return not trinkets.is_empty()
+		"rainbows": return stats.rainbows > 0 or stats.moonbows > 0
+		"bingo": return stats.bingos > 0
+		"seashells": return not shell_box.is_empty()
+		"drive_ins": return not stubs.is_empty()
+		"car_washes": return stats.washes > 0 or stats.filthy > 0
+		"state_quiz": return stats.quiz_right > 0
+		"fireflies": return stats.fireflies > 0
+		"marshmallows": return stats.marshmallows > 0
+	return false
 
 
 func best_vehicle() -> Dictionary:
@@ -1086,7 +1125,7 @@ func _challenge_keys(count: int, now: float) -> void:
 		_keys_to_challenge -= count
 		if _keys_to_challenge <= 0:
 			_keys_to_challenge = randi_range(Challenges.GAP.x, Challenges.GAP.y)
-			if settings.challenges and not focusing and not out_of_the_way and _challenges_on.get(today(), 0) < Challenges.PER_DAY:
+			if settings.challenges and road_has("challenges") and not focusing and not out_of_the_way and _challenges_on.get(today(), 0) < Challenges.PER_DAY:
 				start_challenge(Challenges.pick(), now)
 		return
 	if out_of_the_way:
@@ -1149,7 +1188,7 @@ func _works_keys(count: int) -> void:
 	_keys_to_works -= count
 	if _keys_to_works <= 0:
 		_keys_to_works = randi_range(WORKS_GAP.x, WORKS_GAP.y)
-		if settings.roadside and challenge.is_empty():
+		if settings.roadside and road_has("road_works") and challenge.is_empty():
 			road_works = WORKS_KEYS
 			road_works_changed.emit(true)
 
@@ -2002,7 +2041,7 @@ func _mishap_keys(count: int) -> void:
 	if _keys_to_mishap > 0:
 		return
 	_keys_to_mishap = _mishap_rng.randi_range(Mishaps.GAP.x, Mishaps.GAP.y)
-	if not settings.get("mishaps", true) or not challenge.is_empty() or road_works > 0:
+	if not settings.get("mishaps", true) or not road_has("mishaps") or not challenge.is_empty() or road_works > 0:
 		return
 	if _log_day(today()).get("mishaps", 0) >= Mishaps.MAX_PER_DAY:
 		return
@@ -2281,7 +2320,7 @@ func see_film(id: String) -> int:
 ## Road dust from `amount` feet of driving (CarWash). Counts each time it
 ## gets all the way to filthy.
 func _get_dirty(amount: int) -> void:
-	if dirt >= 1.0 or not settings.stands:  # no car washes, so no dirt
+	if dirt >= 1.0 or not settings.stands or not road_has("car_washes"):  # no car washes, so no dirt
 		return
 	dirt = minf(1.0, dirt + CarWash.dirt_for(amount, current_stop().region))
 	if dirt >= 1.0:
@@ -2400,6 +2439,8 @@ func bingo_card() -> Dictionary:
 ## Marks a square on today's bingo card, if it's there and not marked yet,
 ## paying out any lines it finishes (and the whole card). True if marked.
 func mark_bingo(id: String) -> bool:
+	if not road_has("bingo"):
+		return false
 	var card := bingo_card()
 	var i: int = card.card.find(id)
 	if i < 0 or card.marked[i]:

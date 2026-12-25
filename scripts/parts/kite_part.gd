@@ -15,7 +15,7 @@ var _rng := RandomNumberGenerator.new()
 
 
 func _breezy() -> bool:
-	return GameState.settings.kites and Kites.breezy(GameState.current_stop().region, Scenery.hour(),
+	return GameState.settings.kites and GameState.road_has("kites") and Kites.breezy(GameState.current_stop().region, Scenery.hour(),
 			Scenery.date_now(), buddy._scenery.weather_now())
 
 

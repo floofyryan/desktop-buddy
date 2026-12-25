@@ -16,13 +16,14 @@ var _game_state: GDScript
 
 func run() -> int:
 	_game_state = load("res://scripts/game_state.gd")
+	root.get_node("GameState").total_keys = EVERYTHING_ON_ROAD  # for what draws from the autoload (Traffic)
 	var times := []  # [ms, test], printed (slowest first) with TEST_TIMES=1
 	for test in [
 		"test_stops_between", "test_after_wraps", "test_add_feet_passes_stops", "test_trip_end_starts_next",
 		"test_choose_next_trip", "test_long_jump_over_trips", "test_migrate_old_save", "test_remap_after_miles_change", "test_save_round_trip",
 		"test_backup_recovery", "test_rewards_from_earlier_stops", "test_daily_goal_once_a_day",
 		"test_roadside_event", "test_every_trip_is_sound", "test_weather", "test_holidays", "test_year_review",
-		"test_see_the_usa_needs_every_trip", "test_garage_filter", "test_travel_map", "test_states", "test_passport", "test_camp", "test_road_signs", "test_stop_card", "test_change_trip", "test_journal", "test_key_calendar", "test_roads_and_towns", "test_town_signs", "test_award_order", "test_souvenirs", "test_terrain", "test_catalog_unique", "test_held_extras", "test_trip_runs", "test_export_import", "test_export_import_photos", "test_versions", "test_typing_speed", "test_palette", "test_own_trip", "test_backwards", "test_award_badges", "test_card_maps", "test_garage_room", "test_saved_postcard", "test_trip_page", "test_settings_checkup", "test_autostart_files", "test_volume_setting", "test_buddy_size", "test_photos", "test_scrapbook", "test_weekly", "test_decor", "test_odometer", "test_companions", "test_radio", "test_fishing", "test_night_sky", "test_names", "test_gift_shop", "test_plates", "test_mishaps", "test_birthday", "test_letters", "test_wildlife", "test_bingo", "test_hitchhikers", "test_banner_planes", "test_i_spy", "test_state_quiz", "test_yard_sales", "test_car_wash", "test_drive_in", "test_clouds", "test_rainbows", "test_marshmallows", "test_firefly_jar", "test_kites", "test_seashells", "test_collection_sections", "test_little_things_settings", "test_every_item_obtainable", "test_buddy_look", "test_pointer_play", "test_mouse_counts", "test_breaks", "test_out_of_the_way", "test_hide_for_a_while", "test_window_ledges", "test_languages", "test_faces_forward", "test_stream_mode", "test_ghost_race", "test_monitors", "test_town_weather", "test_friend_visits", "test_combo_steady",
+		"test_see_the_usa_needs_every_trip", "test_garage_filter", "test_travel_map", "test_states", "test_passport", "test_camp", "test_road_signs", "test_stop_card", "test_change_trip", "test_journal", "test_key_calendar", "test_roads_and_towns", "test_town_signs", "test_award_order", "test_souvenirs", "test_terrain", "test_catalog_unique", "test_held_extras", "test_trip_runs", "test_export_import", "test_export_import_photos", "test_versions", "test_typing_speed", "test_palette", "test_own_trip", "test_backwards", "test_award_badges", "test_card_maps", "test_garage_room", "test_saved_postcard", "test_trip_page", "test_settings_checkup", "test_autostart_files", "test_volume_setting", "test_buddy_size", "test_photos", "test_scrapbook", "test_weekly", "test_decor", "test_odometer", "test_companions", "test_radio", "test_fishing", "test_night_sky", "test_names", "test_gift_shop", "test_plates", "test_mishaps", "test_birthday", "test_letters", "test_wildlife", "test_bingo", "test_hitchhikers", "test_banner_planes", "test_i_spy", "test_state_quiz", "test_yard_sales", "test_car_wash", "test_drive_in", "test_clouds", "test_rainbows", "test_marshmallows", "test_firefly_jar", "test_kites", "test_seashells", "test_collection_sections", "test_little_things_settings", "test_every_item_obtainable", "test_buddy_look", "test_pointer_play", "test_mouse_counts", "test_breaks", "test_out_of_the_way", "test_hide_for_a_while", "test_window_ledges", "test_languages", "test_faces_forward", "test_stream_mode", "test_ghost_race", "test_monitors", "test_town_weather", "test_friend_visits", "test_combo_steady", "test_unfolding",
 	]:
 		_test = test
 		var started := Time.get_ticks_msec()
@@ -46,10 +47,15 @@ func check(ok: bool, what: String) -> void:
 
 ## A new game, with every achievement already won so their bonus feet don't
 ## upset the distances.
+## Enough keys for everything along the road to have come along (Unfolding).
+const EVERYTHING_ON_ROAD := 1000000
+
+
 func fresh() -> Node:
 	var state: Node = _game_state.new()
 	state.save_path = TEST_SAVE
 	state._keys_to_works = 1 << 40
+	state.total_keys = EVERYTHING_ON_ROAD  # the tests of the things along the road want them there
 	for ach in Catalog.ACHIEVEMENTS:
 		state.achievements[ach.id] = true
 	return state
@@ -3369,7 +3375,7 @@ func test_plates() -> void:
 	var total := 0
 	for code in counts:
 		total += counts[code]
-	check(with_plates > total * 0.18 and with_plates < total * 0.32, "about one car in four has a plate you can read")
+	check(with_plates > total * 0.08 and with_plates < total * 0.17, "about one car in eight has a plate you can read")
 	check(counts.get("IL", 0) > total * 0.4, "most plates are from where you are (%d of %d)" % [counts.get("IL", 0), total])
 	check(counts.get("CA", 0) > counts.get("ME", 0), "more from along the trip than from far away")
 	check(counts.get("HI", 0) < total * 0.004, "Hawaii plates are rare on Route 66 (%d)" % counts.get("HI", 0))
@@ -4126,3 +4132,50 @@ func test_combo_steady() -> void:
 	check(sfx.may_play("coin", 5200), "again a moment later")
 	check(sfx.may_play("pick", 5050), "other sounds aren't held up")
 	sfx.free()
+
+
+func test_unfolding() -> void:
+	var last := 0
+	var seen := {}
+	for step in Unfolding.STEPS:
+		check(step.keys > last, "%s comes after the one before" % step.id)
+		check(not seen.has(step.id), "one step called %s" % step.id)
+		seen[step.id] = true
+		last = step.keys
+	check(last <= 500000, "everything's come along by half a million keys (%d)" % last)
+	check(Unfolding.keys_for("not a step") == 0, "anything not held back is there from the start")
+	var state := fresh()
+	state.total_keys = 0
+	for step in Unfolding.STEPS:
+		check(step.setting == "" or state.settings.has(step.setting), "%s's setting %s is a real one" % [step.id, step.setting])
+		check(not state.road_has(step.id), "a new game hasn't got %s yet" % step.id)
+	# Typing brings them along, one at a time, and says so once each.
+	var opened := []
+	state.road_opened.connect(func(step): opened.append(step.id))
+	state.add_keys(Unfolding.keys_for("clouds") - 1)
+	check(state.road_has("challenges") and not state.road_has("clouds"), "challenges first, then clouds")
+	state.add_keys(1)
+	check(state.road_has("clouds"), "clouds at their keys")
+	check(opened == ["challenges", "clouds"], "each said once: %s" % [opened])
+	# Nothing lost: something already collected keeps it on the road.
+	var old := fresh()
+	old.total_keys = 0
+	old.critters["jackrabbit"] = "2026-12-01"
+	old.kites["box"] = {day = "2026-12-01", place = ""}
+	check(old.road_has("wildlife") and old.road_has("kites"), "what's in the collections stays on the road")
+	check(not old.road_has("hitchhikers"), "but the rest still waits")
+	opened.clear()
+	old.road_opened.connect(func(step): opened.append(step.id))
+	old.add_keys(Unfolding.keys_for("wildlife"))
+	check(not "wildlife" in opened, "no news of animals already in the field guide: %s" % [opened])
+	# Held back: no roadside events, challenges, mishaps or bingo yet.
+	var quiet := fresh()
+	quiet.total_keys = 0
+	var events := []
+	quiet.roadside_event.connect(func(event, _feet): events.append(event.id))
+	quiet._keys_to_event = 1
+	quiet._keys_to_challenge = 1
+	quiet._keys_to_mishap = 1
+	quiet.add_keys(5)
+	check(events.is_empty() and quiet.challenge.is_empty() and quiet.mishap.is_empty(), "a new game's road is quiet")
+	check(not quiet.mark_bingo(quiet.bingo_card().card[0]), "no bingo yet")

@@ -9,9 +9,9 @@ class_name BannerPlanes
 ## in the packages, and how they look.
 
 ## Seconds of being out on the road between planes, at random in this range.
-const GAP := Vector2(600.0, 1200.0)
-## The first one comes a little sooner.
-const FIRST_GAP := 480.0
+const GAP := Vector2(1200.0, 2400.0)
+## The first one, after this long.
+const FIRST_GAP := 1200.0
 ## How fast a plane flies, and a package falls (art px a second).
 const SPEED := 13.0
 const FALL := 3.0

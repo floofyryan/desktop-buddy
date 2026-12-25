@@ -2455,6 +2455,10 @@ func _refresh_choices(hovered_slot := "", hovered := {}) -> void:
 
 
 ## The Collection tab's pages, in sections (indices into its pages).
+## The Collection's pages for things that come along on the road later
+## (Unfolding): page -> its step's id. Until it's come, the page says so.
+const COLLECTION_ROAD_THINGS := {6: "night_sky", 8: "plates", 10: "wildlife", 11: "bingo", 12: "hitchhikers",
+		13: "yard_sales", 14: "drive_ins", 15: "clouds", 16: "kites", 17: "seashells"}
 const COLLECTION_SECTIONS := [
 	["Road trip", [0, 1, 8, 12, 18, 9]],
 	["Nature", [10, 5, 15, 17, 6]],
@@ -2469,6 +2473,8 @@ func _build_postcards_tab(tab: VBoxContainer) -> void:
 			"Gift shop", "Plates", "Letters", "Field guide", "Road bingo", "Guestbook", "Knick-knacks", "Ticket stubs", "Cloud spotting", "Kites", "Shell box", "Friends"], [_build_road_signs,
 			_build_souvenirs, _build_photos, _build_menu_page, _build_fish_page, _build_sky_page, _build_shop_page,
 			_build_plates_page, _build_letters_page, _build_field_guide_page, _build_bingo_page, _build_guestbook_page, _build_trinkets_page, _build_stubs_page, _build_clouds_page, _build_kites_page, _build_shells_page, _build_friends_page], COLLECTION_SECTIONS)
+	for i in COLLECTION_ROAD_THINGS:
+		pages[i].set_meta("road_thing", COLLECTION_ROAD_THINGS[i])
 	var list: VBoxContainer = pages[0]
 	var top := HBoxContainer.new()
 	top.add_theme_constant_override("separation", 10)
@@ -4446,6 +4452,14 @@ func _build_page(page: Control) -> void:
 		return
 	var builder: Callable = page.get_meta("build")
 	page.remove_meta("build")
+	var road_thing: String = page.get_meta("road_thing", "")
+	if road_thing != "" and not GameState.road_has(road_thing):
+		var to_go := Unfolding.keys_for(road_thing) - GameState.total_keys
+		var note := Label.new()
+		note.text = tr("This hasn't come along on the road yet. Keep typing: it turns up in about %s more keys.") \
+				% Fmt.with_commas(ceili(to_go / 1000.0) * 1000)
+		note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		page.add_child(note)
 	builder.call(page)
 	_refresh()
 	_refresh_look()

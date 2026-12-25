@@ -7,7 +7,7 @@ class_name CarWash
 ## click it to pay a few Road Cash and come out shining, with a bonus.
 
 ## A car wash every this many scenery slots, about.
-const ONE_IN := 240
+const ONE_IN := 360
 ## How big the stand is, in art px.
 const STAND := Vector2(18, 14)
 ## Feet driven to go from clean to filthy (in dusty country, half that).

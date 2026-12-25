@@ -12357,3 +12357,69 @@ msgstr "(Un autre programme utilise déjà ce raccourci)"
 
 msgid "Hide or bring back the buddy with %s from any program (only that you pressed it reaches the game)"
 msgstr "Cacher ou faire revenir le compagnon avec %s depuis n'importe quel programme (le jeu apprend seulement que tu l'as pressé)"
+
+msgid "Now and then I'll race you! Type fast enough and the next keys count double."
+msgstr "De temps en temps, je te lancerai un défi ! Tape assez vite et les touches suivantes comptent double."
+
+msgid "Clouds are rolling in! Some look like things: click one that does to spot it."
+msgstr "Des nuages arrivent ! Certains ressemblent à des choses : clique sur l'un d'eux pour le repérer."
+
+msgid "Look, animals by the road! Click one that sparkles to put it in the field guide."
+msgstr "Regarde, des animaux au bord de la route ! Clique sur celui qui scintille pour l'ajouter au guide."
+
+msgid "Things happen by the road now and then. Keep an eye out!"
+msgstr "Il se passe des choses au bord de la route de temps en temps. Ouvre l'œil !"
+
+msgid "I can read some of the licence plates now! Click a car with a new one to spot it."
+msgstr "J'arrive à lire certaines plaques maintenant ! Clique sur une voiture avec une nouvelle plaque pour la repérer."
+
+msgid "It's breezy enough for my kite! Watch for loose kites blowing by, too."
+msgstr "Il y a assez de vent pour mon cerf-volant ! Guette aussi les cerfs-volants qui s'envolent."
+
+msgid "Fancy a game of I Spy? I'll start one now and then."
+msgstr "Une partie de « Je vois » ? J'en lancerai une de temps en temps."
+
+msgid "On clear nights, watch for shooting stars. Click one to make a wish!"
+msgstr "Les nuits claires, guette les étoiles filantes. Clique sur l'une d'elles pour faire un vœu !"
+
+msgid "Sometimes people hitch a ride out here. Click one to give them a lift!"
+msgstr "Parfois, des gens font du stop par ici. Clique sur l'un d'eux pour l'emmener !"
+
+msgid "The ride's not new any more. If something breaks, your typing fixes it!"
+msgstr "Le véhicule n'est plus tout neuf. Si quelque chose casse, ta frappe le répare !"
+
+msgid "Little planes fly over with banners sometimes. Some drop a package!"
+msgstr "De petits avions passent parfois avec des banderoles. Certains lâchent un colis !"
+
+msgid "Yard sale season! Click a table by the road to have a rummage."
+msgstr "C'est la saison des vide-greniers ! Clique sur une table au bord de la route pour fouiller."
+
+msgid "After the rain, look for rainbows. There's a pot of gold at the end!"
+msgstr "Après la pluie, cherche les arcs-en-ciel. Il y a un chaudron d'or au bout !"
+
+msgid "Road bingo! There's a new card every day in the Garage."
+msgstr "Bingo de la route ! Il y a une nouvelle carte chaque jour au Garage."
+
+msgid "Shells wash up on the shore by the road now. Click one to pick it up!"
+msgstr "Des coquillages s'échouent maintenant sur la rive près de la route. Clique sur l'un d'eux pour le ramasser !"
+
+msgid "Drive-ins open after dark. Click one to catch a film!"
+msgstr "Les drive-ins ouvrent à la nuit tombée. Clique sur l'un d'eux pour voir un film !"
+
+msgid "The ride's getting dusty. Car washes turn up by the road by day."
+msgstr "Le véhicule se couvre de poussière. Des stations de lavage apparaissent le long de la route en journée."
+
+msgid "New game: when we cross a state line, I'll ask you about it!"
+msgstr "Nouveau jeu : quand on passera dans un autre État, je te poserai une question dessus !"
+
+msgid "On summer nights there are fireflies. Click one to catch it in a jar!"
+msgstr "Les nuits d'été, il y a des lucioles. Clique sur l'une d'elles pour l'attraper dans un bocal !"
+
+msgid "I found marshmallows! When we camp, click the fire to toast one."
+msgstr "J'ai trouvé des guimauves ! Quand on campe, clique sur le feu pour en griller une."
+
+msgid "Road works ahead, sometimes. We'll slow down through them."
+msgstr "Parfois, il y aura des travaux sur la route. On ralentira en les traversant."
+
+msgid "This hasn't come along on the road yet. Keep typing: it turns up in about %s more keys."
+msgstr "Ceci n'est pas encore apparu sur la route. Continue à taper : ça arrive dans environ %s touches."

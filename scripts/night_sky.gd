@@ -31,7 +31,7 @@ const SHOWERS := [
 
 ## On a clear night, a shooting star about this often (seconds), and this
 ## often during a meteor shower. Your buddy sees more lying by the campfire.
-const STAR_GAP := 300.0
+const STAR_GAP := 480.0
 const SHOWER_GAP := 40.0
 const CAMPING_MORE := 2.0
 ## How dark it has to be to see them, and how long one takes to cross the sky.

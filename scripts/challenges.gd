@@ -5,9 +5,9 @@ class_name Challenges
 ## GameState runs them (start_challenge, add_keys); the buddy shows them.
 
 ## Keys typed (give or take) between one challenge and the next.
-const GAP := Vector2i(3500, 7000)
+const GAP := Vector2i(6000, 12000)
 ## No more than this many a day.
-const PER_DAY := 4
+const PER_DAY := 3
 ## Keys that count double after a win.
 const REWARD_KEYS := 300
 

@@ -14,6 +14,12 @@ Asked to ("watch_windows"), it also says where the top edges of other
 windows can be seen, for the buddy to land and sit on ("ledges", positions
 only: never a window's title or which program it is).
 
+Asked to ("watch_mouse 1"), it also says how much the mouse was used, for
+drawing and gaming days to move the buddy along a little too: "mouse
+<seconds> <clicks>", how many seconds the mouse moved, scrolled or clicked in,
+and how many clicks. Never where the pointer was, what was clicked, or in
+which program.
+
 The game starts this automatically. You can also run it yourself, e.g. at
 login, and it will keep counting while the game is closed and hand over the
 total the next time the game starts:
@@ -36,6 +42,10 @@ import time
 _count = 0
 _held = set()
 _lock = threading.Lock()
+# Mouse use: how many seconds it was used in, and how many clicks.
+_mouse_seconds = 0
+_mouse_clicks = 0
+_mouse_last_second = None
 
 
 # Set once the listener is up (or has failed, with _listen_error saying why).
@@ -70,8 +80,52 @@ def _give_back(n):
         _count += n
 
 
+def _on_mouse(clicks=0, now=None):
+    """The mouse moved, scrolled or was clicked (`clicks` buttons pressed).
+    Counts the second it happened in once, however busy the mouse was."""
+    global _mouse_seconds, _mouse_clicks, _mouse_last_second
+    second = int(time.monotonic() if now is None else now)
+    with _lock:
+        if second != _mouse_last_second:
+            _mouse_last_second = second
+            _mouse_seconds += 1
+        _mouse_clicks += clicks
+
+
+def _take_mouse():
+    """(seconds, clicks) of mouse use since last taken."""
+    global _mouse_seconds, _mouse_clicks
+    with _lock:
+        used, _mouse_seconds, _mouse_clicks = (_mouse_seconds, _mouse_clicks), 0, 0
+    return used
+
+
+def _give_back_mouse(used):
+    global _mouse_seconds, _mouse_clicks
+    with _lock:
+        _mouse_seconds += used[0]
+        _mouse_clicks += used[1]
+
+
+def mouse_line(used):
+    """What to tell the game about mouse use: amounts only, or b"" for none."""
+    seconds, clicks = used
+    return b"mouse %d %d\n" % (seconds, clicks) if seconds or clicks else b""
+
+
+# Raw Input mouse button flags (RAWMOUSE.usButtonFlags).
+_BUTTONS_DOWN = 0x0001 | 0x0004 | 0x0010 | 0x0040 | 0x0100  # left, right, middle, back, forward
+_WHEEL = 0x0400 | 0x0800  # up/down, left/right
+
+
+def mouse_clicks(button_flags):
+    """How many buttons a Raw Input mouse report says went down."""
+    return bin(button_flags & _BUTTONS_DOWN).count("1")
+
+
 def _listen_windows():
-    """Counts key presses with Raw Input, in a hidden message-only window.
+    """Counts key presses (and mouse use) with Raw Input, in a hidden
+    message-only window.
 
     Raw Input is delivered to us after the key has gone to the program you're
     typing in, so (unlike a low-level keyboard hook) it can't slow typing down,
@@ -86,7 +140,9 @@ def _listen_windows():
     WM_INPUT = 0x00FF
     RIDEV_INPUTSINK = 0x00000100  # also while another program has the focus
     RID_INPUT = 0x10000003
+    RIM_TYPEMOUSE = 0
     RIM_TYPEKEYBOARD = 1
+    MOUSE_MOVE_ABSOLUTE = 0x01  # pens, tablets and remote desktops say where, not how far
     RI_KEY_BREAK = 0x01  # key up
     RI_KEY_E0_E1 = 0x06  # tells apart keys sharing a code (e.g. both Enters)
     HWND_MESSAGE = wintypes.HWND(-3)
@@ -111,8 +167,17 @@ def _listen_windows():
         _fields_ = [("MakeCode", wintypes.USHORT), ("Flags", wintypes.USHORT), ("Reserved", wintypes.USHORT),
                     ("VKey", wintypes.USHORT), ("Message", wintypes.UINT), ("ExtraInformation", wintypes.ULONG)]
 
+    class RAWMOUSE(ctypes.Structure):
+        # usButtonFlags and usButtonData share a 4-byte-aligned union with ulButtons.
+        _fields_ = [("usFlags", wintypes.USHORT), ("_pad", wintypes.USHORT), ("usButtonFlags", wintypes.USHORT),
+                    ("usButtonData", wintypes.USHORT), ("ulRawButtons", wintypes.ULONG), ("lLastX", wintypes.LONG),
+                    ("lLastY", wintypes.LONG), ("ulExtraInformation", wintypes.ULONG)]
+
+    class RAWINPUTDATA(ctypes.Union):
+        _fields_ = [("mouse", RAWMOUSE), ("keyboard", RAWKEYBOARD)]
+
     class RAWINPUT(ctypes.Structure):
-        _fields_ = [("header", RAWINPUTHEADER), ("keyboard", RAWKEYBOARD)]
+        _fields_ = [("header", RAWINPUTHEADER), ("data", RAWINPUTDATA)]
 
     user32.DefWindowProcW.restype = LRESULT
     user32.DefWindowProcW.argtypes = [wintypes.HWND, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM]
@@ -138,12 +203,19 @@ def _listen_windows():
             got = user32.GetRawInputData(lparam, RID_INPUT, buffer, ctypes.byref(size), header_size)
             if 0 < got <= ctypes.sizeof(buffer):
                 raw = RAWINPUT.from_buffer_copy(buffer.raw[:ctypes.sizeof(RAWINPUT)])
-                if raw.header.dwType == RIM_TYPEKEYBOARD and raw.keyboard.VKey != 0xFF:
-                    key = (raw.keyboard.VKey, raw.keyboard.MakeCode, raw.keyboard.Flags & RI_KEY_E0_E1)
-                    if raw.keyboard.Flags & RI_KEY_BREAK:
+                keyboard = raw.data.keyboard
+                if raw.header.dwType == RIM_TYPEKEYBOARD and keyboard.VKey != 0xFF:
+                    key = (keyboard.VKey, keyboard.MakeCode, keyboard.Flags & RI_KEY_E0_E1)
+                    if keyboard.Flags & RI_KEY_BREAK:
                         _on_release(key)
                     else:
                         _on_press(key)
+                elif raw.header.dwType == RIM_TYPEMOUSE:
+                    # Only that it was used, and how many clicks: never where.
+                    mouse = raw.data.mouse
+                    if (mouse.lLastX or mouse.lLastY or mouse.usFlags & MOUSE_MOVE_ABSOLUTE
+                            or mouse.usButtonFlags & (_BUTTONS_DOWN | _WHEEL)):
+                        _on_mouse(mouse_clicks(mouse.usButtonFlags))
         return user32.DefWindowProcW(hwnd, msg, wparam, lparam)
 
     proc = WNDPROC(window_proc)  # kept alive for as long as the loop runs
@@ -161,6 +233,10 @@ def _listen_windows():
         _listen_error = "could not register for keyboard input (%d)" % ctypes.get_last_error()
         _listening.set()
         return
+    # The mouse too, for how much it's used. Keys still count if this fails.
+    mouse_device = RAWINPUTDEVICE(0x01, 0x02, RIDEV_INPUTSINK, hwnd)  # generic desktop: mouse
+    if not user32.RegisterRawInputDevices(ctypes.byref(mouse_device), 1, ctypes.sizeof(RAWINPUTDEVICE)):
+        print("Not counting mouse use (%d)." % ctypes.get_last_error(), flush=True)
     _listening.set()
     msg = wintypes.MSG()
     while user32.GetMessageW(ctypes.byref(msg), None, 0, 0) > 0:
@@ -184,7 +260,42 @@ def start_listening():
     listener = keyboard.Listener(on_press=_on_press, on_release=_on_release)
     listener.daemon = True
     listener.start()
+    try:
+        from pynput import mouse
+        mouse_listener = mouse.Listener(on_move=lambda x, y: _on_mouse(),
+                                        on_click=lambda x, y, button, pressed: _on_mouse(1 if pressed else 0),
+                                        on_scroll=lambda x, y, dx, dy: _on_mouse())
+        mouse_listener.daemon = True
+        mouse_listener.start()
+    except Exception as e:  # keys still count without it
+        print("Not counting mouse use:", e, flush=True)
     return "pynput"
+
+
+class PointerWatch:
+    """Notices the pointer moving (Windows only), for pens and touch screens,
+    which move it without always sending mouse input. Positions are only
+    compared, never kept or sent."""
+
+    def __init__(self):
+        self._last = None
+
+    def moved(self, position):
+        moved = self._last is not None and position != self._last
+        self._last = position
+        return moved
+
+
+def cursor_position():
+    """Where the pointer is now, or None (only on Windows)."""
+    if sys.platform != "win32":
+        return None
+    import ctypes
+    from ctypes import wintypes
+    point = wintypes.POINT()
+    if not ctypes.windll.user32.GetCursorPos(ctypes.byref(point)):
+        return None
+    return (point.x, point.y)
 
 
 def hide_from_taskbar(hwnd):
@@ -454,6 +565,7 @@ class Session:
         self.watch = FullscreenWatch()
         self.windows_hwnd = None  # set by "watch_windows": tell the game where other windows' top edges are
         self._ledges_sent = None
+        self.watch_mouse = False  # set by "watch_mouse 1": tell the game how much the mouse was used
 
     def command(self, line):
         parts = line.split()
@@ -468,6 +580,10 @@ class Session:
                 # 0 stops (the setting was turned off).
                 self.windows_hwnd = int(parts[1]) or None
                 self._ledges_sent = None
+            elif parts[0] == "watch_mouse":
+                self.watch_mouse = parts[1] == "1"
+                if not self.watch_mouse:
+                    _take_mouse()  # turned off: what was counted is thrown away
             elif parts[0] == "hide_window":
                 self.hidden_hwnd = int(parts[1])
                 show_window(self.hidden_hwnd, False)
@@ -536,6 +652,7 @@ def main():
                 print("Connected to Desktop Buddy.", flush=True)
                 pending = b""
                 session = Session()
+                pointer = PointerWatch()
                 next_fullscreen_check = 0.0
                 try:
                     while True:
@@ -558,12 +675,19 @@ def main():
                             except OSError:
                                 ledges = []
                             news += session.windows_news(ledges)
+                        used = (0, 0)
+                        if session.watch_mouse:
+                            if pointer.moved(cursor_position()):
+                                _on_mouse()
+                            used = _take_mouse()
+                            news += mouse_line(used)
                         n = _take()
                         try:
                             # Send even when 0 so a closed game is noticed quickly.
                             sock.sendall(news + b"%d\n" % n)
                         except OSError:
                             _give_back(n)
+                            _give_back_mouse(used)
                             raise
                 finally:
                     session.end()

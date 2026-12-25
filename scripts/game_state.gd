@@ -190,7 +190,7 @@ const _DEFAULT_SETTINGS := {muted = false, paused = false, autostart = false, da
 		ui_scale = 0.0, volume = 1.0, check_updates = true, high_contrast = false, colour_blind = false, tour_done = false,
 		radio = "", garage_at_start = true, mishaps = true, buddy_scale = 0.0, buddy_width = 0.0, buddy_height = 0.0, fullscreen_hide = true, window_ledges = true,
 		sky_show = true, kites = true, beachcombing = true, fireflies = true, stands = true, road_games = true,
-		pointer_play = true, break_every = 60, focus_minutes = 25,
+		pointer_play = true, break_every = 60, focus_minutes = 25, mouse_counts = true,
 		language = "", stream_mode = false, stream_colour = "green"}
 var last_bonus_day := ""
 ## Postcards from the big stops: stop id -> the day it was collected ("" if unknown).
@@ -326,6 +326,19 @@ var weeks_done := {}
 var months := {}
 ## Keys left that go twice as far, from a roadside boost.
 var boost_keys := 0
+## Mouse use counts a little too (the "mouse_counts" setting), for days of
+## drawing or gaming: a step for every MOUSE_SECONDS_PER_STEP seconds the
+## mouse is used in and every MOUSE_CLICKS_PER_STEP clicks, up to
+## MOUSE_DAY_CAP steps a day, so typing stays the main way to travel (the cap
+## is under the starting daily goal). The steps count like keys.
+const MOUSE_SECONDS_PER_STEP := 4
+const MOUSE_CLICKS_PER_STEP := 4
+const MOUSE_DAY_CAP := 2000
+## The day mouse_steps_today is for, and the steps the mouse has added that day.
+var mouse_day := ""
+var mouse_steps_today := 0
+var _mouse_seconds_left := 0
+var _mouse_clicks_left := 0
 ## The update check (see Updates): the day it last asked GitHub, the newest
 ## version it heard of, and the one the buddy last mentioned.
 var update_checked := ""
@@ -384,11 +397,13 @@ func _ready() -> void:
 	if not postcards.has(start.id):
 		postcards[start.id] = today()
 	KeyCounter.keys_typed.connect(add_keys)
+	KeyCounter.mouse_used.connect(add_mouse)
 	_check_achievements()
 
 
 func _process(delta: float) -> void:
 	_update_combo(delta)
+	KeyCounter.watch_mouse(settings.mouse_counts)  # also after a save is imported
 	if (settings.paused or out_of_the_way) and not challenge.is_empty():
 		# The clock stops with the trip: paused (or with the buddy out of
 		# the way of a full-screen program), a challenge just waits.
@@ -410,6 +425,32 @@ func _notification(what: int) -> void:
 
 
 # --- Typing -----------------------------------------------------------------
+
+## The mouse was used in `seconds` seconds, with `clicks` clicks: turns that
+## into steps (see MOUSE_DAY_CAP) and takes them like keys.
+func add_mouse(seconds: int, clicks: int) -> void:
+	if not settings.mouse_counts or settings.paused:
+		return
+	var day := today()
+	if mouse_day != day:
+		mouse_day = day
+		mouse_steps_today = 0
+	_mouse_seconds_left += maxi(seconds, 0)
+	_mouse_clicks_left += maxi(clicks, 0)
+	var steps := _mouse_seconds_left / MOUSE_SECONDS_PER_STEP + _mouse_clicks_left / MOUSE_CLICKS_PER_STEP
+	_mouse_seconds_left %= MOUSE_SECONDS_PER_STEP
+	_mouse_clicks_left %= MOUSE_CLICKS_PER_STEP
+	steps = mini(steps, MOUSE_DAY_CAP - mouse_steps_today)
+	if steps <= 0:
+		return
+	mouse_steps_today += steps
+	add_keys(steps)
+
+
+## Steps the mouse has added today.
+func mouse_steps() -> int:
+	return mouse_steps_today if mouse_day == today() else 0
+
 
 func add_keys(count: int) -> void:
 	if settings.paused or count <= 0:
@@ -2503,6 +2544,8 @@ func save_game() -> void:
 		settings = settings,
 		last_bonus_day = last_bonus_day,
 		boost_keys = boost_keys,
+		mouse_day = mouse_day,
+		mouse_steps_today = mouse_steps_today,
 		goal_days = goal_days.keys(),
 		weeks_done = weeks_done.keys(),
 		postcards = postcards,
@@ -2806,6 +2849,8 @@ func load_game() -> void:
 	engine_level = clampi(int(data.get("engine_level", 0)), 0, Catalog.ENGINE_LEVELS.size() - 1)
 	last_bonus_day = str(data.get("last_bonus_day", ""))
 	boost_keys = maxi(0, int(data.get("boost_keys", 0)))
+	mouse_day = str(data.get("mouse_day", ""))
+	mouse_steps_today = maxi(0, int(data.get("mouse_steps_today", 0)))
 	update_checked = str(data.get("update_checked", ""))
 	update_latest = str(data.get("update_latest", ""))
 	update_told = str(data.get("update_told", ""))

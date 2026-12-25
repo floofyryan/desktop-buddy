@@ -11920,3 +11920,48 @@ msgstr "Die Maus zählt auch ein bisschen, für Tage mit Zeichnen oder Spielen (
 #: scripts/garage.gd
 msgid "A step for every %d seconds of mouse use and every %d clicks, up to %s a day. Today: %s."
 msgstr "Ein Schritt für alle %d Sekunden Mausbenutzung und alle %d Klicks, bis zu %s am Tag. Heute: %s."
+
+msgid "Stream mode"
+msgstr "Stream-Modus"
+
+msgid "Green screen"
+msgstr "Greenscreen"
+
+msgid "Blue screen"
+msgstr "Bluescreen"
+
+msgid "Magenta"
+msgstr "Magenta"
+
+msgid "Black"
+msgstr "Schwarz"
+
+msgid "a Chroma Key filter (Green)"
+msgstr "einen Chroma-Key-Filter (Grün)"
+
+msgid "a Chroma Key filter (Blue)"
+msgstr "einen Chroma-Key-Filter (Blau)"
+
+msgid "a Chroma Key filter (Magenta)"
+msgstr "einen Chroma-Key-Filter (Magenta)"
+
+msgid "a Color Key filter set to black"
+msgstr "einen Color-Key-Filter auf Schwarz"
+
+msgid "Ready for my close-up! Capture my window in OBS and key out the background."
+msgstr "Bereit für meine Nahaufnahme! Nimm mein Fenster in OBS auf und stanz den Hintergrund aus."
+
+msgid "Put a plain background behind your buddy, to show them in a stream or recording"
+msgstr "Einen einfarbigen Hintergrund hinter deinen Kumpel setzen, um ihn in einem Stream oder einer Aufnahme zu zeigen"
+
+msgid "Background"
+msgstr "Hintergrund"
+
+msgid "The colour behind your buddy in stream mode, for your streaming program to key out"
+msgstr "Die Farbe hinter deinem Kumpel im Stream-Modus, die dein Streaming-Programm ausstanzt"
+
+msgid "In OBS, add a Window Capture of Desktop Buddy, then right-click it, pick Filters and add %s."
+msgstr "Füge in OBS eine Fensteraufnahme von Desktop Buddy hinzu, klicke sie mit rechts an, wähle Filter und füge %s hinzu."
+
+msgid "Your buddy shows in the taskbar while this is on, so OBS can find the window, and goes behind a full-screen game instead of hiding."
+msgstr "Solange das an ist, erscheint dein Kumpel in der Taskleiste, damit OBS das Fenster findet, und geht hinter ein Vollbildspiel, statt sich zu verstecken."

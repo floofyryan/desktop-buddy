@@ -6,7 +6,8 @@ extends BuddyPart
 ## since the road only goes forward), and stops about as far across it as it
 ## was. The right-click menu's "Drive to the next screen" goes straight away.
 ## Picking the buddy up, or a full-screen program, calls a drive off.
-## The "screen_trips" setting turns off the drives it takes by itself.
+## The "screen_trips" setting turns off the drives it takes by itself, and
+## in stream mode it stays put (so it doesn't drive out of the stream).
 
 enum Leg { OUT, IN }
 
@@ -40,7 +41,7 @@ func update(delta: float) -> void:
 	if buddy.state == Buddy.State.ACTIVE:
 		stayed += delta
 	if stayed >= stay and buddy.heat > 0.4 and GameState.settings.get("screen_trips", true) \
-			and not GameState.settings.paused and can_go():
+			and not GameState.settings.paused and not GameState.settings.get("stream_mode", false) and can_go():
 		go(false)
 
 

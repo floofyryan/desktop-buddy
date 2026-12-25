@@ -14,7 +14,7 @@ extends Node2D
 ##   Right-click    menu (also on the tray icon)
 
 enum State { ACTIVE, DRAG, ASLEEP }
-enum MenuItem { GARAGE, PAUSE, MUTE, ENGINE, AUTOSTART, QUIT, PHOTO, PRACTICE, FISH, BINGO, FOCUS, NEXT_SCREEN }
+enum MenuItem { GARAGE, PAUSE, MUTE, ENGINE, AUTOSTART, QUIT, PHOTO, PRACTICE, FISH, BINGO, FOCUS, STREAM, NEXT_SCREEN }
 
 ## 1 art pixel = SCALE screen pixels. The window is ART_SIZE art pixels.
 ## Vehicles are laid out on a 48x48 grid; DESIGN_OFFSET centres that grid in
@@ -210,6 +210,7 @@ func _ready() -> void:
 	_scenery_layer.material = fade
 	SCALE = wanted_scale()
 	_fit_window_to_scale()
+	_apply_stream_mode()
 	_scenery_layer.draw.connect(_draw_scenery)
 	add_child(_scenery_layer)
 	_glow.fill = GradientTexture2D.FILL_RADIAL
@@ -265,6 +266,7 @@ func _ready() -> void:
 	GameState.look_changed.connect(_update_tray_icon)
 	GameState.settings_changed.connect(_refresh_menu)
 	GameState.settings_changed.connect(_check_scale)
+	GameState.settings_changed.connect(_apply_stream_mode)
 	GameState.settings_changed.connect(_update_out_of_the_way)
 	KeyCounter.fullscreen_changed.connect(func(_on): _update_out_of_the_way())
 	GameState.settings_changed.connect(_update_window_watch)
@@ -581,9 +583,36 @@ func _check_scale() -> void:
 ## Sizes the window and the scenery's edge fade for SCALE.
 func _fit_window_to_scale() -> void:
 	_window.size = Vector2i(ART_SIZE * SCALE)
+	_fit_edge_fade()
+
+
+## The scenery fades out at the window's sides, except in stream mode: there
+## the fade would mix the road with the plain background, and leave a tinted
+## edge after OBS keys the colour out, so the road stops at a clean edge.
+func _fit_edge_fade() -> void:
 	var fade := _scenery_layer.material as ShaderMaterial
 	fade.set_shader_parameter("width", ART_SIZE.x * SCALE.x)
-	fade.set_shader_parameter("fade", EDGE_FADE * SCALE.x / DEFAULT_SCALE)
+	fade.set_shader_parameter("fade", 0.01 if _streaming else EDGE_FADE * SCALE.x / DEFAULT_SCALE)
+
+
+## Stream mode (the stream_mode setting, see scripts/stream_mode.gd): the
+## window has a plain background of the stream_colour instead of being see-
+## through, for OBS to capture and key out. Photos are still taken without it.
+var _streaming := false
+
+
+func _apply_stream_mode() -> void:
+	var on: bool = GameState.settings.stream_mode and not _taking_photo
+	if on:
+		RenderingServer.set_default_clear_color(StreamMode.colour(GameState.settings.stream_colour))
+	KeyCounter.set_in_taskbar(GameState.settings.stream_mode)
+	if on == _streaming:
+		return
+	_streaming = on
+	get_viewport().transparent_bg = not on
+	_fit_edge_fade()
+	queue_redraw()
+	_scenery_layer.queue_redraw()
 
 
 ## The size the buddy should be (Buddy.SCALE): the buddy size setting, or
@@ -2483,7 +2512,7 @@ func _on_stop_reached(stop: Dictionary, drive: int, rewards: Array) -> void:
 ## The card by the buddy for a stop just reached (scripts/stop_card.gd).
 ## Passing several stops at once shows the last of them.
 func _show_stop_card(stop: Dictionary, rewards: Array) -> void:
-	if _garage_is_open() or _out_of_the_way:
+	if _garage_is_open() or _out_of_the_way or _behind:
 		return  # it would sit over the Garage's buttons; the Garage shows it all
 	if _stop_card and _stop_card.showing_trip_end() and not GameState.ends_drive(stop):
 		return
@@ -2521,7 +2550,7 @@ func _on_souvenir_found(souvenir: Dictionary) -> void:
 	if _stop_card and _stop_card.visible:
 		_stop_card.add_souvenir(souvenir)  # picked up at the stop on the card
 		return
-	if _garage_is_open() or _out_of_the_way:
+	if _garage_is_open() or _out_of_the_way or _behind:
 		return
 	_make_stop_card()
 	_stop_card.fill_souvenir(souvenir)
@@ -2623,7 +2652,29 @@ var _out_of_the_way := false
 
 
 func _update_out_of_the_way() -> void:
-	set_out_of_the_way(KeyCounter.other_app_fullscreen and GameState.settings.fullscreen_hide)
+	var fullscreen := KeyCounter.other_app_fullscreen
+	var streaming: bool = GameState.settings.stream_mode
+	set_out_of_the_way(StreamMode.hides_for_fullscreen(fullscreen, GameState.settings.fullscreen_hide, streaming))
+	_set_behind(StreamMode.goes_behind(fullscreen, streaming))
+
+
+## In stream mode a full-screen game doesn't hide the buddy (OBS can't
+## capture a hidden window): its window goes behind the game instead, no
+## longer on top, and comes back on top when the game's gone. Cards that
+## would pop up over the game wait.
+var _behind := false
+
+
+func _set_behind(on: bool) -> void:
+	if on == _behind:
+		return
+	_behind = on
+	_window.always_on_top = not on
+	if on:
+		KeyCounter.send_to_back()
+		if _stop_card:
+			_stop_card.hide()
+		_menu.hide()
 
 
 func set_out_of_the_way(on: bool) -> void:
@@ -3213,6 +3264,7 @@ func _fill_menu() -> void:
 	_menu.add_check_item("Pause the trip", MenuItem.PAUSE)
 	_menu.add_check_item("Mute sounds", MenuItem.MUTE)
 	_menu.add_check_item("Engine sounds", MenuItem.ENGINE)
+	_menu.add_check_item("Stream mode", MenuItem.STREAM)
 	if Autostart.is_supported():
 		_menu.add_check_item(Autostart.label(), MenuItem.AUTOSTART)
 	_menu.add_separator()
@@ -3231,6 +3283,7 @@ func _refresh_menu() -> void:
 	_menu.set_item_checked(_menu.get_item_index(MenuItem.PAUSE), GameState.settings.paused)
 	_menu.set_item_checked(_menu.get_item_index(MenuItem.MUTE), GameState.settings.muted)
 	_menu.set_item_checked(_menu.get_item_index(MenuItem.ENGINE), GameState.settings.engine_sounds)
+	_menu.set_item_checked(_menu.get_item_index(MenuItem.STREAM), GameState.settings.stream_mode)
 	if Autostart.is_supported():
 		_menu.set_item_checked(_menu.get_item_index(MenuItem.AUTOSTART), GameState.settings.autostart)
 
@@ -3244,12 +3297,14 @@ func take_photo() -> Dictionary:
 	var pet := GameState.equipped("pet")
 	_photo_cameo = pet.get("kind", "") != "" and randi() % PHOTO_CAMEO_CHANCE == 0
 	_taking_photo = true
+	_apply_stream_mode()
 	queue_redraw()
 	_scenery_layer.queue_redraw()
 	await RenderingServer.frame_post_draw
 	await RenderingServer.frame_post_draw
 	var shot := get_viewport().get_texture().get_image()
 	_taking_photo = false
+	_apply_stream_mode()
 	queue_redraw()
 	shot.convert(Image.FORMAT_RGBA8)
 	# Every size is drawn on a grid of half art pixels, so this keeps them
@@ -3421,6 +3476,10 @@ func _on_menu_item(id: int) -> void:
 			GameState.set_setting("muted", not GameState.settings.muted)
 		MenuItem.ENGINE:
 			GameState.set_setting("engine_sounds", not GameState.settings.engine_sounds)
+		MenuItem.STREAM:
+			GameState.set_setting("stream_mode", not GameState.settings.stream_mode)
+			if GameState.settings.stream_mode:
+				say("Ready for my close-up! Capture my window in OBS and key out the background.", 5.0)
 		MenuItem.AUTOSTART:
 			var enable: bool = not GameState.settings.autostart
 			if Autostart.set_enabled(enable):

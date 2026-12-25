@@ -298,8 +298,10 @@ def cursor_position():
     return (point.x, point.y)
 
 
-def hide_from_taskbar(hwnd):
-    """Turns the window into a 'tool window', which Windows leaves out of the taskbar and Alt-Tab."""
+def hide_from_taskbar(hwnd, hide=True):
+    """Turns the window into a 'tool window', which Windows leaves out of the
+    taskbar and Alt-Tab, or (hide=False) back into an ordinary one, which
+    OBS's Window Capture can find (it leaves tool windows off its list)."""
     if sys.platform != "win32":
         return
     import ctypes
@@ -311,10 +313,26 @@ def hide_from_taskbar(hwnd):
     get_style.argtypes = [ctypes.c_void_p, ctypes.c_int]
     set_style.argtypes = [ctypes.c_void_p, ctypes.c_int, ctypes.c_ssize_t]
     style = get_style(hwnd, gwl_exstyle)
-    set_style(hwnd, gwl_exstyle, (style | ws_ex_toolwindow) & ~ws_ex_appwindow)
+    wanted = (style | ws_ex_toolwindow) & ~ws_ex_appwindow if hide else style & ~ws_ex_toolwindow
+    if wanted == style:
+        return
+    set_style(hwnd, gwl_exstyle, wanted)
     # The taskbar only notices the change when the window is shown again.
     user32.ShowWindow(ctypes.c_void_p(hwnd), 0)  # SW_HIDE
     user32.ShowWindow(ctypes.c_void_p(hwnd), 4)  # SW_SHOWNOACTIVATE
+
+
+def send_to_back(hwnd):
+    """Puts the window behind every other one (and so no longer on top), so a
+    full-screen game covers it while OBS still captures it."""
+    if sys.platform != "win32":
+        return
+    import ctypes
+    from ctypes import wintypes
+    user32 = ctypes.windll.user32
+    user32.SetWindowPos.argtypes = [wintypes.HWND, wintypes.HWND] + [ctypes.c_int] * 4 + [wintypes.UINT]
+    HWND_BOTTOM, SWP_NOSIZE, SWP_NOMOVE, SWP_NOACTIVATE = 1, 0x1, 0x2, 0x10
+    user32.SetWindowPos(hwnd, HWND_BOTTOM, 0, 0, 0, 0, SWP_NOSIZE | SWP_NOMOVE | SWP_NOACTIVATE)
 
 
 # --- Full-screen programs ------------------------------------------------------
@@ -574,6 +592,10 @@ class Session:
         try:
             if parts[0] == "hide_from_taskbar":
                 hide_from_taskbar(int(parts[1]))
+            elif parts[0] == "show_in_taskbar":
+                hide_from_taskbar(int(parts[1]), hide=False)
+            elif parts[0] == "send_to_back":
+                send_to_back(int(parts[1]))
             elif parts[0] == "watch_fullscreen":
                 self.watch_hwnd = int(parts[1])
             elif parts[0] == "watch_windows":

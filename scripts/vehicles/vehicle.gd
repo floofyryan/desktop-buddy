@@ -51,6 +51,12 @@ var motion_time := 0.0
 var motion_duration := 0.0
 ## The way the trip goes: the road scrolls this way and the buddy faces it.
 const FORWARD := 1.0
+## Left facing back the way it came (thrown, bounced or hopped that way, or an
+## airboat spun round), it turns round to face along the road again after
+## this long settled, or straight away once typed at, so it never stands
+## facing backwards while the road goes by.
+const TURN_FORWARD_AFTER := 1.0
+var _backwards_for := 0.0
 var rotation := 0.0  ## radians; negative tips the nose up
 var offset := Vector2.ZERO  ## visual-only offset such as bobbing, art px
 var frame := 0
@@ -81,12 +87,25 @@ func process(delta: float) -> void:
 		Motion.IDLE:
 			if not buddy.on_floor():
 				set_motion(Motion.FALL)
-			elif buddy.heat > 0.4:
+				return
+			_backwards_for = _backwards_for + delta if buddy.facing != FORWARD else 0.0
+			if should_face_forward(buddy.facing, buddy.heat > 0.0, _backwards_for):
+				buddy.facing = FORWARD
+				_backwards_for = 0.0
+				buddy.squash(-0.08)  # a little hop round
+			if buddy.heat > 0.4:
 				set_motion(Motion.MOVE)  # only ever moves when typed at
 		Motion.MOVE:
 			drive(delta)
 		Motion.FALL:
 			fall(delta)
+
+
+## Whether a buddy settled on the ground, facing `facing`, turns round to face
+## along the road: when it faces backwards and is being typed at (so the road
+## is moving), or has been facing backwards for `backwards_for` seconds.
+static func should_face_forward(facing: float, typed_at: bool, backwards_for: float) -> bool:
+	return facing != FORWARD and (typed_at or backwards_for >= TURN_FORWARD_AFTER)
 
 
 ## Called every frame, even while dragged or asleep. For animation only.

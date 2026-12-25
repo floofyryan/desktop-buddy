@@ -3,11 +3,12 @@ class_name Clouds
 ## one looks like something (a duck, a whale, a teapot...): click it to spot
 ## it, and it goes in the Cloud spotting log on the Collection tab.
 
-## Seconds between clouds, and the first one.
-const GAP := Vector2(18.0, 45.0)
-const FIRST_GAP := 4.0
+## Seconds between clouds, at random in this range. The sky starts clear,
+## and the first cloud takes a few minutes to come over.
+const GAP := Vector2(90.0, 240.0)
+const FIRST_GAP := Vector2(180.0, 360.0)
 ## At most this many in the sky at once.
-const MOST := 3
+const MOST := 2
 ## How often a new cloud's a shape, not a puff.
 const SHAPE_CHANCE := 0.3
 ## How fast they drift, art px a second (the wind's always from the right).

@@ -6,8 +6,7 @@ extends BuddyPart
 ## The clouds in the sky: {x, y (art px, top-left), art, shape ("" for a
 ## plain puff), speed, alpha, spotted, hinted}.
 var clouds: Array = []
-var _gap := Clouds.FIRST_GAP
-var _started := false
+var _gap := -1.0
 var _rng := RandomNumberGenerator.new()
 
 
@@ -24,11 +23,8 @@ func update(delta: float) -> void:
 	clouds = clouds.filter(func(cloud): return cloud.x + cloud.art[0].length() > -2.0 and cloud.alpha > 0.0)
 	if not fair:
 		return
-	if not _started:
-		# Some sky to start with: a puff or two already up there.
-		_started = true
-		for i in _rng.randi_range(1, 2):
-			_add(_rng.randf_range(10.0, Buddy.ART_SIZE.x - 20.0), false)
+	if _gap < 0.0:
+		_gap = _rng.randf_range(Clouds.FIRST_GAP.x, Clouds.FIRST_GAP.y)
 	_gap -= delta
 	if _gap <= 0.0:
 		_gap = _rng.randf_range(Clouds.GAP.x, Clouds.GAP.y)

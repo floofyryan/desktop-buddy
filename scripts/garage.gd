@@ -2456,7 +2456,7 @@ func _refresh_choices(hovered_slot := "", hovered := {}) -> void:
 
 ## The Collection tab's pages, in sections (indices into its pages).
 const COLLECTION_SECTIONS := [
-	["Road trip", [0, 1, 8, 12, 9]],
+	["Road trip", [0, 1, 8, 12, 18, 9]],
 	["Nature", [10, 5, 15, 17, 6]],
 	["Keepsakes", [3, 2, 13, 14, 16]],
 	["Shops & games", [7, 4, 11]],
@@ -2466,9 +2466,9 @@ const COLLECTION_SECTIONS := [
 ## An album of the postcards from the trip's big stops.
 func _build_postcards_tab(tab: VBoxContainer) -> void:
 	var pages := _sub_pages(tab, ["Postcards", "Road signs", "Souvenirs", "Photos", "Diner menu", "Fish log", "Night sky",
-			"Gift shop", "Plates", "Letters", "Field guide", "Road bingo", "Guestbook", "Knick-knacks", "Ticket stubs", "Cloud spotting", "Kites", "Shell box"], [_build_road_signs,
+			"Gift shop", "Plates", "Letters", "Field guide", "Road bingo", "Guestbook", "Knick-knacks", "Ticket stubs", "Cloud spotting", "Kites", "Shell box", "Friends"], [_build_road_signs,
 			_build_souvenirs, _build_photos, _build_menu_page, _build_fish_page, _build_sky_page, _build_shop_page,
-			_build_plates_page, _build_letters_page, _build_field_guide_page, _build_bingo_page, _build_guestbook_page, _build_trinkets_page, _build_stubs_page, _build_clouds_page, _build_kites_page, _build_shells_page], COLLECTION_SECTIONS)
+			_build_plates_page, _build_letters_page, _build_field_guide_page, _build_bingo_page, _build_guestbook_page, _build_trinkets_page, _build_stubs_page, _build_clouds_page, _build_kites_page, _build_shells_page, _build_friends_page], COLLECTION_SECTIONS)
 	var list: VBoxContainer = pages[0]
 	var top := HBoxContainer.new()
 	top.add_theme_constant_override("separation", 10)
@@ -2651,6 +2651,208 @@ func _build_guestbook_page(page: VBoxContainer) -> void:
 	var book := Guestbook.new()
 	book.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	page.add_child(FitBox.wrap(book))
+
+
+## The Friends page of the Collection tab: your visit code to give to friends,
+## a box to paste theirs in, and the friends whose buddies come to visit.
+const FRIENDS_PAGE := 18
+var _friend_list: VBoxContainer
+var _friend_note: Label
+var _friend_paste: LineEdit
+var _visit_code: LineEdit
+
+
+func _build_friends_page(page: VBoxContainer) -> void:
+	var note := _dim_label("Swap visit codes with a friend, and their buddy comes to see you: they drive up beside "
+			+ "you on the road, ride along for a couple of minutes, say hi and tell you how their trip's going. "
+			+ "Send your code however you like (a message, an email, a file). It only shows your buddy's look, "
+			+ "ride, names and where you are on the trip, never anything you've typed.")
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	page.add_child(note)
+
+	_add_heading(page, "Your visit code")
+	_visit_code = LineEdit.new()
+	_visit_code.editable = false
+	_visit_code.select_all_on_focus = true
+	_visit_code.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_visit_code.tooltip_text = "Give this to a friend so your buddy can visit them"
+	page.add_child(_visit_code)
+	var mine := HBoxContainer.new()
+	mine.add_theme_constant_override("separation", 12)
+	page.add_child(mine)
+	var copy := Button.new()
+	copy.text = "Copy code"
+	copy.tooltip_text = "Copy your visit code, to paste into a message to a friend"
+	copy.pressed.connect(func():
+		DisplayServer.clipboard_set(GameState.visit_code())
+		_show_friend_note("Copied! Paste it into a message to a friend.")
+		Sfx.play("pick"))
+	mine.add_child(copy)
+	var save := Button.new()
+	save.text = "Save as file…"
+	save.tooltip_text = "Save your visit code as a little text file, to send to a friend"
+	save.pressed.connect(_save_visit_file)
+	mine.add_child(save)
+
+	_add_heading(page, "Add a friend")
+	var theirs := HBoxContainer.new()
+	theirs.add_theme_constant_override("separation", 12)
+	page.add_child(theirs)
+	_friend_paste = LineEdit.new()
+	_friend_paste.placeholder_text = "Paste a friend's visit code here"
+	_friend_paste.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_friend_paste.max_length = Friends.MAX_TEXT
+	_friend_paste.text_submitted.connect(func(_text): _add_friend(_friend_paste.text))
+	theirs.add_child(_friend_paste)
+	var add := Button.new()
+	add.text = "Add friend"
+	add.pressed.connect(func(): _add_friend(_friend_paste.text))
+	theirs.add_child(add)
+	var open := Button.new()
+	open.text = "Open a file…"
+	open.tooltip_text = "Add a friend from a visit code file they sent you"
+	open.pressed.connect(_open_visit_file)
+	theirs.add_child(open)
+	_friend_note = _dim_label("")
+	_friend_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_friend_note.visible = false
+	page.add_child(_friend_note)
+
+	_add_heading(page, "Friends")
+	_friend_list = VBoxContainer.new()
+	_friend_list.add_theme_constant_override("separation", 8)
+	page.add_child(_friend_list)
+	_fill_friends()
+	_listen(GameState.friends_changed, func(): _fill_friends())
+	_listen(GameState.look_changed, func(): _update_visit_code())
+	_listen(GameState.loadout_changed, func(): _update_visit_code())
+	_listen(GameState.name_changed, func(_who): _update_visit_code())
+
+
+func _update_visit_code() -> void:
+	if _visit_code:
+		_visit_code.text = GameState.visit_code()
+
+
+func _show_friend_note(text: String) -> void:
+	_friend_note.text = text
+	_friend_note.visible = true
+
+
+## Adds the friend whose code is in `text`, and says how it went.
+func _add_friend(text: String) -> void:
+	var result := GameState.add_friend(text)
+	match result.get("error", ""):
+		"":
+			var name := Friends.buddy_called(result.friend.card)
+			_show_friend_note(("Updated %s. They're on their way to see you!" if result.updated
+					else "Added %s! They're on their way to see you.") % name)
+			_friend_paste.text = ""
+			Sfx.play("coin")
+		"own":
+			_show_friend_note("That's your own visit code! Give it to a friend, and paste theirs here.")
+		"newer":
+			_show_friend_note("That code's from a newer Desktop Buddy. Update yours to add this friend.")
+		"damaged":
+			_show_friend_note("That code doesn't look right: it may have been cut short or changed. "
+					+ "Ask your friend to copy it again.")
+		_:
+			_show_friend_note("There's no visit code in that. A visit code starts with BUDDY-.")
+
+
+func _fill_friends() -> void:
+	_update_visit_code()
+	for child in _friend_list.get_children():
+		child.queue_free()
+	if GameState.friends.is_empty():
+		_friend_list.add_child(_dim_label("No friends yet. Add one above, and they'll come by."))
+		return
+	for i in range(GameState.friends.size() - 1, -1, -1):
+		var friend: Dictionary = GameState.friends[i]
+		var card: Dictionary = friend.card
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 12)
+		_friend_list.add_child(row)
+		var picture := FriendPicture.new()
+		picture.card = card
+		picture.custom_minimum_size = Vector2(96, 96)
+		row.add_child(_card(picture))
+		var words := VBoxContainer.new()
+		words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		words.alignment = BoxContainer.ALIGNMENT_CENTER
+		row.add_child(words)
+		var name := Label.new()
+		name.text = Friends.buddy_called(card)
+		name.add_theme_font_override("font", UiTheme.FONT_BOLD)
+		words.add_child(name)
+		var about := []
+		if card.your_name != "" and card.buddy_name != "":
+			about.append("%s's buddy" % card.your_name)
+		var where := Friends.whereabouts(card)
+		if not where.is_empty():
+			about.append("Near %s on %s" % [where.place, where.trip])
+		about.append("%s mi" % Fmt.with_commas(card.miles))
+		var line := _dim_label(" · ".join(about.map(func(part): return tr(part))))
+		line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		words.add_child(line)
+		var visits: int = friend.visits
+		words.add_child(_dim_label("Not been to see you yet" if visits == 0
+				else ("Visited once" if visits == 1 else "Visited %d times" % visits)))
+		var buttons := VBoxContainer.new()
+		buttons.alignment = BoxContainer.ALIGNMENT_CENTER
+		row.add_child(buttons)
+		var visit := Button.new()
+		visit.text = "Come visit"
+		visit.tooltip_text = "Have their buddy come by now"
+		var id: String = card.id
+		visit.pressed.connect(func():
+			GameState.invite_friend(id)
+			_show_friend_note("%s's on the way!" % Friends.buddy_called(card)))
+		buttons.add_child(visit)
+		var remove := Button.new()
+		remove.text = "Remove"
+		remove.tooltip_text = "Take them off your friends list (you can add them again with their code)"
+		remove.pressed.connect(func(): GameState.remove_friend(id))
+		buttons.add_child(remove)
+
+
+## A file picker for visit code files, starting in Documents.
+func _visit_dialog(mode: FileDialog.FileMode, title_text: String) -> FileDialog:
+	var dialog := _save_dialog(mode, title_text)
+	dialog.filters = PackedStringArray(["*.txt ; Visit codes"])
+	return dialog
+
+
+func _save_visit_file() -> void:
+	var dialog := _visit_dialog(FileDialog.FILE_MODE_SAVE_FILE, "Save your visit code")
+	var named := GameState.clean_name(GameState.buddy_name).validate_filename()
+	dialog.current_file = tr("%s visit code.txt") % (named if named else "Desktop Buddy")
+	dialog.file_selected.connect(func(path: String):
+		dialog.queue_free()
+		var file := FileAccess.open(path, FileAccess.WRITE)
+		if file == null:
+			_show_friend_note("Couldn't save to %s, sorry." % path)
+			return
+		file.store_string(tr("A Desktop Buddy visit code. Open the Garage, go to Collection, then Friends, "
+				+ "and paste it in (or click Open a file).\n\n%s\n") % GameState.visit_code())
+		file.close()
+		_show_friend_note("Saved your visit code as %s" % path))
+	dialog.popup_centered()
+
+
+func _open_visit_file() -> void:
+	var dialog := _visit_dialog(FileDialog.FILE_MODE_OPEN_FILE, "Open a friend's visit code")
+	dialog.file_selected.connect(func(path: String):
+		dialog.queue_free()
+		var file := FileAccess.open(path, FileAccess.READ)
+		if file == null:
+			_show_friend_note("Couldn't open %s, sorry." % path.get_file())
+			return
+		# A code's only a few hundred letters: there's no need to read a big file.
+		var text := file.get_buffer(Friends.MAX_TEXT).get_string_from_utf8()
+		file.close()
+		_add_friend(text))
+	dialog.popup_centered()
 
 
 ## The Shell box page of the Collection tab: the shells found beachcombing.
@@ -4085,6 +4287,7 @@ const SETTING_GROUPS := [
 		["fullscreen_hide", "Hide and go quiet while a game, film or slideshow is full screen (keys still count)"],
 		["hide_shortcut", "Hide or bring back the buddy with %s from any program (only that you pressed it reaches the game)"],
 		["window_ledges", "Land on top of other windows when dropped or thrown there, and ride along when they move"],
+		["friend_visits", "Friends' buddies come to visit now and then (add friends on the Friends page of the Collection)"],
 		["autostart", ""],
 	]],
 ]
@@ -4092,7 +4295,7 @@ const WINDOWS_ONLY_SETTINGS := ["fullscreen_hide", "window_ledges"]
 ## What "Put these back" resets: everything on the first Settings page.
 const SETTINGS_RESET := ["muted", "engine_sounds", "volume", "paused", "mouse_counts", "roadside", "challenges", "traffic", "weather",
 		"stop_card", "town_signs", "terrain_map", "chatty", "garage_at_start", "fullscreen_hide", "hide_shortcut", "window_ledges", "mishaps", "sky_show", "kites",
-		"beachcombing", "fireflies", "stands", "road_games", "pointer_play", "break_every", "focus_minutes", "ghost"]
+		"beachcombing", "fireflies", "stands", "road_games", "pointer_play", "break_every", "focus_minutes", "ghost", "friend_visits"]
 
 
 ## How to put the buddy in OBS, for the stream mode setting's colour.
@@ -5813,6 +6016,28 @@ class PilotPreview extends Control:
 			worn = Look.outfit_of(items)
 		var look: Dictionary = GameState.look if look_override.is_empty() else GameState.look.merged(look_override, true)
 		Look.draw_pilot(draw, look, PILOT_IDLE, Vector2.ZERO, Vector2.ZERO, false, worn)
+
+
+## A friend's buddy on their ride, for the Friends page.
+class FriendPicture extends Control:
+	var card := {}
+	var _ride := {}
+
+	func _ready() -> void:
+		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		clip_contents = true
+		var paint := ShaderMaterial.new()
+		paint.shader = PAINT_SHADER
+		material = paint
+		_ride = Friends.own_ride(card)
+		resized.connect(queue_redraw)
+
+	func _draw() -> void:
+		var z := maxf(1.0, floorf(minf(size.x, size.y) / 48.0))
+		var origin := ((size - Vector2(48, 48) * z) / 2.0).floor()
+		var draw := func(tex: Texture2D, at: Vector2, color: Color) -> void:
+			draw_texture_rect(tex, Rect2(origin + at * z, tex.get_size() / Buddy.ART_RES * z), false, color)
+		Friends.draw_buddy(draw, card, _ride, 0.0, false)
 
 
 ## Drawn over an inventory slot: a padlock while it's locked, a tick while

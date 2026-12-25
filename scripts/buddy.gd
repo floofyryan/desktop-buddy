@@ -927,11 +927,12 @@ var _kite_part := KitePart.new(self)
 var _shells_part := ShellsPart.new(self)
 var _firefly_part := FireflyPart.new(self)
 var _pointer_part := PointerPart.new(self)
+var _visitor_part := VisitorPart.new(self)
 var _ghost_part := GhostPart.new(self)
 ## In the order they're drawn, back to front; a click goes to the front-most
 ## thing under the pointer, so they're asked the other way round.
-@onready var _parts: Array[BuddyPart] = [_ghost_part, _rainbow_part, _clouds_part, _kite_part, _firefly_part, _shells_part,
-		_pointer_part]
+@onready var _parts: Array[BuddyPart] = [_visitor_part, _ghost_part, _rainbow_part, _clouds_part, _kite_part,
+		_firefly_part, _shells_part, _pointer_part]
 
 
 # --- Roasting marshmallows ----------------------------------------------------

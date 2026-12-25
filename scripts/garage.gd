@@ -175,6 +175,7 @@ var _town_box: LineEdit
 var _town_note: Label
 var _town_off: Button
 var _focus_picker: OptionButton
+var _ghost_picker: OptionButton
 var _save_note: Label
 var _update_label: Label
 var _update_get: Button
@@ -3501,7 +3502,7 @@ func _build_stats_tab(tab: VBoxContainer) -> void:
 	tiles.add_theme_constant_override("h_separation", 8)
 	tiles.add_theme_constant_override("v_separation", 8)
 	list.add_child(tiles)
-	for key in ["Keys today", "Best day", "Streak", "All-time keys", "Typing speed today", "Typing speed this week", "Fastest minute", "Feet per key", "Feet travelled", "Miles travelled", "Trips completed", "Top speed",
+	for key in ["Keys today", "Best day", "You vs. the ghost", "Streak", "All-time keys", "Typing speed today", "Typing speed this week", "Fastest minute", "Feet per key", "Feet travelled", "Miles travelled", "Trips completed", "Top speed",
 			"Throws", "Roadside stops", "Challenges won", "Focus sessions", "Items unlocked", "Achievements"]:
 		var tile := PanelContainer.new()
 		tile.add_theme_stylebox_override("panel", UiTheme.cubby(false, true, false))
@@ -3736,6 +3737,11 @@ func _build_settings_tab(tab: VBoxContainer) -> void:
 			goal_row.add_child(goal)
 			_goal_setting_note = _dim_label("")
 			goal_row.add_child(_goal_setting_note)
+		if group[0] == "On the road":
+			_ghost_picker = _choice_row(list, "Race a ghost of",
+					GhostRace.CHOICE_NAMES,
+					"A faded ghost of your buddy floats along the road where you were at this time of day then. Just for fun: falling behind costs nothing. Click it to see how far ahead or behind it is",
+					func(index): GameState.set_setting("ghost", GhostRace.CHOICES[index]))
 	_build_town_weather(list)
 	_add_heading(list, "Breaks and focus")
 	_break_picker = _choice_row(list, "Remind me to take a break",
@@ -4073,7 +4079,7 @@ const WINDOWS_ONLY_SETTINGS := ["fullscreen_hide", "window_ledges"]
 ## What "Put these back" resets: everything on the first Settings page.
 const SETTINGS_RESET := ["muted", "engine_sounds", "volume", "paused", "mouse_counts", "roadside", "challenges", "traffic", "weather",
 		"stop_card", "town_signs", "terrain_map", "chatty", "garage_at_start", "fullscreen_hide", "window_ledges", "mishaps", "sky_show", "kites",
-		"beachcombing", "fireflies", "stands", "road_games", "pointer_play", "break_every", "focus_minutes"]
+		"beachcombing", "fireflies", "stands", "road_games", "pointer_play", "break_every", "focus_minutes", "ghost"]
 
 
 ## A label and a drop-down of `choices` on a row; `picked` gets the index.
@@ -4137,6 +4143,8 @@ func _refresh_settings() -> void:
 	if _break_picker:
 		_break_picker.select(maxi(0, Breaks.BREAK_CHOICES.find(GameState.settings.break_every)))
 		_focus_picker.select(maxi(0, Breaks.FOCUS_CHOICES.find(GameState.settings.focus_minutes)))
+	if _ghost_picker:
+		_ghost_picker.select(maxi(0, GhostRace.CHOICES.find(GameState.settings.ghost)))
 	if _volume_slider:
 		_volume_slider.set_value_no_signal(roundf(GameState.settings.volume * 100.0))
 		_volume_text.text = "%d%%" % int(_volume_slider.value)
@@ -4632,12 +4640,23 @@ func _refresh_weekly() -> void:
 	_week_note.text = note + "A new challenge every Monday. Weekly challenges done: %d." % GameState.weeks_done.size()
 
 
+## How today's going against the ghost (GhostRace), for Stats: the keys
+## you're ahead (+) or behind (-) it.
+func _ghost_text() -> String:
+	var race := GameState.ghost_race(GhostRace.seconds_of_day(Time.get_time_dict_from_system()))
+	if race.is_empty():
+		return "-"
+	var ahead := -int(round(race.lead))
+	return "%s keys" % (("+" if ahead > 0 else "") + Fmt.with_commas(ahead))
+
+
 func _refresh_stats() -> void:
 	_refresh_goal()
 	_refresh_years()
 	var values := {
 		"Keys today": Fmt.with_commas(GameState.keys_today()),
 		"Best day": Fmt.with_commas(GameState.best_day()),
+		"You vs. the ghost": _ghost_text(),
 		"Streak": _days(GameState.streak()),
 		"All-time keys": Fmt.with_commas(GameState.total_keys),
 		"Typing speed today": _wpm_text(GameState.wpm_on(GameState.today())),

@@ -186,6 +186,7 @@ func _ready() -> void:
 	GameState.achievement_unlocked.connect(func(_a): _redraw())
 	GameState.photo_taken.connect(func(_p): _redraw())
 	GameState.decor_changed.connect(_redraw)
+	TownWeather.changed.connect(_redraw)
 	GameState.letter_arrived.connect(func(_letter): _redraw())
 	GameState.letters_read.connect(_redraw)
 	resized.connect(_place_reflection)
@@ -2583,6 +2584,10 @@ func _draw_window(r: Rect2, hour: float, holiday: String) -> void:
 		# A little drift of snow on the outside of the sill.
 		draw_rect(Rect2(r.position.x + 2, r.end.y - 3, r.size.x - 4, 3), Color("eef4fa").lerp(Color("7a8696"), dark * 0.6))
 	_draw_curtains(r, dark)
+	if first and TownWeather.kind() != "":
+		# Whose weather it is: the town and how warm it is there.
+		_text(Vector2(r.get_center().x, r.end.y - 4), "%s · %s" % [TownWeather.short_name(TownWeather.town()),
+				TownWeather.temperature_text(TownWeather.now.temp, TownWeather.fahrenheit())], 13, Color("f4f0e6"))
 
 
 const SEASON_GROUND := {spring = Color("5f8f4a"), summer = Color("4a7044"), autumn = Color("8a7a3c"),
@@ -2683,12 +2688,18 @@ func _draw_pot(base: Vector2, dark: float) -> void:
 	draw_rect(Rect2(base + Vector2(-7, -9), Vector2(14, 2.5)), clay.lightened(0.15))
 
 
+## The weather out of the windows: your town's real weather if you've typed
+## one in Settings (TownWeather), or else the weather on the road.
 func _outside_weather(hour: float) -> String:
-	return Scenery.weather(GameState.current_stop().get("region", ""), hour)
+	var town := TownWeather.kind()
+	return town if town != "" else Scenery.weather(GameState.current_stop().get("region", ""), hour)
 
 
 ## Weather stays outside: rain, storms and snow only ever show through the glass.
 func _draw_window_weather(r: Rect2, weather: String, dark: float) -> void:
+	if weather in ["cloudy", "fog", "heat"]:
+		_draw_window_sky(r, weather, dark)
+		return
 	if weather not in ["rain", "storm", "snow"]:
 		return
 	var now := Time.get_ticks_msec() / 1000.0
@@ -2719,6 +2730,41 @@ func _draw_window_weather(r: Rect2, weather: String, dark: float) -> void:
 		tail.y = minf(tail.y, r.end.y)
 		if tail.y > top.y and tail.x > r.position.x:
 			draw_line(top, tail, streak, 1.0)
+
+
+## The quieter kinds of your town's weather: clouds drifting past, fog
+## hiding the hills, or the heat shimmering over them.
+func _draw_window_sky(r: Rect2, weather: String, dark: float) -> void:
+	var now := Time.get_ticks_msec() / 1000.0
+	match weather:
+		"cloudy":
+			draw_rect(r, Color(0.62, 0.66, 0.72, 0.35).lerp(Color(0.05, 0.07, 0.1, 0.4), dark))
+			var puff := Color("e9edf2").lerp(Color("4a5464"), dark * 0.8)
+			for k in 3:
+				var x := fposmod(r.size.x * (0.15 + 0.38 * k) + now * (2.0 + k), r.size.x + 40.0) - 20.0
+				var at := r.position + Vector2(x, 9.0 + 6.0 * (k % 2))
+				for b in [Vector2(-8, 2), Vector2(0, 0), Vector2(8, 2), Vector2(-3, -3), Vector2(4, -3)]:
+					var spot: Vector2 = at + b
+					if spot.x > r.position.x + 3 and spot.x < r.end.x - 3:
+						draw_circle(spot, 4.5, puff)
+		"fog":
+			draw_rect(r, Color(0.86, 0.88, 0.9, 0.55).lerp(Color(0.3, 0.33, 0.38, 0.6), dark))
+			for k in 3:
+				var y := r.position.y + r.size.y * (0.35 + 0.2 * k) + sin(now * 0.4 + k) * 1.5
+				draw_rect(Rect2(r.position.x, y, r.size.x, 4), Color(1, 1, 1, 0.25 * (1.0 - dark * 0.6)))
+		"heat":
+			if dark > 0.5:
+				return
+			draw_rect(r, Color(1.0, 0.75, 0.4, 0.18))
+			for k in 4:
+				var y := r.end.y - 6.0 - 4.0 * k
+				var from := Vector2(r.position.x, y)
+				var x := r.position.x
+				while x < r.end.x:
+					var to := Vector2(minf(x + 6.0, r.end.x), y + sin(x * 0.4 + now * 3.0 + k) * 1.0)
+					draw_line(from, to, Color(1, 0.95, 0.8, 0.3), 1.0)
+					from = to
+					x += 6.0
 
 
 func _draw_window_frame(r: Rect2) -> void:

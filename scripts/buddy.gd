@@ -150,6 +150,10 @@ var _drag_history: Array = []  # [time, mouse_position] samples
 var _particles: Array = []
 var _trip_end_ms := 0  ## when the last trip ended (ticks)
 var _odometer_time := 0.0
+## The last typing combo cheered (_on_combo_changed), and when.
+const COMBO_CHEER_GAP_MS := 30000
+var _combo_cheered_tier := 0
+var _combo_cheered_ms := 0
 var _odometer_bump := 0.0
 var _scenery := Scenery.new()
 ## The road and roadside, drawn behind the buddy without the paint shader.
@@ -2468,7 +2472,12 @@ func _on_keys_counted(keys: int) -> void:
 
 
 func _on_combo_changed(tier: int) -> void:
-	if tier > 0:
+	# Cheered when it goes up, but only once in a while for the same tier, so
+	# typing that speeds up and slows down doesn't ring out over and over.
+	var now := Time.get_ticks_msec()
+	if tier > 0 and (tier > _combo_cheered_tier or now - _combo_cheered_ms > COMBO_CHEER_GAP_MS):
+		_combo_cheered_tier = tier
+		_combo_cheered_ms = now
 		say(["", "Cruising!", "Full throttle!"][tier], 2.0)
 		Sfx.play("coin")
 

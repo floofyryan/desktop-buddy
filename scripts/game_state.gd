@@ -138,6 +138,11 @@ const COMBO_WINDOW := 3.0
 const COMBO_WARMUP := 4.0
 const COMBO_KPS := 3.0
 const COMBO_KPS_2 := 6.0
+## Once reached, a tier holds until typing stays COMBO_SLACK keys/second below
+## it for COMBO_DROP_HOLD seconds, so typing right at a threshold doesn't flick
+## it on and off (each change cheered with a sound).
+const COMBO_SLACK := 1.0
+const COMBO_DROP_HOLD := 2.5
 const COMBO_NAMES := ["", "Cruising", "Full throttle"]
 
 ## Feet travelled on all the trips: your stride per key typed, plus bonuses.
@@ -371,6 +376,7 @@ var _save_locked := false
 
 var _combo_samples: Array = []  # [seconds, count]
 var _combo_time := 0.0
+var _combo_drop := 0.0  # seconds typing has been below what holds combo_tier
 var _dirty := false
 var _autosave_timer := 0.0
 ## The part of a foot left over when the stride isn't a whole number.
@@ -584,8 +590,7 @@ func best_wpm_ever() -> int:
 	return best
 
 
-func _update_combo(delta: float) -> void:
-	var now := _now()
+func _update_combo(delta: float, now := _now()) -> void:
 	while not _combo_samples.is_empty() and now - _combo_samples[0][0] > COMBO_WINDOW:
 		_combo_samples.pop_front()
 	var keys := 0
@@ -594,9 +599,20 @@ func _update_combo(delta: float) -> void:
 	var kps := keys / COMBO_WINDOW
 
 	_combo_time = _combo_time + delta if kps >= COMBO_KPS else 0.0
-	var tier := 0
+	var reached := 0
 	if _combo_time >= COMBO_WARMUP:
-		tier = 2 if kps >= COMBO_KPS_2 else 1
+		reached = 2 if kps >= COMBO_KPS_2 else 1
+	var tier := combo_tier
+	if reached > combo_tier:
+		tier = reached
+		_combo_drop = 0.0
+	elif kps < [0.0, COMBO_KPS, COMBO_KPS_2][combo_tier] - COMBO_SLACK:
+		_combo_drop += delta
+		if _combo_drop >= COMBO_DROP_HOLD:
+			tier = reached
+			_combo_drop = 0.0
+	else:
+		_combo_drop = 0.0
 	if tier != combo_tier:
 		combo_tier = tier
 		combo_changed.emit(tier)

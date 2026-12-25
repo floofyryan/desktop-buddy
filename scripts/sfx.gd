@@ -7,6 +7,10 @@ extends Node
 
 const RATE := 22050
 const VOICES := 4
+## The same sound isn't started again within this many ms, and never on more
+## than two voices at once, so a burst of events can't pile up into a din.
+const REPEAT_GAP_MS := 150
+const MAX_SAME := 2
 
 ## How each vehicle sounds while it's going: a 1-second loop.
 const ENGINES := {
@@ -47,6 +51,7 @@ var _engine_target := 0.0
 var _engine_level := 0.0
 var _players: Array[AudioStreamPlayer] = []
 var _next := 0
+var _last_played := {}  # sound -> Time.get_ticks_msec() it last started
 
 
 ## The volume set on the master bus (Settings: Volume, 0 to 1).
@@ -170,10 +175,25 @@ func play(sound: String) -> void:
 		return
 	if _sounds[sound] is Callable:
 		_sounds[sound] = _sounds[sound].call()
+	if not may_play(sound, Time.get_ticks_msec()):
+		return
+	_last_played[sound] = Time.get_ticks_msec()
 	var player := _players[_next]
 	_next = (_next + 1) % VOICES
 	player.stream = _sounds[sound]
 	player.play()
+
+
+## Whether `sound` may start at `now_ms`: not straight after itself, and not
+## while it already sounds on MAX_SAME voices.
+func may_play(sound: String, now_ms: int) -> bool:
+	if _last_played.has(sound) and now_ms - _last_played[sound] < REPEAT_GAP_MS:
+		return false
+	var same := 0
+	for player in _players:
+		if player.playing and player.stream == _sounds.get(sound):
+			same += 1
+	return same < MAX_SAME
 
 
 ## One second of an engine sound, made to loop without a click: every

@@ -11791,6 +11791,62 @@ msgstr "¡Déjame bajar a la carretera primero!"
 msgid "Land on top of other windows when dropped or thrown there, and ride along when they move"
 msgstr "Aterrizar encima de otras ventanas al soltarlo o lanzarlo allí, y moverse con ellas"
 
+# Racing your best day (scripts/ghost_race.gd, scripts/parts/ghost_part.gd, scripts/garage.gd)
+
+msgid "Race a ghost of"
+msgstr "Carrera contra el fantasma de"
+
+msgid "My best day"
+msgstr "Mi mejor día"
+
+msgid "Off"
+msgstr "Desactivado"
+
+msgid "A faded ghost of your buddy floats along the road where you were at this time of day then. Just for fun: falling behind costs nothing. Click it to see how far ahead or behind it is"
+msgstr "Un fantasma transparente de tu compañero flota por la carretera donde ibas a esta hora aquel día. Es solo por diversión: quedarse atrás no cuesta nada. Haz clic en él para ver cuánto va por delante o por detrás"
+
+msgid "You vs. the ghost"
+msgstr "Tú contra el fantasma"
+
+msgid "We just passed our best day's ghost!"
+msgstr "¡Acabamos de adelantar al fantasma de nuestro mejor día!"
+
+msgid "Ha! Overtook our ghost. See you, past me!"
+msgstr "¡Ja! Adelantamos a nuestro fantasma. ¡Hasta luego, yo del pasado!"
+
+msgid "Ahead of our best day now. Whoosh!"
+msgstr "Ahora vamos por delante de nuestro mejor día. ¡Fiuuu!"
+
+msgid "We just passed yesterday's ghost!"
+msgstr "¡Acabamos de adelantar al fantasma de ayer!"
+
+msgid "Overtook yesterday! Bye, yesterday-me!"
+msgstr "¡Adelantamos a ayer! ¡Adiós, yo de ayer!"
+
+msgid "A new best day! Tomorrow, the ghost is today's us."
+msgstr "¡Un nuevo mejor día! Mañana, el fantasma seremos nosotros de hoy."
+
+msgid "That's our best day ever! The ghost will have to chase us now."
+msgstr "¡Es nuestro mejor día! Ahora el fantasma tendrá que perseguirnos."
+
+msgid "Yesterday's us"
+msgstr "Nuestro yo de ayer"
+
+msgid "Our best day (%s)"
+msgstr "Nuestro mejor día (%s)"
+
+msgid "%s hadn't set off yet at this time."
+msgstr "%s aún no había salido a esta hora."
+
+msgid "%s is neck and neck with us!"
+msgstr "¡%s va codo con codo con nosotros!"
+
+msgid "%s is %s ft ahead. No rush!"
+msgstr "%s va %s pies por delante. ¡Sin prisa!"
+
+msgid "%s is %s ft behind us!"
+msgstr "¡%s va %s pies por detrás de nosotros!"
+
 #: scripts/garage.gd
 msgid "Mouse use counts a little too, for days of drawing or gaming (only how much it's used, never where or what you click)"
 msgstr "El uso del ratón también cuenta un poco, para los días de dibujar o jugar (solo cuánto se usa, nunca dónde ni qué pulsas)"

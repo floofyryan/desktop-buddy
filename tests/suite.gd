@@ -22,7 +22,7 @@ func run() -> int:
 		"test_choose_next_trip", "test_long_jump_over_trips", "test_migrate_old_save", "test_remap_after_miles_change", "test_save_round_trip",
 		"test_backup_recovery", "test_rewards_from_earlier_stops", "test_daily_goal_once_a_day",
 		"test_roadside_event", "test_every_trip_is_sound", "test_weather", "test_holidays", "test_year_review",
-		"test_see_the_usa_needs_every_trip", "test_garage_filter", "test_travel_map", "test_states", "test_passport", "test_camp", "test_road_signs", "test_stop_card", "test_change_trip", "test_journal", "test_key_calendar", "test_roads_and_towns", "test_town_signs", "test_award_order", "test_souvenirs", "test_terrain", "test_catalog_unique", "test_held_extras", "test_trip_runs", "test_export_import", "test_export_import_photos", "test_versions", "test_typing_speed", "test_palette", "test_own_trip", "test_backwards", "test_award_badges", "test_card_maps", "test_garage_room", "test_saved_postcard", "test_trip_page", "test_settings_checkup", "test_autostart_files", "test_volume_setting", "test_buddy_size", "test_photos", "test_scrapbook", "test_weekly", "test_decor", "test_odometer", "test_companions", "test_radio", "test_fishing", "test_night_sky", "test_names", "test_gift_shop", "test_plates", "test_mishaps", "test_birthday", "test_letters", "test_wildlife", "test_bingo", "test_hitchhikers", "test_banner_planes", "test_i_spy", "test_state_quiz", "test_yard_sales", "test_car_wash", "test_drive_in", "test_clouds", "test_rainbows", "test_marshmallows", "test_firefly_jar", "test_kites", "test_seashells", "test_collection_sections", "test_little_things_settings", "test_every_item_obtainable", "test_buddy_look", "test_pointer_play", "test_mouse_counts", "test_breaks", "test_out_of_the_way", "test_hide_for_a_while", "test_window_ledges", "test_languages", "test_faces_forward",
+		"test_see_the_usa_needs_every_trip", "test_garage_filter", "test_travel_map", "test_states", "test_passport", "test_camp", "test_road_signs", "test_stop_card", "test_change_trip", "test_journal", "test_key_calendar", "test_roads_and_towns", "test_town_signs", "test_award_order", "test_souvenirs", "test_terrain", "test_catalog_unique", "test_held_extras", "test_trip_runs", "test_export_import", "test_export_import_photos", "test_versions", "test_typing_speed", "test_palette", "test_own_trip", "test_backwards", "test_award_badges", "test_card_maps", "test_garage_room", "test_saved_postcard", "test_trip_page", "test_settings_checkup", "test_autostart_files", "test_volume_setting", "test_buddy_size", "test_photos", "test_scrapbook", "test_weekly", "test_decor", "test_odometer", "test_companions", "test_radio", "test_fishing", "test_night_sky", "test_names", "test_gift_shop", "test_plates", "test_mishaps", "test_birthday", "test_letters", "test_wildlife", "test_bingo", "test_hitchhikers", "test_banner_planes", "test_i_spy", "test_state_quiz", "test_yard_sales", "test_car_wash", "test_drive_in", "test_clouds", "test_rainbows", "test_marshmallows", "test_firefly_jar", "test_kites", "test_seashells", "test_collection_sections", "test_little_things_settings", "test_every_item_obtainable", "test_buddy_look", "test_pointer_play", "test_mouse_counts", "test_breaks", "test_out_of_the_way", "test_hide_for_a_while", "test_window_ledges", "test_languages", "test_faces_forward", "test_ghost_race",
 	]:
 		_test = test
 		var started := Time.get_ticks_msec()
@@ -3783,3 +3783,70 @@ func test_languages() -> void:
 	check(TranslationServer.translate("Garage") == "Garage" and Lang.showing() == "en", "back to English")
 	state.free()
 	loaded.free()
+
+
+func test_ghost_race() -> void:
+	var day := GhostRace.empty_day()
+	check(day.size() == GhostRace.SLOTS and GhostRace.total(day) == 0, "a day starts empty")
+	GhostRace.record(day, 9 * 3600.0, 600)  # 9:00-9:10
+	GhostRace.record(day, 9 * 3600.0 + 700.0, 300)  # 9:10-9:20
+	check(GhostRace.total(day) == 900, "keys add up")
+	check(GhostRace.keys_by(day, 8 * 3600.0) == 0.0, "nothing before the first key")
+	check(is_equal_approx(GhostRace.keys_by(day, 9 * 3600.0 + 300.0), 300.0), "half way through a slot, half its keys")
+	check(is_equal_approx(GhostRace.keys_by(day, 9 * 3600.0 + 600.0), 600.0), "a whole slot")
+	check(GhostRace.keys_by(day, 86399.0) == 900.0, "the whole day by midnight")
+	check(GhostRace.seconds_of_day({hour = 13, minute = 30, second = 5}) == 48605.0, "time of day")
+	check(GhostRace.slot_of(86399.0) == GhostRace.SLOTS - 1 and GhostRace.slot_of(-5.0) == 0, "slots stay in the day")
+
+	var small := GhostRace.empty_day()
+	GhostRace.record(small, 10 * 3600.0, GhostRace.MIN_RIVAL_KEYS - 1)
+	var big := GhostRace.empty_day()
+	GhostRace.record(big, 10 * 3600.0, 5000)
+	var days := {"2026-12-20": big, "2026-12-23": small, "2026-12-24": day, "2026-12-25": GhostRace.empty_day()}
+	check(GhostRace.rival_day(days, "2026-12-25", "best") == "2026-12-20", "best: the day with the most keys")
+	check(GhostRace.rival_day(days, "2026-12-25", "yesterday") == "2026-12-24", "yesterday")
+	check(GhostRace.rival_day(days, "2026-12-24", "yesterday") == "", "a quiet yesterday isn't worth racing")
+	check(GhostRace.rival_day(days, "2026-12-25", "") == "", "off")
+	var today_best := {"2026-12-25": big}
+	check(GhostRace.rival_day(today_best, "2026-12-25", "best") == "", "today isn't its own ghost")
+	check(GhostRace.rival_day({}, "2026-12-25", "best") == "", "no days yet")
+	var kept := GhostRace.keep(days, "2026-12-26")
+	check(kept.keys().size() == 2 and kept.has("2026-12-25") and kept.has("2026-12-20"),
+			"keeps yesterday and the best day: %s" % [kept.keys()])
+	var cleaned := GhostRace.cleaned({"2026-12-20": big.map(func(keys): return float(keys)), "bad": big,
+			"2026-12-21": [1, 2], "2026-12-22": "x"})
+	check(cleaned.keys() == ["2026-12-20"] and cleaned["2026-12-20"][60] == 5000 and cleaned["2026-12-20"][60] is int,
+			"a save's days, checked")
+	check(GhostRace.cleaned(null).is_empty(), "no days in an old save")
+	check(GhostRace.offset(0.0) == 0.0 and GhostRace.offset(400.0) > 0.0 and GhostRace.offset(-400.0) < 0.0, "ahead and behind")
+	check(absf(GhostRace.offset(1e9)) <= GhostRace.MAX_OFFSET, "never off the road")
+
+	_cleanup()
+	var state := fresh()
+	state.ghost_days = {"2026-12-24": day.duplicate()}
+	check(state.ghost_race(9 * 3600.0, "2026-12-25").is_empty() == false, "races your best day by default")
+	state._ghost_keys("2026-12-25", 9 * 3600.0 + 60.0, 100)
+	var race: Dictionary = state.ghost_race(9 * 3600.0 + 300.0, "2026-12-25")
+	check(race.day == "2026-12-24" and race.mine == 100 and is_equal_approx(race.lead, 200.0), "the ghost's ahead: %s" % [race])
+	check(GhostPart.status_text(race).contains("ahead"), "clicking it says it's ahead")
+	state._ghost_keys("2026-12-25", 9 * 3600.0 + 120.0, 1000)
+	race = state.ghost_race(9 * 3600.0 + 300.0, "2026-12-25")
+	check(race.lead < 0.0 and GhostPart.status_text(race).contains("behind"), "passed it")
+	state.settings.ghost = ""
+	check(state.ghost_race(9 * 3600.0, "2026-12-25").is_empty(), "turned off")
+	state.settings.ghost = "yesterday"
+	state.save_game()
+	var loaded := fresh()
+	loaded.load_game()
+	check(loaded.settings.ghost == "yesterday", "the setting is saved")
+	check(loaded.ghost_days.has(GameState.today()) == state.ghost_days.has(GameState.today()), "the days are saved")
+	state.free()
+	loaded.free()
+	var file := FileAccess.open(TEST_SAVE, FileAccess.WRITE)
+	file.store_string(JSON.stringify({total_keys = 5, settings = {ghost = "nonsense"}}))
+	file.close()
+	loaded = fresh()
+	loaded.load_game()
+	check(loaded.settings.ghost == "best" and loaded.ghost_days.is_empty(), "a bad choice goes back to the best day")
+	loaded.free()
+	_cleanup()

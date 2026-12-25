@@ -38,9 +38,9 @@ const WATERSIDE := ["coast", "pacific", "gulf", "keys", "seacoast", "outerbanks"
 		"superior", "everglades", "delta", "northshore", "hanacoast"]
 const SWAMPS := ["everglades", "gulf", "keys", "delta", "lowcountry", "trace"]
 const GRASSLAND := ["plains", "prairie", "badlands", "bigsky", "geysers", "tetons", "trail", "sagebrush",
-		"transpecos", "frontrange", "snakeriver", "hillcountry"]
+		"transpecos", "frontrange", "snakeriver", "hillcountry", "ries", "lechfeld", "pfaffenwinkel"]
 const PEAKS := ["rockies", "aspens", "alpine", "glacier", "tetons", "frontrange", "cascades", "meadows", "blueridge",
-		"bowvalley", "icefields", "athabasca", "highsierra"]
+		"bowvalley", "icefields", "athabasca", "highsierra", "allgau"]
 const NORTH := ["peace", "boreal", "northrockies", "yukon", "kluane", "interior", "northwoods", "superior", "glacier",
 		"icefields"]
 const HAWAII := ["northshore", "rainforest", "hanacoast"]

@@ -119,6 +119,7 @@ const HATS := [
 	{id = "hat_hibiscus", name = "Hibiscus Flower", texture = "res://art/hat_hibiscus.png", perch = true},
 	{id = "hat_toque", name = "Toque", texture = "res://art/hat_toque.png"},
 	{id = "hat_desertcap", name = "Desert Cap", texture = "res://art/hat_desertcap.png"},
+	{id = "hat_alpine", name = "Alpine Hat", texture = "res://art/hat_alpine.png"},
 ]
 
 ## The default jumpsuit is part of the pilot sprite; the others are drawn over it.
@@ -201,6 +202,7 @@ const EXTRAS := [
 	{id = "extra_ukulele", name = "Ukulele", texture = "res://art/extra_ukulele.png", hold = "up"},
 	{id = "extra_bearbell", name = "Bear Bell", texture = "res://art/extra_bearbell.png", hold = "up"},
 	{id = "extra_fan", name = "Paper Fan", texture = "res://art/extra_fan.png", hold = "up"},
+	{id = "extra_lebkuchen", name = "Gingerbread Heart", texture = "res://art/extra_lebkuchen.png"},
 	{id = "extra_passport", name = "Passport", texture = "res://art/extra_passport.png", hold = "up"},
 ]
 
@@ -371,6 +373,7 @@ const PAINTS := [
 	{id = "paint_hibiscus", name = "Hibiscus Pearl", color = "pearl:e4567a"},
 	{id = "paint_icepearl", name = "Ice Pearl", color = "pearl:bde6f2"},
 	{id = "paint_graniteflake", name = "Granite Flake", color = "flake:a6a69c"},
+	{id = "paint_fairytale", name = "Fairy Tale", color = "shift:f2c4cf:6a8ad8"},
 	{id = "paint_stardust", name = "Stardust", color = "c9b8f0"},
 	{id = "paint_marfa", name = "Marfa Lights", color = "eed26a"},
 	{id = "paint_desertsky", name = "Desert Sky", color = "7fb6e2"},
@@ -530,6 +533,24 @@ const PAINTS := [
 	{id = "paint_tuolumne", name = "Tuolumne Meadows", color = "8aa85a"},
 	{id = "paint_olmsted", name = "Olmsted Granite", color = "b8b2a6"},
 	{id = "paint_halfdome", name = "Half Dome Alpenglow", color = "e8946a"},
+	{id = "paint_silvaner", name = "Silvaner Gold", color = "e3cf7a"},
+	{id = "paint_spapark", name = "Spa Park Green", color = "6fa86a"},
+	{id = "paint_orangery", name = "Orangery", color = "f0a040"},
+	{id = "paint_limewood", name = "Limewood", color = "e3cfa0"},
+	{id = "paint_rothenburg", name = "Rothenburg Red", color = "b8402e"},
+	{id = "paint_falcon", name = "Falcon Grey", color = "8a8478"},
+	{id = "paint_cloister", name = "Cloister Stone", color = "c9bfa8"},
+	{id = "paint_gable", name = "Gable Pink", color = "e9a3a8"},
+	{id = "paint_suevite", name = "Suevite", color = "9a9690"},
+	{id = "paint_harburg", name = "Castle Ochre", color = "d0a24c"},
+	{id = "paint_danube", name = "Danube Blue", color = "3f7fb5"},
+	{id = "paint_fugger", name = "Fugger Gold", color = "c9a23a"},
+	{id = "paint_friedberg", name = "Friedberg Plum", color = "7a4a6e"},
+	{id = "paint_lech", name = "Lech Turquoise", color = "4fb3b0"},
+	{id = "paint_pfaffenwinkel", name = "Pfaffenwinkel Meadow", color = "7cbf5a"},
+	{id = "paint_rococo", name = "Rococo Pink", color = "f2c4cf"},
+	{id = "paint_ludwig", name = "Ludwig Blue", color = "2f4f9e"},
+	{id = "paint_lute", name = "Lute Maple", color = "c98a4a"},
 	{id = "paint_petal", name = "Cherry Petal", color = "f4b8c8"},
 	{id = "paint_fairground", name = "Fairground Red", color = "e04a3a"},
 	{id = "paint_leafpile", name = "Leaf Pile", color = "d2782e"},
@@ -600,6 +621,9 @@ const DECALS := [
 	{id = "decal_glacier", name = "Glacier", texture = "res://art/vehicles/decal_glacier.png"},
 	{id = "decal_thermometer", name = "Big Thermometer", texture = "res://art/vehicles/decal_thermometer.png"},
 	{id = "decal_halfdome", name = "Half Dome", texture = "res://art/vehicles/decal_halfdome.png"},
+	{id = "decal_pretzel", name = "Pretzel", texture = "res://art/vehicles/decal_pretzel.png"},
+	{id = "decal_castle", name = "Fairy-Tale Castle", texture = "res://art/vehicles/decal_castle.png"},
+	{id = "decal_edelweiss", name = "Edelweiss", texture = "res://art/vehicles/decal_edelweiss.png"},
 	{id = "decal_visa", name = "Entry Stamp", texture = "res://art/vehicles/decal_visa.png"},
 ]
 
@@ -653,6 +677,7 @@ const ACHIEVEMENTS := [
 	{id = "trip_18", name = "Hana Hou!", desc = "Drive the Road to Hana, Kahului to Kipahulu", stat = "drove_hana", goal = 1, feet = 50000},
 	{id = "trip_19", name = "Ice and Sky", desc = "Drive the Icefields Parkway, Banff to Jasper", stat = "drove_icefields", goal = 1, feet = 50000},
 	{id = "trip_20", name = "Fire and Granite", desc = "Drive Death Valley to Yosemite, Badwater to Yosemite Valley", stat = "drove_sierra", goal = 1, feet = 50000},
+	{id = "trip_21", name = "Wanderlust", desc = "Drive the Romantic Road, Würzburg to Füssen", stat = "drove_romantic", goal = 1, feet = 50000},
 	{id = "all_trips", name = "See the USA", desc = "Finish every trip at least once", stat = "trips_seen", goal = -1, item = "hat_stars"},
 	{id = "weeks_1", name = "Challenge Accepted", desc = "Do a weekly challenge", stat = "weeks", goal = 1, feet = 10000},
 	{id = "weeks_10", name = "Week After Week", desc = "Do 10 weekly challenges", stat = "weeks", goal = 10, item = "paint_weekender"},

@@ -1128,6 +1128,23 @@ def hat_toque(sp):
 
 
 
+def hat_alpine(sp):
+    """A green felt Alpine hat from Füssen, with a braided cord round the
+    band and a tuft of chamois hair and an edelweiss tucked in it."""
+    s = sp.s
+    crown = s.poly([(10, 13.5), (10.5, 7.5), (13, 4.5), (16.5, 5.6), (20, 4.5), (22.5, 7.5), (23, 13.5)]) | fitted(13)
+    sp.fill(crown, "green", radius=4, bias=-0.1, texture=0.2, seed=241)
+    sp.fill(s.rect(10, 10.8, 23, 13), "wood", mode="hcyl", outline=False)
+    sp.put(s.line([(10.5, 12), (22.5, 12)], 0.4), RAMPS["gold"][3])
+    sp.fill(s.ellipse(16.5, 14, 14.5, 2.0), "green", bias=-0.05)
+    brush = s.empty()
+    for k in range(5):
+        brush |= s.line([(22, 11), (23.5 + k * 0.7, 3.5 + k * 0.6)], 0.5)
+    sp.fill(brush, "tan", mode="flat", bias=-0.1)
+    sp.fill(s.circle(20.5, 11.5, 1.5), "white", mode="flat", bias=0.1)
+    sp.px([(20, 11)], RAMPS["gold"][3])
+
+
 def hat_desertcap(sp):
     """A khaki desert cap from the Furnace Creek store, with a long peak and
     a flap hanging down behind to keep the sun off the neck."""
@@ -1269,6 +1286,7 @@ HATS = {
     "hat_raven": hat_raven,
     "hat_hibiscus": hat_hibiscus,
     "hat_toque": hat_toque,
+    "hat_alpine": hat_alpine,
     "hat_desertcap": hat_desertcap,
     "hat_lobster": hat_lobster,
     "hat_puffin": hat_puffin,
@@ -2364,6 +2382,19 @@ def extra_bearbell(sp):
 
 
 
+def extra_lebkuchen(sp):
+    """A big gingerbread heart on a ribbon, iced with swirls: from the
+    Christmas market stalls of Augsburg."""
+    s = sp.s
+    sp.put(s.line([(12.5, 28.5), (16.5, 31.5)], 0.5) | s.line([(21.5, 28.5), (18.5, 31.5)], 0.5), RAMPS["red"][2])
+    heart = s.circle(15.6, 33, 2.6) | s.circle(19.4, 33, 2.6) | s.poly([(13.1, 33.8), (17.5, 39), (21.9, 33.8)])
+    sp.fill(heart, "wood", radius=2, bias=0.1)
+    icing = (s.circle(15.6, 33, 1.9) | s.circle(19.4, 33, 1.9) | s.poly([(13.9, 33.8), (17.5, 37.8), (21.1, 33.8)])) \
+        & ~(s.circle(15.6, 33, 1.3) | s.circle(19.4, 33, 1.3) | s.poly([(14.6, 33.8), (17.5, 36.8), (20.4, 33.8)]))
+    sp.put(icing, RAMPS["white"][4])
+    sp.px([(17, 34), (18, 34)], RAMPS["pink"][3])
+
+
 def extra_fan(sp):
     """A folding paper fan, painted with a sunset, fanned open: for the
     hottest place on Earth."""
@@ -2391,6 +2422,7 @@ EXTRAS = {
     "extra_ukulele": extra_ukulele,
     "extra_passport": extra_passport,
     "extra_bearbell": extra_bearbell,
+    "extra_lebkuchen": extra_lebkuchen,
     "extra_fan": extra_fan,
     "extra_coffee": extra_coffee,
     "extra_peaches": extra_peaches,
@@ -2855,6 +2887,31 @@ def decal(kind):
                        (cx - 1.4, cy - 3.2)])
         sp.fill(leaf & side, "red", mode="flat", bias=0.1)
         sp.put(s.rect(cx - 0.4, cy + 3.2, cx + 0.4, cy + 6.5) & side, RAMPS["red"][1])
+    elif kind == "pretzel":
+        # A big brown pretzel, its two loops crossed over, with salt on top.
+        knot = (s.circle(32.8, 24.8, 3.4) & ~s.circle(32.8, 24.8, 2.0)) | (s.circle(39.2, 24.8, 3.4) & ~s.circle(39.2, 24.8, 2.0)) \
+            | s.line([(33, 28.6), (39.4, 22.6)], 1.3) | s.line([(39, 28.6), (32.6, 22.6)], 1.3) \
+            | (s.ellipse(36, 27.5, 6.5, 3.4) & ~s.ellipse(36, 27.2, 5.0, 2.3) & s.below(27.5))
+        sp.fill(knot & side, "wood", mode="flat", bias=0.15)
+        sp.px([(31, 23), (34, 22), (38, 22), (41, 24), (36, 29)], RAMPS["white"][4])
+    elif kind == "castle":
+        # A white fairy-tale castle: towers with pointed blue roofs.
+        walls = s.rect(30, 27, 43, 31) | s.rect(33.5, 24, 36.5, 27) | s.rect(39, 25, 41.2, 27) | s.rect(30, 25.5, 31.8, 27)
+        sp.fill(walls & side, "white", mode="flat", bias=0.05)
+        roofs = s.poly([(33, 24.3), (35, 20.8), (37, 24.3)]) | s.poly([(38.6, 25.3), (40.1, 22.3), (41.6, 25.3)]) \
+            | s.poly([(29.6, 25.8), (30.9, 23.4), (32.2, 25.8)])
+        sp.fill(roofs & side, "blue", mode="flat", bias=0.0)
+        for x in (32.5, 35.5, 39.5):
+            sp.put(s.rect(x, 28.4, x + 0.8, 29.8) & side, RAMPS["blue"][1])
+    elif kind == "edelweiss":
+        # An edelweiss: a star of woolly white petals round a yellow heart.
+        petals = s.empty()
+        for i in range(8):
+            a = i * math.pi / 4
+            petals |= s.ellipse(36 + 3.1 * math.cos(a), 25.5 + 3.1 * math.sin(a), 1.6, 1.6)
+        sp.fill(petals & side, "white", mode="flat", bias=0.1)
+        sp.fill(s.circle(36, 25.5, 1.7) & side, "gold", mode="flat", bias=0.1)
+        sp.put(s.line([(36, 28.5), (36.6, 31)], 0.5) & side, RAMPS["green"][2])
     elif kind == "visa":
         # A round blue entry stamp, tilted, with a ring and a plane in the middle.
         ring = s.circle(36, 25.5, 5.2) & ~s.circle(36, 25.5, 4.2)
@@ -6291,6 +6348,204 @@ def halfdome():
         sp.fill(s.poly([(x, 36), (x + 2.2, 28 + (x % 3)), (x + 4.4, 36)]), "leaf", mode="flat", bias=-0.35, outline=False)
     return sp
 
+
+# The Romantic Road, through southern Germany.
+
+def sign_romantic():
+    """A brown tourist-route sign on a post, the kind that marks the Romantic
+    Road all the way down: white letters on brown. The game writes RS on."""
+    sp = prop(22, 28)
+    s = sp.s
+    sp.fill(s.rect(10, 12, 12.5, 28), "steel", mode="vcyl")
+    sp.fill(s.rect(0, 0, 22, 14.6, r=1), "brown", mode="flat", bias=-0.1)
+    sp.put(edge(s.rect(1.5, 1.5, 20.5, 13.1, r=0.5)) & s.rect(1.5, 1.5, 20.5, 13.1, r=0.5), RAMPS["white"][3])
+    bolts(sp, [(11, 0), (11, 13)])
+    post_foot(sp, 11)
+    return sp
+
+
+def halftimber():
+    """A Franconian half-timbered house: white plaster crossed with dark oak
+    beams, a steep red tile roof, and geraniums in the window boxes."""
+    sp = prop(30, 42)
+    s = sp.s
+    ground_shadow(sp, 15, 14)
+    walls = s.rect(3, 17, 27, 42)
+    sp.fill(walls, "cream", mode="flat", bias=0.25, texture=0.15, seed=501)
+    beams = s.empty()
+    for y in (17, 29, 41):
+        beams |= s.rect(3, y, 27, y + 1.2)
+    for x in (3, 9, 15, 21, 25.8):
+        beams |= s.rect(x, 17, x + 1.2, 42)
+    beams |= s.line([(4, 28.5), (9.5, 18)], 0.9) | s.line([(21.5, 18), (26.5, 28.5)], 0.9)
+    beams |= s.line([(4, 40.5), (9.5, 30)], 0.9) | s.line([(21.5, 30), (26.5, 40.5)], 0.9)
+    sp.put(beams & walls, RAMPS["brown"][1])
+    gable = s.poly([(3, 17.5), (15, 1), (27, 17.5)])
+    sp.fill(gable, "cream", mode="flat", bias=0.2, texture=0.15, seed=502)
+    gbeams = s.line([(15, 3), (15, 17)], 1.0) | s.rect(5, 11, 25, 12) | s.line([(8, 16.5), (13, 11.5)], 0.8) \
+        | s.line([(22, 16.5), (17, 11.5)], 0.8)
+    sp.put(gbeams & gable, RAMPS["brown"][1])
+    roof = s.poly([(0.5, 19), (15, -1), (29.5, 19), (27.5, 19), (15, 2.5), (2.5, 19)])
+    sp.fill(roof, "red", mode="hcyl", radius=1.5, bias=-0.1)
+    for x, y in ((5, 21), (17, 21), (5, 32), (17, 32), (12, 6.5)):
+        w = 3 if y == 6.5 else 4
+        sp.fill(s.rect(x + 0.6, y, x + 0.6 + w, y + 4.5), "glass", mode="flat")
+        if y > 10:
+            sp.put(s.rect(x, y + 4.5, x + w + 1.2, y + 5.6), RAMPS["red"][2])
+            sp.px([(int(x + 1), int(y + 4)), (int(x + 3), int(y + 4))], RAMPS["pink"][3])
+    sp.fill(s.rect(11, 33, 14.6, 42, r=1.5), "wood", mode="vcyl")
+    return sp
+
+
+def vineyard():
+    """Rows of vines staked up the slope of the Tauber valley."""
+    sp = prop(34, 22)
+    s = sp.s
+    slope = s.poly([(0, 22), (0, 14), (34, 4), (34, 22)])
+    sp.fill(slope, "leaf", mode="flat", bias=-0.25, texture=0.3, seed=503, outline=False)
+    for i in range(5):
+        x0 = 2 + i * 7
+        top = 14 - i * 2.2
+        sp.put(s.line([(x0, 22), (x0 + 3, top)], 0.5), RAMPS["wood"][1])
+        vine = s.empty()
+        for k in range(4):
+            y = top + 1.5 + k * 1.8
+            vine |= s.ellipse(x0 + 2.4 - k * 0.4, y, 2.2, 1.1)
+        sp.fill(vine, "leaf", mode="flat", bias=0.15, texture=0.4, clump=1.0, seed=504 + i)
+        if i % 2 == 0:
+            sp.px([(int(x0 + 2), int(top + 4)), (int(x0 + 3), int(top + 6))], RAMPS["purple"][2])
+    return sp
+
+
+def onion():
+    """A white Bavarian chapel with an onion dome on its tower."""
+    sp = prop(26, 46)
+    s = sp.s
+    ground_shadow(sp, 13, 12)
+    sp.fill(s.rect(4, 30, 22, 46), "white", mode="vcyl")
+    sp.fill(s.poly([(2.5, 31), (13, 24), (23.5, 31)]), "red", mode="flat", bias=-0.1)
+    sp.fill(s.rect(9, 14, 17, 31), "white", mode="vcyl")
+    sp.fill(s.ellipse(13, 13.2, 4.6, 1.6), "green", mode="hcyl", bias=-0.2)
+    dome = s.ellipse(13, 9.5, 5.2, 3.6) | s.poly([(9, 8), (13, 3.5), (17, 8)])
+    sp.fill(dome, "green", mode="dome", bias=0.0)
+    sp.fill(s.rect(11.8, 2, 14.2, 4.5), "green", mode="vcyl", bias=-0.1)
+    sp.fill(s.circle(13, 1.6, 1.3), "green", mode="dome", outline=False)
+    sp.put(s.rect(12.7, -1, 13.3, 1), RAMPS["gold"][3])
+    sp.fill(s.rect(11, 18, 15, 21, r=1.5), "black", mode="flat")
+    sp.fill(s.rect(12, 23, 14, 23 + 2), "gold", mode="flat", outline=False)
+    for x in (6, 18):
+        sp.fill(s.rect(x - 1, 34, x + 1.5, 40, r=1), "glass", mode="vcyl")
+    sp.fill(s.rect(11, 39, 15, 46, r=1.5), "brown", mode="vcyl")
+    return sp
+
+
+def maypole():
+    """A Bavarian maypole: a tall pole striped blue and white, a wreath and
+    little signs of the village trades up its sides."""
+    sp = prop(16, 52)
+    s = sp.s
+    ground_shadow(sp, 8, 4)
+    pole = s.rect(7, 3, 9.2, 52)
+    sp.fill(pole, "white", mode="vcyl", outline=False)
+    for y in range(4, 52, 4):
+        sp.put(s.poly([(7, y + 2), (9.2, y), (9.2, y + 1.8), (7, y + 3.8)]) & pole, RAMPS["blue"][3])
+    sp.fill(s.poly([(5, 4), (8, 0), (11, 4), (8, 3)]), "leaf", mode="flat")
+    sp.fill(s.ellipse(8, 8, 4.5, 1.3) & ~s.ellipse(8, 8, 2.5, 0.6), "leaf", mode="flat", outline=False)
+    for y, side in ((15, -1), (23, 1), (31, -1), (39, 1)):
+        x0 = 9.2 if side > 0 else 2
+        sp.put(s.rect(x0 if side > 0 else 5.5, y + 1, (x0 + 1.5) if side > 0 else 7, y + 1.5), RAMPS["black"][2])
+        sp.fill(s.rect(x0 + (1.5 if side > 0 else 0), y - 1, x0 + (6 if side > 0 else 3.5), y + 3, r=0.5),
+                "cream", mode="flat")
+        sp.px([(int(x0 + (3 if side > 0 else 1.5)), y + 1)], RAMPS["red"][2])
+    return sp
+
+
+def castle():
+    """A castle on a wooded hill: walls, a keep and a round tower with
+    a pointed red roof, flag flying."""
+    sp = prop(48, 44)
+    s = sp.s
+    hill = s.poly([(0, 44), (6, 34), (14, 29), (34, 28), (42, 33), (48, 44)])
+    sp.fill(hill, "leaf", mode="flat", bias=-0.15, texture=0.45, clump=1.6, seed=505)
+    walls = s.rect(10, 20, 38, 30)
+    for x in range(10, 38, 3):
+        walls |= s.rect(x, 18.5, x + 1.6, 20)
+    sp.fill(walls, "cream", mode="flat", bias=0.0, texture=0.25, seed=506)
+    keep = s.rect(14, 9, 22, 21)
+    for x in range(14, 22, 3):
+        keep |= s.rect(x, 7.5, x + 1.6, 9)
+    sp.fill(keep, "cream", mode="vcyl", texture=0.2, seed=507)
+    tower = s.rect(29, 11, 35, 21)
+    sp.fill(tower, "white", mode="vcyl")
+    sp.fill(s.poly([(28, 11.5), (32, 2), (36, 11.5)]), "red", mode="vcyl")
+    sp.put(s.rect(31.7, -1, 32.3, 3), RAMPS["black"][2])
+    sp.put(s.poly([(32.3, -0.5), (35.5, 0.5), (32.3, 1.6)]), RAMPS["red"][3])
+    for x, y in ((17, 12), (31, 14), (24, 23), (13, 23), (34, 23)):
+        sp.fill(s.rect(x, y, x + 1.6, y + 2.8, r=0.6), "black", mode="flat", outline=False)
+    sp.fill(s.rect(22.5, 25, 26, 30, r=1.6), "brown", mode="flat")
+    return sp
+
+
+def cow():
+    """A brown Allgäu cow with a bell round her neck, grazing."""
+    sp = prop(26, 18)
+    s = sp.s
+    ground_shadow(sp, 13, 10)
+    legs = s.empty()
+    for x in (6, 8.5, 17, 19.5):
+        legs |= s.rect(x, 11, x + 1.6, 18)
+    sp.fill(legs, "tan", mode="flat", bias=-0.15)
+    body = s.ellipse(13.5, 8.5, 8.5, 4.5)
+    sp.fill(body, "tan", mode="vcyl", bias=0.05)
+    head = s.poly([(5.5, 6), (2, 9), (1, 13), (3.5, 14.5), (6, 11)])
+    sp.fill(head, "tan", mode="flat", bias=0.1)
+    sp.fill(s.ellipse(2.2, 13.5, 1.6, 1.1), "cream", mode="flat", outline=False)
+    sp.put(s.line([(4.5, 6.5), (3.5, 4.5)], 0.5), RAMPS["cream"][3])
+    sp.put(s.line([(22, 7), (24.5, 11)], 0.5), RAMPS["tan"][1])
+    sp.put(s.rect(5.5, 11.5, 7, 12), RAMPS["red"][1])
+    sp.fill(s.circle(6.2, 13.2, 1.1), "gold", mode="dome", outline=False)
+    sp.px([(3, 9)], OUTLINE)
+    return sp
+
+
+def towerwall():
+    """A stretch of old town wall with a covered walkway and a gate tower,
+    its steep red roof and clock face."""
+    sp = prop(40, 44)
+    s = sp.s
+    ground_shadow(sp, 20, 18)
+    wall = s.rect(0, 26, 40, 44)
+    sp.fill(wall, "tan", mode="flat", bias=0.1, texture=0.4, clump=1.2, seed=508)
+    sp.fill(s.poly([(0, 26.5), (0, 22), (40, 22), (40, 26.5)]), "red", mode="hcyl", radius=1, bias=-0.15)
+    for x in range(2, 40, 5):
+        sp.put(s.rect(x, 22.5, x + 0.8, 26), RAMPS["wood"][1])
+    tower = s.rect(13, 10, 27, 44)
+    sp.fill(tower, "cream", mode="vcyl", texture=0.25, seed=509)
+    sp.fill(s.poly([(12, 10.5), (20, -0.5), (28, 10.5)]), "red", mode="vcyl")
+    sp.fill(s.circle(20, 15.5, 2.6), "white", mode="flat")
+    sp.put(s.line([(20, 15.5), (20, 13.6)], 0.4) | s.line([(20, 15.5), (21.5, 15.5)], 0.4), RAMPS["black"][2])
+    sp.fill(s.rect(16.5, 32, 23.5, 44, r=3.4), "black", mode="flat", bias=-0.1)
+    sp.fill(s.rect(17.5, 21, 19, 24, r=0.6), "black", mode="flat", outline=False)
+    sp.fill(s.rect(21, 21, 22.5, 24, r=0.6), "black", mode="flat", outline=False)
+    return sp
+
+
+def alps():
+    """The Alps far off over the meadows: grey limestone peaks with snow in
+    their folds, blue in the distance."""
+    sp = prop(70, 32)
+    s = sp.s
+    far = s.poly([(0, 32), (5, 22), (11, 18), (17, 10), (21, 13), (27, 4), (31, 8), (36, 6), (42, 14), (48, 9),
+                  (53, 3), (57, 7), (62, 14), (66, 18), (70, 32)])
+    sp.fill(far, "steel", mode="flat", radius=8, bias=-0.1, texture=0.25, clump=2, seed=510)
+    snow = s.empty()
+    for pts in ([(25, 7), (27, 4), (31, 8), (28.5, 10)], [(51.5, 6), (53, 3), (57, 7), (54, 9)],
+                [(15.5, 13), (17, 10), (21, 13), (18, 15)], [(46.5, 11), (48, 9), (50, 13)], [(34, 8), (36, 6), (39, 11)]):
+        snow |= s.poly(pts)
+    sp.fill(snow & far, "white", mode="flat", outline=False, bias=0.1)
+    sp.put(far & s.below(26), RAMPS["green"][1], alpha=0.7)
+    return sp
+
 SCENERY = {
     "tree": tree, "fence": fence, "corn": corn, "hay": hay, "barn": barn, "silo": silo,
     "windmill": windmill, "grass": grass, "pumpjack": pumpjack,
@@ -6320,6 +6575,8 @@ SCENERY = {
     "banana": banana, "eucalyptus": eucalyptus, "bamboo": bamboo, "taro": taro, "fruit_stand": fruit_stand,
     "onelane": onelane, "sign_hi360": sign_hi360, "sign_ab93": sign_ab93,
     "sign_us395": sign_us395, "joshua": joshua, "tufa": tufa, "halfdome": halfdome,
+    "sign_romantic": sign_romantic, "halftimber": halftimber, "vineyard": vineyard, "onion": onion,
+    "maypole": maypole, "castle": castle, "cow": cow, "towerwall": towerwall, "alps": alps,
 }
 
 
@@ -6800,7 +7057,8 @@ def main():
                  "lighthouse", "whale", "anchor", "columbine", "elk", "aspen", "orca", "volcano", "salmon", "bat", "longhorn", "roadrunner",
                  "cherry", "bridge", "moose", "pony", "chimney", "wagonwheel", "geyser", "goat", "teton",
                  "liveoak", "turtle", "kite", "lh", "corn", "beehive",
-                 "milepost", "aurora", "northpole", "gecko", "plumeria", "rainbow", "mapleleaf", "glacier", "visa", "thermometer", "halfdome"):
+                 "milepost", "aurora", "northpole", "gecko", "plumeria", "rainbow", "mapleleaf", "glacier", "visa", "thermometer", "halfdome",
+                 "pretzel", "castle", "edelweiss"):
         decal(kind).save_flat(os.path.join(VEHICLES, "decal_%s.png" % kind))
     vehicle("boat", "back", [boat_back()])
     vehicle("airboat", "back", [airboat_back(i) for i in range(3)])

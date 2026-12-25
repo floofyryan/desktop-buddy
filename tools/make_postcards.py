@@ -23,6 +23,7 @@ from make_sprites import cache, caribou, fireweed, grizzly, pipeline, sheep, sig
 from make_sprites import bamboo, banana, eucalyptus, fruit_stand, taro
 from make_sprites import elk
 from make_sprites import joshua, halfdome, ponderosa, tufa
+from make_sprites import cow
 from spritekit import OUTLINE, RAMPS, Sprite, edge
 
 W, H = 128, 80
@@ -3570,6 +3571,290 @@ def ca_yosemite_valley():
     return sp
 
 
+
+# --- The Romantic Road ----------------------------------------------------------
+
+def gabled_house(sp, x0, base, w, h, wall, roof="red", stepped=False, timber=False, seed=0):
+    """A tall German town house standing gable-end on to the street: its
+    front, a steep roof or a stepped gable, rows of little windows."""
+    s = sp.s
+    gable_h = w * 0.9
+    body = s.rect(x0, base - h, x0 + w, base)
+    sp.fill(body, wall, mode="flat", texture=0.2, seed=seed, bias=0.1)
+    if stepped:
+        steps = s.empty()
+        n = 4
+        for i in range(n):
+            inset = w * i / (2 * n)
+            steps |= s.rect(x0 + inset, base - h - gable_h * (i + 1) / n, x0 + w - inset, base - h)
+        sp.fill(steps, wall, mode="flat", texture=0.2, seed=seed + 1, bias=0.15)
+    else:
+        sp.fill(s.poly([(x0 - 0.5, base - h), (x0 + w / 2, base - h - gable_h), (x0 + w + 0.5, base - h)]), roof,
+                mode="flat", bias=-0.05)
+        sp.fill(s.poly([(x0 + 1.5, base - h), (x0 + w / 2, base - h - gable_h + 2.5), (x0 + w - 1.5, base - h)]), wall,
+                mode="flat", outline=False, bias=0.15)
+    if timber:
+        for y in range(int(base - h), int(base), 6):
+            sp.put(s.rect(x0, y, x0 + w, y + 0.8), RAMPS["brown"][1])
+        for x in (x0, x0 + w / 2 - 0.4, x0 + w - 0.8):
+            sp.put(s.rect(x, base - h, x + 0.8, base), RAMPS["brown"][1])
+    for y in range(int(base - h) + 2, int(base) - 4, 6):
+        for x in np.arange(x0 + 1.5, x0 + w - 2, 3.2):
+            sp.put(s.rect(x, y, x + 1.6, y + 2.4), "3a3550")
+            sp.px([(int(x), y)], "a8d4ec")
+    sp.put(s.rect(x0 + w / 2 - 1.2, base - 4.5, x0 + w / 2 + 1.2, base), RAMPS["brown"][1])
+
+
+def alps_range(sp, base, points, seed=0):
+    """Grey limestone Alps with snowy tops, running off both sides of the card."""
+    s = sp.s
+    shape = s.poly([(-40, H + 40)] + points + [(W + 40, H + 40)])
+    sp.fill(shape, "steel", mode="flat", texture=0.35, clump=2, seed=seed, outline=False, bias=-0.05)
+    for x, y in points:
+        if y < base - 6:
+            cap = s.poly([(x - 7, y + 6), (x, y), (x + 7, y + 6), (x + 3, y + 5), (x, y + 7), (x - 3, y + 5)])
+            sp.put(cap & shape, "f4f6fa")
+    return shape
+
+
+def cobbles(sp, y, seed=0):
+    s = sp.s
+    sp.fill(s.rect(-1, y, W + 1, H + 1), "steel", mode="flat", outline=False, texture=0.5, clump=1.0, seed=seed,
+            bias=-0.05)
+    rng = np.random.RandomState(seed)
+    for _ in range(140):
+        x, yy = rng.randint(0, W), rng.randint(int(y) + 1, H)
+        sp.px([(x, yy)], RAMPS["steel"][1])
+
+
+def de_wurzburg():
+    """Würzburg: the Marienberg Fortress on its vineyard hill over the Main,
+    the saints along the Old Main Bridge, at sunset."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["5a6fb8", "b88ac0", "f0a890", "f8d6a0"], 0, 46)
+    sun(sp, 100, 30, 6)
+    hill = s.poly([(-1, 56), (10, 44), (30, 32), (56, 28), (80, 34), (104, 46), (W + 1, 52), (W + 1, 60), (-1, 60)])
+    sp.fill(hill, "leaf", mode="flat", outline=False, texture=0.4, seed=2101, bias=-0.15)
+    for i, x in enumerate(range(4, 120, 6)):
+        top = 40 + abs(x - 56) * 0.25
+        sp.put(s.line([(x, 58), (x + 6, top)], 0.6) & hill, RAMPS["leaf"][3])
+    # The fortress along the hilltop.
+    sp.fill(s.rect(32, 20, 80, 31), "cream", mode="flat", texture=0.3, seed=2102)
+    sp.fill(s.poly([(31, 21), (56, 14), (81, 21)]), "red", mode="flat", bias=-0.1)
+    sp.fill(s.rect(50, 8, 58, 22), "cream", mode="vcyl")
+    sp.fill(s.ellipse(54, 8, 4.5, 2.5), "green", mode="dome")
+    sp.fill(s.rect(53.4, 2, 54.6, 7), "green", mode="flat")
+    for x in range(35, 78, 4):
+        sp.put(s.rect(x, 24, x + 1.5, 26.5), "3a3550")
+    water(sp, 60, H + 1, ["2d5a8a", "4a7fb0", "f0c890"], seed=2103)
+    # The Old Main Bridge, its arches and its statues.
+    deck = s.rect(-1, 56, W + 1, 61)
+    sp.fill(deck, "tan", mode="flat", texture=0.3, seed=2104)
+    for x in range(6, W, 22):
+        sp.put(s.ellipse(x + 8, 62, 7, 4) & s.below(60.5), "2d5a8a")
+    for x in range(10, W, 16):
+        sp.fill(s.rect(x - 1, 48, x + 1, 56) | s.circle(x, 47, 1.4), "tan", mode="flat", bias=-0.2)
+    return sp
+
+
+def de_rothenburg():
+    """The Plönlein in Rothenburg: a crooked yellow half-timbered house where
+    the lane forks, a gate tower on either side."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["4a8ad8", "8ab8e8", "d6e8f6"], 0, 50)
+    cloud(sp, 96, 10, 0.8)
+    # The Siebers Tower, tall on the left, and the Kobolzell gate lower on the right.
+    sp.fill(s.rect(20, 14, 36, 64), "tan", mode="vcyl", texture=0.35, seed=2111)
+    sp.fill(s.poly([(18, 15), (28, 0), (38, 15)]), "red", mode="vcyl")
+    sp.fill(s.rect(24, 48, 32, 64, r=4), "black", mode="flat", bias=0.2)
+    sp.fill(s.rect(92, 30, 112, 64), "tan", mode="vcyl", texture=0.35, seed=2112)
+    sp.fill(s.poly([(90, 31), (102, 18), (114, 31)]), "red", mode="vcyl")
+    sp.fill(s.rect(97, 50, 107, 64, r=5), "black", mode="flat", bias=0.2)
+    # Houses back along both lanes.
+    gabled_house(sp, 4, 64, 14, 22, "pink", seed=2113)
+    gabled_house(sp, 114, 64, 14, 20, "cream", seed=2114)
+    # The Plönlein house itself, half-timbered yellow, narrow and leaning.
+    gabled_house(sp, 48, 66, 26, 26, RAMPS["gold"], timber=True, seed=2115)
+    sp.fill(s.rect(50, 58, 72, 59.5), "red", mode="flat", outline=False)
+    gabled_house(sp, 74, 64, 16, 22, "cream", timber=True, seed=2116)
+    gabled_house(sp, 36, 64, 12, 20, "white", seed=2117)
+    cobbles(sp, 64, seed=2118)
+    # The fountain at the fork, with flowers.
+    sp.fill(s.rect(56, 66, 68, 72, r=1), "steel", mode="hcyl")
+    sp.put(s.rect(57, 66, 67, 67), "6cc0e6")
+    sp.px([(58, 65), (61, 65), (64, 65), (66, 65)], "e8506a")
+    return sp
+
+
+def de_dinkelsbuhl():
+    """Dinkelsbühl: a street of painted gabled houses in every colour, and
+    the night watchman with his lantern and halberd."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["24285a", "3a3f80", "6a5a9a", "c08aa0"], 0, 46)
+    sp.put(s.circle(100, 12, 4), "f4f0d8")
+    rng = np.random.RandomState(2121)
+    for x in range(0, 140, 5):
+        sp.px([(rng.randint(0, W), rng.randint(0, 24))], "ffffff")
+    colours = [RAMPS["pink"], RAMPS["gold"], RAMPS["cyan"], RAMPS["green"], RAMPS["cream"], RAMPS["orange"], RAMPS["white"]]
+    x = -4
+    for i in range(8):
+        w = 15 + (i * 5) % 5
+        gabled_house(sp, x, 66, w, 22 + (i * 7) % 8, colours[i % len(colours)], stepped=i % 2 == 0, seed=2122 + i)
+        x += w + 1
+    cobbles(sp, 66, seed=2130)
+    # The lamplit windows.
+    for wx, wy in ((10, 52), (26, 48), (44, 56), (78, 50), (96, 54), (112, 48)):
+        sp.put(s.rect(wx, wy, wx + 1.6, wy + 2.4), "ffd870")
+    # The night watchman, in his long black cloak.
+    sp.fill(s.poly([(60, 76), (62, 62), (66, 62), (68, 76)]), "black", mode="flat", bias=0.1)
+    sp.fill(s.circle(64, 59.5, 2.6), "skin", mode="dome")
+    sp.fill(s.ellipse(64, 57.2, 4.5, 1.2) | s.rect(62, 54.5, 66, 57.5), "black", mode="flat")
+    sp.put(s.line([(70, 50), (70, 77)], 0.6), RAMPS["wood"][2])
+    sp.fill(s.poly([(68.5, 51), (70, 47), (71.5, 51)]), "steel", mode="flat")
+    sp.put(s.circle(58, 68, 3.5), "ffd870", alpha=0.35)
+    sp.fill(s.rect(56.6, 66, 59.4, 70, r=0.6), "gold", mode="flat")
+    return sp
+
+
+def de_nordlingen():
+    """Nördlingen from the air: a ring of red roofs inside its round wall,
+    St. George's tower Daniel in the middle, the crater's rim beyond."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["5a96dc", "9cc4ec", "dcecf6"], 0, 26)
+    ridges(sp, 20, ["8aa880", "6f9a64"], seed=2141, step=5)
+    ground(sp, 30, "leaf", texture=0.4, seed=2142)
+    for y in range(34, H, 7):
+        sp.put(s.rect(-1, y, W + 1, y + 2.5), "c8b86a", alpha=0.45)
+    town = s.ellipse(64, 56, 54, 19)
+    sp.fill(town, "red", mode="flat", texture=0.6, clump=1.2, seed=2143, bias=-0.05)
+    rng = np.random.RandomState(2144)
+    for _ in range(90):
+        x, y = rng.uniform(14, 114), rng.uniform(40, 72)
+        if town[int(y), int(x)]:
+            sp.put(s.rect(x, y, x + rng.uniform(2, 4), y + 1.6), ["f06a5d", "9c2640", "ecd2a8"][rng.randint(0, 3)])
+    sp.put(edge(town) | edge(s.ellipse(64, 56, 53, 18)), "ecd2a8")
+    # St. George's church and its tall tower.
+    sp.fill(s.rect(52, 50, 72, 60), "cream", mode="flat")
+    sp.fill(s.poly([(51, 51), (62, 45), (73, 51)]), "red", mode="flat", bias=-0.15)
+    sp.fill(s.rect(59, 24, 65, 52), "cream", mode="vcyl", texture=0.2, seed=2145)
+    sp.fill(s.rect(58, 32, 66, 34), "cream", mode="flat", bias=-0.1)
+    sp.fill(s.poly([(59, 25), (62, 18), (65, 25)]), "steel", mode="vcyl")
+    return sp
+
+
+def de_augsburg():
+    """Augsburg's Renaissance town hall, its two green-domed towers, the
+    Perlach Tower beside it and the Augustus Fountain in the square."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["4a8ad8", "8ab8e8", "d8eaf6"], 0, 67)
+    cloud(sp, 20, 12, 0.9)
+    # The Perlach Tower, tall and slim with its onion cap.
+    sp.fill(s.rect(98, 10, 106, 66), "cream", mode="vcyl", texture=0.25, seed=2151)
+    sp.fill(s.ellipse(102, 9, 5, 3.5) | s.poly([(98, 9), (102, 2), (106, 9)]), "green", mode="dome")
+    sp.fill(s.circle(102, 18, 2.2), "white", mode="flat")
+    # The town hall.
+    hall = s.rect(26, 26, 92, 66)
+    sp.fill(hall, "cream", mode="flat", texture=0.2, seed=2152, bias=0.15)
+    sp.fill(s.poly([(46, 26), (59, 12), (72, 26)]), "cream", mode="flat", bias=0.1)
+    sp.fill(s.circle(59, 20, 2.6), "gold", mode="dome")
+    for tx in (28, 80):
+        sp.fill(s.rect(tx, 14, tx + 10, 66), "cream", mode="vcyl")
+        sp.fill(s.ellipse(tx + 5, 13, 5.5, 3.6) | s.poly([(tx + 1, 13), (tx + 5, 5), (tx + 9, 13)]), "green", mode="dome")
+    for y in (31, 40, 49):
+        for x in range(40, 79, 5):
+            sp.put(s.rect(x, y, x + 2.4, y + 5), "3a3550")
+    sp.fill(s.rect(54, 56, 64, 66, r=4), "brown", mode="flat")
+    cobbles(sp, 66, seed=2153)
+    # The fountain.
+    sp.fill(s.ellipse(20, 72, 14, 3), "steel", mode="hcyl")
+    sp.fill(s.rect(18.6, 58, 21.4, 71), "steel", mode="vcyl")
+    sp.fill(s.circle(20, 56, 2.4) | s.rect(18.4, 52, 21.6, 56), "gold", mode="dome", bias=-0.2)
+    return sp
+
+
+def de_wieskirche():
+    """The Wieskirche, a plain white church alone in its meadow, with the
+    Ammergau mountains behind and cows grazing in front."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["3f82d8", "80b2ea", "d0e6f8"], 0, 40)
+    alps_range(sp, 40, [(-16, 34), (16, 22), (30, 28), (46, 16), (62, 26), (80, 18), (98, 28), (114, 20), (W + 16, 34)],
+               seed=2161)
+    spruces(sp, range(-2, W + 4, 5), 46, seed=2162, scale=0.5)
+    ground(sp, 44, "green", texture=0.35, seed=2163)
+    rng = np.random.RandomState(2164)
+    for _ in range(60):
+        sp.px([(rng.randint(0, W), rng.randint(56, H))], ["ffffff", "f7cf4a", "f7a0bd"][rng.randint(0, 3)])
+    # The church: the oval nave, the choir behind and the tower.
+    sp.fill(s.rect(36, 34, 80, 58), "white", mode="vcyl")
+    sp.fill(s.poly([(34, 35), (58, 24), (82, 35)]), "red", mode="flat", bias=-0.1)
+    sp.fill(s.rect(80, 30, 96, 58), "white", mode="vcyl")
+    sp.fill(s.poly([(79, 31), (88, 26), (97, 31)]), "red", mode="flat", bias=-0.1)
+    sp.fill(s.rect(96, 18, 104, 58), "white", mode="vcyl")
+    sp.fill(s.ellipse(100, 17, 5, 3.4) | s.poly([(96, 17), (100, 9), (104, 17)]), "green", mode="dome")
+    for x in range(40, 78, 7):
+        sp.fill(s.rect(x, 40, x + 3, 48, r=1.4), "glass", mode="flat")
+    sp.fill(s.rect(54, 48, 62, 58, r=3.6), "brown", mode="flat")
+    stamp(sp, cow(), 22, 70)
+    stamp(sp, cow(), 110, 76)
+    return sp
+
+
+def de_schwangau():
+    """Neuschwanstein: King Ludwig's white castle on its crag above the
+    gorge, the forest and the mountains all round."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["3a7ed6", "7ab0ea", "cce4f8"], 0, 44)
+    alps_range(sp, 44, [(-16, 30), (14, 18), (28, 26), (42, 10), (58, 22), (76, 14), (94, 24), (112, 16), (W + 16, 34)],
+               seed=2171)
+    crag = s.poly([(30, H + 1), (38, 60), (48, 52), (80, 50), (94, 58), (104, H + 1)])
+    sp.fill(crag, "steel", mode="flat", texture=0.4, seed=2172, bias=-0.2)
+    for xs, base in ((range(-2, 40, 4), 66), (range(96, W + 4, 4), 68), (range(-2, W + 4, 6), H + 6)):
+        spruces(sp, xs, base, seed=2173 + base, scale=0.7)
+    # The castle: the white palace, the tall keep, slim towers with blue
+    # pointed roofs.
+    sp.fill(s.rect(46, 30, 82, 52), "white", mode="vcyl", texture=0.15, seed=2174)
+    sp.fill(s.poly([(45, 31), (64, 22), (83, 31)]), "blue", mode="flat", bias=-0.15)
+    for tx, top, w in ((50, 16, 6), (70, 10, 7), (79, 22, 5), (44, 26, 5)):
+        sp.fill(s.rect(tx, top, tx + w, 52), "white", mode="vcyl")
+        sp.fill(s.poly([(tx - 1, top + 1), (tx + w / 2, top - w * 1.4), (tx + w + 1, top + 1)]), "blue", mode="vcyl")
+    for y in (36, 44):
+        for x in range(49, 81, 4):
+            sp.put(s.rect(x, y, x + 1.6, y + 3), "3a3550")
+    sp.fill(s.rect(56, 42, 64, 52), "cream", mode="flat", bias=-0.1)
+    return sp
+
+
+def de_fussen():
+    """Füssen: the High Castle over the old town and the turquoise Lech, the
+    Alps behind."""
+    sp = card()
+    s = sp.s
+    sky(sp, ["4a8ad8", "88b8ea", "d6eaf8"], 0, 40)
+    alps_range(sp, 42, [(-16, 28), (18, 14), (34, 24), (52, 8), (70, 20), (88, 12), (108, 24), (W + 16, 34)],
+               seed=2181)
+    hill = s.poly([(-1, 60), (14, 40), (40, 34), (70, 38), (96, 52), (W + 1, 60)])
+    sp.fill(hill, "leaf", mode="flat", outline=False, texture=0.45, seed=2182, bias=-0.2)
+    # The High Castle, its walls painted with false windows and towers.
+    sp.fill(s.rect(22, 22, 66, 40), "cream", mode="flat", texture=0.15, seed=2183, bias=0.1)
+    sp.fill(s.poly([(21, 23), (44, 15), (67, 23)]), "red", mode="flat", bias=-0.1)
+    sp.fill(s.rect(56, 10, 64, 40), "cream", mode="vcyl")
+    sp.fill(s.poly([(55, 11), (60, 2), (65, 11)]), "red", mode="vcyl")
+    for x in range(26, 54, 5):
+        sp.put(s.rect(x, 28, x + 2, 31.5), "8a8478")
+    gabled_house(sp, 72, 58, 12, 12, "pink", seed=2184)
+    gabled_house(sp, 86, 58, 12, 14, "cream", seed=2185)
+    gabled_house(sp, 100, 58, 12, 11, RAMPS["gold"], seed=2186)
+    water(sp, 60, H + 1, ["2a8a8a", "4fb8b0", "b8ecea"], seed=2187)
+    return sp
+
+
 POSTCARDS = {
     "chicago": chicago, "st_louis": st_louis, "okc": oklahoma_city, "amarillo": amarillo,
     "albuquerque": albuquerque, "flagstaff": flagstaff, "santa_monica": santa_monica,
@@ -3614,6 +3899,8 @@ POSTCARDS = {
     "columbia_icefield": ab_columbia_icefield, "athabasca_falls": ab_athabasca_falls, "jasper": ab_jasper,
     "badwater": ca_badwater, "stovepipe_wells": ca_mesquite_dunes, "lone_pine": ca_lone_pine, "bishop": ca_bishop,
     "mono_lake": ca_mono_lake, "yosemite_valley": ca_yosemite_valley,
+    "wurzburg": de_wurzburg, "rothenburg": de_rothenburg, "dinkelsbuhl": de_dinkelsbuhl, "nordlingen": de_nordlingen,
+    "augsburg": de_augsburg, "wieskirche": de_wieskirche, "schwangau": de_schwangau, "fussen": de_fussen,
 }
 
 

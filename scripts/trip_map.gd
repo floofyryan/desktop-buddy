@@ -40,6 +40,8 @@ const PARK_TEXT := Color("5d7a45")
 const HIGHWAY := Color("8c7a6b")
 const HIGHWAY_FILL := Color("fff8ea")
 const SIGN := Color("3a5f9e")
+## A German Bundesstraße's number plate.
+const BUNDES_YELLOW := Color("f5c518")
 const WATER := Color("b9d8d6")
 const COAST := Color("7fb0b4")
 const WATER_TEXT := Color("4d8890")
@@ -954,10 +956,16 @@ static func road_sign_text(road: String) -> String:
 
 
 ## What kind of sign a road has: interstate, us (a US highway), state (a
-## state route's oval) or name (a brown sign, for parkways and historic roads).
+## state route's oval), bundes (a German Bundesstraße's yellow plate), local
+## (a German state road's white plate) or name (a brown sign, for parkways
+## and historic roads).
 static func road_sign_kind(road: String) -> String:
 	if road.begins_with("I-"):
 		return "interstate"
+	if road.begins_with("B ") and road.trim_prefix("B ").is_valid_int():
+		return "bundes"
+	if (road.begins_with("St ") or road.begins_with("L ")) and road.get_slice(" ", 1).is_valid_int():
+		return "local"
 	if road.begins_with("US ") and road.trim_prefix("US ").is_valid_int():
 		return "us"
 	var words := road.split(" ")
@@ -999,6 +1007,13 @@ func _draw_road_sign(font: Font, road: String, box: Rect2) -> void:
 		_c.draw_circle(Vector2.ZERO, h * 0.5, Color.WHITE, true, -1.0, true)
 		_c.draw_circle(Vector2.ZERO, h * 0.5, Color.BLACK, false, edge * h / w, true)
 		_c.draw_set_transform(Vector2.ZERO, 0.0, Vector2(_k, _k))
+	elif kind == "bundes" or kind == "local":
+		var plate := StyleBoxFlat.new()
+		plate.bg_color = BUNDES_YELLOW if kind == "bundes" else Color.WHITE
+		plate.border_color = Color.BLACK
+		plate.set_border_width_all(1)
+		plate.set_corner_radius_all(1)
+		_c.draw_style_box(plate, box)
 	else:
 		var sign := StyleBoxFlat.new()
 		sign.bg_color = Color("6e4a2c")

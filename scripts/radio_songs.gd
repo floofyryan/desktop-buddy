@@ -34,6 +34,10 @@ const STATIONS := [
 		a = [[0, "min"], [5, "maj"], [0, "min"], [10, "maj"]], b = [[3, "maj"], [10, "maj"], [5, "maj"], [7, "min"]],
 		regions = ["rockies", "alpine", "aspens", "glacier", "tetons", "cascades", "geysers", "gorge", "superior", "northrockies", "kluane",
 			"bowvalley", "icefields", "athabasca", "highsierra"]},
+	{id = "polka", name = "Oompah Polka", dial = "107.3", tempo = 132, meter = 4, swing = 0.0,
+		scale = [0, 2, 4, 5, 7, 9, 11], lead = "square", vibrato = 0.1, bass = "boom", drums = "train",
+		a = [[0, "maj"], [7, "7"], [7, "7"], [0, "maj"]], b = [[5, "maj"], [0, "maj"], [7, "7"], [0, "maj"]],
+		regions = ["taubertal", "franconia", "ries", "lechfeld", "pfaffenwinkel", "allgau"]},
 ]
 
 

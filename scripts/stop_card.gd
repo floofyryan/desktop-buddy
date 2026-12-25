@@ -319,7 +319,8 @@ func _reward_row(item: Dictionary) -> Control:
 
 
 ## A road's sign, as on the big map: a blue interstate shield, a white US
-## highway shield, a state route's oval, or a brown sign for a named road.
+## highway shield, a state route's oval, a German road's number plate, or a
+## brown sign for a named road.
 class RoadSign extends Control:
 	var road := ""
 
@@ -348,6 +349,13 @@ class RoadSign extends Control:
 				draw_circle(Vector2.ZERO, h * 0.5, Color.WHITE, true, -1.0, true)
 				draw_circle(Vector2.ZERO, h * 0.5, Color.BLACK, false, 1.5 * h / w, true)
 				draw_set_transform(Vector2.ZERO)
+			"bundes", "local":
+				var plate := StyleBoxFlat.new()
+				plate.bg_color = TripMap.BUNDES_YELLOW if kind == "bundes" else Color.WHITE
+				plate.border_color = Color.BLACK
+				plate.set_border_width_all(2)
+				plate.set_corner_radius_all(2)
+				draw_style_box(plate, Rect2(Vector2.ZERO, Vector2(w, h)))
 			_:
 				var sign := StyleBoxFlat.new()
 				sign.bg_color = Color("6e4a2c")

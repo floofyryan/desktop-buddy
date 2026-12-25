@@ -193,7 +193,7 @@ const _DEFAULT_SETTINGS := {muted = false, paused = false, autostart = false, da
 		ui_scale = 0.0, volume = 1.0, check_updates = true, high_contrast = false, colour_blind = false, tour_done = false,
 		radio = "", garage_at_start = true, mishaps = true, buddy_scale = 0.0, buddy_width = 0.0, buddy_height = 0.0, fullscreen_hide = true, window_ledges = true, screen_trips = true,
 		sky_show = true, kites = true, beachcombing = true, fireflies = true, stands = true, road_games = true,
-		pointer_play = true, break_every = 60, focus_minutes = 25, ghost = "best", mouse_counts = true,
+		pointer_play = true, break_every = 60, focus_minutes = 25, ghost = "best", mouse_counts = true, hide_shortcut = true,
 		language = "", weather_town = "", weather_lat = 0.0, weather_lon = 0.0, stream_mode = false, stream_colour = "green"}
 var last_bonus_day := ""
 ## Postcards from the big stops: stop id -> the day it was collected ("" if unknown).

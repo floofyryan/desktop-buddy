@@ -171,6 +171,8 @@ var _buddy_size_picker: OptionButton
 var _buddy_shape_pickers := {}  ## buddy_width and buddy_height -> their OptionButton
 var _language_picker: OptionButton
 var _break_picker: OptionButton
+var _stream_picker: OptionButton
+var _stream_note: Label
 var _town_box: LineEdit
 var _town_note: Label
 var _town_off: Button
@@ -3811,6 +3813,14 @@ func _build_settings_tab(tab: VBoxContainer) -> void:
 	shape_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	shape_note.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	shape_row.add_child(shape_note)
+	_add_heading(list, "Stream mode")
+	_setting_box(list, "stream_mode", "Put a plain background behind your buddy, to show them in a stream or recording")
+	_stream_picker = _choice_row(list, "Background", StreamMode.COLOURS.map(func(each): return each[1]),
+			"The colour behind your buddy in stream mode, for your streaming program to key out",
+			func(index): GameState.set_setting("stream_colour", StreamMode.COLOURS[index][0]))
+	_stream_note = _dim_label("")
+	_stream_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	list.add_child(_stream_note)
 	_add_heading(list, "Text size")
 	var size_row := HBoxContainer.new()
 	size_row.add_theme_constant_override("separation", 12)
@@ -4082,6 +4092,14 @@ const SETTINGS_RESET := ["muted", "engine_sounds", "volume", "paused", "mouse_co
 		"beachcombing", "fireflies", "stands", "road_games", "pointer_play", "break_every", "focus_minutes", "ghost"]
 
 
+## How to put the buddy in OBS, for the stream mode setting's colour.
+func _stream_note_text() -> String:
+	var text := "In OBS, add a Window Capture of Desktop Buddy, then right-click it, pick Filters and add %s." % StreamMode.obs_filter(GameState.settings.stream_colour)
+	if OS.get_name() == "Windows":
+		text += " " + "Your buddy shows in the taskbar while this is on, so OBS can find the window, and goes behind a full-screen game instead of hiding."
+	return text
+
+
 ## A label and a drop-down of `choices` on a row; `picked` gets the index.
 func _choice_row(list: VBoxContainer, text: String, choices: Array, tip: String, picked: Callable) -> OptionButton:
 	var row := HBoxContainer.new()
@@ -4140,6 +4158,9 @@ func _refresh_settings() -> void:
 		for i in Lang.LANGUAGES.size():
 			if Lang.LANGUAGES[i][0] == GameState.settings.language:
 				_language_picker.select(i)
+	if _stream_picker:
+		_stream_picker.select(StreamMode.index_of(GameState.settings.stream_colour))
+		_stream_note.text = _stream_note_text()
 	if _break_picker:
 		_break_picker.select(maxi(0, Breaks.BREAK_CHOICES.find(GameState.settings.break_every)))
 		_focus_picker.select(maxi(0, Breaks.FOCUS_CHOICES.find(GameState.settings.focus_minutes)))

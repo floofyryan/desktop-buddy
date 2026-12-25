@@ -136,6 +136,7 @@ var _paint_previews: Array[ShaderMaterial] = []  # tinted with the equipped pain
 var _swatches: Array = []  # {button, key, index}
 var _blush_toggle: CheckButton
 var _goal_setting_note: Label
+var _mouse_setting_note: Label
 var _big_map: Window
 var _postcards: Array = []  # {view, stop, note}
 var _road_signs: Array = []  # {road, sign, name}
@@ -171,6 +172,7 @@ var _buddy_shape_pickers := {}  ## buddy_width and buddy_height -> their OptionB
 var _language_picker: OptionButton
 var _break_picker: OptionButton
 var _focus_picker: OptionButton
+var _ghost_picker: OptionButton
 var _save_note: Label
 var _update_label: Label
 var _update_get: Button
@@ -3497,7 +3499,7 @@ func _build_stats_tab(tab: VBoxContainer) -> void:
 	tiles.add_theme_constant_override("h_separation", 8)
 	tiles.add_theme_constant_override("v_separation", 8)
 	list.add_child(tiles)
-	for key in ["Keys today", "Best day", "Streak", "All-time keys", "Typing speed today", "Typing speed this week", "Fastest minute", "Feet per key", "Feet travelled", "Miles travelled", "Trips completed", "Top speed",
+	for key in ["Keys today", "Best day", "You vs. the ghost", "Streak", "All-time keys", "Typing speed today", "Typing speed this week", "Fastest minute", "Feet per key", "Feet travelled", "Miles travelled", "Trips completed", "Top speed",
 			"Throws", "Roadside stops", "Challenges won", "Focus sessions", "Items unlocked", "Achievements"]:
 		var tile := PanelContainer.new()
 		tile.add_theme_stylebox_override("panel", UiTheme.cubby(false, true, false))
@@ -3716,6 +3718,11 @@ func _build_settings_tab(tab: VBoxContainer) -> void:
 				_setting_box(list, entry[0], entry[1])
 			elif Autostart.is_supported():
 				_setting_box(list, "autostart", Autostart.label())
+			if entry[0] == "mouse_counts":
+				_mouse_setting_note = _dim_label("")
+				_mouse_setting_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+				list.add_child(_mouse_setting_note)
+				_listen(GameState.keys_counted, func(_keys): _show_mouse_steps())
 		if group[0] == "The trip":
 			var goal_row := HBoxContainer.new()
 			goal_row.add_theme_constant_override("separation", 12)
@@ -3727,6 +3734,11 @@ func _build_settings_tab(tab: VBoxContainer) -> void:
 			goal_row.add_child(goal)
 			_goal_setting_note = _dim_label("")
 			goal_row.add_child(_goal_setting_note)
+		if group[0] == "On the road":
+			_ghost_picker = _choice_row(list, "Race a ghost of",
+					GhostRace.CHOICE_NAMES,
+					"A faded ghost of your buddy floats along the road where you were at this time of day then. Just for fun: falling behind costs nothing. Click it to see how far ahead or behind it is",
+					func(index): GameState.set_setting("ghost", GhostRace.CHOICES[index]))
 	_add_heading(list, "Breaks and focus")
 	_break_picker = _choice_row(list, "Remind me to take a break",
 			Breaks.BREAK_CHOICES.map(Breaks.choice_text),
@@ -3970,6 +3982,7 @@ func _refresh_updates() -> void:
 const SETTING_GROUPS := [
 	["The trip", [
 		["paused", "Pause the trip (typing doesn't move you)"],
+		["mouse_counts", "Mouse use counts a little too, for days of drawing or gaming (only how much it's used, never where or what you click)"],
 	]],
 	["On the road", [
 		["roadside", "Roadside adventures: wildlife, views and treats that give you a few free feet or a burst of speed"],
@@ -4003,9 +4016,9 @@ const SETTING_GROUPS := [
 ]
 const WINDOWS_ONLY_SETTINGS := ["fullscreen_hide", "window_ledges"]
 ## What "Put these back" resets: everything on the first Settings page.
-const SETTINGS_RESET := ["muted", "engine_sounds", "volume", "paused", "roadside", "challenges", "traffic", "weather",
+const SETTINGS_RESET := ["muted", "engine_sounds", "volume", "paused", "mouse_counts", "roadside", "challenges", "traffic", "weather",
 		"stop_card", "town_signs", "terrain_map", "chatty", "garage_at_start", "fullscreen_hide", "window_ledges", "screen_trips", "mishaps", "sky_show", "kites",
-		"beachcombing", "fireflies", "stands", "road_games", "pointer_play", "break_every", "focus_minutes"]
+		"beachcombing", "fireflies", "stands", "road_games", "pointer_play", "break_every", "focus_minutes", "ghost"]
 
 
 ## A label and a drop-down of `choices` on a row; `picked` gets the index.
@@ -4057,6 +4070,7 @@ func _refresh_settings() -> void:
 		_volume_slider.get_parent().modulate = hushed
 	if _goal_setting_note:
 		_goal_setting_note.text = "Now %s keys a day." % Fmt.with_commas(GameState.settings.daily_goal)
+	_show_mouse_steps()
 	_size_picker.select(maxi(0, UI_SIZES.find(GameState.settings.ui_scale)))
 	_buddy_size_picker.select(maxi(0, GameState.BUDDY_SCALES.find(GameState.settings.buddy_scale)))
 	for key in _buddy_shape_pickers:
@@ -4068,6 +4082,8 @@ func _refresh_settings() -> void:
 	if _break_picker:
 		_break_picker.select(maxi(0, Breaks.BREAK_CHOICES.find(GameState.settings.break_every)))
 		_focus_picker.select(maxi(0, Breaks.FOCUS_CHOICES.find(GameState.settings.focus_minutes)))
+	if _ghost_picker:
+		_ghost_picker.select(maxi(0, GhostRace.CHOICES.find(GameState.settings.ghost)))
 	if _volume_slider:
 		_volume_slider.set_value_no_signal(roundf(GameState.settings.volume * 100.0))
 		_volume_text.text = "%d%%" % int(_volume_slider.value)
@@ -4350,6 +4366,16 @@ func _progress_bar() -> ProgressBar:
 	return bar
 
 
+## How many steps the mouse has added today, under its setting.
+func _show_mouse_steps() -> void:
+	if not _mouse_setting_note:
+		return
+	_mouse_setting_note.visible = GameState.settings.mouse_counts
+	_mouse_setting_note.text = "A step for every %d seconds of mouse use and every %d clicks, up to %s a day. Today: %s." % [
+			GameState.MOUSE_SECONDS_PER_STEP, GameState.MOUSE_CLICKS_PER_STEP,
+			Fmt.with_commas(GameState.MOUSE_DAY_CAP), Fmt.with_commas(GameState.mouse_steps())]
+
+
 func _dim_label(text: String) -> Label:
 	var label := Label.new()
 	label.text = text
@@ -4553,12 +4579,23 @@ func _refresh_weekly() -> void:
 	_week_note.text = note + "A new challenge every Monday. Weekly challenges done: %d." % GameState.weeks_done.size()
 
 
+## How today's going against the ghost (GhostRace), for Stats: the keys
+## you're ahead (+) or behind (-) it.
+func _ghost_text() -> String:
+	var race := GameState.ghost_race(GhostRace.seconds_of_day(Time.get_time_dict_from_system()))
+	if race.is_empty():
+		return "-"
+	var ahead := -int(round(race.lead))
+	return "%s keys" % (("+" if ahead > 0 else "") + Fmt.with_commas(ahead))
+
+
 func _refresh_stats() -> void:
 	_refresh_goal()
 	_refresh_years()
 	var values := {
 		"Keys today": Fmt.with_commas(GameState.keys_today()),
 		"Best day": Fmt.with_commas(GameState.best_day()),
+		"You vs. the ghost": _ghost_text(),
 		"Streak": _days(GameState.streak()),
 		"All-time keys": Fmt.with_commas(GameState.total_keys),
 		"Typing speed today": _wpm_text(GameState.wpm_on(GameState.today())),

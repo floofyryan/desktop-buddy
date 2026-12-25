@@ -1,6 +1,6 @@
 # Desktop Buddy
 
-A little pixel-art pilot built with [Godot 4](https://godotengine.org) (4.4+) that lives on top of your other windows and is on a **road trip down Route 66**, from Chicago to the Santa Monica Pier. **Every key you type moves you along the road**: on foot, a key is one real step of about 2.5 feet. Reaching a town on the way unlocks vehicles, outfits, paint jobs and engine upgrades, and every new vehicle makes each key go farther: 4 ft on a skateboard, 6 ft on a bike, 10 ft in the car, all the way up to 50 ft on a dragon. Engine upgrades multiply that again.
+A little pixel-art pilot built with [Godot 4](https://godotengine.org) (4.4+) that lives on top of your other windows and is on a **road trip down Route 66**, from Chicago to the Santa Monica Pier. **Every key you type moves you along the road**: on foot, a key is one real step of about 2.5 feet. Reaching a town on the way unlocks vehicles, outfits, paint jobs and engine upgrades, and every new vehicle makes each key go farther: 4 ft on a skateboard, 6 ft on a bike, 10 ft in the car, all the way up to 50 ft on a dragon. Engine upgrades multiply that again. Using the mouse counts a little too, so days of drawing or gaming still move you along (see below).
 
 ## Quick start (Windows, no installs)
 
@@ -100,6 +100,8 @@ The Garage's **Trip** tab has a road map of the route, drawn from real geography
 **Road-trip journal:** the Garage's **Stats** tab writes up the last 14 days of the trip as a diary: how many miles you went each day and on what, from where to where, the towns you stopped in and what was there, what you unlocked, the weather on the road, what happened by the roadside and how many keys you typed. **Save as text** saves the whole journal (up to 60 days) as a text file, and **Save as picture** the last week on a page, both next to your postcards.
 
 **Calendar:** the **Stats** tab's **Calendar** page has the last year of typing, a square a day in weeks across like a wall calendar: the more you typed, the greener, full green on the days you met your daily goal, with a gold ring on today and gold dots along your streak. Hover over a day for its keys. Underneath: how many days you typed, how many on goal, your longest streak and the one you're on.
+
+**Race your best day:** a faded, see-through ghost of your buddy floats along the road beside them: it's where you were at this time of day on your best day, ahead of your buddy if that day was further along by now, behind if you're beating it (close races show close; a big lead keeps it near the edge). Click it to hear how far ahead or behind it is. It's just for fun: falling behind costs nothing and the ghost never nags, but your buddy cheers when you pass it, and again when you beat that day's whole total. Under **Settings** (On the road), race **Yesterday** instead, or turn it **Off**; the **Stats** tab shows how many keys you're ahead (+) or behind (-). It counts from the first day it saw, since older days weren't recorded by the time of day.
 
 **Where I've been:** the **Stats** tab draws every trip on one map of the lower 48: the roads you've driven in red, the ones still to drive dotted, a stamp at each postcard stop you've collected and a dot where you are now, with your miles, trips, states and postcards counted up. **Save image** saves it as a picture next to your postcards.
 
@@ -670,6 +672,8 @@ Saves from before the road trip start you as far along the road as you've typed 
 ## How typing is counted
 
 Godot only sees keys typed while its own window is focused, so `tools/key_counter.py` listens system-wide and sends the game **only the number** of key presses, over a localhost-only connection. Which keys you pressed is never recorded. (On Windows the only other thing it sends is a yes or no on whether a full-screen program is in front: see below.) On Windows it uses Raw Input, which hands it a copy of each key press after the key has reached the program you're typing in, so it can't slow your typing down (a keyboard hook would make every key wait for it). On macOS and Linux it uses [pynput](https://pypi.org/project/pynput/).
+
+**Mouse use counts a little too**, for days spent drawing or gaming: the counter tells the game only **how many seconds** the mouse moved, scrolled or clicked in, and **how many clicks** (never where the pointer was, what you clicked, or in which program). The game gives a step for every 4 seconds of mouse use and every 4 clicks, up to 2,000 steps a day (less than the starting daily goal, so typing stays the main way to travel). Those steps count like keys. The Garage's Settings (under The trip) shows how many the mouse has added today, and turning it off there makes the counter throw away what it counted. On Windows it hears the mouse through Raw Input, like the keyboard, after the fact (and also notices the pointer moving, for pens and touch screens); elsewhere through pynput.
 
 You can also run the counter yourself (`python tools\key_counter.py`). It keeps counting while the game is closed and hands the total over the next time the game starts.
 

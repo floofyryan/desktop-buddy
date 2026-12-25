@@ -919,9 +919,10 @@ var _kite_part := KitePart.new(self)
 var _shells_part := ShellsPart.new(self)
 var _firefly_part := FireflyPart.new(self)
 var _pointer_part := PointerPart.new(self)
+var _ghost_part := GhostPart.new(self)
 ## In the order they're drawn, back to front; a click goes to the front-most
 ## thing under the pointer, so they're asked the other way round.
-@onready var _parts: Array[BuddyPart] = [_rainbow_part, _clouds_part, _kite_part, _firefly_part, _shells_part,
+@onready var _parts: Array[BuddyPart] = [_ghost_part, _rainbow_part, _clouds_part, _kite_part, _firefly_part, _shells_part,
 		_pointer_part]
 
 
@@ -3476,6 +3477,9 @@ func _draw() -> void:
 	_draw_movie_screen()
 	_draw_shadow()
 	_draw_particles(false)
+	for part in _parts:
+		part.draw_back(self)
+	draw_set_transform_matrix(to_window)
 
 	_draw_companion()
 	if is_camping():

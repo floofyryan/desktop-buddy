@@ -22,7 +22,7 @@ func run() -> int:
 		"test_choose_next_trip", "test_long_jump_over_trips", "test_migrate_old_save", "test_remap_after_miles_change", "test_save_round_trip",
 		"test_backup_recovery", "test_rewards_from_earlier_stops", "test_daily_goal_once_a_day",
 		"test_roadside_event", "test_every_trip_is_sound", "test_weather", "test_holidays", "test_year_review",
-		"test_see_the_usa_needs_every_trip", "test_garage_filter", "test_travel_map", "test_states", "test_passport", "test_camp", "test_road_signs", "test_stop_card", "test_change_trip", "test_journal", "test_key_calendar", "test_roads_and_towns", "test_town_signs", "test_award_order", "test_souvenirs", "test_terrain", "test_catalog_unique", "test_held_extras", "test_trip_runs", "test_export_import", "test_export_import_photos", "test_versions", "test_typing_speed", "test_palette", "test_own_trip", "test_backwards", "test_award_badges", "test_card_maps", "test_garage_room", "test_saved_postcard", "test_trip_page", "test_settings_checkup", "test_autostart_files", "test_volume_setting", "test_buddy_size", "test_photos", "test_scrapbook", "test_weekly", "test_decor", "test_odometer", "test_companions", "test_radio", "test_fishing", "test_night_sky", "test_names", "test_gift_shop", "test_plates", "test_mishaps", "test_birthday", "test_letters", "test_wildlife", "test_bingo", "test_hitchhikers", "test_banner_planes", "test_i_spy", "test_state_quiz", "test_yard_sales", "test_car_wash", "test_drive_in", "test_clouds", "test_rainbows", "test_marshmallows", "test_firefly_jar", "test_kites", "test_seashells", "test_collection_sections", "test_little_things_settings", "test_every_item_obtainable", "test_buddy_look", "test_pointer_play", "test_breaks", "test_out_of_the_way", "test_window_ledges", "test_languages", "test_faces_forward",
+		"test_see_the_usa_needs_every_trip", "test_garage_filter", "test_travel_map", "test_states", "test_passport", "test_camp", "test_road_signs", "test_stop_card", "test_change_trip", "test_journal", "test_key_calendar", "test_roads_and_towns", "test_town_signs", "test_award_order", "test_souvenirs", "test_terrain", "test_catalog_unique", "test_held_extras", "test_trip_runs", "test_export_import", "test_export_import_photos", "test_versions", "test_typing_speed", "test_palette", "test_own_trip", "test_backwards", "test_award_badges", "test_card_maps", "test_garage_room", "test_saved_postcard", "test_trip_page", "test_settings_checkup", "test_autostart_files", "test_volume_setting", "test_buddy_size", "test_photos", "test_scrapbook", "test_weekly", "test_decor", "test_odometer", "test_companions", "test_radio", "test_fishing", "test_night_sky", "test_names", "test_gift_shop", "test_plates", "test_mishaps", "test_birthday", "test_letters", "test_wildlife", "test_bingo", "test_hitchhikers", "test_banner_planes", "test_i_spy", "test_state_quiz", "test_yard_sales", "test_car_wash", "test_drive_in", "test_clouds", "test_rainbows", "test_marshmallows", "test_firefly_jar", "test_kites", "test_seashells", "test_collection_sections", "test_little_things_settings", "test_every_item_obtainable", "test_buddy_look", "test_pointer_play", "test_mouse_counts", "test_breaks", "test_out_of_the_way", "test_hide_for_a_while", "test_window_ledges", "test_languages", "test_faces_forward", "test_stream_mode", "test_ghost_race", "test_town_weather",
 	]:
 		_test = test
 		var started := Time.get_ticks_msec()
@@ -222,7 +222,8 @@ func test_settings_checkup() -> void:
 	var garage: GDScript = load("res://scripts/garage.gd")
 	var state := fresh()
 	# Every on/off setting is somewhere on the Settings tab.
-	var shown := {"muted": true, "engine_sounds": true, "high_contrast": true, "colour_blind": true, "check_updates": true}
+	var shown := {"muted": true, "engine_sounds": true, "high_contrast": true, "colour_blind": true, "check_updates": true,
+			"stream_mode": true}  # stream_mode has a section of its own on the second page
 	for group in garage.SETTING_GROUPS:
 		for entry in group[1]:
 			check(not shown.has(entry[0]), "%s is shown once" % entry[0])
@@ -2075,6 +2076,22 @@ func test_companions() -> void:
 
 ## Thrown, bounced or hopped backwards, the buddy turns round to face along
 ## the road again, so it never stands facing backwards while the road goes by.
+func test_stream_mode() -> void:
+	var state := fresh()
+	check(state.settings.stream_mode == false and state.settings.stream_colour == "green", "off to start with, green ready")
+	check(StreamMode.colour("green") == Color(0, 1, 0) and StreamMode.colour("black") == Color.BLACK, "the colours")
+	check(StreamMode.colour("plaid") == Color(0, 1, 0) and StreamMode.index_of("plaid") == 0, "an odd colour is green")
+	for each in StreamMode.COLOURS:
+		check(StreamMode.obs_filter(each[0]) != "", "says how to key out %s" % each[0])
+	# A full-screen game hides the buddy as before, unless it's streaming:
+	# then it goes behind the game instead, where OBS can still capture it.
+	check(StreamMode.hides_for_fullscreen(true, true, false), "hides as before")
+	check(not StreamMode.hides_for_fullscreen(true, false, false), "not with the setting off")
+	check(not StreamMode.hides_for_fullscreen(true, true, true), "never while streaming")
+	check(StreamMode.goes_behind(true, true) and not StreamMode.goes_behind(true, false) and not StreamMode.goes_behind(false, true),
+			"behind a full-screen game only while streaming")
+
+
 func test_faces_forward() -> void:
 	var back := -Vehicle.FORWARD
 	check(Vehicle.should_face_forward(back, true, 0.0), "facing backwards and typed at: turns round straight away")
@@ -2157,6 +2174,47 @@ func test_pointer_play() -> void:
 	check(Companion.shape("pounce", 0.62).nudge > 0.0 and Companion.shape("pounce_back", 0.62).nudge < 0.0, "pounces go the right way")
 	check(Companion.shape("pounce_back", 0.62).scale.x < 0.0, "and turns round to pounce back")
 	check(fresh().settings.pointer_play == true, "pointer play on to start with")
+
+
+func test_mouse_counts() -> void:
+	_cleanup()
+	var state := fresh()
+	check(state.settings.mouse_counts == true, "mouse use counts to start with")
+	var keys_before: int = state.total_keys
+	state.add_mouse(10, 5)  # 2 steps for the seconds, 1 for the clicks, with some left over
+	check(state.total_keys - keys_before == 3, "steps from the mouse: %d" % (state.total_keys - keys_before))
+	check(state.mouse_steps() == 3, "counted for today")
+	state.add_mouse(2, 3)  # the leftovers make up another step of each
+	check(state.mouse_steps() == 5, "leftovers carry over: %d" % state.mouse_steps())
+	state.add_mouse(100000, 0)
+	check(state.mouse_steps() == state.MOUSE_DAY_CAP, "no more than the cap a day")
+	check(state.MOUSE_DAY_CAP < state.settings.daily_goal, "the mouse alone can't meet the daily goal")
+	var capped: int = state.total_keys
+	state.add_mouse(400, 400)
+	check(state.total_keys == capped, "nothing more today")
+	state.mouse_day = "2000-01-01"  # a new day
+	check(state.mouse_steps() == 0, "a new day starts again")
+	state.add_mouse(8, 0)
+	check(state.mouse_steps() == 2, "and counts again")
+	state.save_game()
+	var loaded := fresh()
+	loaded.load_game()
+	check(loaded.mouse_steps() == 2 and loaded.mouse_day == state.today(), "today's mouse steps are saved")
+	var before: int = state.total_keys
+	state.settings.mouse_counts = false
+	state.add_mouse(400, 400)
+	check(state.total_keys == before, "turned off, the mouse doesn't count")
+	state.settings.mouse_counts = true
+	state.settings.paused = true
+	state.add_mouse(400, 400)
+	check(state.total_keys == before, "nor while the trip is paused")
+	# What the key counter says: amounts only.
+	var heard := KeyCounter.read_lines(["mouse 12 3", "5", "mouse 1 0", "mouse x 2", "mouse 1"])
+	check(heard.keys == 5 and heard.mouse_seconds == 13 and heard.mouse_clicks == 3,
+			"mouse lines read: %s" % [heard])
+	check(KeyCounter.read_lines(["7"]).mouse_seconds == 0, "none said, none used")
+	state.free()
+	loaded.free()
 
 
 func test_radio() -> void:
@@ -3508,6 +3566,97 @@ func test_out_of_the_way() -> void:
 	state.free()
 
 
+func test_hide_for_a_while() -> void:
+	var hiding := Hiding.new()
+	check(not hiding.hidden() and not hiding.tick(1000.0), "not hidden to start with")
+	hiding.hide_for(15, 100.0)
+	check(hiding.hidden() and hiding.minutes_left(100.0) == 15, "hidden for 15 minutes")
+	check(hiding.minutes_left(100.0 + 14 * 60.0 + 1.0) == 1, "a last minute, rounded up")
+	check(not hiding.tick(100.0 + 15 * 60.0 - 1.0) and hiding.hidden(), "still hidden just before")
+	check(hiding.tick(100.0 + 15 * 60.0), "back when the time's up")
+	check(not hiding.hidden() and not hiding.tick(100.0 + 16 * 60.0), "and only once")
+	hiding.hide_for(0, 100.0)
+	check(hiding.hidden() and hiding.minutes_left(100.0) == -1, "until you bring it back")
+	check(not hiding.tick(100.0 + 24 * 3600.0) and hiding.hidden(), "however long that is")
+	hiding.come_back()
+	check(not hiding.hidden(), "brought back")
+	check(hiding.toggle(5.0) and hiding.hidden(), "the shortcut hides it")
+	check(not hiding.toggle(6.0) and not hiding.hidden(), "and brings it back")
+	check(Hiding.CHOICES.size() == 4 and Hiding.choice_text(0) == "Until I bring it back", "the menu's choices")
+	var key := InputEventKey.new()
+	key.pressed = true
+	key.keycode = KEY_B
+	key.ctrl_pressed = true
+	check(not Hiding.is_shortcut(key), "Ctrl+B isn't it")
+	key.alt_pressed = true
+	check(Hiding.is_shortcut(key), "Ctrl+Alt+B is")
+	key.echo = true
+	check(not Hiding.is_shortcut(key), "a held key doesn't repeat it")
+	# What the key counter says about the shortcut: only that it was pressed.
+	var counter: GDScript = load("res://scripts/key_counter.gd")
+	var heard: Dictionary = counter.read_lines(["2", "hide_shortcut", "hide_shortcut ok", "hide_shortcut", "3"])
+	check(heard.keys == 5 and heard.shortcut == 2 and heard.shortcut_taken == false, "pressed twice: %s" % [heard])
+	heard = counter.read_lines(["hide_shortcut taken"])
+	check(heard.shortcut == 0 and heard.shortcut_taken == true, "another program has it: %s" % [heard])
+	heard = counter.read_lines(["4"])
+	check(heard.shortcut == 0 and heard.shortcut_taken == null, "nothing said about it: %s" % [heard])
+	var state := fresh()
+	check(state.settings.hide_shortcut == true, "the shortcut's on to start with")
+	state.free()
+
+
+func test_town_weather() -> void:
+	var tw: GDScript = load("res://scripts/town_weather.gd")
+	# Weather codes (WMO, as Open-Meteo gives them) to what the windows show.
+	var kinds := {0: "clear", 1: "clear", 2: "cloudy", 3: "cloudy", 45: "fog", 48: "fog", 51: "rain", 61: "rain",
+			66: "rain", 80: "rain", 71: "snow", 77: "snow", 85: "snow", 95: "storm", 99: "storm"}
+	for code in kinds:
+		check(tw.kind_for(code, 15.0) == kinds[code], "code %d is %s, not %s" % [code, kinds[code], tw.kind_for(code, 15.0)])
+	check(tw.kind_for(0, 35.0) == "heat" and tw.kind_for(3, 33.0) == "heat", "a hot dry day is a heat wave")
+	check(tw.kind_for(61, 35.0) == "rain" and tw.kind_for(71, -5.0) == "snow", "but rain is rain whatever the heat")
+	# Reading the forecast answer.
+	var answer = JSON.parse_string('{"latitude":39.8,"longitude":-89.6,"current":{"time":"2026-12-25T03:00",'
+			+ '"temperature_2m":-2.4,"weather_code":73}}')
+	var read: Dictionary = tw.read_weather(answer)
+	check(read.kind == "snow" and read.code == 73 and is_equal_approx(read.temp, -2.4), "read the weather: %s" % read)
+	check(tw.read_weather(null).is_empty() and tw.read_weather({}).is_empty() and tw.read_weather({current = {}}).is_empty(),
+			"no weather from an answer without any")
+	check(tw.temperature_text(-2.4, false) == "-2°C" and tw.temperature_text(12.5, true) == "55°F"
+			and tw.temperature_text(0.0, true) == "32°F", "temperatures in °C and °F")
+	# Picking the town that was meant.
+	var found = JSON.parse_string('{"results":['
+			+ '{"name":"Springfield","latitude":37.2,"longitude":-93.3,"country_code":"US","country":"United States","admin1":"Missouri"},'
+			+ '{"name":"Springfield","latitude":39.8,"longitude":-89.6,"country_code":"US","country":"United States","admin1":"Illinois"},'
+			+ '{"name":"Springfield","latitude":-27.6,"longitude":152.9,"country_code":"AU","country":"Australia","admin1":"Queensland"}]}').results
+	check(tw.pick_place(found, "Springfield").admin1 == "Missouri", "the first one by default")
+	check(tw.pick_place(found, "springfield, illinois").admin1 == "Illinois", "or the one in the state typed")
+	check(tw.pick_place(found, "Springfield, Ill").admin1 == "Illinois", "the start of the state's name is enough")
+	check(tw.pick_place(found, "Springfield, AU").admin1 == "Queensland", "or the country's code")
+	check(tw.pick_place(found, "Springfield, Ohio").is_empty(), "none if none is in that state")
+	check(tw.pick_place([], "Nowhere").is_empty() and tw.pick_place(null, "x").is_empty(), "none if nothing was found")
+	check(tw.place_name(found[1]) == "Springfield, Illinois, US" and tw.short_name("Springfield, Illinois, US") == "Springfield",
+			"the town's names")
+	check(tw.place_name({name = "Monaco", admin1 = "Monaco", country_code = "MC"}) == "Monaco, MC", "no name twice")
+	# Off by default: no town, and the windows show the road's weather.
+	check(GameState.default_settings(["weather_town"]).weather_town == "", "off until a town is typed")
+	check(TownWeather.kind() == "", "no town, no town weather")
+	# With a town and its weather, the garage windows show it.
+	var saved: Dictionary = GameState.settings.duplicate()
+	GameState.settings.weather_town = "Springfield, Illinois, US"
+	TownWeather.now = {kind = "fog", code = 45, temp = 3.0, at = Time.get_unix_time_from_system()}
+	TownWeather._for = GameState.settings.weather_town
+	var room: Control = load("res://scripts/garage_room.gd").new()
+	check(room._outside_weather(12.0) == "fog", "the town's fog out of the windows")
+	check(TownWeather.summary().begins_with("Springfield: foggy, "), "and in Settings: %s" % TownWeather.summary())
+	TownWeather.now.at = Time.get_unix_time_from_system() - tw.STALE - 60
+	check(room._outside_weather(12.0) == Scenery.weather(GameState.current_stop().get("region", ""), 12.0),
+			"old weather (offline) goes back to the road's")
+	room.free()
+	GameState.settings = saved
+	TownWeather.now = {}
+	TownWeather._for = ""
+
+
 func test_breaks() -> void:
 	var breaks := Breaks.new()
 	check(breaks.tick(0.0, 60) == "", "nothing before any typing")
@@ -3707,3 +3856,70 @@ func test_languages() -> void:
 	check(TranslationServer.translate("Garage") == "Garage" and Lang.showing() == "en", "back to English")
 	state.free()
 	loaded.free()
+
+
+func test_ghost_race() -> void:
+	var day := GhostRace.empty_day()
+	check(day.size() == GhostRace.SLOTS and GhostRace.total(day) == 0, "a day starts empty")
+	GhostRace.record(day, 9 * 3600.0, 600)  # 9:00-9:10
+	GhostRace.record(day, 9 * 3600.0 + 700.0, 300)  # 9:10-9:20
+	check(GhostRace.total(day) == 900, "keys add up")
+	check(GhostRace.keys_by(day, 8 * 3600.0) == 0.0, "nothing before the first key")
+	check(is_equal_approx(GhostRace.keys_by(day, 9 * 3600.0 + 300.0), 300.0), "half way through a slot, half its keys")
+	check(is_equal_approx(GhostRace.keys_by(day, 9 * 3600.0 + 600.0), 600.0), "a whole slot")
+	check(GhostRace.keys_by(day, 86399.0) == 900.0, "the whole day by midnight")
+	check(GhostRace.seconds_of_day({hour = 13, minute = 30, second = 5}) == 48605.0, "time of day")
+	check(GhostRace.slot_of(86399.0) == GhostRace.SLOTS - 1 and GhostRace.slot_of(-5.0) == 0, "slots stay in the day")
+
+	var small := GhostRace.empty_day()
+	GhostRace.record(small, 10 * 3600.0, GhostRace.MIN_RIVAL_KEYS - 1)
+	var big := GhostRace.empty_day()
+	GhostRace.record(big, 10 * 3600.0, 5000)
+	var days := {"2026-12-20": big, "2026-12-23": small, "2026-12-24": day, "2026-12-25": GhostRace.empty_day()}
+	check(GhostRace.rival_day(days, "2026-12-25", "best") == "2026-12-20", "best: the day with the most keys")
+	check(GhostRace.rival_day(days, "2026-12-25", "yesterday") == "2026-12-24", "yesterday")
+	check(GhostRace.rival_day(days, "2026-12-24", "yesterday") == "", "a quiet yesterday isn't worth racing")
+	check(GhostRace.rival_day(days, "2026-12-25", "") == "", "off")
+	var today_best := {"2026-12-25": big}
+	check(GhostRace.rival_day(today_best, "2026-12-25", "best") == "", "today isn't its own ghost")
+	check(GhostRace.rival_day({}, "2026-12-25", "best") == "", "no days yet")
+	var kept := GhostRace.keep(days, "2026-12-26")
+	check(kept.keys().size() == 2 and kept.has("2026-12-25") and kept.has("2026-12-20"),
+			"keeps yesterday and the best day: %s" % [kept.keys()])
+	var cleaned := GhostRace.cleaned({"2026-12-20": big.map(func(keys): return float(keys)), "bad": big,
+			"2026-12-21": [1, 2], "2026-12-22": "x"})
+	check(cleaned.keys() == ["2026-12-20"] and cleaned["2026-12-20"][60] == 5000 and cleaned["2026-12-20"][60] is int,
+			"a save's days, checked")
+	check(GhostRace.cleaned(null).is_empty(), "no days in an old save")
+	check(GhostRace.offset(0.0) == 0.0 and GhostRace.offset(400.0) > 0.0 and GhostRace.offset(-400.0) < 0.0, "ahead and behind")
+	check(absf(GhostRace.offset(1e9)) <= GhostRace.MAX_OFFSET, "never off the road")
+
+	_cleanup()
+	var state := fresh()
+	state.ghost_days = {"2026-12-24": day.duplicate()}
+	check(state.ghost_race(9 * 3600.0, "2026-12-25").is_empty() == false, "races your best day by default")
+	state._ghost_keys("2026-12-25", 9 * 3600.0 + 60.0, 100)
+	var race: Dictionary = state.ghost_race(9 * 3600.0 + 300.0, "2026-12-25")
+	check(race.day == "2026-12-24" and race.mine == 100 and is_equal_approx(race.lead, 200.0), "the ghost's ahead: %s" % [race])
+	check(GhostPart.status_text(race).contains("ahead"), "clicking it says it's ahead")
+	state._ghost_keys("2026-12-25", 9 * 3600.0 + 120.0, 1000)
+	race = state.ghost_race(9 * 3600.0 + 300.0, "2026-12-25")
+	check(race.lead < 0.0 and GhostPart.status_text(race).contains("behind"), "passed it")
+	state.settings.ghost = ""
+	check(state.ghost_race(9 * 3600.0, "2026-12-25").is_empty(), "turned off")
+	state.settings.ghost = "yesterday"
+	state.save_game()
+	var loaded := fresh()
+	loaded.load_game()
+	check(loaded.settings.ghost == "yesterday", "the setting is saved")
+	check(loaded.ghost_days.has(GameState.today()) == state.ghost_days.has(GameState.today()), "the days are saved")
+	state.free()
+	loaded.free()
+	var file := FileAccess.open(TEST_SAVE, FileAccess.WRITE)
+	file.store_string(JSON.stringify({total_keys = 5, settings = {ghost = "nonsense"}}))
+	file.close()
+	loaded = fresh()
+	loaded.load_game()
+	check(loaded.settings.ghost == "best" and loaded.ghost_days.is_empty(), "a bad choice goes back to the best day")
+	loaded.free()
+	_cleanup()

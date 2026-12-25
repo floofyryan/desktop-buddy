@@ -14,7 +14,7 @@ extends Node2D
 ##   Right-click    menu (also on the tray icon)
 
 enum State { ACTIVE, DRAG, ASLEEP }
-enum MenuItem { GARAGE, PAUSE, MUTE, ENGINE, AUTOSTART, QUIT, PHOTO, PRACTICE, FISH, BINGO, FOCUS }
+enum MenuItem { GARAGE, PAUSE, MUTE, ENGINE, AUTOSTART, QUIT, PHOTO, PRACTICE, FISH, BINGO, FOCUS, STREAM, HIDE }
 
 ## 1 art pixel = SCALE screen pixels. The window is ART_SIZE art pixels.
 ## Vehicles are laid out on a 48x48 grid; DESIGN_OFFSET centres that grid in
@@ -210,6 +210,7 @@ func _ready() -> void:
 	_scenery_layer.material = fade
 	SCALE = wanted_scale()
 	_fit_window_to_scale()
+	_apply_stream_mode()
 	_scenery_layer.draw.connect(_draw_scenery)
 	add_child(_scenery_layer)
 	_glow.fill = GradientTexture2D.FILL_RADIAL
@@ -241,6 +242,7 @@ func _ready() -> void:
 	clock.wait_time = 1.0
 	clock.timeout.connect(_check_countdown)
 	clock.timeout.connect(_check_breaks)
+	clock.timeout.connect(_check_hiding)
 	add_child(clock)
 	clock.start()
 	var garage_timer := Timer.new()
@@ -265,8 +267,12 @@ func _ready() -> void:
 	GameState.look_changed.connect(_update_tray_icon)
 	GameState.settings_changed.connect(_refresh_menu)
 	GameState.settings_changed.connect(_check_scale)
+	GameState.settings_changed.connect(_apply_stream_mode)
 	GameState.settings_changed.connect(_update_out_of_the_way)
 	KeyCounter.fullscreen_changed.connect(func(_on): _update_out_of_the_way())
+	KeyCounter.hide_shortcut_pressed.connect(_on_hide_shortcut)
+	KeyCounter.listen_for_hide_shortcut(GameState.settings.hide_shortcut)
+	GameState.settings_changed.connect(func(): KeyCounter.listen_for_hide_shortcut(GameState.settings.hide_shortcut))
 	GameState.settings_changed.connect(_update_window_watch)
 	_update_window_watch()
 	GameState.keys_counted.connect(_on_keys_counted)
@@ -455,6 +461,10 @@ func _process(delta: float) -> void:
 
 
 func _input(event: InputEvent) -> void:
+	# The key counter hears the shortcut everywhere; without it, only here.
+	if event is InputEventKey and not KeyCounter.connected and Hiding.is_shortcut(event):
+		_on_hide_shortcut()
+		return
 	if OS.is_debug_build() and event is InputEventMouseButton and event.pressed:
 		print("[click] buddy's window at %s (screen %s)%s" % [event.position, DisplayServer.mouse_get_position(),
 				"" if not _clips_to_hitbox or _mouse_on_body() else ", not on the buddy: ignored"])
@@ -575,9 +585,36 @@ func _check_scale() -> void:
 ## Sizes the window and the scenery's edge fade for SCALE.
 func _fit_window_to_scale() -> void:
 	_window.size = Vector2i(ART_SIZE * SCALE)
+	_fit_edge_fade()
+
+
+## The scenery fades out at the window's sides, except in stream mode: there
+## the fade would mix the road with the plain background, and leave a tinted
+## edge after OBS keys the colour out, so the road stops at a clean edge.
+func _fit_edge_fade() -> void:
 	var fade := _scenery_layer.material as ShaderMaterial
 	fade.set_shader_parameter("width", ART_SIZE.x * SCALE.x)
-	fade.set_shader_parameter("fade", EDGE_FADE * SCALE.x / DEFAULT_SCALE)
+	fade.set_shader_parameter("fade", 0.01 if _streaming else EDGE_FADE * SCALE.x / DEFAULT_SCALE)
+
+
+## Stream mode (the stream_mode setting, see scripts/stream_mode.gd): the
+## window has a plain background of the stream_colour instead of being see-
+## through, for OBS to capture and key out. Photos are still taken without it.
+var _streaming := false
+
+
+func _apply_stream_mode() -> void:
+	var on: bool = GameState.settings.stream_mode and not _taking_photo
+	if on:
+		RenderingServer.set_default_clear_color(StreamMode.colour(GameState.settings.stream_colour))
+	KeyCounter.set_in_taskbar(GameState.settings.stream_mode)
+	if on == _streaming:
+		return
+	_streaming = on
+	get_viewport().transparent_bg = not on
+	_fit_edge_fade()
+	queue_redraw()
+	_scenery_layer.queue_redraw()
 
 
 ## The size the buddy should be (Buddy.SCALE): the buddy size setting, or
@@ -890,9 +927,10 @@ var _kite_part := KitePart.new(self)
 var _shells_part := ShellsPart.new(self)
 var _firefly_part := FireflyPart.new(self)
 var _pointer_part := PointerPart.new(self)
+var _ghost_part := GhostPart.new(self)
 ## In the order they're drawn, back to front; a click goes to the front-most
 ## thing under the pointer, so they're asked the other way round.
-@onready var _parts: Array[BuddyPart] = [_rainbow_part, _clouds_part, _kite_part, _firefly_part, _shells_part,
+@onready var _parts: Array[BuddyPart] = [_ghost_part, _rainbow_part, _clouds_part, _kite_part, _firefly_part, _shells_part,
 		_pointer_part]
 
 
@@ -2439,7 +2477,7 @@ func _on_stop_reached(stop: Dictionary, drive: int, rewards: Array) -> void:
 ## The card by the buddy for a stop just reached (scripts/stop_card.gd).
 ## Passing several stops at once shows the last of them.
 func _show_stop_card(stop: Dictionary, rewards: Array) -> void:
-	if _garage_is_open() or _out_of_the_way:
+	if _garage_is_open() or _out_of_the_way or _behind:
 		return  # it would sit over the Garage's buttons; the Garage shows it all
 	if _stop_card and _stop_card.showing_trip_end() and not GameState.ends_drive(stop):
 		return
@@ -2477,7 +2515,7 @@ func _on_souvenir_found(souvenir: Dictionary) -> void:
 	if _stop_card and _stop_card.visible:
 		_stop_card.add_souvenir(souvenir)  # picked up at the stop on the card
 		return
-	if _garage_is_open() or _out_of_the_way:
+	if _garage_is_open() or _out_of_the_way or _behind:
 		return
 	_make_stop_card()
 	_stop_card.fill_souvenir(souvenir)
@@ -2575,11 +2613,41 @@ func wave() -> void:
 ## a click (a quiz, I Spy, a care package, a bite on the line, a typing
 ## challenge) wait till it's back. Windows only: the key counter
 ## (tools/key_counter.py) says when, and hides the window, which Godot can't.
+## It's out of the way in just the same way while you've hidden it for a
+## while (see Hiding).
 var _out_of_the_way := false
+## Hide for a while (the right-click menu, the shortcut, the tray icon).
+var _hiding := Hiding.new()
+## Whether the window's only been made see-through and click-through, where
+## the key counter couldn't hide it (not on Windows, or not running).
+var _faded_out := false
 
 
 func _update_out_of_the_way() -> void:
-	set_out_of_the_way(KeyCounter.other_app_fullscreen and GameState.settings.fullscreen_hide)
+	var fullscreen := KeyCounter.other_app_fullscreen
+	var streaming: bool = GameState.settings.stream_mode
+	set_out_of_the_way(_hiding.hidden()
+			or StreamMode.hides_for_fullscreen(fullscreen, GameState.settings.fullscreen_hide, streaming))
+	_set_behind(StreamMode.goes_behind(fullscreen, streaming))
+
+
+## In stream mode a full-screen game doesn't hide the buddy (OBS can't
+## capture a hidden window): its window goes behind the game instead, no
+## longer on top, and comes back on top when the game's gone. Cards that
+## would pop up over the game wait.
+var _behind := false
+
+
+func _set_behind(on: bool) -> void:
+	if on == _behind:
+		return
+	_behind = on
+	_window.always_on_top = not on
+	if on:
+		KeyCounter.send_to_back()
+		if _stop_card:
+			_stop_card.hide()
+		_menu.hide()
 
 
 func set_out_of_the_way(on: bool) -> void:
@@ -2587,7 +2655,8 @@ func set_out_of_the_way(on: bool) -> void:
 		return
 	_out_of_the_way = on
 	GameState.out_of_the_way = on
-	KeyCounter.show_window(not on)
+	if not KeyCounter.show_window(not on) or _faded_out:
+		_fade_out(on)
 	if on:
 		if _stop_card:
 			_stop_card.hide()
@@ -2601,6 +2670,54 @@ func set_out_of_the_way(on: bool) -> void:
 
 func is_out_of_the_way() -> bool:
 	return _out_of_the_way
+
+
+## Where the window can't be hidden (see _faded_out), it draws nothing and
+## lets every click through instead.
+func _fade_out(on: bool) -> void:
+	_faded_out = on
+	visible = not on
+	_scenery_layer.visible = not on
+	_last_hitbox = PackedVector2Array()  # set afresh by _update_passthrough
+
+
+## Hides the buddy for `minutes` (0: till you bring it back).
+func hide_for_a_while(minutes: int) -> void:
+	_hiding.hide_for(minutes, _seconds())
+	_update_out_of_the_way()
+
+
+## Brings it back from hiding for a while.
+func come_back() -> void:
+	if not _hiding.hidden():
+		return
+	_hiding.come_back()
+	_came_back()
+
+
+func _came_back() -> void:
+	_update_out_of_the_way()
+	if not _out_of_the_way:  # (a full-screen program might still be up)
+		say("I'm back!", 2.5)
+
+
+func is_hiding() -> bool:
+	return _hiding.hidden()
+
+
+func _on_hide_shortcut() -> void:
+	if not GameState.settings.hide_shortcut:
+		return
+	if _hiding.hidden():
+		come_back()
+	else:
+		hide_for_a_while(Hiding.SHORTCUT_MINUTES)
+
+
+## Every second: back from hiding when the time's up.
+func _check_hiding() -> void:
+	if _hiding.tick(_seconds()):
+		_came_back()
 
 
 func say(text: String, seconds := 3.5) -> void:
@@ -3138,6 +3255,8 @@ func _update_passthrough() -> void:
 	# does, so the clicks get through to that window.
 	if _clips_to_hitbox and (state == State.DRAG or not _mouse_over_other_window()):
 		polygon = PackedVector2Array()
+	if _faded_out:  # a speck in the corner: an empty shape would take every click
+		polygon = PackedVector2Array([Vector2.ZERO, Vector2(1, 0), Vector2(0, 1)])
 	if polygon != _last_hitbox:
 		_last_hitbox = polygon
 		_window.mouse_passthrough_polygon = polygon
@@ -3152,10 +3271,14 @@ func _build_menu() -> void:
 	_menu.add_item("Go fishing", MenuItem.FISH)
 	_menu.add_item("Road bingo…", MenuItem.BINGO)
 	_menu.add_item(_breaks.menu_text(GameState.settings.focus_minutes), MenuItem.FOCUS)
+	_hide_menu.id_pressed.connect(_on_hide_menu_item)
+	_menu.add_child(_hide_menu)
+	_menu.add_submenu_node_item("Hide for a while", _hide_menu, MenuItem.HIDE)
 	_menu.add_separator()
 	_menu.add_check_item("Pause the trip", MenuItem.PAUSE)
 	_menu.add_check_item("Mute sounds", MenuItem.MUTE)
 	_menu.add_check_item("Engine sounds", MenuItem.ENGINE)
+	_menu.add_check_item("Stream mode", MenuItem.STREAM)
 	if Autostart.is_supported():
 		_menu.add_check_item(Autostart.label(), MenuItem.AUTOSTART)
 	_menu.add_separator()
@@ -3176,8 +3299,44 @@ func _refresh_menu() -> void:
 	_menu.set_item_checked(_menu.get_item_index(MenuItem.PAUSE), GameState.settings.paused)
 	_menu.set_item_checked(_menu.get_item_index(MenuItem.MUTE), GameState.settings.muted)
 	_menu.set_item_checked(_menu.get_item_index(MenuItem.ENGINE), GameState.settings.engine_sounds)
+	_menu.set_item_checked(_menu.get_item_index(MenuItem.STREAM), GameState.settings.stream_mode)
 	if Autostart.is_supported():
 		_menu.set_item_checked(_menu.get_item_index(MenuItem.AUTOSTART), GameState.settings.autostart)
+	_refresh_hide_menu()
+
+
+## The "Hide for a while" menu: how long, or (while hidden) come back.
+var _hide_menu := PopupMenu.new()
+## _hide_menu's id for "Come back now" (the others are minutes).
+const COME_BACK_ITEM := -1
+
+
+func _refresh_hide_menu() -> void:
+	_hide_menu.clear()
+	var hide_item := _menu.get_item_index(MenuItem.HIDE)
+	if _hiding.hidden():
+		var left := _hiding.minutes_left(_seconds())
+		_menu.set_item_text(hide_item, "Hidden till you bring me back" if left < 0
+				else "Hidden: back in %s" % Fmt.count(left, "minute"))
+		_hide_menu.add_item("Come back now", COME_BACK_ITEM)
+	else:
+		_menu.set_item_text(hide_item, "Hide for a while")
+		for minutes in Hiding.CHOICES:
+			_hide_menu.add_item(Hiding.choice_text(minutes), minutes)
+	if GameState.settings.hide_shortcut:
+		_hide_menu.add_separator()
+		_hide_menu.add_item("Shortcut: %s" % Hiding.shortcut_text(), -2)
+		_hide_menu.set_item_disabled(_hide_menu.item_count - 1, true)
+		if KeyCounter.shortcut_taken:
+			_hide_menu.add_item("(Another program has that shortcut)", -3)
+			_hide_menu.set_item_disabled(_hide_menu.item_count - 1, true)
+
+
+func _on_hide_menu_item(id: int) -> void:
+	if id == COME_BACK_ITEM:
+		come_back()
+	elif id >= 0:
+		hide_for_a_while(id)
 
 
 ## Takes a photo of the buddy on the road (without its speech bubble or
@@ -3189,12 +3348,14 @@ func take_photo() -> Dictionary:
 	var pet := GameState.equipped("pet")
 	_photo_cameo = pet.get("kind", "") != "" and randi() % PHOTO_CAMEO_CHANCE == 0
 	_taking_photo = true
+	_apply_stream_mode()
 	queue_redraw()
 	_scenery_layer.queue_redraw()
 	await RenderingServer.frame_post_draw
 	await RenderingServer.frame_post_draw
 	var shot := get_viewport().get_texture().get_image()
 	_taking_photo = false
+	_apply_stream_mode()
 	queue_redraw()
 	shot.convert(Image.FORMAT_RGBA8)
 	# Every size is drawn on a grid of half art pixels, so this keeps them
@@ -3366,6 +3527,10 @@ func _on_menu_item(id: int) -> void:
 			GameState.set_setting("muted", not GameState.settings.muted)
 		MenuItem.ENGINE:
 			GameState.set_setting("engine_sounds", not GameState.settings.engine_sounds)
+		MenuItem.STREAM:
+			GameState.set_setting("stream_mode", not GameState.settings.stream_mode)
+			if GameState.settings.stream_mode:
+				say("Ready for my close-up! Capture my window in OBS and key out the background.", 5.0)
 		MenuItem.AUTOSTART:
 			var enable: bool = not GameState.settings.autostart
 			if Autostart.set_enabled(enable):
@@ -3393,7 +3558,9 @@ func _on_menu_item(id: int) -> void:
 
 
 func _on_tray_pressed(button: int, at: Vector2i) -> void:
-	if button == MOUSE_BUTTON_LEFT:
+	if button == MOUSE_BUTTON_LEFT and _hiding.hidden():
+		come_back()
+	elif button == MOUSE_BUTTON_LEFT:
 		open_garage()
 	else:
 		_popup_menu(at)
@@ -3417,6 +3584,9 @@ func _draw() -> void:
 	_draw_movie_screen()
 	_draw_shadow()
 	_draw_particles(false)
+	for part in _parts:
+		part.draw_back(self)
+	draw_set_transform_matrix(to_window)
 
 	_draw_companion()
 	if is_camping():

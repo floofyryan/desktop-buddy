@@ -136,6 +136,7 @@ var _paint_previews: Array[ShaderMaterial] = []  # tinted with the equipped pain
 var _swatches: Array = []  # {button, key, index}
 var _blush_toggle: CheckButton
 var _goal_setting_note: Label
+var _mouse_setting_note: Label
 var _big_map: Window
 var _postcards: Array = []  # {view, stop, note}
 var _road_signs: Array = []  # {road, sign, name}
@@ -170,7 +171,13 @@ var _buddy_size_picker: OptionButton
 var _buddy_shape_pickers := {}  ## buddy_width and buddy_height -> their OptionButton
 var _language_picker: OptionButton
 var _break_picker: OptionButton
+var _stream_picker: OptionButton
+var _stream_note: Label
+var _town_box: LineEdit
+var _town_note: Label
+var _town_off: Button
 var _focus_picker: OptionButton
+var _ghost_picker: OptionButton
 var _save_note: Label
 var _update_label: Label
 var _update_get: Button
@@ -3497,7 +3504,7 @@ func _build_stats_tab(tab: VBoxContainer) -> void:
 	tiles.add_theme_constant_override("h_separation", 8)
 	tiles.add_theme_constant_override("v_separation", 8)
 	list.add_child(tiles)
-	for key in ["Keys today", "Best day", "Streak", "All-time keys", "Typing speed today", "Typing speed this week", "Fastest minute", "Feet per key", "Feet travelled", "Miles travelled", "Trips completed", "Top speed",
+	for key in ["Keys today", "Best day", "You vs. the ghost", "Streak", "All-time keys", "Typing speed today", "Typing speed this week", "Fastest minute", "Feet per key", "Feet travelled", "Miles travelled", "Trips completed", "Top speed",
 			"Throws", "Roadside stops", "Challenges won", "Focus sessions", "Items unlocked", "Achievements"]:
 		var tile := PanelContainer.new()
 		tile.add_theme_stylebox_override("panel", UiTheme.cubby(false, true, false))
@@ -3712,10 +3719,17 @@ func _build_settings_tab(tab: VBoxContainer) -> void:
 		for entry in group[1]:
 			if entry[0] in WINDOWS_ONLY_SETTINGS and OS.get_name() != "Windows":
 				continue
-			if entry[0] != "autostart":
+			if entry[0] == "hide_shortcut":
+				_setting_box(list, entry[0], entry[1] % Hiding.shortcut_text())
+			elif entry[0] != "autostart":
 				_setting_box(list, entry[0], entry[1])
 			elif Autostart.is_supported():
 				_setting_box(list, "autostart", Autostart.label())
+			if entry[0] == "mouse_counts":
+				_mouse_setting_note = _dim_label("")
+				_mouse_setting_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+				list.add_child(_mouse_setting_note)
+				_listen(GameState.keys_counted, func(_keys): _show_mouse_steps())
 		if group[0] == "The trip":
 			var goal_row := HBoxContainer.new()
 			goal_row.add_theme_constant_override("separation", 12)
@@ -3727,6 +3741,12 @@ func _build_settings_tab(tab: VBoxContainer) -> void:
 			goal_row.add_child(goal)
 			_goal_setting_note = _dim_label("")
 			goal_row.add_child(_goal_setting_note)
+		if group[0] == "On the road":
+			_ghost_picker = _choice_row(list, "Race a ghost of",
+					GhostRace.CHOICE_NAMES,
+					"A faded ghost of your buddy floats along the road where you were at this time of day then. Just for fun: falling behind costs nothing. Click it to see how far ahead or behind it is",
+					func(index): GameState.set_setting("ghost", GhostRace.CHOICES[index]))
+	_build_town_weather(list)
 	_add_heading(list, "Breaks and focus")
 	_break_picker = _choice_row(list, "Remind me to take a break",
 			Breaks.BREAK_CHOICES.map(Breaks.choice_text),
@@ -3795,6 +3815,14 @@ func _build_settings_tab(tab: VBoxContainer) -> void:
 	shape_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	shape_note.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	shape_row.add_child(shape_note)
+	_add_heading(list, "Stream mode")
+	_setting_box(list, "stream_mode", "Put a plain background behind your buddy, to show them in a stream or recording")
+	_stream_picker = _choice_row(list, "Background", StreamMode.COLOURS.map(func(each): return each[1]),
+			"The colour behind your buddy in stream mode, for your streaming program to key out",
+			func(index): GameState.set_setting("stream_colour", StreamMode.COLOURS[index][0]))
+	_stream_note = _dim_label("")
+	_stream_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	list.add_child(_stream_note)
 	_add_heading(list, "Text size")
 	var size_row := HBoxContainer.new()
 	size_row.add_theme_constant_override("separation", 12)
@@ -3875,6 +3903,64 @@ func _build_settings_tab(tab: VBoxContainer) -> void:
 	_save_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_save_note.visible = false
 	list.add_child(_save_note)
+
+
+## Your town's real weather out of the Garage windows (TownWeather): off
+## until a town is typed in.
+func _build_town_weather(list: VBoxContainer) -> void:
+	_add_heading(list, "Your town's weather")
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 12)
+	list.add_child(row)
+	_town_box = LineEdit.new()
+	_town_box.placeholder_text = "Your town"
+	_town_box.tooltip_text = "Type a town, then press Enter. To pick one of several, add its state or country: Springfield, Illinois"
+	_town_box.custom_minimum_size.x = 220
+	_town_box.max_length = 80
+	_town_box.text = TownWeather.town()
+	_town_box.text_submitted.connect(func(text: String):
+		TownWeather.find(text)
+		_town_box.release_focus())
+	row.add_child(_town_box)
+	var show := Button.new()
+	show.text = "Show its weather"
+	show.pressed.connect(func(): TownWeather.find(_town_box.text))
+	row.add_child(show)
+	_town_off = Button.new()
+	_town_off.text = "Turn off"
+	_town_off.tooltip_text = "Forget the town and go back to the weather on the road"
+	_town_off.pressed.connect(func():
+		_town_box.text = ""
+		TownWeather.forget())
+	row.add_child(_town_off)
+	_town_note = _dim_label("")
+	_town_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	list.add_child(_town_note)
+	_listen(TownWeather.changed, _refresh_town_weather)
+	_refresh_town_weather()
+
+
+func _refresh_town_weather() -> void:
+	if _town_note == null:
+		return
+	var town := TownWeather.town()
+	_town_off.visible = town != ""
+	if not _town_box.has_focus() and not TownWeather.finding:
+		_town_box.text = town
+	var lines := []
+	if TownWeather.finding:
+		lines.append(tr("Looking for it…"))
+	elif TownWeather.problem:
+		lines.append(tr(TownWeather.problem))
+	if town == "":
+		lines.append(tr("Type your town to see its real weather out of the Garage windows (rain, snow, fog, sunshine). "
+				+ "It's off until you do: then only the town's name and position go to Open-Meteo, a free weather service, "
+				+ "while the Garage is open."))
+	elif TownWeather.summary():
+		lines.append(tr("Out of the windows now: %s.") % TownWeather.summary())
+	elif TownWeather.fetching:
+		lines.append(tr("Asking for the weather in %s…") % town)
+	_town_note.text = " ".join(lines)
 
 
 ## A file picker for exporting and importing saves, starting in Documents.
@@ -3970,6 +4056,7 @@ func _refresh_updates() -> void:
 const SETTING_GROUPS := [
 	["The trip", [
 		["paused", "Pause the trip (typing doesn't move you)"],
+		["mouse_counts", "Mouse use counts a little too, for days of drawing or gaming (only how much it's used, never where or what you click)"],
 	]],
 	["On the road", [
 		["roadside", "Roadside adventures: wildlife, views and treats that give you a few free feet or a burst of speed"],
@@ -3996,15 +4083,24 @@ const SETTING_GROUPS := [
 		["pointer_play", "Play with the mouse pointer: follow it with their eyes, boop it when it rests by their head, and let your companion pounce on it"],
 		["garage_at_start", "Open the Garage when Desktop Buddy starts"],
 		["fullscreen_hide", "Hide and go quiet while a game, film or slideshow is full screen (keys still count)"],
+		["hide_shortcut", "Hide or bring back the buddy with %s from any program (only that you pressed it reaches the game)"],
 		["window_ledges", "Land on top of other windows when dropped or thrown there, and ride along when they move"],
 		["autostart", ""],
 	]],
 ]
 const WINDOWS_ONLY_SETTINGS := ["fullscreen_hide", "window_ledges"]
 ## What "Put these back" resets: everything on the first Settings page.
-const SETTINGS_RESET := ["muted", "engine_sounds", "volume", "paused", "roadside", "challenges", "traffic", "weather",
-		"stop_card", "town_signs", "terrain_map", "chatty", "garage_at_start", "fullscreen_hide", "window_ledges", "mishaps", "sky_show", "kites",
-		"beachcombing", "fireflies", "stands", "road_games", "pointer_play", "break_every", "focus_minutes"]
+const SETTINGS_RESET := ["muted", "engine_sounds", "volume", "paused", "mouse_counts", "roadside", "challenges", "traffic", "weather",
+		"stop_card", "town_signs", "terrain_map", "chatty", "garage_at_start", "fullscreen_hide", "hide_shortcut", "window_ledges", "mishaps", "sky_show", "kites",
+		"beachcombing", "fireflies", "stands", "road_games", "pointer_play", "break_every", "focus_minutes", "ghost"]
+
+
+## How to put the buddy in OBS, for the stream mode setting's colour.
+func _stream_note_text() -> String:
+	var text := "In OBS, add a Window Capture of Desktop Buddy, then right-click it, pick Filters and add %s." % StreamMode.obs_filter(GameState.settings.stream_colour)
+	if OS.get_name() == "Windows":
+		text += " " + "Your buddy shows in the taskbar while this is on, so OBS can find the window, and goes behind a full-screen game instead of hiding."
+	return text
 
 
 ## A label and a drop-down of `choices` on a row; `picked` gets the index.
@@ -4056,6 +4152,7 @@ func _refresh_settings() -> void:
 		_volume_slider.get_parent().modulate = hushed
 	if _goal_setting_note:
 		_goal_setting_note.text = "Now %s keys a day." % Fmt.with_commas(GameState.settings.daily_goal)
+	_show_mouse_steps()
 	_size_picker.select(maxi(0, UI_SIZES.find(GameState.settings.ui_scale)))
 	_buddy_size_picker.select(maxi(0, GameState.BUDDY_SCALES.find(GameState.settings.buddy_scale)))
 	for key in _buddy_shape_pickers:
@@ -4064,9 +4161,14 @@ func _refresh_settings() -> void:
 		for i in Lang.LANGUAGES.size():
 			if Lang.LANGUAGES[i][0] == GameState.settings.language:
 				_language_picker.select(i)
+	if _stream_picker:
+		_stream_picker.select(StreamMode.index_of(GameState.settings.stream_colour))
+		_stream_note.text = _stream_note_text()
 	if _break_picker:
 		_break_picker.select(maxi(0, Breaks.BREAK_CHOICES.find(GameState.settings.break_every)))
 		_focus_picker.select(maxi(0, Breaks.FOCUS_CHOICES.find(GameState.settings.focus_minutes)))
+	if _ghost_picker:
+		_ghost_picker.select(maxi(0, GhostRace.CHOICES.find(GameState.settings.ghost)))
 	if _volume_slider:
 		_volume_slider.set_value_no_signal(roundf(GameState.settings.volume * 100.0))
 		_volume_text.text = "%d%%" % int(_volume_slider.value)
@@ -4349,6 +4451,16 @@ func _progress_bar() -> ProgressBar:
 	return bar
 
 
+## How many steps the mouse has added today, under its setting.
+func _show_mouse_steps() -> void:
+	if not _mouse_setting_note:
+		return
+	_mouse_setting_note.visible = GameState.settings.mouse_counts
+	_mouse_setting_note.text = "A step for every %d seconds of mouse use and every %d clicks, up to %s a day. Today: %s." % [
+			GameState.MOUSE_SECONDS_PER_STEP, GameState.MOUSE_CLICKS_PER_STEP,
+			Fmt.with_commas(GameState.MOUSE_DAY_CAP), Fmt.with_commas(GameState.mouse_steps())]
+
+
 func _dim_label(text: String) -> Label:
 	var label := Label.new()
 	label.text = text
@@ -4552,12 +4664,23 @@ func _refresh_weekly() -> void:
 	_week_note.text = note + "A new challenge every Monday. Weekly challenges done: %d." % GameState.weeks_done.size()
 
 
+## How today's going against the ghost (GhostRace), for Stats: the keys
+## you're ahead (+) or behind (-) it.
+func _ghost_text() -> String:
+	var race := GameState.ghost_race(GhostRace.seconds_of_day(Time.get_time_dict_from_system()))
+	if race.is_empty():
+		return "-"
+	var ahead := -int(round(race.lead))
+	return "%s keys" % (("+" if ahead > 0 else "") + Fmt.with_commas(ahead))
+
+
 func _refresh_stats() -> void:
 	_refresh_goal()
 	_refresh_years()
 	var values := {
 		"Keys today": Fmt.with_commas(GameState.keys_today()),
 		"Best day": Fmt.with_commas(GameState.best_day()),
+		"You vs. the ghost": _ghost_text(),
 		"Streak": _days(GameState.streak()),
 		"All-time keys": Fmt.with_commas(GameState.total_keys),
 		"Typing speed today": _wpm_text(GameState.wpm_on(GameState.today())),

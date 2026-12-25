@@ -25,6 +25,7 @@ const CAPITALS := {
 	OR = "Salem", PA = "Harrisburg", RI = "Providence", SC = "Columbia", SD = "Pierre", TN = "Nashville",
 	TX = "Austin", UT = "Salt Lake City", VT = "Montpelier", VA = "Richmond", WA = "Olympia", WV = "Charleston",
 	WI = "Madison", WY = "Cheyenne", BC = "Victoria", AB = "Edmonton", YT = "Whitehorse",
+	BY = "München", BW = "Stuttgart",
 }
 
 

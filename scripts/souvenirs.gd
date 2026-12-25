@@ -229,6 +229,15 @@ const LIST := [
 		desc = "A sticky little cone from the oldest trees on Earth, some nearly five thousand years old."},
 	{id = "halfdome_globe", name = "Half Dome Snow Globe", place = "Yosemite Valley, CA", lat = 37.745, lon = -119.59,
 		desc = "Shake it and it snows on Half Dome."},
+	# The Romantic Road.
+	{id = "limewood_angel", name = "Limewood Angel", place = "Creglingen, BW", lat = 49.457, lon = 10.04,
+		desc = "A little angel carved in pale limewood, like the ones round Riemenschneider's altar in the chapel in the fields."},
+	{id = "nutcracker", name = "Nutcracker", place = "Rothenburg ob der Tauber, BY", lat = 49.377, lon = 10.179,
+		desc = "A wooden soldier with a fierce moustache, from the shop in Rothenburg where it's Christmas all year round."},
+	{id = "suevite", name = "Suevite Stone", place = "Nördlingen, BY", lat = 48.851, lon = 10.489,
+		desc = "A chip of the stone the meteorite made fifteen million years ago, flecked with glass. The town is built of it."},
+	{id = "swan", name = "Swan Figurine", place = "Schwangau, BY", lat = 47.556, lon = 10.738,
+		desc = "King Ludwig's swan, which is on everything in his castles, from the door handles to the wash basins."},
 ]
 
 static var _marks := {}

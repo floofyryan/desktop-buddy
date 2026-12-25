@@ -33,6 +33,10 @@ RELEASE = 'overturemaps-us-west-2/release/2026-11-18.0/theme=divisions/type=divi
 OUT = os.path.join(os.path.dirname(__file__), '..', '..', 'data', 'route_towns.json')
 MARKS_OUT = os.path.join(os.path.dirname(__file__), '..', '..', 'data', 'route_town_marks.json')
 BOX = (-161.0, -64.0, 18.5, 67.0)  # west, east, south, north
+# Southern Germany for the Romantic Road, with the Austrian villages just
+# over the border from Füssen.
+EUROPE = (9.0, 11.8, 47.3, 50.2)
+EUROPE_COUNTRIES = ('DE', 'AT')
 # Canada's towns only up the Alaska Highway and in the Rockies along the
 # Icefields Parkway (not those just over the border from the other trips).
 CANADA_NORTH_OF = 54.0
@@ -58,8 +62,8 @@ def localities():
     def overlaps(r):
         rg = md.row_group(r)
         stat = lambda name, which: getattr(rg.column(columns[name]).statistics, which)
-        return not (stat('bbox.xmax', 'max') < BOX[0] or stat('bbox.xmin', 'min') > BOX[1]
-                    or stat('bbox.ymax', 'max') < BOX[2] or stat('bbox.ymin', 'min') > BOX[3])
+        return any(not (stat('bbox.xmax', 'max') < box[0] or stat('bbox.xmin', 'min') > box[1]
+                        or stat('bbox.ymax', 'max') < box[2] or stat('bbox.ymin', 'min') > box[3]) for box in (BOX, EUROPE))
 
     def read(r):
         with fs.open_input_file(path) as f:
@@ -68,13 +72,15 @@ def localities():
         rows = []
         cols = {name: t.column(name).to_pylist() for name in t.column_names}
         for i in range(t.num_rows):
-            if cols['subtype'][i] != 'locality' or cols['country'][i] not in ('US', 'CA'):
+            if cols['subtype'][i] != 'locality' or cols['country'][i] not in ('US', 'CA') + EUROPE_COUNTRIES:
                 continue
             name = (cols['names'][i] or {}).get('primary')
             if not name:
                 continue
             p = shapely.from_wkb(cols['geometry'][i])
             if p.geom_type != 'Point' or (cols['country'][i] == 'CA' and not in_canada_trips(p)):
+                continue
+            if cols['country'][i] in EUROPE_COUNTRIES and not (EUROPE[0] <= p.x <= EUROPE[1] and EUROPE[2] <= p.y <= EUROPE[3]):
                 continue
             rows.append((name, round(p.y, 4), round(p.x, 4), cols['population'][i] or 0,
                          ((cols['cartography'][i] or {}).get('prominence') or 0), cols['class'][i] or ''))

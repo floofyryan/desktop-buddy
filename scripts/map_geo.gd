@@ -24,6 +24,8 @@ const STATE_LABELS := {
 	Ontario = [48.5, -86.0], Manitoba = [51.0, -97.5], Saskatchewan = [51.5, -106.0], Alberta = [51.5, -114.5],
 	"British Columbia" = [51.3, -121.5], ALASKA = [62.2, -148.2], Yukon = [63.4, -134.5],
 	"Northwest Territories" = [62.2, -124.0], HAWAII = [19.6, -155.5],
+	# Round the Romantic Road.
+	Bavaria = [48.6, 11.15], "Baden-Württemberg" = [48.95, 9.65], Hesse = [49.9, 9.45], Tyrol = [47.42, 10.95],
 }
 
 const LAKE_LABEL := [42.75, -87.15]
@@ -47,6 +49,7 @@ const RIVER_LABELS := [
 	["Apalachicola R.", [30.5, -85.1]], ["St. Johns R.", [29.6, -81.65]],
 	["Yukon R.", [62.1, -136.6]], ["Tanana R.", [64.35, -146.6]], ["Liard R.", [60.1, -127.6]],
 	["Peace R.", [56.15, -121.4]],
+	["Main", [49.88, 10.15]], ["Danube", [48.7, 10.98]],
 ]
 
 ## Mountain peaks [lat, lon], and some rolling hills.
@@ -73,10 +76,15 @@ const PEAKS := [
 	[37.967, -119.32], [37.766, -119.49], [37.634, -118.256], [37.846, -118.35], [36.17, -117.09],
 	# Haleakala, and the West Maui Mountains.
 	[20.71, -156.25], [20.75, -156.17], [20.85, -156.59],
+	# The Alps over Füssen: the Säuling, the Ammergau and Tannheim mountains
+	# and the Zugspitze.
+	[47.54, 10.76], [47.57, 10.92], [47.5, 10.6], [47.47, 11.05], [47.42, 10.98], [47.45, 10.8],
 ]
 const HILLS := [[37.0, -92.6], [36.6, -93.5], [37.4, -91.6], [36.2, -92.2],
 	[37.0, -80.6], [36.5, -81.2], [38.4, -79.4], [35.9, -84.9], [35.3, -85.5],
-	[30.15, -98.55], [30.45, -99.3], [29.9, -99.4], [30.6, -98.35]]
+	[30.15, -98.55], [30.45, -99.3], [29.9, -99.4], [30.6, -98.35],
+	# The Frankenhöhe round Rothenburg, and the Swabian Jura west of the Ries.
+	[49.3, 10.38], [49.22, 10.12], [48.75, 10.25], [48.62, 10.1]]
 ## Desert shrubs and cacti.
 const DESERT := [
 	[34.9, -116.1], [35.3, -115.4], [34.6, -115.2], [35.6, -116.6], [34.2, -114.9], [33.8, -113.4],
@@ -118,6 +126,9 @@ const PLACES := [
 	["Allegheny Mts.", [40.35, -78.9]], ["Pennsylvania Dutch Country", [40.1, -76.05]], ["Wasatch Range", [40.6, -111.55]],
 	["Laramie Mts.", [41.5, -105.35]], ["Red Desert", [41.75, -108.1]], ["Toiyabe Range", [39.2, -117.0]],
 	["Wet Mountains", [38.1, -105.1]], ["Big Bend", [29.85, -83.75]], ["Cumberland Plateau", [35.6, -85.3]], ["Piedmont", [36.2, -79.8]],
+	["Taubertal", [49.58, 9.85]], ["Frankenhöhe", [49.28, 10.42]], ["Nördlinger Ries", [48.92, 10.62]],
+	["Swabian Jura", [48.62, 10.0]], ["Lechfeld", [48.2, 10.82]], ["Pfaffenwinkel", [47.8, 11.05]], ["Allgäu", [47.72, 10.5]],
+	["Alps", [47.45, 10.85]],
 ]
 ## Sights near the road, marked with a star: name, [lat, lon], what it is.
 ## Car ferries across the water, drawn as dotted lines with a little boat
@@ -261,6 +272,16 @@ const LANDMARKS := [
 	["Haleakala", [20.71, -156.25], "The great volcano that makes up most of East Maui, 10,023 feet, its summit crater like the surface of the moon."],
 	["Pipiwai Trail", [20.675, -156.07], "A trail up through a bamboo forest so thick it creaks and clacks in the wind, to the 400-foot Waimoku Falls."],
 	["Garden of Eden", [20.906, -156.226], "An arboretum in the rainforest above the road, with a view of Puohokamoa Falls."],
+	["Würzburg Residence", [49.793, 9.938], "The prince-bishops' palace, with a grand staircase under the biggest ceiling fresco in the world."],
+	["Marienberg Fortress", [49.79, 9.921], "A fortress on the vineyard hill across the Main from Würzburg's old town."],
+	["Plönlein", [49.374, 10.18], "Rothenburg's little fork in the road: a crooked yellow house between two old gate towers."],
+	["Daniel", [48.851, 10.488], "Nördlingen's church tower, 90 metres up, where a watchman still calls \"So G'sell so\" every half hour at night."],
+	["Harburg Castle", [48.786, 10.689], "One of the oldest and best-kept castles in Germany, high over the Wörnitz."],
+	["Fuggerei", [48.37, 10.905], "Little houses built for the poor in 1521, where the rent is still less than a euro a year."],
+	["Lechfall", [47.563, 10.703], "The Lech dropping over a stone weir into a gorge below Füssen."],
+	["Neuschwanstein", [47.558, 10.75], "King Ludwig II's fairy-tale castle, perched on a crag over the Pöllat gorge."],
+	["Hohenschwangau", [47.555, 10.736], "The yellow castle where Ludwig grew up, across the valley from Neuschwanstein."],
+	["Forggensee", [47.6, 10.73], "A long lake filled each summer from the Lech, under the mountains and the castles."],
 ]
 ## Cities off the route, for bearings: name, [lat, lon].
 const CITIES := [
@@ -314,4 +335,7 @@ const CITIES := [
 	["Concord", [43.21, -71.54]], ["Augusta", [44.31, -69.78]], ["Bangor", [44.8, -68.77]], ["Lewiston", [44.1, -70.21]],
 	["Stamford", [41.05, -73.54]], ["New London", [41.36, -72.1]], ["Burlington", [44.48, -73.21]],
 	["Richfield", [38.77, -112.08]], ["Cortez", [37.35, -108.59]], ["Mesquite", [36.8, -114.07]],
+	["Nürnberg", [49.45, 11.08]], ["Stuttgart", [48.78, 9.18]], ["München", [48.14, 11.58]], ["Ulm", [48.4, 9.99]],
+	["Ingolstadt", [48.77, 11.43]], ["Ansbach", [49.3, 10.57]], ["Kempten", [47.73, 10.31]], ["Innsbruck", [47.27, 11.39]],
+	["Heilbronn", [49.14, 9.22]], ["Aschaffenburg", [49.98, 9.15]], ["Garmisch-Partenkirchen", [47.49, 11.1]],
 ]

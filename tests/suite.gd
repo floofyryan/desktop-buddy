@@ -849,7 +849,8 @@ func test_passport() -> void:
 			"and the whole book once every page is")
 	var order := Passport.book_order()
 	check(order.size() == Route.all_states().size(), "a page spot for every state: %d" % order.size())
-	check(order[0] == "AL" and order.slice(order.size() - 2) == ["BC", "YT"], "states A to Z, then Canada: %s" % [order])
+	check(order[0] == "AL" and order.slice(order.size() - 5) == ["AB", "BC", "YT", "BW", "BY"],
+			"states A to Z, then Canada, then Germany: %s" % [order])
 	check(Passport.COLUMNS * Passport.ROWS * 2 >= order.size(), "they all fit on two pages")
 	var days := Passport.first_days({"2026-12-02": {stops = ["tulsa"]}, "2026-12-01": {stops = ["chicago", "joplin"]}})
 	check(days == {IL = "2026-12-01", MO = "2026-12-01", OK = "2026-12-02"}, "the first day in each state: %s" % [days])
@@ -931,7 +932,10 @@ func test_stop_card() -> void:
 	check(card.summary().contains("End of Icefields Parkway!") and card.summary().contains("Next: Death Valley to Yosemite"),
 			"the Icefields Parkway leads on to the Sierra")
 	card.fill(Route.find("yosemite_valley"), [], Route.after("sierra"))
-	check(card.summary().contains("End of Death Valley to Yosemite!") and card.summary().contains("Next: Route 66"),
+	check(card.summary().contains("End of Death Valley to Yosemite!") and card.summary().contains("Next: Romantic Road"),
+			"the Sierra leads on to the Romantic Road")
+	card.fill(Route.find("fussen"), [], Route.after("romantic"))
+	check(card.summary().contains("End of Romantic Road!") and card.summary().contains("Next: Route 66"),
 			"and after the last trip, Route 66 again")
 	card.fill(trip_end, [], Route.after("hana"), {miles = 645, days = 12, postcards = [5, 5], souvenirs = [4, 6]})
 	check(card.summary().contains("645 miles in 12 days · 5 of 5 postcards · 4 of 6 souvenirs") and card.summary().contains("Choose another trip"),
@@ -3292,7 +3296,7 @@ func test_plates() -> void:
 	for trip in Route.TRIPS:
 		for stop in trip.stops:
 			check(stop.state in codes, "%s's state %s has a plate" % [stop.id, stop.state])
-	check(codes.size() == 54, "50 states, DC and 3 from Canada: %d" % codes.size())
+	check(codes.size() == 56, "50 states, DC, 3 from Canada and 2 from Germany: %d" % codes.size())
 	check(Plates.number("VT") == Plates.number("VT") and Plates.number("VT").length() == 7, "a plate number: %s" % Plates.number("VT"))
 	# Which plates turn up where.
 	var route66: Array = Route.find_trip("route66").stops.map(func(s): return s.state)

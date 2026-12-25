@@ -11790,3 +11790,171 @@ msgstr "Laisse-moi d'abord redescendre sur la route !"
 
 msgid "Land on top of other windows when dropped or thrown there, and ride along when they move"
 msgstr "Se poser sur les autres fenêtres quand on l'y lâche ou l'y lance, et se déplacer avec elles"
+
+#: scripts/route.gd:1970
+msgid "A Renaissance town hall with a Golden Hall, and the Fuggerei, the oldest social housing in the world"
+msgstr "Un hôtel de ville Renaissance avec sa Salle dorée, et la Fuggerei, les plus vieux logements sociaux du monde"
+
+#: scripts/route.gd:1921
+msgid "A bishops' palace with the world's biggest ceiling painting, and a fortress over the vineyards on the Main"
+msgstr "Un palais des évêques avec la plus grande peinture de plafond du monde, et une forteresse au-dessus des vignes du Main"
+
+#: scripts/route.gd:1962
+msgid "A castle on the cliff over the Wörnitz that has never been taken"
+msgstr "Un château sur la falaise au-dessus de la Wörnitz, jamais pris"
+
+#: scripts/route.gd:1975
+msgid "A clockmakers' town on the hill across the Lech"
+msgstr "Une ville d'horlogers sur la colline de l'autre côté du Lech"
+
+#: scripts/route.gd:1945
+msgid "A hilltop palace where eagles and falcons fly for the crowd"
+msgstr "Un palais perché où aigles et faucons volent devant le public"
+
+#: scripts/route.gd:1937
+msgid "A little church in the fields with a carved altar by Tilman Riemenschneider"
+msgstr "Une petite église dans les champs avec un autel sculpté par Tilman Riemenschneider"
+
+#: scripts/route.gd:1950
+msgid "A market square they call Franconia's festival hall, and an old cloister"
+msgstr "Une place du marché qu'on appelle la salle des fêtes de la Franconie, et un vieux cloître"
+
+#: scripts/route.gd:1933
+msgid "A palace with a baroque garden full of stone dwarfs and an orangery"
+msgstr "Un château avec un jardin baroque plein de nains de pierre et une orangerie"
+
+#: scripts/route.gd:1988
+msgid "A plain white church in a meadow, and inside, a riot of gold and pastel rococo"
+msgstr "Une simple église blanche dans un pré, et dedans, une profusion d'or et de rococo pastel"
+
+#: scripts/route.gd:1958
+msgid "A round walled town in a crater left by a meteorite, under the tower they call Daniel"
+msgstr "Une ville ronde et fortifiée dans un cratère laissé par une météorite, sous la tour qu'on appelle Daniel"
+
+#: scripts/route.gd:1924
+msgid "A round watchtower over the old town on the Tauber"
+msgstr "Une tour de guet ronde au-dessus de la vieille ville sur la Tauber"
+
+#: scripts/route.gd:1993
+msgid "King Ludwig's Neuschwanstein, the fairy-tale castle, on a crag over the gorge"
+msgstr "Le Neuschwanstein du roi Louis, le château de conte de fées, sur un rocher au-dessus de la gorge"
+
+#: scripts/route.gd:1954
+msgid "Painted gabled houses inside walls with sixteen towers, and the night watchman's round"
+msgstr "Des maisons à pignons peintes dans des remparts à seize tours, et la ronde du veilleur de nuit"
+
+#: scripts/route.gd:1979
+msgid "The Lech tumbling over a wide weir under the old town gate"
+msgstr "Le Lech qui dévale un large barrage sous la vieille porte de la ville"
+
+#: scripts/route.gd:1929
+msgid "The castle of the Teutonic Knights, and a spa park with healing springs"
+msgstr "Le château des chevaliers Teutoniques, et un parc thermal aux sources bienfaisantes"
+
+#: scripts/route.gd:1997
+msgid "The end of the Romantic Road: a high castle over the Lech, and the Alps all round"
+msgstr "La fin de la Romantic Road : un château haut perché au-dessus du Lech, et les Alpes tout autour"
+
+#: scripts/route.gd:1984
+msgid "Walls and a ducal palace on a hill in a bend of the Lech"
+msgstr "Des remparts et un palais ducal sur une colline dans un méandre du Lech"
+
+#: scripts/route.gd:1941
+msgid "Walls you can walk all the way round, and the crooked little square of the Plönlein"
+msgstr "Des remparts dont on peut faire tout le tour, et la petite place tordue du Plönlein"
+
+#: scripts/route.gd:1966
+msgid "Where the Wörnitz runs into the Danube, under a street of painted houses"
+msgstr "Là où la Wörnitz se jette dans le Danube, sous une rue de maisons peintes"
+
+#: scripts/souvenirs.gd:238
+msgid "A chip of the stone the meteorite made fifteen million years ago, flecked with glass. The town is built of it."
+msgstr "Un éclat de la pierre née du météorite il y a quinze millions d'années, mouchetée de verre. La ville en est bâtie."
+
+#: scripts/souvenirs.gd:234
+msgid "A little angel carved in pale limewood, like the ones round Riemenschneider's altar in the chapel in the fields."
+msgstr "Un petit ange sculpté dans le tilleul pâle, comme ceux de l'autel de Riemenschneider dans la chapelle des champs."
+
+#: scripts/souvenirs.gd:236
+msgid "A wooden soldier with a fierce moustache, from the shop in Rothenburg where it's Christmas all year round."
+msgstr "Un soldat de bois à la moustache féroce, de la boutique de Rothenburg où c'est Noël toute l'année."
+
+#: scripts/souvenirs.gd:240
+msgid "King Ludwig's swan, which is on everything in his castles, from the door handles to the wash basins."
+msgstr "Le cygne du roi Louis, qu'on trouve partout dans ses châteaux, des poignées de porte aux lavabos."
+
+#: scripts/wildlife.gd:208
+msgid "A small deer of the woods' edges, out in the fields at dawn. Barks like a dog when it's startled."
+msgstr "Un petit cerf des lisières, dans les champs à l'aube. Il aboie comme un chien quand on le surprend."
+
+#: scripts/wildlife.gd:226
+msgid "A wild goat of the Alps with little hooked horns, leaping about the cliffs as if they were stairs."
+msgstr "Une chèvre sauvage des Alpes aux petites cornes crochues, qui bondit sur les falaises comme sur des marches."
+
+#: scripts/wildlife.gd:214
+msgid "Back from Africa every spring to the same big nest on the same church roof. Clatters its red bill."
+msgstr "Revient d'Afrique chaque printemps au même grand nid sur le même toit d'église. Fait claquer son bec rouge."
+
+#: scripts/wildlife.gd:220
+msgid "Rusty red with tufts on its ears, and hides nuts all autumn that it never finds again."
+msgstr "Roux, avec des pinceaux aux oreilles, il cache tout l'automne des noisettes qu'il ne retrouve jamais."
+
+#: scripts/plates.gd:74
+msgid "Free State of Bavaria"
+msgstr "État libre de Bavière"
+
+#: scripts/plates.gd:75
+msgid "We Can Do Anything But High German"
+msgstr "On sait tout faire, sauf le bon allemand"
+
+#: scripts/gift_shop.gd:36
+msgid "Fairy Tale"
+msgstr "Conte de fées"
+
+#: scripts/gift_shop.gd:36
+msgid "Rococo pink to castle blue, like the end of a bedtime story."
+msgstr "Du rose rococo au bleu château, comme la fin d'une histoire du soir."
+
+#: scripts/diners.gd:49
+msgid "Soft egg noodles in melted Allgäu mountain cheese, with crispy fried onions on top."
+msgstr "Des pâtes aux œufs fondantes dans du fromage de montagne de l'Allgäu, avec des oignons frits croustillants dessus."
+
+#: scripts/diners.gd:48
+msgid "Strips of pastry balled up, fried and dusted with sugar like a snowball: Rothenburg's own."
+msgstr "Des bandes de pâte roulées en boule, frites et saupoudrées de sucre comme une boule de neige : la spécialité de Rothenburg."
+
+#: scripts/fishing.gd:32
+msgid "a moor lake"
+msgstr "un lac de tourbière"
+
+#: scripts/fishing.gd:31
+msgid "a village pond"
+msgstr "une mare de village"
+
+#: scripts/fishing.gd:32
+msgid "the Forggensee"
+msgstr "le Forggensee"
+
+#: scripts/fishing.gd:31
+msgid "the Lech"
+msgstr "le Lech"
+
+#: scripts/fishing.gd:31
+msgid "the Tauber"
+msgstr "la Tauber"
+
+#: scripts/fishing.gd:31
+msgid "the Wörnitz"
+msgstr "la Wörnitz"
+
+#: scripts/i_spy.gd:54
+msgid "half-timbered house"
+msgstr "maison à colombages"
+
+#: scripts/i_spy.gd:54
+msgid "onion dome"
+msgstr "clocher à bulbe"
+
+#: scripts/i_spy.gd:55
+msgid "town gate"
+msgstr "porte de la ville"

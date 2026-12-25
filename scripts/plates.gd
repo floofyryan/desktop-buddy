@@ -71,6 +71,8 @@ const PLATES := [
 	["BC", "British Columbia", "Beautiful British Columbia", "f6f6f4", "1f3d7a", "3a7ab8"],
 	["AB", "Alberta", "Wild Rose Country", "f6f6f4", "c8102e", ""],
 	["YT", "Yukon", "The Klondike", "f6f6f4", "1a1a1a", "f2c72e"],
+	["BY", "Bavaria", "Free State of Bavaria", "f6f6f4", "1f3d7a", "6aa8e0"],
+	["BW", "Baden-Württemberg", "We Can Do Anything But High German", "f6f6f4", "1a1a1a", "f2c72e"],
 ]
 
 ## Plates from these places are rare, except on the trips that go there.

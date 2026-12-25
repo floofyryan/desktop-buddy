@@ -33,6 +33,7 @@ const SHOPS := [
 	["hana", "paint_hibiscus", "Hibiscus Pearl", "pearl:e4567a", "Pink as the flowers by the waterfalls, with a shimmer."],
 	["icefields", "paint_icepearl", "Ice Pearl", "pearl:bde6f2", "Pale glacier blue that shimmers."],
 	["sierra", "paint_graniteflake", "Granite Flake", "flake:a6a69c", "Speckled and glinting like the face of Half Dome."],
+	["romantic", "paint_fairytale", "Fairy Tale", "shift:f2c4cf:6a8ad8", "Rococo pink to castle blue, like the end of a bedtime story."],
 ]
 
 
